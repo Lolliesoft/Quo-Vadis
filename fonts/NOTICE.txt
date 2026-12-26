@@ -1,0 +1,20 @@
+These three files are Latin subsets for the 2027 planner. Each original
+TrueType font was subset with fontTools and converted to WOFF. The
+copyright, license and modification notices are also in the font metadata.
+
+RobotoCondensed-Regular.woff
+Version 2.137; 2017
+Copyright 2011 Google Inc. All Rights Reserved.
+Roboto Condensed is a trademark of Google.
+Apache License 2.0 (Apache-2.0.txt)
+
+Roboto-Bold.woff
+Version 1.100141; 2013
+Font data copyright Google 2012
+Roboto is a trademark of Google.
+Apache License 2.0 (Apache-2.0.txt)
+
+Caveat-Regular.woff
+Version 1.500; ttfautohint (v1.6)
+Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
+SIL Open Font License 1.1 (OFL-1.1.txt)
