@@ -14,13 +14,15 @@ async function check(browser) {
   const tap = id => target(id).tap();
   const open = key => page.evaluate(k => window.openReminder(k), key);
   const field = page.locator('#sheet input[aria-label="Entry"]');
+  const list = page.locator("#sheet .edit-item");
   const save = () => page.locator("#sheet .save").tap();
   const back = () => page.evaluate(() => window.diaryBack());
   await page.addInitScript(() => {
     const entries = [
       ["2027-01-01/priority","Pay rent"], ["2027-11-14/10:00","Brunch"],
       ["2027-11-14/16:00","Train"], ["2027-11/month","Travel"], ["2027-11-08/note0","Call Ana"]
-    ].map(([key,text], i) => ({key,text,id:String(i+1),priority:true}));
+    ].map(([key,text], i) => ({key,text,id:String(i+1),priority:true,done:false}));
+    let nextId = entries.length;
     const settings = {ok:true,priorities:true,monday:true,morningMinutes:480,leadMinutes:15,
       allowed:false,exact:false,priorityBlocked:false,mondayBlocked:false};
     window.DiaryNative = {
@@ -31,7 +33,11 @@ async function check(browser) {
             window.openReminder(entries[0].key); // A cold launch, before SQLite replies.
             return {ok:true,entries};
           case "save":
-            Object.assign(entries.find(row => row.id === command.id), command);
+            if (!command.id) entries.push({...command, id:String(++nextId)});
+            else Object.assign(entries.find(row => row.id === command.id && row.key === command.key), command);
+            return {ok:true,entries};
+          case "delete":
+            entries.splice(entries.findIndex(row => row.id === command.id && row.key === command.key), 1);
             return {ok:true,entries};
           case "reminders": return {...settings};
           case "setReminders":
@@ -47,6 +53,8 @@ async function check(browser) {
     };
   });
   await page.goto(pathToFileURL(resolve(__dirname, "../index.html")).href);
+  assert.equal(await list.textContent(), "Pay rent");
+  await list.tap();
   assert.equal(await field.inputValue(), "Pay rent");
   await field.fill("Revised draft");
   await open("2027-11-08/review");
@@ -54,15 +62,56 @@ async function check(browser) {
   await save();
   await target("edit/2027-11-08/note0").waitFor();
   assert.ok((await page.locator("#paper").textContent()).includes("Call Ana"));
-  for (const [key, text] of [["2027-11-14/10:00","Brunch"], ["2027-11-14/16:00","Train"],
-                              ["2027-11/month","Travel"], ["2027-01-01/priority","Revised draft"]]) {
+  for (const [key, text] of [["2027-11-14/10:00","Brunch"], ["2027-11-14/16:00","Train"]]) {
     await open(key);
     await target("edit/" + key).waitFor();
     assert.equal(await field.inputValue(), text);
     await back();
   }
+  for (const [key, text] of [["2027-11/month","Travel"], ["2027-01-01/priority","Revised draft"]]) {
+    await open(key);
+    await target("edit/" + key).waitFor();
+    assert.equal(await list.textContent(), text);
+    assert.equal(await page.locator(".carry-one").count(), 0);
+    await tap("addItem");
+    assert.equal(await field.inputValue(), "");
+    await field.fill("Second priority");
+    await save();
+    await open(key);
+    assert.deepEqual(await list.allTextContents(), [text,"Second priority"]);
+    await page.locator(".check-item").first().tap();
+    assert.deepEqual(await list.allTextContents(), ["Second priority",text]);
+    assert.equal(await page.locator(".completed .edit-item").textContent(), text);
+    await list.first().tap();
+    await field.fill("Changed priority");
+    await save();
+    await tap("edit/" + key);
+    assert.deepEqual(await list.allTextContents(), ["Changed priority",text]);
+    await list.first().tap();
+    await tap("delete");
+    await tap("delete");
+    assert.equal(await list.textContent(), text);
+    await back();
+  }
+  const selector = page.locator('select[aria-label="Time or priority"]');
+  await tap("edit/2027-01-01/10:30");
+  await field.fill("Unsaved");
+  await selector.selectOption("priority");
+  assert.equal(await selector.inputValue(), "10:30");
+  assert.equal(await field.inputValue(), "Unsaved");
+  await field.fill("");
+  await selector.selectOption("priority");
+  assert.equal(await list.textContent(), "Revised draft");
+  await back();
   await open("2027-07-14/priority");
   assert.ok(await page.locator("#overlay").isHidden());
+  await tap("edit/2027-07-14/priority");
+  assert.equal(await field.inputValue(), "");
+  await field.fill("New priority");
+  await save();
+  await open("2027-07-14/priority");
+  assert.equal(await list.textContent(), "New priority");
+  await back();
   await tap("menu");
   await tap("reminders");
   const morning = page.locator('[name="morning"]');

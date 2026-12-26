@@ -6,7 +6,8 @@ An English-language .NET MAUI diary for Android, based on the Business weekly re
 
 The installed app opens to the current local week, or the closest spread in the 2027 diary. Turn the phone sideways to see both pages. Tap the date or the three dots for the weekly menu. In landscape, tap the week number. Tap **This week** to go back to the current page.
 
-- Tap a line to write. Choose a half hour, mark **Priority** if needed and tap **Save**. Daily and monthly priority lines are separate.
+- Tap a line to write. Choose a half hour, mark **Priority** if needed and tap **Save**.
+- Each daily and monthly **Priority** box holds a list. Tap an empty box to write the first item. Tap it again and choose **Add priority** to write another. Check off individual items or tap their text to edit or delete them. Unfinished priorities appear first. A blue **+N** shows how many more items are in the box. Tap it to read them all.
 - Past weeks have torn lower corners. The current week and future weeks keep their perforated tabs. The change happens on Monday at midnight by the phone’s local clock. The first spread, December 28 through January 3, gets its torn corners on January 4, 2027.
 - Add separate items in the Phone, Email, To do and Notes blocks. Open a filled block to check items off, edit them, or tap **Next week** beside an unfinished item.
 - To copy everything still open, select **Carry forward** in the weekly menu. The original items stay marked on the old page. Completed and previously copied items are skipped. New items are added to the same sections alongside anything already written. The final spread has no following week.
@@ -16,15 +17,15 @@ See [Android build instructions](ANDROID.md) and the [iteration plan](ITERATIONS
 
 ### Reminders
 
-[Reminder settings preview](mockups/reminders.png) · [Past week with torn tabs](mockups/past-week.png)
+[Priority list](mockups/priority-list.png) · [Reminder settings](mockups/reminders.png) · [Past week with torn tabs](mockups/past-week.png)
 
 Allow Android notifications when the diary opens. Go to **⋮ → Reminders** to change the morning time, choose an appointment lead time, switch either kind of reminder off or send a test. If Android has blocked notifications, this screen links to the relevant settings.
 
 | Entry | Default alert in local time |
 | --- | --- |
 | Appointment marked Priority | 15 minutes before it starts |
-| Daily Priority | 8 am that day |
-| Anno-Planning priority | 8 am on the first day of the month |
+| Daily priorities | One alert for unfinished items at 8 am that day |
+| Anno-Planning priorities | One alert for unfinished items at 8 am on the first day of the month |
 | Phone, Email, To do and Notes | One Monday review at 8 am listing the filled sections |
 
 Tap a priority alert to open the entry. A Monday review takes you to the four weekly sections. A week with no notes stays quiet. Add items or carry them forward before the review time. Changes after a review won’t send it again. Unmarked appointments stay quiet.

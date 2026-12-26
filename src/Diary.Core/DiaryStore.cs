@@ -56,7 +56,8 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
         using var command = db.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = "PRAGMA user_version";
-        if ((long)command.ExecuteScalar()! == 0)
+        long version = (long)command.ExecuteScalar()!;
+        if (version == 0)
         {
             command.CommandText = """
                 CREATE TABLE IF NOT EXISTS entries (
@@ -67,8 +68,6 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
                     done INTEGER NOT NULL DEFAULT 0,
                     carried INTEGER NOT NULL DEFAULT 0
                 );
-                CREATE UNIQUE INDEX IF NOT EXISTS one_per_slot
-                    ON entries(slot) WHERE slot NOT GLOB '*/note[0-3]';
                 ALTER TABLE entries ADD COLUMN reminder_since_ms INTEGER NOT NULL DEFAULT 0;
                 CREATE TABLE reminder_settings (
                     id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -78,7 +77,16 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
                     lead_minutes INTEGER NOT NULL
                 );
                 CREATE TABLE delivered (slot TEXT PRIMARY KEY NOT NULL);
-                PRAGMA user_version = 1;
+                """;
+            command.ExecuteNonQuery();
+        }
+        if (version < 2)
+        {
+            // Keep all existing priorities as the first item in their respective lists.
+            command.CommandText = """
+                DROP INDEX IF EXISTS one_per_slot;
+                CREATE UNIQUE INDEX one_per_appointment ON entries(slot) WHERE slot GLOB '*/??:??';
+                PRAGMA user_version = 2;
                 """;
             command.ExecuteNonQuery();
         }
@@ -151,14 +159,15 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
 
         command.Parameters.AddWithValue("$body", body);
         command.Parameters.AddWithValue("$priority", (object?)(kind == Slot.Priority ? true : request.Priority) ?? DBNull.Value);
-        command.Parameters.AddWithValue("$done", (object?)(kind == Slot.Note ? request.Done : false) ?? DBNull.Value);
-        // A timed slot or priority line is addressable by key alone. Each note is a separate item.
-        if (request.Id != null || kind != Slot.Note)
+        command.Parameters.AddWithValue("$done", (object?)(kind == Slot.Appointment ? false : request.Done) ?? DBNull.Value);
+        // Notes and priorities append by default. Only an appointment is addressed by key alone.
+        if (request.Id != null || kind == Slot.Appointment)
         {
             command.CommandText = """
                 UPDATE entries SET body = $body, priority = coalesce($priority, priority),
-                    reminder_since_ms = CASE WHEN priority = 0 AND $priority = 1
-                        AND slot NOT GLOB '*/note[0-3]' THEN $now ELSE reminder_since_ms END,
+                    reminder_since_ms = CASE WHEN slot NOT GLOB '*/note[0-3]'
+                        AND ((priority = 0 AND $priority = 1) OR (done = 1 AND $done = 0))
+                        THEN $now ELSE reminder_since_ms END,
                     done = coalesce($done, done) WHERE slot = $slot
                 """ + (request.Id != null ? " AND id = $id" : "");
             if (command.ExecuteNonQuery() > 0) return;

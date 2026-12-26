@@ -62,13 +62,14 @@ public sealed partial class DiaryStore
         using (var history = command.ExecuteReader())
             while (history.Read()) delivered.Add(history.GetString(0));
 
-        // One reminder per priority slot, one category name per nonempty weekly block.
-        // Order by slot to keep the Monday list in printed page order.
+        // Filter each priority against its own creation time before grouping. Keep list
+        // items in entry order and the Monday categories in printed page order.
+        var priorities = new Dictionary<string, (DateTimeOffset When, string Prefix, List<string> Items)>();
         var reviews = new Dictionary<string, List<string>>();
         command.CommandText = """
-            SELECT slot, body, min(reminder_since_ms) FROM entries
-            WHERE priority = 1 OR slot GLOB '*/note[0-3]'
-            GROUP BY slot ORDER BY slot
+            SELECT slot, body, reminder_since_ms FROM entries
+            WHERE (priority = 1 AND done = 0) OR slot GLOB '*/note[0-3]'
+            ORDER BY slot, id
             """;
         using var reader = command.ExecuteReader();
         while (reader.Read())
@@ -96,10 +97,13 @@ public sealed partial class DiaryStore
             if (since > morning || now > morning.AddHours(2)) continue;
             if (kind == Slot.Priority)
             {
-                var title = key.EndsWith("/month", StringComparison.Ordinal)
-                    ? date.ToString("MMMM", CultureInfo.InvariantCulture) + " priority"
-                    : "Daily priority";
-                result.Add(new Reminder(key, morning, title, reader.GetString(1)));
+                if (!priorities.TryGetValue(key, out var group))
+                {
+                    var prefix = key.EndsWith("/month", StringComparison.Ordinal)
+                        ? date.ToString("MMMM", CultureInfo.InvariantCulture) : "Daily";
+                    priorities[key] = group = (morning, prefix, []);
+                }
+                group.Items.Add(reader.GetString(1));
                 continue;
             }
 
@@ -107,9 +111,15 @@ public sealed partial class DiaryStore
             if (delivered.Contains(review)) continue;
             if (!reviews.TryGetValue(review, out var categories))
                 reviews[review] = categories = [];
-            categories.Add(Categories[key[^1] - '0']);
+            var category = Categories[key[^1] - '0'];
+            if (!categories.Contains(category)) categories.Add(category);
         }
 
+        foreach (var (key, group) in priorities)
+        {
+            var title = group.Prefix + (group.Items.Count == 1 ? " priority" : $" priorities · {group.Items.Count}");
+            result.Add(new Reminder(key, group.When, title, string.Join("\n", group.Items)));
+        }
         foreach (var (key, categories) in reviews)
         {
             var when = LocalTime(ParseDay(key[..10]), TimeOnly.MinValue.AddMinutes(settings.MorningMinutes), zone);

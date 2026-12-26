@@ -69,13 +69,18 @@ internal sealed class AndroidReminders(DiaryStore store)
         // exact alarm can otherwise wait behind unrelated background receivers.
         // This changes broadcast priority only and never opens the diary UI.
         intent.AddFlags(ActivityFlags.ReceiverForeground);
-        using var tick = PendingIntent.GetBroadcast(Context, 0, intent, Flags)!;
-        if (when == null)
+        // UpdateCurrent retains the old broadcast flags across an app update.
+        // Discard the previous token so even an existing diary gets the new priority.
+        using var previous = PendingIntent.GetBroadcast(Context, 0, intent,
+            PendingIntentFlags.NoCreate | PendingIntentFlags.Immutable);
+        if (previous != null)
         {
-            Alarms.Cancel(tick);
-            return;
+            Alarms.Cancel(previous);
+            previous.Cancel();
         }
+        if (when == null) return;
 
+        using var tick = PendingIntent.GetBroadcast(Context, 0, intent, PendingIntentFlags.Immutable)!;
         long at = when.Value.ToUnixTimeMilliseconds();
         if (Exact)
         {

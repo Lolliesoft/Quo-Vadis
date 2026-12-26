@@ -389,6 +389,23 @@ globalThis.Paper = (() => {
     return text(x, y, "Priority", 13) + line(x + 42, y - 2, x + w - 4, y - 2, "light-rule");
   }
 
+  // The editor supplies open priorities first. Reserve room for the count on
+  // the last visible line so the handwriting never runs under it.
+  function priorityLines(st, key, x, y, w, size, capacity, firstY = y) {
+    const rows = st.priorityItems?.(key);
+    if (!rows) return writing(x, y, st.read(key), w, size);
+    const overflow = rows.length - capacity;
+    const top = rows.length > 1 ? firstY : y;
+    return rows.slice(0, capacity).map((row, i) => {
+      const more = i === capacity - 1 && overflow > 0 ? "+" + overflow : "";
+      const width = more ? w - 6 - 9 * more.length : w;
+      const baseline = top + i * (size + 1);
+      const ink = writing(x, baseline, row.text.replace(/\s+/g, " "), width, size, i % 2 ? -1 : -2);
+      return (row.done ? '<g class="crossed">' + ink + '</g>' : ink) +
+        (more ? text(x + w, baseline, more, 15, "mark", "end") : "");
+    }).join("");
+  }
+
   function heading(d, x, top, w) {
     return text(x + 5, top + 26, name(d), 25) +
       text(x + 6, top + 48, `(${pad(d.getUTCMonth()+1)}) ${month(d)}`, 17, "blue") +
@@ -399,16 +416,16 @@ globalThis.Paper = (() => {
     const key = D.key(d), first = st.portrait ? 206 : 180;
     const step = (bottom - first - 16) / 13;
     const headerY = first - 25;
-    const headerNote = st.read(key + "/priority");
     const holiday = key === "2027-11-11";
+    const lines = (st.portrait ? 3 : 2) - (holiday ? 1 : 0);
     let s = heading(d, x, 25, col) + priority(x + 6, 92, col - 9) +
       line(x, 27, x, headerY) + line(x, headerY, x + col - 49, headerY) +
       text(x + col - 6, headerY, counter(d), 12, "blue", "end");
     if (holiday) {
-      s += text(x + col - 6, headerY - 30, "VETERANS DAY (USA)", 10, "mark", "end") +
-        text(x + col - 6, headerY - 18, "REMEMBRANCE DAY (CAN)", 10, "mark", "end");
+      s += text(x + col - 6, headerY - 25, "VETERANS DAY (USA)", 10, "mark", "end") +
+        text(x + col - 6, headerY - 13, "REMEMBRANCE DAY (CAN)", 10, "mark", "end");
     }
-    s += writing(x + 9, 116, headerNote, col - 17, 23);
+    s += priorityLines(st, key + "/priority", x + 9, 116, col - 17, 23, lines, 114);
     s += hit(x, 14, col, headerY - 8, "edit/" + key + "/priority", label(d) + " · Priority or appointment");
     for (let hour = 8; hour <= 21; hour++) {
       const y = first + (hour - 8) * step;
@@ -516,7 +533,7 @@ globalThis.Paper = (() => {
       s += line(left, bottom, left + col * 2 - 6, bottom) +
         line(left, bottom, left, st.h - 26) +
         heading(d, left, bottom + 7, col) + priority(left + col + 5, bottom + 21, col - 12) +
-        writing(left + col + 8, bottom + 49, st.read(key + "/priority"), col - 18, 23) +
+        priorityLines(st, key + "/priority", left + col + 8, bottom + 49, col - 18, 23, st.portrait ? 4 : 2, bottom + 46) +
         line(left + col + 4, st.h - 25, left + col*2 - 53, st.h - 25, "light-rule") +
         text(left + col*2 - 9, st.h - 23, counter(d), 12, "blue", "end") +
         hit(left, bottom, col*2 - 8, st.h-bottom-18, "edit/" + key + "/priority", label(d) + " · Priority or appointment");
@@ -584,7 +601,7 @@ globalThis.Paper = (() => {
         text(x+w/2, 124, months[m], 18, "", "middle") +
         text(x+w/2, 154, "(" + pad(m+1) + ")", 13, "", "middle") +
         text(x+w/2, 169, "Priority", 12, "", "middle") +
-        writing(x+5, top-4, st.read(priorityKey), w-11, 18) +
+        priorityLines(st, priorityKey, x+5, top-4, w-11, 18, st.portrait ? 4 : 1, 186) +
         hit(x, 91, w, top-91, "edit/" + priorityKey, months[m] + " priority");
       for (let day = 1; day <= days; day++) {
         const d = D.date(2027, m, day), wd = d.getUTCDay(), id = D.key(d), y = top + row * (day-1);
@@ -676,7 +693,10 @@ globalThis.Paper = (() => {
     read(k) { return edits.get(k) ?? (this.samples ? samples[k] : "") ?? ""; },
     hasDay(id) { return this.days.has(id); },
     isPriority(k) { return items.get(k)?.[0]?.priority; },
-    noteItems(k) { return native ? items.get(k) || [] : null; }
+    noteItems(k) { return native ? items.get(k) || [] : null; },
+    priorityItems(k) {
+      return native ? [...(items.get(k) || [])].sort((a,b) => Number(a.done) - Number(b.done)) : null;
+    }
   };
   if (native) {
     Object.assign(state, currentPage());
@@ -899,7 +919,7 @@ globalThis.Paper = (() => {
         button("today", icon("calendar") + "This week", "This week", 'class="option"') + submenu + forward +
         button("reminders", '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 14 0c0 4 1 5 2 7H3c1-2 2-3 2-7M10 20a2.5 2.5 0 0 0 4 0M12 3V2"/></svg>Reminders',
           "Reminders", 'class="option"') +
-        "<p>Swipe to turn pages. Tap a time to write, or a weekly note to add and check off items.</p>");
+        "<p>Swipe to turn pages. Tap a time to write, or a priority or weekly note to add and check off items.</p>");
       return;
     }
     openSheet(state.annual ? "Anno-Planning 2027" : "Week " + D.week(state.start) + " · " + dateRange(),
@@ -1049,20 +1069,24 @@ globalThis.Paper = (() => {
     update();
   }
 
-  function noteList(id, slot, scroll = 0) {
+  function itemList(id, slot, scroll = 0) {
     const key = id + "/" + slot;
-    const rows = state.noteItems(key);
+    const note = slot.startsWith("note");
+    const rows = note ? state.noteItems(key) : state.priorityItems(key);
     if (!rows.length) return closeSheet();
-    const title = P.categories[Number(slot[4])] + " · Week " + D.week(pageDate(id));
+    const title = note ? P.categories[Number(slot[4])] + " · Week " + D.week(pageDate(id)) :
+      slot === "month" ? P.months[Number(id.slice(5))-1] + " priorities" : "Priorities · " + P.label(pageDate(id));
+    const add = note ? "Add item" : "Add priority";
+    const hint = !note ? "Tap a priority to edit it. Only unfinished priorities appear in reminders." :
+      state.start >= last ? "This is the final week of the 2027 diary." :
+      "Tap an item to edit it. Next week copies it to " + nextMonday() + " and keeps the original here.";
     openSheet(title, '<div class="item-list"></div>' +
-      button("addItem", icon("edit") + "Add item", "Add item", 'class="option"') +
-      (state.start >= last ? "<p>This is the final week of the 2027 diary.</p>" :
-       "<p>Tap an item to edit it. Next week copies it to " + nextMonday() + " and keeps the original here.</p>"));
+      button("addItem", icon("edit") + add, add, 'class="option"') + "<p>" + hint + "</p>");
     const list = sheet.querySelector(".item-list");
     for (const row of rows) {
       const li = document.createElement("div");
       li.className = "note-item" + (row.done ? " completed" : "");
-      const forward = row.carried ? '<span class="forwarded">Carried</span>' :
+      const forward = !note ? "" : row.carried ? '<span class="forwarded">Carried</span>' :
         row.done || state.start >= last ? "" : '<button class="carry-one">Next week' + icon("next") + '</button>';
       li.innerHTML = '<button class="check-item" role="checkbox" aria-checked="' + row.done +
         '"><span></span></button><button class="edit-item"></button>' + forward;
@@ -1072,7 +1096,7 @@ globalThis.Paper = (() => {
         const saved = await request({op:"save", key, id:row.id, text:row.text, done:!row.done, priority:row.priority});
         if (saved) {
           draw();
-          noteList(id, slot, sheet.scrollTop);
+          itemList(id, slot, sheet.scrollTop);
         }
       };
       const edit = li.querySelector(".edit-item");
@@ -1089,29 +1113,34 @@ globalThis.Paper = (() => {
     sheet.scrollTop = scroll;
   }
 
-  function editor(id, slot, noteRow) {
+  function editor(id, slot, listRow) {
     const annual = slot === "month", note = slot.startsWith("note");
     let key = id + "/" + slot;
-    const hasList = note && native && state.noteItems(key).length > 0;
-    if (hasList && noteRow === undefined) return noteList(id, slot);
+    const hasList = native && (note || annual || slot === "priority") && items.has(key);
+    if (hasList && listRow === undefined) return itemList(id, slot);
     const day = annual ? null : pageDate(id);
     const title = annual ? P.months[Number(id.slice(5))-1] + " priority" :
-      note ? P.categories[Number(slot[4])] + " · Week " + D.week(day) : P.label(day);
+      note ? P.categories[Number(slot[4])] + " · Week " + D.week(day) :
+      hasList ? "Priority · " + P.label(day) : P.label(day);
     const fields = note ? '<textarea aria-label="Note" placeholder="Write a note" rows="3" maxlength="240"></textarea>' :
       '<input aria-label="Entry" type="text" placeholder="Write an entry" maxlength="80" autocomplete="off">';
     let selector = "";
-    if (!annual && !note) {
+    if (!annual && !note && !hasList) {
       const sunday = day.getUTCDay() === 0;
       const slots = ["priority", ...Array.from({length:sunday ? 12 : 27}, (_,i) => P.time(16+i*(sunday ? 2 : 1)))];
-      selector = '<select aria-label="Time or priority">' + slots.map(k =>
-        `<option value="${k}" ${k === slot ? "selected" : ""}>${k === "priority" ? "Priority" : k}${state.read(id + "/" + k) ? "  ·  " + P.escape(state.read(id + "/" + k).slice(0,25)) : ""}</option>`
-      ).join("") + "</select>";
+      selector = '<select aria-label="Time or priority">' + slots.map(k => {
+        const target = id + "/" + k;
+        const count = k === "priority" && items.get(target)?.length;
+        const label = count ? "Priorities (" + count + ")" : k === "priority" ? "Priority" : k;
+        const preview = !count && state.read(target) ? "  ·  " + P.escape(state.read(target).slice(0,25)) : "";
+        return `<option value="${k}" ${k === slot ? "selected" : ""}>${label}${preview}</option>`;
+      }).join("") + "</select>";
     }
     const del = native ? button("delete", "Delete", "Delete", 'class="delete" hidden') : "";
     const flag = native && selector ? '<label class="flag"><input id="priority-flag" type="checkbox">Priority</label>' : "";
     openSheet(title, '<form>' + selector + fields + flag +
       '<div class="actions">' + del + button("dismiss", "Cancel", "Cancel") +
-      '<button class="save" type="submit">Save</button></div></form>', hasList ? () => noteList(id,slot) : null);
+      '<button class="save" type="submit">Save</button></div></form>', hasList ? () => itemList(id,slot) : null);
     const field = sheet.querySelector("input,textarea");
     const times = sheet.querySelector("select");
     if (native) {
@@ -1120,7 +1149,8 @@ globalThis.Paper = (() => {
       const save = sheet.querySelector(".save");
       let row;
       function slotChanged() {
-        row = note ? noteRow : items.get(key)?.[0];
+        // Only a timed slot identifies a single item. List edits always use the selected row ID.
+        row = times && times.value !== "priority" ? items.get(key)?.[0] : listRow;
         field.value = row?.text || "";
         if (priority) {
           priority.parentElement.hidden = times.value === "priority";
@@ -1143,6 +1173,7 @@ globalThis.Paper = (() => {
           showError("Save or cancel your changes before switching to another entry.");
           return;
         }
+        if (times.value === "priority" && items.has(newKey)) return itemList(id, "priority");
         const draft = field.value, marked = priority.checked;
         key = newKey;
         slotChanged();
@@ -1168,7 +1199,7 @@ globalThis.Paper = (() => {
         const text = field.value.trim();
         if (!text || pending) return;
         const command = {op:"save", key, id:row?.id, text, done:!!row?.done,
-          priority:annual || times?.value === "priority" || !!priority?.checked};
+          priority:annual || key.endsWith("/priority") || !!priority?.checked};
         if (await request(command)) {
           draw();
           closeSheet();

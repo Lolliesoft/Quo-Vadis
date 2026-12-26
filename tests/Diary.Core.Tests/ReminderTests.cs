@@ -17,14 +17,17 @@ internal static class ReminderTests
 
     public static void Run()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"alerts-{Guid.NewGuid():N}.sqlite");
-        try { Verify(path); }
-        finally { File.Delete(path); }
+        foreach (var version in new[] { 0, 1 })
+        {
+            var path = Path.Combine(Path.GetTempPath(), $"alerts-{Guid.NewGuid():N}.sqlite");
+            try { Verify(path, version); }
+            finally { File.Delete(path); }
+        }
     }
 
-    private static void Verify(string path)
+    private static void Verify(string path, int version)
     {
-        // Start with an iteration 1 diary. A notification receiver can open it before the UI.
+        // Upgrade directly from either previous schema, including the old unique index.
         using (var db = new SqliteConnection($"Data Source={path};Pooling=False"))
         {
             db.Open();
@@ -35,9 +38,23 @@ internal static class ReminderTests
                     priority INTEGER NOT NULL DEFAULT 0, done INTEGER NOT NULL DEFAULT 0,
                     carried INTEGER NOT NULL DEFAULT 0
                 );
+                CREATE UNIQUE INDEX one_per_slot ON entries(slot) WHERE slot NOT GLOB '*/note[0-3]';
                 INSERT INTO entries (id, slot, body, priority) VALUES (42, '2027-02/month', 'Holiday', 1);
                 """;
             command.ExecuteNonQuery();
+            if (version == 1)
+            {
+                command.CommandText = """
+                    ALTER TABLE entries ADD COLUMN reminder_since_ms INTEGER NOT NULL DEFAULT 0;
+                    CREATE TABLE reminder_settings (id INTEGER PRIMARY KEY CHECK (id = 1), priorities INTEGER NOT NULL,
+                        monday INTEGER NOT NULL, morning_minutes INTEGER NOT NULL, lead_minutes INTEGER NOT NULL);
+                    INSERT INTO reminder_settings VALUES (1,1,0,540,10);
+                    CREATE TABLE delivered (slot TEXT PRIMARY KEY NOT NULL);
+                    INSERT INTO delivered VALUES ('2027-01-25/review');
+                    PRAGMA user_version = 1;
+                    """;
+                command.ExecuteNonQuery();
+            }
         }
 
         var east = TimeZoneInfo.FindSystemTimeZoneById("America/Toronto");
@@ -63,10 +80,32 @@ internal static class ReminderTests
         const string timed = "2027-02-01/10:30";
         const string daily = "2027-02-01/priority";
         const string month = "2027-02/month";
+        if (version == 1)
+        {
+            Check(store.GetReminderSettings() == new ReminderSettings(true, false, 540, 10), "Upgrade lost settings");
+            Check(!store.MarkDelivered("2027-01-25/review"), "Upgrade lost delivered history");
+            store.SaveReminderSettings(new());
+        }
         Check(Plan().Single() == new Reminder(month, morning, "February priority", "Holiday"), "Migration lost priority");
         Check(Send(new { op = "load" }).Single().GetProperty("id").GetString() == "42", "Migration changed an ID");
         Check(store.GetReminderSettings() == new ReminderSettings(true, true, 480, 15), "Unexpected defaults");
-        Save(daily, "Boarding pass");
+        var pass = Save(daily, "Boarding pass");
+        var hotel = Save(month, "Hotel");
+        var bags = Save(daily, "Bags");
+        var ride = Save(daily, "Taxi");
+        store = new DiaryStore(path, clock);
+        Check(Plan().Single(r => r.Key == month) == new Reminder(month, morning, "February priorities · 2", "Holiday\nHotel"),
+            "Monthly items missing or split into duplicate alerts");
+        Check(Plan().Single(r => r.Key == daily) == new Reminder(daily, morning, "Daily priorities · 3", "Boarding pass\nBags\nTaxi"),
+            "Daily items missing, reordered or split into duplicate alerts");
+        Send(new { op = "save", key = month, id = hotel, text = "Hotel", done = true });
+        Send(new { op = "save", key = daily, id = bags, text = "Luggage", done = true });
+        Send(new { op = "delete", key = daily, id = ride });
+        Send(new { op = "save", key = daily, id = pass, text = "Boarding pass", done = true });
+        Check(Plan().Single().Body == "Holiday", "Completed or deleted priorities caused an alert");
+        Send(new { op = "save", key = daily, id = pass, text = "Check in", done = false });
+        Check(Plan().Single(r => r.Key == daily).Body == "Check in", "Reopened item missing from reminder");
+        Console.WriteLine($"Passed schema {version} upgrade and grouped daily and monthly priorities.");
         Save(timed, "Train", true);
         Save("2027-02-01/12:00", "Lunch");
         for (int i = 3; i >= 0; i--) Save($"2027-02-01/note{i}", "Private details");
@@ -95,11 +134,14 @@ internal static class ReminderTests
         Console.WriteLine("Passed diary upgrade, Monday grouping, priority types, timing settings and independent switches.");
 
         clock.Now = morning.AddMinutes(10);
+        Save(daily, "Too late");
+        Check(Plan().Single(r => r.Key == daily).Body == "Check in", "Late item appeared in delayed notification");
         Check(Plan().Count == 4, "Android delay lost a reminder");
         Check(store.MarkDelivered(review) && store.MarkDelivered(month), "Initial delivery");
         store = new DiaryStore(path, clock);
         Save("2027-02-01/note1", "Late addition");
-        Save(month, "Edited priority");
+        Send(new { op = "save", key = month, id = "42", text = "Edited priority" });
+        Save(month, "New priority after delivery");
         Check(!store.MarkDelivered(review) && Plan().Count == 2, "Reopening or editing sent a second notification");
         clock.Now = morning.AddHours(-1);
         Check(Plan().Count == 2, "Clock rollback replayed a reminder");

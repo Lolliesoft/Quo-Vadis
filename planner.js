@@ -45,7 +45,10 @@
     read(k) { return edits.get(k) ?? (this.samples ? samples[k] : "") ?? ""; },
     hasDay(id) { return this.days.has(id); },
     isPriority(k) { return items.get(k)?.[0]?.priority; },
-    noteItems(k) { return native ? items.get(k) || [] : null; }
+    noteItems(k) { return native ? items.get(k) || [] : null; },
+    priorityItems(k) {
+      return native ? [...(items.get(k) || [])].sort((a,b) => Number(a.done) - Number(b.done)) : null;
+    }
   };
   if (native) {
     Object.assign(state, currentPage());
@@ -268,7 +271,7 @@
         button("today", icon("calendar") + "This week", "This week", 'class="option"') + submenu + forward +
         button("reminders", '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 14 0c0 4 1 5 2 7H3c1-2 2-3 2-7M10 20a2.5 2.5 0 0 0 4 0M12 3V2"/></svg>Reminders',
           "Reminders", 'class="option"') +
-        "<p>Swipe to turn pages. Tap a time to write, or a weekly note to add and check off items.</p>");
+        "<p>Swipe to turn pages. Tap a time to write, or a priority or weekly note to add and check off items.</p>");
       return;
     }
     openSheet(state.annual ? "Anno-Planning 2027" : "Week " + D.week(state.start) + " · " + dateRange(),
@@ -418,20 +421,24 @@
     update();
   }
 
-  function noteList(id, slot, scroll = 0) {
+  function itemList(id, slot, scroll = 0) {
     const key = id + "/" + slot;
-    const rows = state.noteItems(key);
+    const note = slot.startsWith("note");
+    const rows = note ? state.noteItems(key) : state.priorityItems(key);
     if (!rows.length) return closeSheet();
-    const title = P.categories[Number(slot[4])] + " · Week " + D.week(pageDate(id));
+    const title = note ? P.categories[Number(slot[4])] + " · Week " + D.week(pageDate(id)) :
+      slot === "month" ? P.months[Number(id.slice(5))-1] + " priorities" : "Priorities · " + P.label(pageDate(id));
+    const add = note ? "Add item" : "Add priority";
+    const hint = !note ? "Tap a priority to edit it. Only unfinished priorities appear in reminders." :
+      state.start >= last ? "This is the final week of the 2027 diary." :
+      "Tap an item to edit it. Next week copies it to " + nextMonday() + " and keeps the original here.";
     openSheet(title, '<div class="item-list"></div>' +
-      button("addItem", icon("edit") + "Add item", "Add item", 'class="option"') +
-      (state.start >= last ? "<p>This is the final week of the 2027 diary.</p>" :
-       "<p>Tap an item to edit it. Next week copies it to " + nextMonday() + " and keeps the original here.</p>"));
+      button("addItem", icon("edit") + add, add, 'class="option"') + "<p>" + hint + "</p>");
     const list = sheet.querySelector(".item-list");
     for (const row of rows) {
       const li = document.createElement("div");
       li.className = "note-item" + (row.done ? " completed" : "");
-      const forward = row.carried ? '<span class="forwarded">Carried</span>' :
+      const forward = !note ? "" : row.carried ? '<span class="forwarded">Carried</span>' :
         row.done || state.start >= last ? "" : '<button class="carry-one">Next week' + icon("next") + '</button>';
       li.innerHTML = '<button class="check-item" role="checkbox" aria-checked="' + row.done +
         '"><span></span></button><button class="edit-item"></button>' + forward;
@@ -441,7 +448,7 @@
         const saved = await request({op:"save", key, id:row.id, text:row.text, done:!row.done, priority:row.priority});
         if (saved) {
           draw();
-          noteList(id, slot, sheet.scrollTop);
+          itemList(id, slot, sheet.scrollTop);
         }
       };
       const edit = li.querySelector(".edit-item");
@@ -458,29 +465,34 @@
     sheet.scrollTop = scroll;
   }
 
-  function editor(id, slot, noteRow) {
+  function editor(id, slot, listRow) {
     const annual = slot === "month", note = slot.startsWith("note");
     let key = id + "/" + slot;
-    const hasList = note && native && state.noteItems(key).length > 0;
-    if (hasList && noteRow === undefined) return noteList(id, slot);
+    const hasList = native && (note || annual || slot === "priority") && items.has(key);
+    if (hasList && listRow === undefined) return itemList(id, slot);
     const day = annual ? null : pageDate(id);
     const title = annual ? P.months[Number(id.slice(5))-1] + " priority" :
-      note ? P.categories[Number(slot[4])] + " · Week " + D.week(day) : P.label(day);
+      note ? P.categories[Number(slot[4])] + " · Week " + D.week(day) :
+      hasList ? "Priority · " + P.label(day) : P.label(day);
     const fields = note ? '<textarea aria-label="Note" placeholder="Write a note" rows="3" maxlength="240"></textarea>' :
       '<input aria-label="Entry" type="text" placeholder="Write an entry" maxlength="80" autocomplete="off">';
     let selector = "";
-    if (!annual && !note) {
+    if (!annual && !note && !hasList) {
       const sunday = day.getUTCDay() === 0;
       const slots = ["priority", ...Array.from({length:sunday ? 12 : 27}, (_,i) => P.time(16+i*(sunday ? 2 : 1)))];
-      selector = '<select aria-label="Time or priority">' + slots.map(k =>
-        `<option value="${k}" ${k === slot ? "selected" : ""}>${k === "priority" ? "Priority" : k}${state.read(id + "/" + k) ? "  ·  " + P.escape(state.read(id + "/" + k).slice(0,25)) : ""}</option>`
-      ).join("") + "</select>";
+      selector = '<select aria-label="Time or priority">' + slots.map(k => {
+        const target = id + "/" + k;
+        const count = k === "priority" && items.get(target)?.length;
+        const label = count ? "Priorities (" + count + ")" : k === "priority" ? "Priority" : k;
+        const preview = !count && state.read(target) ? "  ·  " + P.escape(state.read(target).slice(0,25)) : "";
+        return `<option value="${k}" ${k === slot ? "selected" : ""}>${label}${preview}</option>`;
+      }).join("") + "</select>";
     }
     const del = native ? button("delete", "Delete", "Delete", 'class="delete" hidden') : "";
     const flag = native && selector ? '<label class="flag"><input id="priority-flag" type="checkbox">Priority</label>' : "";
     openSheet(title, '<form>' + selector + fields + flag +
       '<div class="actions">' + del + button("dismiss", "Cancel", "Cancel") +
-      '<button class="save" type="submit">Save</button></div></form>', hasList ? () => noteList(id,slot) : null);
+      '<button class="save" type="submit">Save</button></div></form>', hasList ? () => itemList(id,slot) : null);
     const field = sheet.querySelector("input,textarea");
     const times = sheet.querySelector("select");
     if (native) {
@@ -489,7 +501,8 @@
       const save = sheet.querySelector(".save");
       let row;
       function slotChanged() {
-        row = note ? noteRow : items.get(key)?.[0];
+        // Only a timed slot identifies a single item. List edits always use the selected row ID.
+        row = times && times.value !== "priority" ? items.get(key)?.[0] : listRow;
         field.value = row?.text || "";
         if (priority) {
           priority.parentElement.hidden = times.value === "priority";
@@ -512,6 +525,7 @@
           showError("Save or cancel your changes before switching to another entry.");
           return;
         }
+        if (times.value === "priority" && items.has(newKey)) return itemList(id, "priority");
         const draft = field.value, marked = priority.checked;
         key = newKey;
         slotChanged();
@@ -537,7 +551,7 @@
         const text = field.value.trim();
         if (!text || pending) return;
         const command = {op:"save", key, id:row?.id, text, done:!!row?.done,
-          priority:annual || times?.value === "priority" || !!priority?.checked};
+          priority:annual || key.endsWith("/priority") || !!priority?.checked};
         if (await request(command)) {
           draw();
           closeSheet();

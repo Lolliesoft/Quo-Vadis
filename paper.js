@@ -46,6 +46,23 @@ globalThis.Paper = (() => {
     return text(x, y, "Priority", 13) + line(x + 42, y - 2, x + w - 4, y - 2, "light-rule");
   }
 
+  // The editor supplies open priorities first. Reserve room for the count on
+  // the last visible line so the handwriting never runs under it.
+  function priorityLines(st, key, x, y, w, size, capacity, firstY = y) {
+    const rows = st.priorityItems?.(key);
+    if (!rows) return writing(x, y, st.read(key), w, size);
+    const overflow = rows.length - capacity;
+    const top = rows.length > 1 ? firstY : y;
+    return rows.slice(0, capacity).map((row, i) => {
+      const more = i === capacity - 1 && overflow > 0 ? "+" + overflow : "";
+      const width = more ? w - 6 - 9 * more.length : w;
+      const baseline = top + i * (size + 1);
+      const ink = writing(x, baseline, row.text.replace(/\s+/g, " "), width, size, i % 2 ? -1 : -2);
+      return (row.done ? '<g class="crossed">' + ink + '</g>' : ink) +
+        (more ? text(x + w, baseline, more, 15, "mark", "end") : "");
+    }).join("");
+  }
+
   function heading(d, x, top, w) {
     return text(x + 5, top + 26, name(d), 25) +
       text(x + 6, top + 48, `(${pad(d.getUTCMonth()+1)}) ${month(d)}`, 17, "blue") +
@@ -56,16 +73,16 @@ globalThis.Paper = (() => {
     const key = D.key(d), first = st.portrait ? 206 : 180;
     const step = (bottom - first - 16) / 13;
     const headerY = first - 25;
-    const headerNote = st.read(key + "/priority");
     const holiday = key === "2027-11-11";
+    const lines = (st.portrait ? 3 : 2) - (holiday ? 1 : 0);
     let s = heading(d, x, 25, col) + priority(x + 6, 92, col - 9) +
       line(x, 27, x, headerY) + line(x, headerY, x + col - 49, headerY) +
       text(x + col - 6, headerY, counter(d), 12, "blue", "end");
     if (holiday) {
-      s += text(x + col - 6, headerY - 30, "VETERANS DAY (USA)", 10, "mark", "end") +
-        text(x + col - 6, headerY - 18, "REMEMBRANCE DAY (CAN)", 10, "mark", "end");
+      s += text(x + col - 6, headerY - 25, "VETERANS DAY (USA)", 10, "mark", "end") +
+        text(x + col - 6, headerY - 13, "REMEMBRANCE DAY (CAN)", 10, "mark", "end");
     }
-    s += writing(x + 9, 116, headerNote, col - 17, 23);
+    s += priorityLines(st, key + "/priority", x + 9, 116, col - 17, 23, lines, 114);
     s += hit(x, 14, col, headerY - 8, "edit/" + key + "/priority", label(d) + " · Priority or appointment");
     for (let hour = 8; hour <= 21; hour++) {
       const y = first + (hour - 8) * step;
@@ -173,7 +190,7 @@ globalThis.Paper = (() => {
       s += line(left, bottom, left + col * 2 - 6, bottom) +
         line(left, bottom, left, st.h - 26) +
         heading(d, left, bottom + 7, col) + priority(left + col + 5, bottom + 21, col - 12) +
-        writing(left + col + 8, bottom + 49, st.read(key + "/priority"), col - 18, 23) +
+        priorityLines(st, key + "/priority", left + col + 8, bottom + 49, col - 18, 23, st.portrait ? 4 : 2, bottom + 46) +
         line(left + col + 4, st.h - 25, left + col*2 - 53, st.h - 25, "light-rule") +
         text(left + col*2 - 9, st.h - 23, counter(d), 12, "blue", "end") +
         hit(left, bottom, col*2 - 8, st.h-bottom-18, "edit/" + key + "/priority", label(d) + " · Priority or appointment");
@@ -241,7 +258,7 @@ globalThis.Paper = (() => {
         text(x+w/2, 124, months[m], 18, "", "middle") +
         text(x+w/2, 154, "(" + pad(m+1) + ")", 13, "", "middle") +
         text(x+w/2, 169, "Priority", 12, "", "middle") +
-        writing(x+5, top-4, st.read(priorityKey), w-11, 18) +
+        priorityLines(st, priorityKey, x+5, top-4, w-11, 18, st.portrait ? 4 : 1, 186) +
         hit(x, 91, w, top-91, "edit/" + priorityKey, months[m] + " priority");
       for (let day = 1; day <= days; day++) {
         const d = D.date(2027, m, day), wd = d.getUTCDay(), id = D.key(d), y = top + row * (day-1);

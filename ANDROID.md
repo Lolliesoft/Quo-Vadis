@@ -25,7 +25,7 @@ Keep the same package ID and key for updates. If an update reports an incompatib
 
 ## Local reminders
 
-Version 0.2.2 upgrades the SQLite database in place. On Android 13 and later, allow notifications when the diary first opens. If you decline, you can still write in the diary and return to **⋮ → Reminders → Notification settings** later. **Send test** checks Android delivery without adding a diary entry.
+Version 0.2.3 upgrades the SQLite database in place. Each existing daily or monthly priority becomes the first item in its list. On Android 13 and later, allow notifications when the diary first opens. If you decline, you can still write in the diary and return to **⋮ → Reminders → Notification settings** later. **Send test** checks Android delivery without adding a diary entry.
 
 Android has separate channels for priority alerts and the Monday review. Priority alerts include the entry text, subject to Android’s lock-screen privacy settings. Reviews list only the category names. Tapping an alert opens the entry or weekly page, waiting for any draft to be saved or closed.
 

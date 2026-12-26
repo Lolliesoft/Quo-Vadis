@@ -75,6 +75,25 @@ try
     Check(Key(Load().Last()) == "2027-01-11/note0", "Could not carry forward a second week");
     Console.WriteLine("Passed individual and bulk carry, completion, retry, ordering and year change.");
 
+    foreach (var key in new[] { "2027-11/month", "2027-11-14/priority" })
+    {
+        var original = Load().Single(e => Key(e) == key);
+        var second = Send(new { op = "save", key, text = new string('a', 80), priority = false }).Last();
+        var id = Id(second);
+        Check(id != Id(original) && Flag(second, "priority"), "Priority was overwritten or unmarked");
+        Send(new { op = "save", key, id, text = "Return books", done = true });
+        Send(new { op = "save", key, id, text = "Return library books" });
+        var list = Load().Where(e => Key(e) == key).ToArray();
+        Check(list.Length == 2 && list[0].GetRawText() == original.GetRawText() && Flag(list[1], "done")
+            && Body(list[1]) == "Return library books", "List edit lost another priority or its status");
+        Send(new { op = "save", key, text = new string('a', 81) }, false);
+        Send(new { op = "carry", key, id = Id(original) }, false);
+        Send(new { op = "delete", key, id });
+        Send(new { op = "save", key, id, text = "Stale item" }, false);
+        Check(Load().Single(e => Key(e) == key).GetRawText() == original.GetRawText(), "Wrong priority deleted");
+    }
+    Console.WriteLine("Passed priority item editing, completion, length, stale-ID and delete checks.");
+
     var before = Load();
     foreach (var key in new[] { "2026-12/month", "2027-13/month", "2027-02-29/priority", "2027-11-09/note0",
         "2027-11-08/note4", "2027-11-10/21:30", "2027-11-10/08:15", "2027-11-14/09:30", "2028-01-03/priority" })
