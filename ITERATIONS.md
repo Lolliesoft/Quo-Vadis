@@ -1,0 +1,42 @@
+# 2027 diary · Proposed iterations
+
+**First milestone — an Android APK you can write in offline.** Open the diary, enter a Wednesday appointment at 10:30, rotate the phone, close the app and restart the phone. The appointment should still be on Wednesday at 10:30. This is the first test to run before adding reminders.
+
+The [weekly spread](mockups/week.png), [portrait pages](mockups/portrait.png) and [Anno-Planning](mockups/anno-planning.png) are the visual references. Keep the browser preview available for comparison. These milestones describe future work.
+
+## 1 · Write in the diary on Android
+
+- [ ] Build a .NET MAUI project for Android with an iOS target that can be built separately. Package the existing page drawings, styles, editor and fonts locally in [HybridWebView](https://learn.microsoft.com/en-us/dotnet/maui/user-interface/controls/hybridwebview). Leave the simulated phone frame and sample entries in the browser preview.
+- [ ] Install the first APK on a physical phone. Check the text size, taps on half-hour slots, keyboard, Android Back button, page turns and rotation before changing the layout.
+- [ ] Open to the current local week within the 2027 diary. Use the closest available spread outside that range. Preserve the Sunday strip, both portrait pages and the date links from Anno-Planning.
+- [ ] Replace the temporary edit map in the app with shared C# code backed by [SQLite](https://learn.microsoft.com/en-us/dotnet/maui/data-cloud/database-sqlite). Confirm a save only after the write succeeds. Keep the draft available if it fails. Support edits and deletions.
+- [ ] Keep the daily and monthly Priority lines. Add a Priority switch inside the appointment editor so a timed appointment can still occupy its original slot. Give each entry a stable identifier. Keep weekly notes together under the Monday date, including weeks that cross New Year.
+
+**Phone check** · In airplane mode, save the Wednesday appointment, a Sunday entry, a daily priority, a monthly priority and text in each of the four weekly blocks. Rotate, restart and reopen via the year planner. Check each entry, change one, delete another and reopen. Repeat across January 1 and December 31. Keep the app ID and signing key consistent so the next build can update in place.
+
+## 2 · Add priority reminders and one Monday review
+
+Use [local notifications](https://learn.microsoft.com/en-us/dotnet/maui/platform-integration/local-notifications). The timing below is a proposed starting point. Use the phone's local clock and allow the morning time and appointment lead time to change.
+
+| What you write | Suggested reminder | Where a tap takes you |
+| --- | --- | --- |
+| Daily Priority line | Once at 8 am that day | That day's priority |
+| Timed appointment marked Priority | 15 minutes before it starts | The appointment |
+| Anno-Planning monthly priority | Once at 8 am on the first of the month | That month's priority |
+| Phone, @, notepad and pencil blocks | One combined review on Monday at 8 am if any block contains text | The four blocks for that week |
+
+Keep ordinary appointments quiet. For the Monday review, name the filled categories in a single notification and show the complete text inside the diary. For example, **“This week · Calls, email and notes”**. Editing a block after Monday's review should never send a second review. Keep the review and priority alerts independently switchable.
+
+Request [notification permission](https://developer.android.com/develop/ui/compose/notifications/notification-permission) when reminders are enabled. Keep the diary usable if permission is declined. Use shared C# rules to calculate when and what to remind, with separate Android and iOS scheduling code. Follow [Android alarm guidance](https://developer.android.com/develop/background-work/services/alarms) for time-sensitive appointments. If precise timing is unavailable, explain that alerts may arrive late.
+
+**Phone check** · Set a reminder a few minutes ahead, close the diary and lock the phone. Verify it opens the right entry. Move it and verify the old alert is gone. Delete or unmark it and verify no alert fires. Check a restart, a clock or time-zone change, denied permissions and one filled and one empty Monday. Test all four blocks together and confirm a single weekly review.
+
+## 3 · Make it dependable for daily use
+
+- [ ] Export a private backup and restore it into a clean test installation. Verify appointments, priorities, weekly blocks and preferences, then rebuild future reminders without duplicates.
+- [ ] Install an update over the previous APK and check that the diary survives. Keep personal backups, live data and signing keys outside this repository.
+- [ ] Use the diary alongside the paper version for one week. Review missed taps, small text, Sunday navigation and any unwanted alerts before adding features.
+
+## 4 · Optional iPhone build
+
+Keep the pages, storage and reminder rules shared from the first iteration. When a [Mac with Xcode](https://learn.microsoft.com/en-us/dotnet/maui/ios/pair-to-mac) is available, build and sign the iOS target, connect iOS notification delivery and repeat the same phone checks. Verify the type size, keyboard and page turns on an iPhone. Test importing an Android backup separately from any future decision about synchronization.

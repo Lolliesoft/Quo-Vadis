@@ -4,6 +4,8 @@ An English-language Android design study for a longtime user of the Business wee
 
 [Download the offline preview](https://github.com/Lolliesoft/Quo-Vadis/raw/refs/heads/main/Planner-2027.html) · [Blank refill](mockups/week.png) · [Portrait pages](mockups/portrait.png) · [Writing](mockups/writing.png)
 
+[Proposed Android and iPhone iterations](ITERATIONS.md) cover the first installable diary, priority reminders, the Monday review and backups.
+
 ![Weekly spread with fictional entries](mockups/week-with-entries.png)
 
 ## Try the pages
