@@ -35,6 +35,13 @@ globalThis.Paper = (() => {
     return text(x, y, trimmed, size, "hand", "start", `transform="rotate(${tilt} ${x} ${y})" ${fit}`);
   }
 
+  function appointment(st, slot, x, y, w, size, tilt) {
+    const mark = st.isPriority(slot);
+    const star = mark ? `<path transform="translate(${x} ${y-12})" fill="#b34321" d="M6 0 7.6 4.1 12 4.6 8.6 7.5 9.7 12 6 9.4 2.3 12 3.4 7.5 0 4.6 4.4 4.1Z"/>` : "";
+    const gap = mark ? 15 : 0;
+    return star + writing(x + gap, y, st.read(slot), w - gap, size, tilt);
+  }
+
   function priority(x, y, w) {
     return text(x, y, "Priority", 13) + line(x + 42, y - 2, x + w - 4, y - 2, "light-rule");
   }
@@ -72,7 +79,7 @@ globalThis.Paper = (() => {
         const entry = st.read(slotKey);
         const paired = st.read(key + "/" + time(hour * 2 + 1 - half));
         if (entry) {
-          s += writing(x + 21, baseline, entry, col - (endCol && !half ? 55 : 31),
+          s += appointment(st, slotKey, x + 21, baseline, col - (endCol && !half ? 55 : 31),
             paired ? Math.min(step / 2 + 1, 24) : Math.min(step * .72, 26), half ? 1 : -1.5);
         } else if (holiday && slot === "08:30" && !paired) {
           s += text(x + 22, baseline + 3, "Holiday   (USA)", 16, "blue", "start", 'opacity=".76"');
@@ -136,9 +143,18 @@ globalThis.Paper = (() => {
       const y = cuts[i], slot = D.key(st.start) + "/note" + i;
       if (i) s += line(x, y, x + w, y);
       s += noteMark(i, x + 4, y + 6);
-      const rows = st.read(slot).split("\n");
-      rows.slice(0, Math.floor((cuts[i+1]-y-6)/26)).forEach((row,j) => {
-        s += writing(x + 32, y + 26 + j * 26, row, w - 42, 24, j % 2 ? 0 : -1.3);
+      const rows = st.noteItems(slot) ?? st.read(slot).split("\n").map(text => ({text}));
+      const capacity = Math.floor((cuts[i+1]-y-6)/26);
+      rows.slice(0, capacity).forEach((row,j) => {
+        const yy = y + 26 + j*26, more = j === capacity-1 && rows.length > capacity;
+        const msg = row.text.replace(/\s+/g, " ");
+        const entry = writing(x + 32, yy, msg, w - (more ? 88 : 54), 24, j % 2 ? 0 : -1.3);
+        if (row.done) s += '<g class="crossed">' + entry + '</g>';
+        else if (row.carried) {
+          s += '<g class="carried">' + entry + '</g>' +
+            `<path d="M${x+w-23} ${yy-7}h16l-6-5m6 5-6 5" stroke="#006494" stroke-width="2" fill="none"/>`;
+        } else s += entry;
+        if (more) s += text(x+w-30, yy, "+" + (rows.length-capacity), 15, "blue", "end");
       });
       s += hit(x, y, w, cuts[i+1]-y, "edit/" + slot, "Weekly " + cat.toLowerCase());
     });
@@ -173,7 +189,7 @@ globalThis.Paper = (() => {
       s += text(x + 6, y + 2, hour, st.portrait ? 18 : 14, "", "middle") +
         line(x + 17, y+1, x+col-42, y+1, "dot") +
         text(x+col-10, y+3, civil(hour), st.portrait ? 12 : 11, "", "end") +
-        writing(x + 19, y, st.read(slot), col-62, 21) +
+        appointment(st, slot, x + 19, y, col-62, 21) +
         hit(x-3, y-19, col, row, "edit/" + slot, label(d) + " " + time(hour*2), j === 0);
     }
     return s;

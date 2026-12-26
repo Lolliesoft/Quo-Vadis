@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" class="handset">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fffefa">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'">
+  <title>Quo Vadis · 2027</title>
+  <link rel="stylesheet" href="planner.css">
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="book" viewBox="0 0 24 24">
+        <path d="M2 4.6c3.5-.8 7.4-.3 10 1.5 2.6-1.8 6.5-2.3 10-1.5v14c-3.5-.8-7.4-.3-10 1.5-2.6-1.8-6.5-2.3-10-1.5zM12 6v14"/>
+      </symbol>
+      <symbol id="calendar" viewBox="0 0 24 24">
+        <rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/>
+        <path d="M7.5 2.5V6m9-3.5V6M3 9h18M7.5 13h.4m3.9 0h.4m3.9 0h.4m-9 4h.4m3.9 0h.4m3.9 0h.4"/>
+      </symbol>
+      <symbol id="prev" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+      <symbol id="next" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+      <symbol id="dots" viewBox="0 0 24 24"><path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3.5"/></symbol>
+      <symbol id="landscape" viewBox="0 0 24 24"><rect x="1.5" y="5.5" width="21" height="13" rx="2.5"/><path d="M5 10v4"/></symbol>
+      <symbol id="portrait" viewBox="0 0 24 24"><rect x="5.5" y="1.5" width="13" height="21" rx="2.5"/><path d="M10 19h4"/></symbol>
+      <symbol id="edit" viewBox="0 0 24 24"><path d="m4 15 12-12a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1zM14 5l5 5M4 15l5 5"/></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    </defs>
+  </svg>
+  <main id="device" aria-label="Quo Vadis diary">
+    <div class="screen">
+      <div id="phone-header"></div>
+      <div id="paper"></div>
+      <div id="phone-footer"></div>
+      <div id="overlay" hidden>
+        <section role="dialog" aria-modal="true" aria-labelledby="sheet-title" id="sheet"></section>
+      </div>
+    </div>
+  </main>
+  <div id="announcement" class="sr" aria-live="polite"></div>
+  <script src="_framework/hybridwebview.js"></script>
+  <script src="bridge.js"></script>
+  <script src="calendar.js"></script>
+  <script src="moons.js"></script>
+  <script src="paper.js"></script>
+  <script src="planner.js"></script>
+</body>
+</html>

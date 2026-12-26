@@ -1,16 +1,18 @@
-# 2027 diary · Proposed iterations
+# 2027 diary · Iterations
 
 **First milestone — an Android APK you can write in offline.** Open the diary, enter a Wednesday appointment at 10:30, rotate the phone, close the app and restart the phone. The appointment should still be on Wednesday at 10:30. This is the first test to run before adding reminders.
 
-The [weekly spread](mockups/week.png), [portrait pages](mockups/portrait.png) and [Anno-Planning](mockups/anno-planning.png) are the visual references. Keep the browser preview available for comparison. These milestones describe future work.
+The [weekly spread](mockups/week.png), [portrait pages](mockups/portrait.png) and [Anno-Planning](mockups/anno-planning.png) are the visual references. See the [Android build notes](ANDROID.md) for the working app. The [browser preview](Planner-2027.html) remains a temporary demo.
 
 ## 1 · Write in the diary on Android
 
-- [ ] Build a .NET MAUI project for Android with an iOS target that can be built separately. Package the existing page drawings, styles, editor and fonts locally in [HybridWebView](https://learn.microsoft.com/en-us/dotnet/maui/user-interface/controls/hybridwebview). Leave the simulated phone frame and sample entries in the browser preview.
-- [ ] Install the first APK on a physical phone. Check the text size, taps on half-hour slots, keyboard, Android Back button, page turns and rotation before changing the layout.
-- [ ] Open to the current local week within the 2027 diary. Use the closest available spread outside that range. Preserve the Sunday strip, both portrait pages and the date links from Anno-Planning.
-- [ ] Replace the temporary edit map in the app with shared C# code backed by [SQLite](https://learn.microsoft.com/en-us/dotnet/maui/data-cloud/database-sqlite). Confirm a save only after the write succeeds. Keep the draft available if it fails. Support edits and deletions.
-- [ ] Keep the daily and monthly Priority lines. Add a Priority switch inside the appointment editor so a timed appointment can still occupy its original slot. Give each entry a stable identifier. Keep weekly notes together under the Monday date, including weeks that cross New Year.
+- [x] Build a .NET MAUI project for Android with a separate iOS target. Package the existing page drawings, styles, editor and fonts locally in [HybridWebView](https://learn.microsoft.com/en-us/dotnet/maui/user-interface/controls/hybridwebview).
+- [x] Install the first signed APK on a physical Android phone.
+- [x] Open to the current local week within the 2027 diary. Use the closest available spread outside that range. Preserve the Sunday strip, both portrait pages and the date links from Anno-Planning.
+- [x] Save entries through shared C# code backed by [SQLite](https://learn.microsoft.com/en-us/dotnet/maui/data-cloud/database-sqlite). Confirm a save only after the write succeeds. Keep the draft available if it fails. Support edits and deletions.
+- [x] Keep daily and monthly Priority lines. Allow a timed appointment to be marked Priority without changing its slot.
+- [x] Carry one unfinished item or all open items into the same categories on the following Monday. Preserve the originals, skip completed or already carried items and retain anything already on next week's page.
+- [ ] Review text size, half-hour taps, keyboard, Android Back, rotation and the phone check below during everyday use.
 
 **Phone check** · In airplane mode, save the Wednesday appointment, a Sunday entry, a daily priority, a monthly priority and text in each of the four weekly blocks. Rotate, restart and reopen via the year planner. Check each entry, change one, delete another and reopen. Repeat across January 1 and December 31. Keep the app ID and signing key consistent so the next build can update in place.
 

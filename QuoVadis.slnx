@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Diary.Core/Diary.Core.csproj" />
+    <Project Path="src/QuoVadis/QuoVadis.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Diary.Core.Tests/Diary.Core.Tests.csproj" />
+  </Folder>
+</Solution>

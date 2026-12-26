@@ -1,14 +1,27 @@
 # Quo Vadis · 2027
 
-An English-language Android design study for a longtime user of the Business weekly refill. The browser mockup opens to **8–14 November 2027**, week 45. The spread keeps four days on the left page, two days and four note areas on the right, and Sunday across the bottom.
+An English-language .NET MAUI diary for Android, based on the Business weekly refill. The spread keeps four days on the left page, two days and four note areas on the right, and Sunday across the bottom.
+
+## Android diary · Iteration 1
+
+The installed app opens to the current local week, or the closest spread in the 2027 diary. Turn the phone sideways to see both pages. Tap the date or the three dots for the weekly menu. In landscape, tap the week number. Tap **This week** to go back to the current page.
+
+- Tap a line to write. Choose a half hour, mark **Priority** if needed and tap **Save**. Daily and monthly priority lines are separate. Reminder notifications are planned for a later build.
+- Add separate items in the Phone, Email, To do and Notes blocks. Open a filled block to check items off, edit them, or tap **Next week** beside an unfinished item.
+- To copy everything still open, select **Carry forward** in the weekly menu. The original items stay marked on the old page. Completed and previously copied items are skipped. New items are added to the same sections alongside anything already written. The final spread has no following week.
+- Entries are stored in a private SQLite database on the device. **Keep this installation in place.** Uninstalling or clearing app data can remove the diary. Export and restore are still planned. Use the same application ID and signing identity for updates.
+
+See [Android build instructions](ANDROID.md) and the [iteration plan](ITERATIONS.md). The app project includes a separate iOS target for future testing.
+
+## Browser preview
+
+The browser mockup opens to **8–14 November 2027**, week 45. The browser is a temporary design preview. Permanent storage, checklists and carry-forward are features of the installed app.
 
 [Download the offline preview](https://github.com/Lolliesoft/Quo-Vadis/raw/refs/heads/main/Planner-2027.html) · [Blank refill](mockups/week.png) · [Portrait pages](mockups/portrait.png) · [Writing](mockups/writing.png)
 
-[Proposed Android and iPhone iterations](ITERATIONS.md) cover the first installable diary, priority reminders, the Monday review and backups.
-
 ![Weekly spread with fictional entries](mockups/week-with-entries.png)
 
-## Try the pages
+### Try the pages
 
 Open **Planner-2027.html** in a browser. All fonts and dates are in this one file. There is no installation or sign-in. This is an interactive mockup. **Entries disappear when you reload or close it.** Use sample appointments for testing.
 

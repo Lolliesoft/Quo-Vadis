@@ -3,7 +3,8 @@
   const root = document.documentElement, $ = selector => document.querySelector(selector);
   const paper = $("#paper"), overlay = $("#overlay"), sheet = $("#sheet");
   const first = D.monday(D.date(2027,0,1)), last = D.monday(D.date(2027,11,31));
-  const initial = new URLSearchParams(location.hash.slice(1));
+  const native = globalThis.DiaryNative;
+  const initial = new URLSearchParams(native ? "" : location.hash.slice(1));
   const samples = {
     "2027-11-08/priority":"Send proofs",
     "2027-11-08/09:00":"Team meeting",
@@ -26,7 +27,17 @@
     "2027-11-08/note3":"Look up train times for\nthe weekend.",
     "2027-11/month":"Travel"
   };
-  const edits = new Map();
+  const edits = new Map(), items = new Map();
+  let pending = false, ready = !native;
+  function currentPage() {
+    const now = new Date();
+    // Turn local calendar fields into the UTC-based dates used for drawing the pages.
+    const today = D.date(now.getFullYear(), now.getMonth(), now.getDate());
+    const monday = D.monday(today);
+    if (monday < first) return {start:first, side:0};
+    if (monday > last) return {start:last, side:1};
+    return {start:monday, side:Number([5,6,0].includes(today.getUTCDay()))};
+  }
   let landscapePreference = !initial.has("portrait");
   let mobile = false;
   const state = {
@@ -34,8 +45,14 @@
     annual:initial.has("year"), samples:initial.has("ink"),
     start:D.date(2027,10,8), h:740,
     read(k) { return edits.get(k) ?? (this.samples ? samples[k] : "") ?? ""; },
-    hasDay(id) { return this.days.has(id); }
+    hasDay(id) { return this.days.has(id); },
+    isPriority(k) { return items.get(k)?.[0]?.priority; },
+    noteItems(k) { return native ? items.get(k) || [] : null; }
   };
+  if (native) {
+    Object.assign(state, currentPage());
+    root.classList.add("native");
+  }
 
   const icon = id => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
   const button = (id, content, title, extra = "") =>
@@ -67,13 +84,15 @@
       prev + button("menu", title, "Week " + D.week(start) + " · " + title, 'class="title"') + next + more;
     $("#phone-footer").innerHTML = (annual ? tab(0, "Jan – Jun") + tab(1, "Jul – Dec") :
       tab(0, "Mon – Thu") + tab(1, "Fri – Sun")) + button(...jump);
-    const date = button("menu", dateRange(), "Planner menu", 'class="range"');
-    $("#navigation").innerHTML = (annual ? "" : `<div class="turner">${prev}${date}${next}</div>`) +
-      button(jump[0], jump[1] + " planner", jump[2], 'class="jump"');
-    for (const role of ["landscape","portrait"]) {
-      $('[data-action="' + role + '"]').setAttribute("aria-pressed", portrait === (role === "portrait"));
+    if (!native) {
+      const date = button("menu", dateRange(), "Planner menu", 'class="range"');
+      $("#navigation").innerHTML = (annual ? "" : `<div class="turner">${prev}${date}${next}</div>`) +
+        button(jump[0], jump[1] + " planner", jump[2], 'class="jump"');
+      for (const role of ["landscape","portrait"]) {
+        $('[data-action="' + role + '"]').setAttribute("aria-pressed", portrait === (role === "portrait"));
+      }
+      $(".top [data-action=samples]").setAttribute("aria-checked", state.samples);
     }
-    $(".top [data-action=samples]").setAttribute("aria-checked", state.samples);
     $("#announcement").textContent = title + (portrait ? " · Page " + ((annual ? half : side)+1) : "");
   }
 
@@ -82,7 +101,7 @@
     const {portrait, annual, side, half} = state;
     state.h = Math.max(portrait ? 925 : 660, Math.min(portrait ? 1750 : 910,
       Math.round(height / width * (portrait ? 750 : 1500))));
-    state.days = new Set([...Object.keys(samples), ...edits.keys()]
+    state.days = new Set([...(state.samples ? Object.keys(samples) : []), ...edits.keys()]
       .filter(k => state.read(k) && !k.includes("/note")).map(k => k.split("/")[0]));
     paper.innerHTML = (portrait ? [annual ? half : side] : [0,1]).map(n => P.page(state, n)).join("");
     // Preserve natural spacing in short notes and keep long ones inside the column.
@@ -94,10 +113,11 @@
   }
 
   function render() {
-    mobile = matchMedia("(pointer:coarse), (max-width:620px), (max-height:540px)").matches;
+    mobile = !!native || matchMedia("(pointer:coarse), (max-width:620px), (max-height:540px)").matches;
     state.portrait = mobile ? innerHeight > innerWidth : !landscapePreference;
     root.classList.toggle("handset", mobile);
     root.classList.toggle("portrait", state.portrait);
+    if (!ready) return;
     controls();
     draw();
   }
@@ -116,33 +136,179 @@
     }
   }
 
-  let lastFocus;
-  function openSheet(title, body) {
+  let lastFocus, onDismiss;
+  function openSheet(title, body, back) {
     if (overlay.hidden) lastFocus = document.activeElement;
+    onDismiss = back;
     overlay.hidden = false;
     sheet.innerHTML = '<h2 id="sheet-title">' + title + button("dismiss", icon("close"), "Close") + "</h2>" + body;
+    sheet.scrollTop = 0;
     document.querySelectorAll(".viewer, #paper, #phone-header, #phone-footer").forEach(el => el.inert = true);
     sheet.querySelector("input,textarea,.option,button:last-child")?.focus({preventScroll:true});
   }
   function closeSheet() {
-    if (overlay.hidden) return;
+    if (overlay.hidden || pending) return;
+    onDismiss = null;
     overlay.hidden = true;
     sheet.replaceChildren();
     document.querySelectorAll("[inert]").forEach(el => el.inert = false);
     if (lastFocus?.isConnected) lastFocus.focus({preventScroll:true});
   }
 
+  function dismiss() {
+    if (pending || !ready) return;
+    if (onDismiss) onDismiss();
+    else closeSheet();
+  }
+
+  function showError(message) {
+    let error = sheet.querySelector("[role=alert]");
+    if (!error) {
+      error = document.createElement("p");
+      error.setAttribute("role", "alert");
+      sheet.append(error);
+    }
+    error.textContent = message;
+    error.scrollIntoView({block:"nearest"});
+  }
+
+  // Keep the last confirmed snapshot on screen until SQLite acknowledges a write.
+  async function request(command) {
+    if (pending) return false;
+    pending = true;
+    sheet.inert = true;
+    sheet.setAttribute("aria-busy", "true");
+    sheet.querySelector("[role=alert]")?.remove();
+    let response;
+    try {
+      response = await native.request(command);
+    } catch {
+      // Treat bridge interruptions like a failed save. Never retry a write silently.
+    } finally {
+      sheet.inert = false;
+      sheet.removeAttribute("aria-busy");
+      pending = false;
+    }
+    if (!response?.ok || !Array.isArray(response.entries)) {
+      showError(response?.error || "The diary didn't respond. Please try again.");
+      return false;
+    }
+    items.clear();
+    edits.clear();
+    for (const row of response.entries) {
+      if (!items.has(row.key)) items.set(row.key, []);
+      items.get(row.key).push(row);
+      edits.set(row.key, row.text);
+    }
+    return true;
+  }
+
+  async function load() {
+    openSheet("Opening diary", "<p>Reading your entries…</p>");
+    sheet.querySelector("[data-action=dismiss]").hidden = true;
+    if (!await request({op:"load"})) {
+      $("#sheet-title").textContent = "Couldn’t open diary";
+      sheet.querySelector("p").remove();
+      sheet.insertAdjacentHTML("beforeend", button("retry", "Try again", "Try again", 'class="option"'));
+      return;
+    }
+    ready = true;
+    closeSheet();
+    render();
+  }
+
+  const mondayKey = () => D.key(state.start);
+  const openItems = () => P.categories.flatMap((_,i) => state.noteItems(mondayKey() + "/note" + i))
+    .filter(row => !row.done && !row.carried);
+  const nextMonday = () => P.label(D.add(state.start,7));
+
+  async function carry(row) {
+    if (state.start >= last) return;
+    const change = row ? {op:"carry", key:row.key, id:row.id} : {op:"carryWeek", monday:mondayKey()};
+    if (!await request(change)) return;
+    state.start = D.add(state.start,7);
+    state.side = 1;
+    state.annual = false;
+    closeSheet();
+    render();
+  }
+
+  function confirmCarry() {
+    const n = openItems().length;
+    openSheet("Carry forward", "<p>Copy " + n + (n === 1 ? " unfinished item" : " unfinished items") +
+      " into the same sections for the week of " + nextMonday() +
+      "? The originals stay on this page.</p>" +
+      '<div class="actions">' + button("dismiss", "Cancel", "Cancel") +
+      button("confirmCarry", "Carry forward", "Carry forward", 'class="save"') + "</div>", menu);
+  }
+
   function menu() {
     const submenu = state.annual ? button("week", icon("book") + "Weekly planner", "Weekly planner", 'class="option"') :
       button("year", icon("calendar") + "Anno-Planning 2027", "Year planner", 'class="option"');
+    if (native) {
+      const count = openItems().length;
+      let forward = "";
+      if (!state.annual) {
+        forward = state.start >= last ? "<p>This is the final week of the 2027 diary.</p>" :
+          button("carryWeek", icon("next") + "Carry unfinished items forward (" + count + ")",
+            "Carry unfinished items forward", 'class="option"' + (count ? "" : " disabled"));
+      }
+      openSheet(state.annual ? "Anno-Planning 2027" : dateRange(),
+        button("today", icon("calendar") + "This week", "This week", 'class="option"') + submenu + forward +
+        "<p>Swipe to turn pages. Tap a time to write, or a weekly note to add and check off items.</p>");
+      return;
+    }
     openSheet(state.annual ? "Anno-Planning 2027" : "Week " + D.week(state.start) + " · " + dateRange(),
       submenu + sampleButton() +
       '<p>Swipe to turn pages. Tap a time, priority or note to write. Tap a mini calendar for the year.</p>' +
       '<p>Sample entries appear on 8–14 November. Changes last until you reload this preview.</p>');
   }
 
-  function editor(id, slot) {
+  function noteList(id, slot, scroll = 0) {
+    const key = id + "/" + slot;
+    const rows = state.noteItems(key);
+    if (!rows.length) return closeSheet();
+    const title = P.categories[Number(slot[4])] + " · Week " + D.week(pageDate(id));
+    openSheet(title, '<div class="item-list"></div>' +
+      button("addItem", icon("edit") + "Add item", "Add item", 'class="option"') +
+      (state.start >= last ? "<p>This is the final week of the 2027 diary.</p>" :
+       "<p>Tap an item to edit it. Next week copies it to " + nextMonday() + " and keeps the original here.</p>"));
+    const list = sheet.querySelector(".item-list");
+    for (const row of rows) {
+      const li = document.createElement("div");
+      li.className = "note-item" + (row.done ? " completed" : "");
+      const forward = row.carried ? '<span class="forwarded">Carried</span>' :
+        row.done || state.start >= last ? "" : '<button class="carry-one">Next week' + icon("next") + '</button>';
+      li.innerHTML = '<button class="check-item" role="checkbox" aria-checked="' + row.done +
+        '"><span></span></button><button class="edit-item"></button>' + forward;
+      const check = li.querySelector(".check-item");
+      check.setAttribute("aria-label", (row.done ? "Reopen " : "Complete ") + row.text);
+      check.onclick = async () => {
+        const saved = await request({op:"save", key, id:row.id, text:row.text, done:!row.done, priority:row.priority});
+        if (saved) {
+          draw();
+          noteList(id, slot, sheet.scrollTop);
+        }
+      };
+      const edit = li.querySelector(".edit-item");
+      edit.textContent = row.text;
+      edit.onclick = () => editor(id, slot, row);
+      const next = li.querySelector(".carry-one");
+      if (next) {
+        next.setAttribute("aria-label", "Carry " + row.text + " forward to next week");
+        next.onclick = () => carry(row);
+      }
+      list.append(li);
+    }
+    sheet.querySelector("[data-action=addItem]").onclick = () => editor(id, slot, null);
+    sheet.scrollTop = scroll;
+  }
+
+  function editor(id, slot, noteRow) {
     const annual = slot === "month", note = slot.startsWith("note");
+    let key = id + "/" + slot;
+    const hasList = note && native && state.noteItems(key).length > 0;
+    if (hasList && noteRow === undefined) return noteList(id, slot);
     const day = annual ? null : pageDate(id);
     const title = annual ? P.months[Number(id.slice(5))-1] + " priority" :
       note ? P.categories[Number(slot[4])] + " · Week " + D.week(day) : P.label(day);
@@ -156,12 +322,77 @@
         `<option value="${k}" ${k === slot ? "selected" : ""}>${k === "priority" ? "Priority" : k}${state.read(id + "/" + k) ? "  ·  " + P.escape(state.read(id + "/" + k).slice(0,25)) : ""}</option>`
       ).join("") + "</select>";
     }
-    openSheet(title, '<form>' + selector + fields +
-      '<div class="actions">' + button("dismiss", "Cancel", "Cancel") + '<button class="save" type="submit">Save</button></div></form>');
+    const del = native ? button("delete", "Delete", "Delete", 'class="delete" hidden') : "";
+    const flag = native && selector ? '<label class="flag"><input id="priority-flag" type="checkbox">Priority</label>' : "";
+    openSheet(title, '<form>' + selector + fields + flag +
+      '<div class="actions">' + del + button("dismiss", "Cancel", "Cancel") +
+      '<button class="save" type="submit">Save</button></div></form>', hasList ? () => noteList(id,slot) : null);
     const field = sheet.querySelector("input,textarea");
-    let key = id + "/" + slot;
-    field.value = state.read(key);
     const times = sheet.querySelector("select");
+    if (native) {
+      const priority = sheet.querySelector("#priority-flag");
+      const remove = sheet.querySelector("[data-action=delete]");
+      const save = sheet.querySelector(".save");
+      let row;
+      function slotChanged() {
+        row = note ? noteRow : items.get(key)?.[0];
+        field.value = row?.text || "";
+        if (priority) {
+          priority.parentElement.hidden = times.value === "priority";
+          priority.checked = !!row?.priority;
+        }
+        remove.hidden = !row;
+        remove.textContent = "Delete";
+        save.disabled = !field.value.trim();
+      }
+      slotChanged();
+      field.oninput = () => {
+        save.disabled = !field.value.trim();
+        remove.textContent = "Delete";
+      };
+      if (times) times.onchange = () => {
+        const newKey = id + "/" + times.value;
+        const dirty = field.value !== (row?.text || "") || priority.checked !== !!row?.priority;
+        if (dirty && (row || items.has(newKey))) {
+          times.value = key.split("/")[1];
+          showError("Save or cancel your changes before switching to another entry.");
+          return;
+        }
+        const draft = field.value, marked = priority.checked;
+        key = newKey;
+        slotChanged();
+        if (dirty) {
+          field.value = draft;
+          priority.checked = marked;
+          save.disabled = !draft.trim();
+        }
+      };
+      remove.onclick = async () => {
+        if (!row || pending) return;
+        if (remove.textContent === "Delete") {
+          remove.textContent = "Confirm delete";
+          return;
+        }
+        if (await request({op:"delete", key, id:row.id})) {
+          draw();
+          dismiss();
+        }
+      };
+      sheet.querySelector("form").onsubmit = async event => {
+        event.preventDefault();
+        const text = field.value.trim();
+        if (!text || pending) return;
+        const command = {op:"save", key, id:row?.id, text, done:!!row?.done,
+          priority:annual || times?.value === "priority" || !!priority?.checked};
+        if (await request(command)) {
+          draw();
+          closeSheet();
+        }
+      };
+      field.focus({preventScroll:true});
+      return;
+    }
+    field.value = state.read(key);
     if (times) times.onchange = () => {
       const previous = state.read(key);
       key = id + "/" + times.value;
@@ -177,11 +408,16 @@
   }
 
   function act(action) {
+    if (pending || (!ready && action !== "retry")) return;
     const [kind, arg, slot] = action.split("/");
     switch (kind) {
       case "edit": return editor(arg, slot);
       case "menu": return menu();
-      case "dismiss": return closeSheet();
+      case "dismiss": return dismiss();
+      case "retry": return load();
+      case "today": Object.assign(state, currentPage(), {annual:false}); break;
+      case "carryWeek": return confirmCarry();
+      case "confirmCarry": return carry();
       case "samples":
         state.samples = !state.samples;
         if (state.samples && !state.annual) state.start = D.date(2027,10,8);
@@ -229,12 +465,12 @@
   });
   document.addEventListener("click", e => {
     if (performance.now() < suppress && e.detail) return;
-    if (e.target === overlay) return closeSheet();
+    if (e.target === overlay) return dismiss();
     const el = e.target.closest("[data-action]");
     if (el && !el.disabled) act(el.dataset.action);
   });
   document.addEventListener("keydown", e => {
-    if (e.key === "Escape") return closeSheet();
+    if (e.key === "Escape") return dismiss();
     if (!overlay.hidden || e.ctrlKey || e.altKey || e.metaKey) return;
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") act(e.key === "ArrowLeft" ? "prev" : "next");
     if ((e.key === "Enter" || e.key === " ") && e.target.matches(".hit")) {
@@ -243,5 +479,14 @@
     }
   });
   addEventListener("resize", render);
+  if (native) {
+    window.diaryBack = () => {
+      if (!overlay.hidden && ready) dismiss();
+      else if (state.annual) act("week");
+      else return false;
+      return true;
+    };
+    load();
+  }
   render();
 })();

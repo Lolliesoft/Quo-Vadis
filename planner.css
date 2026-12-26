@@ -167,3 +167,40 @@ h1 span{font:400 .89em var(--body);letter-spacing:-.02em;color:#647483}
 .handset .screen{inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);border-radius:0}
 .handset #phone-header{font-size:clamp(15px,4.2vw,21px);height:clamp(46px,6.5dvh,64px)}
 .handset #phone-footer{padding:0 2%;font-size:clamp(13px,3.55vw,18px);height:clamp(48px,7dvh,68px)}
+
+/* The installed diary keeps one independently editable item per weekly line. */
+.crossed .hand{fill:#67757b;text-decoration:line-through}
+.carried .hand{fill:#4f6e92}
+.native #overlay{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.native #sheet{overscroll-behavior:contain;min-height:0;padding:14px 20px 20px}
+.native #sheet h2{margin-bottom:10px}
+.native #sheet h2 button{min-width:40px;height:40px}
+.native #sheet form{grid-template-columns:minmax(0,1fr);gap:10px}
+.native #sheet .actions{gap:14px;flex-wrap:wrap}
+.native #sheet .actions .delete{color:#a33e2c;margin-right:auto}
+.native #sheet .actions .save{padding:0 22px}
+.native #sheet .flag{display:flex;gap:10px;align-items:center;min-height:40px}
+.native #sheet #priority-flag{width:21px;height:21px;margin:0;accent-color:var(--blue)}
+.native #sheet p[role=alert]{color:#a33e2c;font-weight:500}
+.native #sheet[aria-busy=true]{opacity:.83}
+.note-item{display:flex;align-items:center;border-top:1px solid #dbe1e3;min-height:56px}
+.note-item .edit-item{padding:13px 4px;flex:1;min-width:0;text-align:left;justify-content:flex-start;font-weight:400;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap}
+.note-item .check-item{width:44px;height:48px;flex:none;margin-left:-10px}
+.note-item .check-item span{height:21px;width:21px;border:1.5px solid #829296;border-radius:50%}
+.note-item.completed .check-item span{background:var(--blue);border-color:var(--blue)}
+.note-item.completed .check-item span:after{content:"";display:block;width:5px;height:10px;margin:2px 6px;border:solid white;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.note-item.completed .edit-item{text-decoration:line-through;color:#617176}
+.note-item .carry-one,.note-item .forwarded{padding-left:12px;font-size:14px;gap:1px;color:var(--blue)}
+.note-item .carry-one{min-height:48px}
+.note-item .forwarded{color:#52636a}
+.note-item .carry-one svg{width:16px}
+@media(max-height:420px){
+  .native #sheet{padding:4px 16px 8px;max-height:100%}
+  .native #sheet h2{margin-bottom:2px;font-size:18px}
+  .native #sheet form{gap:5px}
+  .native #sheet textarea{min-height:60px}
+}
+@media(max-height:320px) and (min-width:490px){
+  .native #sheet form:has(select){grid-template-columns:36% minmax(0,1fr)}
+  .native #sheet .actions{grid-column-end:-1}
+}
