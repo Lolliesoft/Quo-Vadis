@@ -25,9 +25,20 @@ async function check(browser, mobile) {
   const file = process.argv[2] ? resolve(process.argv[2]) : resolve(__dirname, "../index.html");
   await page.goto(pathToFileURL(file).href);
   await page.evaluate(() => document.fonts.ready);
+  const setToday = day => page.evaluate(day => {
+    DiaryDates.localDate = () => DiaryDates.date(2027, 10, day);
+    window.dispatchEvent(new Event("resize"));
+  }, day);
+  const corners = async (type, count) =>
+    assert.equal(await paper.locator(".corner." + type).count(), count);
+  await setToday(14); // Sunday of the displayed week.
+  await corners("intact", mobile ? 1 : 2);
+  await setToday(15); // The same spread is now in the past.
+  await corners("torn", mobile ? 1 : 2);
   if (mobile) {
     await act("tab/1");
     await target("edit/2027-11-08/note0").waitFor();
+    await corners("torn", 1);
     await act("tab/0");
   } else {
     assert.equal(await paper.locator(".page").count(), 2);
@@ -45,6 +56,14 @@ async function check(browser, mobile) {
   await paper.locator(".page").nth(1).waitFor();
   await checkInk("Art class");
   await checkInk("Buy paper");
+  await corners("torn", 2);
+  await act("next"); // The corner shortcuts still turn the pages.
+  await corners("intact", 2);
+  await act("next");
+  await corners("intact", 2);
+  await act("prev");
+  await act("prev");
+  await corners("torn", 2);
   for (const enabled of [true, false]) {
     if (mobile) await act("menu");
     await act("samples");
@@ -53,6 +72,7 @@ async function check(browser, mobile) {
   }
   await act("year/1");
   assert.equal(await paper.locator(".day-link").count(), 365);
+  await corners("intact", 2);
   await act("date/2027-01-01");
   await target("edit/2026-12-28/priority").waitFor();
   if (mobile) {
@@ -60,11 +80,13 @@ async function check(browser, mobile) {
     await target("tab/1").waitFor();
   }
   assert.ok(await target("prevWeek").isDisabled());
+  await corners("torn", mobile ? 1 : 2);
   await act("year");
   if (mobile) await act("tab/1");
   await act("date/2027-12-31");
   await target("edit/2027-12-31/priority").waitFor();
   assert.ok(await target("nextWeek").isDisabled());
+  await corners("intact", mobile ? 1 : 2);
   assert.deepEqual(errors, []);
   await page.close();
   console.log(`${mobile ? "Phone" : "Desktop"} passed (${file})`);

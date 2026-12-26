@@ -260,13 +260,25 @@ globalThis.Paper = (() => {
     return s + text(mid, st.h - 18, "Moon data for New York (UTC−5)", 13, "", "middle", 'font-style="italic"');
   }
 
+  function corner(st, side) {
+    const torn = !st.annual && D.add(st.start, 7) <= (st.today ?? D.localDate());
+    // Mirror the same 48-unit perforation at the two outer edges. The uneven
+    // paper fibres and a sliver of sheets below it reveal the blue binding.
+    const edge = torn
+      ? '<path fill="#a8a79e" d="M0 49L5 45 6 42 9 41 15 34 18 34 20 29 25 26 26 22 30 21 33 15 36 14 42 7 44 7 49 0H0Z"/>' +
+        '<path fill="#e8e4d9" d="M0 47L7 38 12 36 16 30 22 26 24 22 30 17 39 7 42 6 47 0H0Z"/>' +
+        '<path fill="#132b3c" d="M0 43L6 38 8 34 13 31 15 27 21 23 24 18 28 17 34 9 37 8 43 0H0Z"/>' +
+        '<path fill="#203d52" d="M0 37L37 0H0Z"/>'
+      : '<path class="dot" d="M0 48L48 0" style="stroke-dasharray:2 4;stroke-width:1.6"/>';
+    return `<g class="corner ${torn ? "torn" : "intact"}" aria-hidden="true" transform="translate(${side ? 750 : 0} ${st.h}) scale(${side ? -1 : 1} -1)">${edge}</g>`;
+  }
+
   function page(st, side) {
     const {h, annual} = st;
     const title = annual ? (side ? "July – December" : "January – June") : (side ? "Friday, Saturday & notes" : "Monday – Thursday");
-    const corners = `<path class="dot" d="M${side ? 750 : 0} ${h-48}l${side ? -48 : 48} 48" style="stroke-dasharray:2 4;stroke-width:1.6"/>`;
     return `<svg xmlns="http://www.w3.org/2000/svg" class="page" role="group" aria-label="${title}" viewBox="0 0 750 ${h}" preserveAspectRatio="none">` +
       (annual ? yearPage(st, side) : weekPage(st, side)) +
-      corners + hit(side ? 696 : 0, h-54, 54, 54, side ? "next" : "prev", side ? "Next page" : "Previous page") +
+      corner(st, side) + hit(side ? 696 : 0, h-54, 54, 54, side ? "next" : "prev", side ? "Next page" : "Previous page") +
       "</svg>";
   }
   return { page, months, categories, time, name, month, label, escape };

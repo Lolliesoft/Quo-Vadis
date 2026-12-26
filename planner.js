@@ -28,11 +28,9 @@
     "2027-11/month":"Travel"
   };
   const edits = new Map(), items = new Map();
-  let pending = false, ready = !native;
+  let pending = false, ready = !native, queuedReminder;
   function currentPage() {
-    const now = new Date();
-    // Turn local calendar fields into the UTC-based dates used for drawing the pages.
-    const today = D.date(now.getFullYear(), now.getMonth(), now.getDate());
+    const today = D.localDate();
     const monday = D.monday(today);
     if (monday < first) return {start:first, side:0};
     if (monday > last) return {start:last, side:1};
@@ -99,6 +97,7 @@
   function draw() {
     const {width, height} = paper.getBoundingClientRect();
     const {portrait, annual, side, half} = state;
+    state.today = D.localDate();
     state.h = Math.max(portrait ? 925 : 660, Math.min(portrait ? 1750 : 910,
       Math.round(height / width * (portrait ? 750 : 1500))));
     state.days = new Set([...(state.samples ? Object.keys(samples) : []), ...edits.keys()]
@@ -110,6 +109,17 @@
         if (t.getComputedTextLength() > Number(t.dataset.width)) t.setAttribute("textLength", t.dataset.width);
       }
     });
+  }
+
+  // Keep the corners current across midnight, a suspended WebView and clock changes.
+  let dayTimer;
+  function refreshDate() {
+    clearTimeout(dayTimer);
+    if (document.hidden) return;
+    if (ready && +state.today !== +D.localDate()) draw();
+    const midnight = new Date();
+    midnight.setHours(24,0,0,0);
+    dayTimer = setTimeout(refreshDate, Math.max(1000, midnight - Date.now()));
   }
 
   function render() {
@@ -153,11 +163,12 @@
     sheet.replaceChildren();
     document.querySelectorAll("[inert]").forEach(el => el.inert = false);
     if (lastFocus?.isConnected) lastFocus.focus({preventScroll:true});
+    if (queuedReminder) queueMicrotask(followReminder);
   }
 
   function dismiss() {
     if (pending || !ready) return;
-    if (onDismiss) onDismiss();
+    if (onDismiss && !queuedReminder) onDismiss();
     else closeSheet();
   }
 
@@ -255,6 +266,8 @@
       }
       openSheet(state.annual ? "Anno-Planning 2027" : dateRange(),
         button("today", icon("calendar") + "This week", "This week", 'class="option"') + submenu + forward +
+        button("reminders", '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 14 0c0 4 1 5 2 7H3c1-2 2-3 2-7M10 20a2.5 2.5 0 0 0 4 0M12 3V2"/></svg>Reminders',
+          "Reminders", 'class="option"') +
         "<p>Swipe to turn pages. Tap a time to write, or a weekly note to add and check off items.</p>");
       return;
     }
@@ -262,6 +275,147 @@
       submenu + sampleButton() +
       '<p>Swipe to turn pages. Tap a time, priority or note to write. Tap a mini calendar for the year.</p>' +
       '<p>Sample entries appear on 8–14 November. Changes last until you reload this preview.</p>');
+  }
+
+  // A notification can arrive before SQLite loads or while another entry is being written.
+  function followReminder() {
+    if (!ready || !queuedReminder) return;
+    if (pending || sheet.querySelector("form")) {
+      if (!sheet.querySelector(".waiting-reminder")) {
+        sheet.insertAdjacentHTML("beforeend", '<p role="status" class="waiting-reminder">Finish editing to open the reminder.</p>');
+      }
+      return;
+    }
+    const key = queuedReminder;
+    queuedReminder = null;
+    const [id, slot] = key.split("/");
+    if (/^2027-(0[1-9]|1[0-2])\/month$/.test(key)) {
+      state.annual = true;
+      state.half = Number(id.slice(5) > 6);
+      state.start = D.monday(pageDate(id + "-01"));
+    } else {
+      if (!/^\d{4}-\d\d-\d\d\/(review|priority|\d\d:\d\d)$/.test(key)) return;
+      const day = pageDate(id);
+      if (!Number.isFinite(+day) || D.key(day) !== id || day < first || day > D.add(last,6)) return;
+      state.annual = false;
+      state.start = D.monday(day);
+      // The Sunday strip spans the spread, with 08:00–13:00 on the left page.
+      const weekday = day.getUTCDay();
+      state.side = Number(slot === "review" || weekday >= 5 || (!weekday && Number(slot.slice(0,2)) >= 14));
+    }
+    closeSheet();
+    render();
+    // Leave the right page visible for a weekly review. A stale alert never creates a new entry.
+    if (items.has(key)) editor(id, slot);
+  }
+
+  async function reminderRequest(owner, command) {
+    const result = await native.request(command).catch(() => null);
+    if (!owner.isConnected) return;
+    if (result?.ok) return result;
+    showError(result?.error || "Unable to check reminders. Please try again.");
+  }
+
+  async function reminders() {
+    const trigger = sheet.querySelector('[data-action="reminders"]');
+    trigger.disabled = true;
+    let prefs = await reminderRequest(trigger, {op:"reminders"});
+    trigger.disabled = false;
+    if (!prefs) return;
+
+    const toggle = (id, label, help) => button(id, '<span>' + label + '<small>' + help +
+      '</small></span><i class="toggle"></i>', label, 'class="option" role="switch" aria-checked="' + prefs[id] + '"');
+    const leads = [0,5,10,15,30,60].map(min => '<option value="' + min + '">' +
+      (min ? min + " min before" : "At start") + "</option>").join("");
+    openSheet("Reminders", '<form id="reminders">' +
+      toggle("priorities", "Priority reminders", "Daily priorities, starred appointments and each month’s priority on the 1st.") +
+      toggle("monday", "Monday review", "One alert if you’ve added a call, email, to-do or note for the week.") +
+      '<label>Morning time<input type="time" required name="morning"></label>' +
+      '<label>Appointments<select name="lead">' + leads + '</select></label>' +
+      '<div class="permissions">' +
+        '<div id="blocked" hidden><p></p>' + button("notifications", "Notification settings " + icon("next"), "Notification settings") + '</div>' +
+        '<div id="timing" hidden><p>Reminders may arrive late. Allow alarms for precise timing.</p>' +
+          button("alarms", "Alarms &amp; reminders " + icon("next"), "Alarms and reminders") + '</div>' +
+      '</div><p role="status"></p>' +
+      '<div class="actions">' + button("testReminder", "Send test", "Send test notification") +
+        button("dismiss", "Cancel", "Cancel") + '<button class="save" type="submit">Save</button></div></form>', menu);
+    const form = $("#reminders");
+    const find = action => form.querySelector('[data-action="' + action + '"]');
+    const enabled = action => find(action).getAttribute("aria-checked") === "true";
+    const {morning, lead} = form.elements;
+    morning.valueAsNumber = prefs.morningMinutes * 60000;
+    lead.value = prefs.leadMinutes;
+    const status = form.querySelector('[role="status"]');
+    const blocked = $("#blocked"), timing = $("#timing");
+    const test = find("testReminder");
+    function update() {
+      const priorities = enabled("priorities"), monday = enabled("monday");
+      morning.disabled = !priorities && !monday;
+      lead.disabled = !priorities;
+      const blockedPriorities = priorities && prefs.priorityBlocked;
+      const blockedMonday = monday && prefs.mondayBlocked;
+      blocked.hidden = morning.disabled || (prefs.allowed && !blockedPriorities && !blockedMonday);
+      blocked.querySelector("p").textContent = !prefs.allowed || (blockedPriorities && blockedMonday) ?
+        "Android notifications are off for Quo Vadis." : blockedPriorities ?
+          "Android is blocking priority reminders." : "Android is blocking Monday reviews.";
+      timing.hidden = morning.disabled || !prefs.allowed || prefs.exact;
+      test.hidden = !prefs.allowed || (prefs.priorityBlocked && prefs.mondayBlocked);
+    }
+    function edited() {
+      status.textContent = "";
+      form.querySelector("[role=alert]")?.remove();
+      find("dismiss").textContent = "Cancel";
+      find("dismiss").setAttribute("aria-label", "Cancel");
+    }
+    form.oninput = edited;
+    for (const control of form.querySelectorAll('[role="switch"]')) {
+      control.onclick = () => {
+        control.setAttribute("aria-checked", !enabled(control.dataset.action));
+        edited();
+        update();
+      };
+    }
+    // A trip to Android settings must not reset the time or switches in this form.
+    form.refreshPermissions = async () => {
+      const result = await reminderRequest(form, {op:"reminders"});
+      if (result) {
+        prefs = result;
+        update();
+      }
+    };
+    for (const op of ["notifications", "alarms", "testReminder"]) {
+      const control = find(op);
+      control.onclick = async () => {
+        status.textContent = "";
+        form.querySelector("[role=alert]")?.remove();
+        control.disabled = true;
+        const result = await reminderRequest(form, {op});
+        control.disabled = false;
+        if (result && op === "testReminder") status.textContent = "Test sent. Check your notifications.";
+      };
+    }
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (pending) return;
+      pending = true;
+      sheet.inert = true;
+      form.querySelector("[role=alert]")?.remove();
+      const saved = await reminderRequest(form, {
+        op:"setReminders", priorities:enabled("priorities"), monday:enabled("monday"),
+        morningMinutes:morning.value ? morning.valueAsNumber / 60000 : prefs.morningMinutes,
+        leadMinutes:Number(lead.value)
+      });
+      pending = false;
+      sheet.inert = false;
+      if (!saved) return;
+      prefs = saved;
+      update();
+      if (blocked.hidden) return closeSheet();
+      status.textContent = "Saved. Allow notifications in Android to receive your reminders.";
+      find("dismiss").textContent = "Done";
+      find("dismiss").setAttribute("aria-label", "Done");
+    };
+    update();
   }
 
   function noteList(id, slot, scroll = 0) {
@@ -413,6 +567,7 @@
     switch (kind) {
       case "edit": return editor(arg, slot);
       case "menu": return menu();
+      case "reminders": return reminders();
       case "dismiss": return dismiss();
       case "retry": return load();
       case "today": Object.assign(state, currentPage(), {annual:false}); break;
@@ -479,7 +634,17 @@
     }
   });
   addEventListener("resize", render);
+  document.addEventListener("visibilitychange", refreshDate);
   if (native) {
+    window.diaryResume = () => {
+      refreshDate();
+      $("#reminders")?.refreshPermissions();
+    };
+    window.openReminder = key => {
+      if (typeof key !== "string") return;
+      queuedReminder = key;
+      followReminder();
+    };
     window.diaryBack = () => {
       if (!overlay.hidden && ready) dismiss();
       else if (state.annual) act("week");
@@ -489,4 +654,5 @@
     load();
   }
   render();
+  refreshDate();
 })();

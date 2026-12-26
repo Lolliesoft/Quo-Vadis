@@ -2,6 +2,8 @@
 (() => {
   const dayMs = 86400000;
   const date = (y, m, d) => new Date(Date.UTC(y, m, d));
+  // Convert the phone's calendar day to a diary date before doing week arithmetic.
+  const localDate = (now = new Date()) => date(now.getFullYear(), now.getMonth(), now.getDate());
   const add = (d, days) => date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + days);
   const key = d => d.toISOString().slice(0, 10);
   const weekday = d => (d.getUTCDay() + 6) % 7;
@@ -26,7 +28,7 @@
     );
   }
 
-  const api = { date, add, key, monday, week, ordinal, remaining, monthGrid, monthDays };
+  const api = { date, localDate, add, key, monday, week, ordinal, remaining, monthGrid, monthDays };
   globalThis.DiaryDates = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })();

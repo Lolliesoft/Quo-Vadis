@@ -183,6 +183,25 @@ h1 span{font:400 .89em var(--body);letter-spacing:-.02em;color:#647483}
 .native #sheet #priority-flag{width:21px;height:21px;margin:0;accent-color:var(--blue)}
 .native #sheet p[role=alert]{color:#a33e2c;font-weight:500}
 .native #sheet[aria-busy=true]{opacity:.83}
+.native #sheet #reminders{gap:0}
+#reminders .option{padding:12px 0;text-align:left;font-size:16px}
+#reminders .option small{display:block;margin-top:4px;color:#516374;font-size:14px;font-weight:400;line-height:1.4}
+#reminders .toggle{flex:none}
+#reminders label{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:58px;border-top:1px solid #dbe1e3}
+#sheet #reminders :is(input,select){width:48%;min-height:42px;max-width:175px;color:var(--blue);padding:8px;background-color:transparent}
+#reminders :is(input,select):disabled{opacity:.5}
+#reminders .permissions>div{border-top:1px solid #dbe1e3;padding:6px 0}
+#sheet #reminders .permissions p{margin-bottom:0}
+#reminders .permissions button{min-height:40px;color:var(--blue);gap:4px}
+#reminders .permissions svg{width:16px}
+#reminders .actions{margin-top:12px}
+#reminders .actions [data-action=testReminder]{margin-right:auto}
+#sheet #reminders p[role=status],#sheet p.waiting-reminder{color:var(--blue)}
+@media(max-width:350px){
+  #sheet #reminders :is(input,select){font-size:14px;padding:6px}
+  .native #reminders .actions{gap:10px}
+  .native #reminders .actions .save{padding:0 16px}
+}
 .note-item{display:flex;align-items:center;border-top:1px solid #dbe1e3;min-height:56px}
 .note-item .edit-item{padding:13px 4px;flex:1;min-width:0;text-align:left;justify-content:flex-start;font-weight:400;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap}
 .note-item .check-item{width:44px;height:48px;flex:none;margin-left:-10px}
@@ -201,6 +220,6 @@ h1 span{font:400 .89em var(--body);letter-spacing:-.02em;color:#647483}
   .native #sheet textarea{min-height:60px}
 }
 @media(max-height:320px) and (min-width:490px){
-  .native #sheet form:has(select){grid-template-columns:36% minmax(0,1fr)}
+  .native #sheet form:has(#priority-flag){grid-template-columns:36% minmax(0,1fr)}
   .native #sheet .actions{grid-column-end:-1}
 }

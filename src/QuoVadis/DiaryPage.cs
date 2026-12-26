@@ -3,7 +3,7 @@ using Diary.Core;
 
 namespace QuoVadis;
 
-public sealed class DiaryPage : ContentPage
+public sealed partial class DiaryPage : ContentPage
 {
     private readonly HybridWebView paper = new();
     private readonly DiaryStore store;
@@ -31,18 +31,36 @@ public sealed class DiaryPage : ContentPage
         try
         {
             string response;
+#if ANDROID
+            bool loaded = false;
+#endif
             try
             {
+#if ANDROID
+                (response, loaded) = await AndroidRequestAsync(message[(split + 1)..]);
+#else
                 response = await Task.Run(() => store.Handle(message[(split + 1)..]));
+#endif
             }
             catch (Exception)
             {
                 // Storage failures must leave the editor and its draft intact.
                 response = """{"ok":false,"error":"Unable to open your diary. Please try again."}""";
             }
-            // DiaryStore produces escaped JSON with source-generated, fixed response types.
+            // RawMessageReceived can run on a worker. Both the response and the Android
+            // permission and navigation callbacks must execute on the WebView's thread.
             var callback = $"window.DiaryNative?.receive({id},{response})";
-            await MainThread.InvokeOnMainThreadAsync(() => paper.EvaluateJavaScriptAsync(callback));
+            await MainThread.InvokeOnMainThreadAsync(async () =>
+            {
+                await paper.EvaluateJavaScriptAsync(callback);
+#if ANDROID
+                if (loaded)
+                {
+                    IsDiaryReady = true;
+                    if (Platform.CurrentActivity is MainActivity activity) activity.DiaryOpened();
+                }
+#endif
+            });
         }
         catch (Exception) when (paper.Handler is null || Window is null)
         {

@@ -96,3 +96,5 @@ finally
 {
     File.Delete(path);
 }
+
+ReminderTests.Run();

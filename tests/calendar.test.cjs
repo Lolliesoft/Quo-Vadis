@@ -1,6 +1,14 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { date, add, key, monday, week, ordinal, remaining, monthGrid, monthDays } = require("../calendar.js");
+const { date, localDate, add, key, monday, week, ordinal, remaining, monthGrid, monthDays } = require("../calendar.js");
+
+test("the phone's local Monday starts a new spread, including across New Year", () => {
+  const sunday = new Date(2027, 0, 3, 23, 59, 59, 999);
+  const next = new Date(+sunday + 1);
+  assert.equal(key(localDate(sunday)), "2027-01-03");
+  assert.equal(key(monday(localDate(sunday))), "2026-12-28");
+  assert.equal(key(monday(localDate(next))), "2027-01-04");
+});
 
 test("the November sample runs Monday 8 through Sunday 14 in ISO week 45", () => {
   const start = monday(date(2027, 10, 11));

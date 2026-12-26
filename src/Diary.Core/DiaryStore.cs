@@ -6,7 +6,7 @@ using Microsoft.Data.Sqlite;
 namespace Diary.Core;
 
 /// <summary>Persists the 2027 diary. Each request returns the committed contents or an error.</summary>
-public sealed class DiaryStore(string databasePath)
+public sealed partial class DiaryStore(string databasePath, TimeProvider? clock = null)
 {
     private static readonly DateOnly FirstMonday = new(2026, 12, 28);
     private static readonly DateOnly LastMonday = new(2027, 12, 27);
@@ -26,27 +26,12 @@ public sealed class DiaryStore(string databasePath)
             var request = JsonSerializer.Deserialize(requestJson, DiaryJson.Default.Request)
                 ?? throw new InputError("Missing diary request.");
 
-            using var db = new SqliteConnection(connectionString);
-            db.Open();
-            using var transaction = db.BeginTransaction();
-            using var command = db.CreateCommand();
-            command.Transaction = transaction;
-            command.CommandText = """
-                CREATE TABLE IF NOT EXISTS entries (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    slot TEXT NOT NULL,
-                    body TEXT NOT NULL,
-                    priority INTEGER NOT NULL DEFAULT 0,
-                    done INTEGER NOT NULL DEFAULT 0,
-                    carried INTEGER NOT NULL DEFAULT 0
-                );
-                CREATE UNIQUE INDEX IF NOT EXISTS one_per_slot
-                    ON entries(slot) WHERE slot NOT GLOB '*/note[0-3]';
-                """;
-            command.ExecuteNonQuery();
-            Apply(command, request);
-            var response = new Response(true, ReadEntries(command));
-            transaction.Commit();
+            var response = Transact(command =>
+            {
+                command.Parameters.AddWithValue("$now", (clock ?? TimeProvider.System).GetUtcNow().ToUnixTimeMilliseconds());
+                Apply(command, request);
+                return new Response(true, ReadEntries(command));
+            });
             return JsonSerializer.Serialize(response, DiaryJson.Default.Response);
         }
         catch (JsonException) { return Error("This diary request could not be read."); }
@@ -59,6 +44,47 @@ public sealed class DiaryStore(string databasePath)
         {
             return Error("Could not access your diary. Please try again.");
         }
+    }
+
+    // The alarm receiver may be the first caller after an update. Migrate atomically
+    // on every entry point, preserving the original diary and its row IDs.
+    private T Transact<T>(Func<SqliteCommand, T> operation)
+    {
+        using var db = new SqliteConnection(connectionString);
+        db.Open();
+        using var transaction = db.BeginTransaction();
+        using var command = db.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "PRAGMA user_version";
+        if ((long)command.ExecuteScalar()! == 0)
+        {
+            command.CommandText = """
+                CREATE TABLE IF NOT EXISTS entries (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    slot TEXT NOT NULL,
+                    body TEXT NOT NULL,
+                    priority INTEGER NOT NULL DEFAULT 0,
+                    done INTEGER NOT NULL DEFAULT 0,
+                    carried INTEGER NOT NULL DEFAULT 0
+                );
+                CREATE UNIQUE INDEX IF NOT EXISTS one_per_slot
+                    ON entries(slot) WHERE slot NOT GLOB '*/note[0-3]';
+                ALTER TABLE entries ADD COLUMN reminder_since_ms INTEGER NOT NULL DEFAULT 0;
+                CREATE TABLE reminder_settings (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    priorities INTEGER NOT NULL,
+                    monday INTEGER NOT NULL,
+                    morning_minutes INTEGER NOT NULL,
+                    lead_minutes INTEGER NOT NULL
+                );
+                CREATE TABLE delivered (slot TEXT PRIMARY KEY NOT NULL);
+                PRAGMA user_version = 1;
+                """;
+            command.ExecuteNonQuery();
+        }
+        var result = operation(command);
+        transaction.Commit();
+        return result;
     }
 
     private static string Error(string error) =>
@@ -131,13 +157,15 @@ public sealed class DiaryStore(string databasePath)
         {
             command.CommandText = """
                 UPDATE entries SET body = $body, priority = coalesce($priority, priority),
+                    reminder_since_ms = CASE WHEN priority = 0 AND $priority = 1
+                        AND slot NOT GLOB '*/note[0-3]' THEN $now ELSE reminder_since_ms END,
                     done = coalesce($done, done) WHERE slot = $slot
                 """ + (request.Id != null ? " AND id = $id" : "");
             if (command.ExecuteNonQuery() > 0) return;
         }
         command.CommandText = """
-            INSERT INTO entries(slot, body, priority, done)
-            VALUES ($slot, $body, coalesce($priority, 0), coalesce($done, 0))
+            INSERT INTO entries(slot, body, priority, done, reminder_since_ms)
+            VALUES ($slot, $body, coalesce($priority, 0), coalesce($done, 0), $now)
             """;
         command.ExecuteNonQuery();
     }
@@ -151,8 +179,8 @@ public sealed class DiaryStore(string databasePath)
         if (all) command.Parameters.AddWithValue("$notes", monday.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "/note[0-3]");
         command.Parameters.AddWithValue("$next", monday.AddDays(7).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         command.CommandText = $"""
-            INSERT INTO entries(slot, body, priority)
-                SELECT $next || substr(slot, 11), body, priority FROM entries
+            INSERT INTO entries(slot, body, priority, reminder_since_ms)
+                SELECT $next || substr(slot, 11), body, priority, $now FROM entries
                 WHERE {filter} AND done = 0 AND carried = 0 ORDER BY id;
             UPDATE entries SET carried = 1 WHERE {filter} AND done = 0 AND carried = 0;
             """;

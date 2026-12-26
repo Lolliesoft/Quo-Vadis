@@ -1,0 +1,211 @@
+using Android.App;
+using Android.Content;
+using Android.Util;
+using AndroidX.Core.App;
+using Diary.Core;
+using Microsoft.Extensions.DependencyInjection;
+using Settings = Android.Provider.Settings;
+
+namespace QuoVadis;
+
+// One alarm wakes the diary at the next deadline, even after the app process exits.
+// The receiver always rereads the diary. No appointment text lives in an alarm.
+internal sealed class AndroidReminders(DiaryStore store)
+{
+    private const string Priority = "priorities";
+    private const string Monday = "monday";
+    internal const string Open = "com.lolliesoft.quovadis.OPEN.";
+    private const string Tick = "com.lolliesoft.quovadis.DUE";
+    private const PendingIntentFlags Flags = PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable;
+    private readonly object gate = new();
+    private static Context Context => Android.App.Application.Context;
+    private static NotificationManager Notifications =>
+        (NotificationManager)Context.GetSystemService(Context.NotificationService)!;
+    private static AlarmManager Alarms => (AlarmManager)Context.GetSystemService(Context.AlarmService)!;
+    internal static AndroidReminders Current =>
+        IPlatformApplication.Current!.Services.GetRequiredService<AndroidReminders>();
+
+    private static void CreateChannels()
+    {
+        if (!OperatingSystem.IsAndroidVersionAtLeast(26)) return;
+        Notifications.CreateNotificationChannel(new NotificationChannel(Priority, "Priority reminders",
+            NotificationImportance.High) { Description = "Priority appointments, days and months" });
+        Notifications.CreateNotificationChannel(new NotificationChannel(Monday, "Monday review",
+            NotificationImportance.Default) { Description = "One review of the week’s four note sections" });
+    }
+
+    private static bool Blocked(string channel) => OperatingSystem.IsAndroidVersionAtLeast(26) &&
+        Notifications.GetNotificationChannel(channel)?.Importance == NotificationImportance.None;
+    private static bool Exact => !OperatingSystem.IsAndroidVersionAtLeast(31) || Alarms.CanScheduleExactAlarms();
+
+    private static void Show(string key, string title, string body, string channel)
+    {
+        // Distinct actions keep simultaneous Monday, monthly and daily taps independent.
+        using var intent = new Intent(Context, typeof(MainActivity));
+        intent.SetAction(Open + key);
+        intent.SetFlags(ActivityFlags.ClearTop | ActivityFlags.SingleTop);
+        using var tap = PendingIntent.GetActivity(Context, 0, intent, Flags);
+        using var builder = new NotificationCompat.Builder(Context, channel);
+        builder.SetSmallIcon(Resource.Drawable.ic_diary);
+        builder.SetColor(unchecked((int)0xff006494));
+        builder.SetContentTitle(title);
+        builder.SetContentText(body);
+        builder.SetStyle(new NotificationCompat.BigTextStyle().BigText(body));
+        builder.SetCategory(NotificationCompat.CategoryReminder);
+        builder.SetVisibility(NotificationCompat.VisibilityPrivate);
+        builder.SetPriority(channel == Priority ? NotificationCompat.PriorityHigh : NotificationCompat.PriorityDefault);
+        builder.SetAutoCancel(true);
+        builder.SetOnlyAlertOnce(true);
+        builder.SetContentIntent(tap);
+        using var notification = builder.Build();
+        Notifications.Notify(key, 1, notification);
+    }
+
+    private static void Arm(DateTimeOffset? when)
+    {
+        using var intent = new Intent(Context, typeof(ReminderReceiver));
+        intent.SetAction(Tick);
+        // Deliver calendar deadlines on Android's foreground broadcast queue. An
+        // exact alarm can otherwise wait behind unrelated background receivers.
+        // This changes broadcast priority only and never opens the diary UI.
+        intent.AddFlags(ActivityFlags.ReceiverForeground);
+        using var tick = PendingIntent.GetBroadcast(Context, 0, intent, Flags)!;
+        if (when == null)
+        {
+            Alarms.Cancel(tick);
+            return;
+        }
+
+        long at = when.Value.ToUnixTimeMilliseconds();
+        if (Exact)
+        {
+            try
+            {
+                Alarms.SetExactAndAllowWhileIdle(AlarmType.RtcWakeup, at, tick);
+                return;
+            }
+            catch (Java.Lang.SecurityException) { /* Fall back if access changed. */ }
+        }
+        Alarms.SetAndAllowWhileIdle(AlarmType.RtcWakeup, at, tick);
+    }
+
+    private void Schedule()
+    {
+        CreateChannels();
+        if (!Notifications.AreNotificationsEnabled())
+        {
+            Arm(null);
+            return;
+        }
+        var now = DateTimeOffset.UtcNow;
+        bool mondayBlocked = Blocked(Monday), priorityBlocked = Blocked(Priority);
+        var reminders = store.GetReminders(now, TimeZoneInfo.Local);
+        foreach (var reminder in reminders)
+        {
+            bool review = reminder.Key.EndsWith("/review", StringComparison.Ordinal);
+            if (review ? mondayBlocked : priorityBlocked) continue;
+            if (reminder.When > now)
+            {
+                Arm(reminder.When);
+                return;
+            }
+            Show(reminder.Key, reminder.Title, reminder.Body, review ? Monday : Priority);
+            store.MarkDelivered(reminder.Key);
+        }
+        Arm(null);
+    }
+
+    internal void Refresh()
+    {
+        lock (gate)
+        {
+            try { Schedule(); }
+            catch (Exception ex)
+            {
+                // A temporary failure must not undo a successful diary save or drop later alarms.
+                Log.Warn("QuoVadis", "Reminder refresh failed: " + ex.GetType().Name);
+                try { Arm(DateTimeOffset.UtcNow.AddMinutes(2)); }
+                catch (Exception) { Log.Warn("QuoVadis", "Unable to set retry alarm."); }
+            }
+        }
+    }
+
+    internal string DiaryRequest(string json)
+    {
+        lock (gate)
+        {
+            var response = store.Handle(json);
+            Refresh();
+            return response;
+        }
+    }
+
+    internal ReminderStatus Status(ReminderSettings? settings = null)
+    {
+        lock (gate)
+        {
+            if (settings != null)
+            {
+                store.SaveReminderSettings(settings);
+                Refresh();
+            }
+            CreateChannels();
+            var s = store.GetReminderSettings();
+            return new(true, s.Priorities, s.Monday, s.MorningMinutes, s.LeadMinutes,
+                Notifications.AreNotificationsEnabled(), Exact, Blocked(Priority), Blocked(Monday));
+        }
+    }
+
+    internal bool Test()
+    {
+        CreateChannels();
+        if (!Notifications.AreNotificationsEnabled() || (Blocked(Priority) && Blocked(Monday))) return false;
+        Show("test", "Quo Vadis", "Test reminder · Your diary can send notifications.",
+            Blocked(Priority) ? Monday : Priority);
+        return true;
+    }
+
+    internal static void OpenSettings(bool alarm)
+    {
+        var activity = Platform.CurrentActivity ?? throw new InvalidOperationException();
+        var package = Android.Net.Uri.Parse("package:" + activity.PackageName);
+        try
+        {
+            if (alarm && OperatingSystem.IsAndroidVersionAtLeast(31))
+            {
+                activity.StartActivity(new Intent(Settings.ActionRequestScheduleExactAlarm, package));
+                return;
+            }
+            if (!alarm && OperatingSystem.IsAndroidVersionAtLeast(26))
+            {
+                activity.StartActivity(new Intent(Settings.ActionAppNotificationSettings)
+                    .PutExtra(Settings.ExtraAppPackage, activity.PackageName));
+                return;
+            }
+        }
+        catch (ActivityNotFoundException) { /* Some phones only expose app details. */ }
+        activity.StartActivity(new Intent(Settings.ActionApplicationDetailsSettings, package));
+    }
+}
+
+[BroadcastReceiver(Enabled = true, Exported = false)]
+[IntentFilter(new[] { Intent.ActionBootCompleted, Intent.ActionMyPackageReplaced, Intent.ActionTimeChanged,
+    Intent.ActionTimezoneChanged, "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED",
+    "android.app.action.APP_BLOCK_STATE_CHANGED", "android.app.action.NOTIFICATION_CHANNEL_BLOCK_STATE_CHANGED" })]
+public sealed class ReminderReceiver : BroadcastReceiver
+{
+    public override void OnReceive(Context? context, Intent? intent)
+    {
+        var pending = GoAsync();
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                // Android may have changed zones while the .NET runtime was alive.
+                TimeZoneInfo.ClearCachedData();
+                AndroidReminders.Current.Refresh();
+            }
+            finally { pending?.Finish(); }
+        });
+    }
+}

@@ -18,9 +18,14 @@ The [weekly spread](mockups/week.png), [portrait pages](mockups/portrait.png) an
 
 ## 2 · Add priority reminders and one Monday review
 
-Use [local notifications](https://learn.microsoft.com/en-us/dotnet/maui/platform-integration/local-notifications). The timing below is a proposed starting point. Use the phone's local clock and allow the morning time and appointment lead time to change.
+Version 0.2.2 uses [local notifications](https://learn.microsoft.com/en-us/dotnet/maui/platform-integration/local-notifications) and the phone’s clock. Adjust the morning time or appointment lead time in **⋮ → Reminders**.
 
-| What you write | Suggested reminder | Where a tap takes you |
+- [x] Keep separate switches for priority alerts and Monday reviews. Include a test notification and a link to Android settings when blocked.
+- [x] Recalculate deadlines after diary changes, device restart and clock changes. Remember delivered slots across restarts.
+- [x] Open the relevant entry or review page from a notification without discarding a draft.
+- [x] Show torn outer corners on finished weeks and intact perforations on current and future pages.
+
+| What you write | Default reminder | Where a tap takes you |
 | --- | --- | --- |
 | Daily Priority line | Once at 8 am that day | That day's priority |
 | Timed appointment marked Priority | 15 minutes before it starts | The appointment |
