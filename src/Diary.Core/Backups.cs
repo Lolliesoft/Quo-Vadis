@@ -91,11 +91,37 @@ public sealed partial class DiaryStore
         return original;
     }
 
+    // This release changes no tables. Take a separate recovery copy on the first
+    // UI load so an alarm or widget waking first cannot consume the verification.
+    private const string LayoutLabel = "before-0.3.1";
+    private static string SnapshotPath(SqliteCommand command, string label) =>
+        command.Connection!.DataSource + "." + label + ".json";
+
+    private static LayoutCheck? CheckLayoutLoad(SqliteCommand command, List<Entry> entries, string prefs)
+    {
+        if (File.Exists(SnapshotPath(command, LayoutLabel))) return null;
+        var original = Capture(command, 3);
+        // Compare the exact rows and preferences returned to the UI against a
+        // second read under the same lock, including all IDs, flags and exceptions.
+        VerifyUpgrade(original, original with { Entries = entries, Prefs = prefs });
+        try
+        {
+            Snapshot(command, original, LayoutLabel, overwrite: false);
+            return new LayoutCheck(original.Entries.Count, true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Opening a diary is read-only. A full disk must not lock the user
+            // out of their existing entries. Retry the private copy on next load.
+            return new LayoutCheck(original.Entries.Count, false);
+        }
+    }
+
     // Snapshot before changing any table. Caller holds a write transaction so alarms,
     // widgets and editors see either the original database or the fully verified one.
-    private static void Snapshot(SqliteCommand command, Archive data, string label)
+    private static void Snapshot(SqliteCommand command, Archive data, string label, bool overwrite = true)
     {
-        string target = command.Connection!.DataSource + "." + label + ".json";
+        string target = SnapshotPath(command, label);
         string temp = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
@@ -108,7 +134,7 @@ public sealed partial class DiaryStore
             var saved = File.ReadAllBytes(temp);
             if (!saved.AsSpan().SequenceEqual(encoded))
                 throw new IOException("Unable to verify the diary safety copy.");
-            File.Move(temp, target, overwrite: true);
+            File.Move(temp, target, overwrite);
         }
         finally { if (File.Exists(temp)) File.Delete(temp); }
     }

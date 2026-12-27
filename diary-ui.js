@@ -277,7 +277,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       year: buildYear,
       version,
       build,
-    } = window.DiaryBuild || { year: 2026, version: "0.3.0", build: "7" };
+    } = window.DiaryBuild || { year: 2026, version: "0.3.1", build: "8" };
     const logo = '<img class="q-studio-logo" alt="Chunky Corduroy Studios" src="studio.webp">';
     return (
       '<div class="q-inner q-about">' +
@@ -904,6 +904,9 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     if (!Number.isFinite(+d) || D.monday(d) < first || D.monday(d) > last) return;
     state.start = D.monday(d);
     state.side = which ?? Number([0, 5, 6].includes(d.getUTCDay()));
+    // Explicit right-page destinations are weekly list actions, including
+    // carry-forward receipts and searches for a note on its Monday key.
+    if (which === 1) state.listsCollapsed = false;
     state.year = state.start < D.date(2027, 0, 1) ? 2027 : d.getUTCFullYear();
     state.annual = false;
     closeSheet();
@@ -922,7 +925,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     ]
       .map(([a, i, t, s]) => entryRow(a, i, t, s))
       .join("");
-    const { version, build } = window.DiaryBuild || { version: "0.3.0", build: 7 };
+    const { version, build } = window.DiaryBuild || { version: "0.3.1", build: 8 };
     panel(
       "menu",
       "Quo Vadis",
@@ -1098,7 +1101,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       const d = date(id);
       navigate(d, slot.startsWith("note") ? 1 : undefined);
       if (slot.includes(":")) {
-        api.revealTime(d, slot);
+          api.revealTime(slot);
         render();
       }
     }
@@ -1147,7 +1150,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       "<p>Includes all years, appointments, lists, reminders, carried items, repeats, imported events, vacations, appearance and widget preferences.</p>" +
       "<p>This JSON file contains readable diary entries. Save it in a private location you trust.</p>" +
       (note != null
-        ? "<p>Upgrade verified against " +
+          ? "<p>The original database migration verified " +
           Number(note) +
           " original entries. A recovery copy stays in the app.</p>"
         : "") +
@@ -1458,6 +1461,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     }
     if (cmd === "showAll") {
       delete settings.weeks[key(state.start)];
+      state.listsCollapsed = false;
       return persist("sections");
     }
     if (cmd === "holiday") {
@@ -1612,6 +1616,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
         bit = 1 << Number(el.dataset.section);
       const mask = visibleMask(state.start);
       settings.weeks[id] = el.checked ? mask | bit : mask & ~bit;
+      if (el.checked) state.listsCollapsed = false;
       if (settings.weeks[id] === 15) delete settings.weeks[id];
       persist();
       return;

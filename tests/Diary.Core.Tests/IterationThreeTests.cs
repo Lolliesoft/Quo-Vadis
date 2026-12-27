@@ -135,6 +135,7 @@ internal static class IterationThreeTests
             }};
             Check(Send(incoming).GetProperty("changed").GetInt32()==2 && Send(incoming).GetProperty("changed").GetInt32()==0,
                 "Calendar import duplicated or overwrote.");
+            CheckPortraitUpgrade(file, clock);
             var copy=store.ExportBackup();
             var clean = new DiaryStore(other,clock);
             Check(clean.InspectBackup(copy)==Rows().Length && clean.RestoreBackup(copy)==Rows().Length, "Restore count mismatch.");
@@ -154,8 +155,58 @@ internal static class IterationThreeTests
         finally
         {
             foreach(var path in new[]{file,other})
-                foreach (var suffix in new[]{"",".before-v3.json",".before-restore.json"})
+                foreach (var suffix in new[]{"",".before-v3.json",".before-restore.json",".before-0.3.1.json"})
                     File.Delete(path+suffix);
+        }
+    }
+
+    private static void CheckPortraitUpgrade(string source, TimeProvider clock)
+    {
+        // Simulate 0.3.0 with entries added since the old seven-row migration.
+        // The fixture closes every connection before copying the database.
+        string file = source + ".portrait";
+        string backup = file + ".before-0.3.1.json";
+        File.Copy(source, file);
+        try
+        {
+            var store = new DiaryStore(file, clock);
+            store.GetReminders(clock.GetUtcNow(), TimeZoneInfo.Utc);
+            store.MarkDelivered("2027-01-10/05:00");
+            Check(!File.Exists(backup), "A background refresh consumed the layout check.");
+            byte[] original = store.ExportBackup();
+            int count = store.InspectBackup(original);
+            const string load = """{"op":"load"}""";
+            // A blocked destination must leave the existing diary available.
+            Directory.CreateDirectory(backup);
+            using (var blocked = JsonDocument.Parse(store.Handle(load)))
+            {
+                var data = blocked.RootElement;
+                Check(data.GetProperty("ok").GetBoolean() && data.GetProperty("entries").GetArrayLength()==count &&
+                    !data.GetProperty("layoutCheck").GetProperty("snapshotSaved").GetBoolean(),
+                    "A failed safety copy blocked access or falsely reported success.");
+            }
+            Directory.Delete(backup);
+            using var response = JsonDocument.Parse(store.Handle(load));
+            var root = response.RootElement;
+            var check = root.GetProperty("layoutCheck");
+            Check(count > 7 && root.GetProperty("migratedCount").GetInt32()==7 &&
+                check.GetProperty("snapshotSaved").GetBoolean() && check.GetProperty("count").GetInt32()==count &&
+                root.GetProperty("entries").GetArrayLength()==count, "Layout check used a stale migration count.");
+            Check(original.SequenceEqual(File.ReadAllBytes(backup)) && original.SequenceEqual(store.ExportBackup()),
+                "The layout update changed the diary or recovery copy.");
+            using var update = JsonDocument.Parse(store.Handle("""{"op":"save","key":"2027-01-03/priority","text":"Sunday plans"}"""));
+            using var reopen = JsonDocument.Parse(new DiaryStore(file,clock).Handle(load));
+            Check(update.RootElement.GetProperty("ok").GetBoolean() &&
+                reopen.RootElement.GetProperty("entries").GetArrayLength()==count+1 &&
+                !reopen.RootElement.TryGetProperty("layoutCheck", out _) && original.SequenceEqual(File.ReadAllBytes(backup)),
+                "A later launch replaced the original snapshot or lost a new entry.");
+            Console.WriteLine("Passed one-time portrait release snapshot, alarm-first launch, retry and reopen.");
+        }
+        finally
+        {
+            if (Directory.Exists(backup)) Directory.Delete(backup);
+            File.Delete(backup);
+            File.Delete(file);
         }
     }
 }

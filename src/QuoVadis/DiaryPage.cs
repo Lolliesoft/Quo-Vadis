@@ -61,12 +61,17 @@ public sealed partial class DiaryPage : ContentPage
                 callback = $"window.DiaryBuild={{year:'{year}',version:'{app.VersionString}',build:'{app.BuildString}'}};" + callback;
                 using var result = JsonDocument.Parse(response);
                 var data = result.RootElement;
-                if (data.TryGetProperty("migrationVerified", out var verified) && verified.ValueKind == JsonValueKind.True &&
-                    data.TryGetProperty("migratedCount", out var count))
+                if (data.TryGetProperty("layoutCheck", out var check))
                 {
-                    // Never write titles, dates, IDs or other diary content to Logcat.
-                    global::Android.Util.Log.Info("DiaryUpgrade",
-                        $"Verified snapshot rows={count.GetInt32()} loaded={data.GetProperty("entries").GetArrayLength()}");
+                    // The historical migratedCount can predate later edits. Only
+                    // log counts for the newly verified copy and its UI response.
+                    int before = check.GetProperty("count").GetInt32();
+                    int loadedCount = data.GetProperty("entries").GetArrayLength();
+                    if (check.GetProperty("snapshotSaved").GetBoolean() && before == loadedCount)
+                        global::Android.Util.Log.Info("DiaryUpgrade",
+                            $"Verified layout 0.3.1 snapshot rows={before} loaded={loadedCount}");
+                    else
+                        global::Android.Util.Log.Warn("DiaryUpgrade", "Layout 0.3.1 safety copy unavailable.");
                 }
             }
 #endif

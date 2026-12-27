@@ -1,6 +1,6 @@
 # Quo Vadis · 2027
 
-An English-language .NET MAUI diary for Android, based on the Business weekly refill. The spread keeps four days on the left page, two days and four note areas on the right, and Sunday across the bottom.
+An English-language .NET MAUI diary for Android, based on the Business weekly refill. In portrait, **Mon–Thu** shows four full-height days. **Fri–Sun** gives Friday, Saturday and Sunday equal columns above the weekly lists. In landscape and print, Sunday spans the bottom of the two-page spread.
 
 ## Android diary · Iteration 3
 
@@ -8,7 +8,9 @@ Tap **Today** to open the current week with today’s date highlighted. Turn the
 
 The current week opens at the current hour, with a 5 am start for early mornings. Other weeks start at 5 am. Swipe up or down over an appointment column to scroll the whole week together. Tap **Earlier hours** or **Later hours** to jump three hours. The printed spread always includes the full day.
 
-[Weekly page](mockups/iteration3/diary.png) · [Landscape spread](mockups/iteration3/spread.png) · [Nine leather covers](mockups/iteration3/covers.png) · [Weekly sections](mockups/iteration3/sections.png) · [Diary tools](mockups/iteration3/tools.png)
+Tap **Weekly lists** to collapse or expand Phone, Email, To do and Notes. Collapsing the lists makes room for more appointment times. The sliders button opens the section settings. The Monday review expands the lists automatically.
+
+[Mon–Thu](mockups/iteration3/diary.png) · [Fri–Sun](mockups/iteration3/weekend.png) · [Lists collapsed](mockups/iteration3/collapsed.png) · [Landscape spread](mockups/iteration3/spread.png) · [Nine leather covers](mockups/iteration3/covers.png) · [Weekly sections](mockups/iteration3/sections.png) · [Diary tools](mockups/iteration3/tools.png)
 
 - **Appointments** run from 5 am to midnight every day, including Sunday. The last half-hour starts at 11:30 pm. Tap a line to write or move an appointment. Repeat daily, weekly, monthly or yearly. Edit the first appointment to change the series, or a later occurrence to change just that date.
 - **Dominant** is the new name for Priority. Daily and Anno-Planning boxes still hold multiple items. Check off individual items or tap their text to edit them.
@@ -67,7 +69,7 @@ Open **Planner-2027.html** in a browser. All fonts and dates are in this one fil
 - Swipe across the paper to turn pages. In portrait, use the top arrows to jump a week or the bottom tabs to change pages. A desktop keyboard also supports the left and right arrows.
 - Tap a time, a priority area or a note to write. The time selector lets you pick a half-hour precisely. Erase the text and tap **Save** to clear an entry.
 - Tap the week number in landscape or the three dots in portrait to switch on **Sample entries** for November 8–14.
-- Tap one of the three miniature calendars or **Year** to open Anno-Planning. Select any date to go straight to that week.
+- Tap **Year** in portrait or one of the three miniature calendars in landscape to open Anno-Planning. Select any date to go straight to that week.
 
 ### Anno-Planning in the 2027 preview
 
@@ -100,6 +102,7 @@ node tests/ui.cjs
 node tests/ui.cjs Planner-2027.html
 node tests/reminders-ui.cjs
 node tests/iteration3-ui.cjs
+node tests/portrait-ui.cjs
 node tests/screens.cjs
 ```
 

@@ -166,7 +166,29 @@ globalThis.DiaryDecor = (() => {
     st.hourStart = Math.min(23.5, Math.max(5, Math.round((old + deltaHours) * 2) / 2));
     return old !== st.hourStart;
   }
+  // Coordinates are in the 750-unit paper viewBox. Use the same window for
+  // drawing and for navigation to a particular half-hour from a notification.
+  function portraitLayout(st, side = st.side) {
+    const h = st.h || 1170;
+    const mask = visibleMask(st.start, st.settings);
+    const visible = side ? [0, 1, 2, 3].filter(i => mask & (1 << i)) : [];
+    const expanded = visible.length > 0 && !st.listsCollapsed;
+    const bar = side ? 66 : 0;
+    const rowCount = Math.ceil(visible.length / 2);
+    const lines = rowCount === 1 ? 3 : 2;
+    const step = 36, height = 46 + step * lines;
+    const bottom = h - 30 - bar - (expanded ? rowCount * height : 0);
+    const maxHours = expanded ? (rowCount === 2 ? 7 : 8) : 10;
+    // Reserve space for both time arrows on small screens and in split view.
+    const hours = Math.min(maxHours, Math.max(3, Math.floor((bottom - firstHour(st) - 120) / 72)));
+    const blocks = visible.map((i, position) => ({
+      i, col:position % 2, span:position === visible.length-1 && !(position % 2) ? 2 : 1,
+      y:bottom + bar + Math.floor(position / 2) * height, height, lines, step
+    }));
+    return {bottom, bar, expanded, blocks, hours};
+  }
   function sectionSizes(st) {
+    if (st.portrait && !st.pdf) return portraitLayout(st, 1).blocks;
     const mask = visibleMask(st.start, st.settings);
     const weights = [3, 3, 4, 5];
     const visible = [0, 1, 2, 3].filter(i => mask & (1 << i));
@@ -212,5 +234,5 @@ globalThis.DiaryDecor = (() => {
   }
   return { holidayKeys, holidayLabel, holidayLines, isPublic, isVacation,
     sectionIcons, iconPath, glyph, visibleMask, firstHour, sectionTop, sectionSizes,
-    resetHours, hourOffset, scrollHours, fit };
+    resetHours, hourOffset, scrollHours, portraitLayout, fit };
 })();

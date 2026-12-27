@@ -32,11 +32,17 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
                 int? changed = Apply(command, request);
                 var entries = ReadEntries(command);
                 command.CommandText = "SELECT prefs, migrated_count FROM diary_info WHERE id = 1";
-                using var info = command.ExecuteReader();
-                if (!info.Read()) throw new InvalidDataException("Diary settings unavailable.");
-                int? migrated = info.IsDBNull(1) ? null : info.GetInt32(1);
-                return new Response(true, entries, Prefs: info.GetString(0), Changed: changed,
-                    MigratedCount: migrated, MigrationVerified: migrated.HasValue ? true : null);
+                string prefs;
+                int? migrated;
+                using (var info = command.ExecuteReader())
+                {
+                    if (!info.Read()) throw new InvalidDataException("Diary settings unavailable.");
+                    prefs = info.GetString(0);
+                    migrated = info.IsDBNull(1) ? null : info.GetInt32(1);
+                }
+                var layout = request.Op == "load" ? CheckLayoutLoad(command, entries, prefs) : null;
+                return new Response(true, entries, Prefs: prefs, Changed: changed,
+                    MigratedCount: migrated, MigrationVerified: migrated.HasValue ? true : null, LayoutCheck: layout);
             });
             return JsonSerializer.Serialize(response, DiaryJson.Default.Response);
         }
@@ -266,8 +272,9 @@ internal sealed record ImportItem(string Key, string Text, string? CalendarUid =
     string? Repeat = null, string? Uid = null);
 internal sealed record Entry(string Id, string Key, string Text, bool Priority, bool Done, bool Carried, long Since,
     string? Repeat = null, string[]? Skip = null, string? CarriedTo = null, string? CalendarUid = null);
+internal sealed record LayoutCheck(int Count, bool SnapshotSaved);
 internal sealed record Response(bool Ok, List<Entry>? Entries = null, string? Error = null, string? Prefs = null,
-    int? Changed = null, int? MigratedCount = null, bool? MigrationVerified = null);
+    int? Changed = null, int? MigratedCount = null, bool? MigrationVerified = null, LayoutCheck? LayoutCheck = null);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]

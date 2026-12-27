@@ -21,7 +21,12 @@ internal static class ReminderTests
         {
             var path = Path.Combine(Path.GetTempPath(), $"alerts-{Guid.NewGuid():N}.sqlite");
             try { Verify(path, version); }
-            finally { File.Delete(path); File.Delete(path + ".before-v3.json"); }
+            finally
+            {
+                File.Delete(path);
+                File.Delete(path + ".before-v3.json");
+                File.Delete(path + ".before-0.3.1.json");
+            }
         }
     }
 

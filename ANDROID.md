@@ -23,7 +23,9 @@ adb -d install -r artifacts/QuoVadis-2027.apk
 
 Keep the same package ID and signing key for every update. If Android reports an incompatible signature, stop and check the signing identity. **Uninstalling the app or clearing its storage can erase your entries and private snapshots.**
 
-Version 0.3.0 upgrades the existing SQLite diary in place. It takes a private snapshot before migration and verifies the contents before committing. Your old Priority items appear under **Dominant**. After updating, open a familiar week, check a few entries and save a backup outside the app.
+Version 0.3.1 uses the same SQLite tables and entry keys as 0.3.0. On first load it compares the entries and preferences returned to the screen with a second read in the same transaction. It saves a separate, verified recovery copy inside the app and records only counts in the Android log. If the file cannot be saved, the diary remains available and the copy is retried on the next load. Keep an independent backup outside the app as well.
+
+In portrait, Sunday appears only on **Fri–Sun**. Tap **Weekly lists** to collapse or expand the list area under the three days. The sliders button opens **Weekly sections**. Rotation preserves the position of the shared schedule. Landscape and PDF keep the original Sunday strip.
 
 ## Back up or restore
 
@@ -85,6 +87,7 @@ dotnet run --project tests/Calendar.Tests
 node tests/calendar.test.cjs
 node tests/reminders-ui.cjs
 node tests/iteration3-ui.cjs
+node tests/portrait-ui.cjs
 ```
 
 The calendar parser tests run without Android. The reminder UI test uses Chrome and playwright-core with a simulated native bridge. Use a test device or emulator for practice entries and restore checks.

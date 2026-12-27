@@ -40,6 +40,7 @@
   let mobile = false;
   const state = {
     portrait:false, side:initial.has("right") ? 1 : 0, half:initial.has("second") ? 1 : 0,
+    listsCollapsed:false,
     annual:initial.has("year"), samples:initial.has("ink"),
     year:2027, start:D.date(2027,10,8), h:740,
     read(k) { if (native) return ui.rows(k)[0]?.text || ""; return edits.get(k) ?? (this.samples ? samples[k] : "") ?? ""; },
@@ -114,6 +115,7 @@
       .filter(k => state.read(k) && !k.includes("/note")).map(k => k.split("/")[0]));
     if (annual) ui?.markRepeats(state.days, state.year);
     paper.innerHTML = (portrait ? [annual ? half : side] : [0,1]).map(n => P.page(state, n)).join("");
+    paper.querySelector(".lists-toggle")?.setAttribute("aria-expanded",String(!state.listsCollapsed));
     DiaryDecor.fit(paper);
   }
 
@@ -298,7 +300,8 @@
       state.annual = false;
       state.start = D.monday(day);
       state.side = Number(slot === "review" || [0,5,6].includes(day.getUTCDay()));
-      if (slot.includes(":")) revealTime(day, slot);
+      if (slot === "review") state.listsCollapsed = false;
+      if (slot.includes(":")) revealTime(slot);
     }
     closeSheet();
     render();
@@ -560,7 +563,7 @@
             const target = pageDate(date);
             state.start = D.monday(target);
             state.side = Number([0,5,6].includes(target.getUTCDay()));
-            revealTime(target,time);
+            revealTime(time);
           }
           closeSheet();
           render();
@@ -584,11 +587,11 @@
     field.focus({preventScroll:true});
   }
 
-  function revealTime(day,slot) {
+  function revealTime(slot) {
     const t = Number(slot.slice(0,2)) + (slot.endsWith("30") ? .5 : 0);
     const start = DiaryDecor.hourOffset(state);
-    const sunday = day.getUTCDay() === 0;
-    if (t < start || t >= start + (sunday && state.portrait ? 6 : 12)) {
+    const hours = state.portrait ? DiaryDecor.portraitLayout(state).hours : 12;
+    if (t < start || t >= start + hours) {
       DiaryDecor.scrollHours(state,t - start);
     }
   }
@@ -610,6 +613,13 @@
       case "earlierHours": case "laterHours":
         if (DiaryDecor.scrollHours(state,kind === "earlierHours" ? -3 : 3)) draw();
         return;
+      case "toggleLists": {
+        const focused = document.activeElement?.matches(".lists-toggle:focus-visible");
+        state.listsCollapsed = !state.listsCollapsed;
+        draw();
+        if (focused) paper.querySelector(".lists-toggle")?.focus({preventScroll:true});
+        return;
+      }
       case "samples":
         state.samples = !state.samples;
         if (state.samples && !state.annual) state.start = D.date(2027,10,8);
@@ -655,6 +665,10 @@
       origin.timed = !!e.target.closest(".hour-slot");
       origin.top = DiaryDecor.hourOffset(state);
       origin.height = Math.max(17,paper.clientHeight * .72 / 12);
+      if (origin.timed && state.portrait) {
+        const slot = paper.querySelector(".hour-slot[data-action]");
+        if (slot) origin.height = Math.max(17,2*slot.getBoundingClientRect().height);
+      }
     }
     else origin = null;
   });
