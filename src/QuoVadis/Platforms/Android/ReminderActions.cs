@@ -17,6 +17,50 @@ internal sealed partial class AndroidReminders
         if (NoticePlan.IsDominant(key)) Notifications.Cancel(key, 1);
     }
 
+    // Delivery markers are kept on this device. There is deliberately no
+    // journal read here, even for a reminder sent while the diary is open.
+    private DateTimeOffset? DailyReminders(DateTimeOffset now)
+    {
+        var plan = options.Daily;
+        if (plan.Times.Count == 0) return null;
+        var settings = store.GetReminderSettings();
+        var state = AlertState;
+        DateTimeOffset? next = null;
+        foreach (var (topic, minutes) in plan.Times)
+        {
+            var tag = "daily." + topic;
+            var (day, due) = NoticePlan.Daily(now, TimeZoneInfo.Local, minutes, state.GetInt(tag, -1));
+            if (due <= now)
+            {
+                string key = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "/" + topic;
+                if (!options.Archived(key) && !plan.Muted(topic, day))
+                {
+                    string title = "Daily journal", body = "Take a moment to write about today.";
+                    if (topic != "journal")
+                    {
+                        bool morning = topic == "briefing";
+                        title = morning ? "Morning briefing" : "Evening review";
+                        var monday = day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
+                        var items = store.ReadRange(monday, day).Where(i => !i.Carried && !i.Done && !i.IsEvent).ToList();
+                        int dominant = items.Count(i => i.Key == key[..11] + "priority");
+                        int appointments = items.Count(i => i.Key.StartsWith(key[..11], StringComparison.Ordinal)
+                            && i.Key.Length == 16 && i.Key[13] == ':');
+                        int todo = items.Count(i => i.Key.EndsWith("/note2", StringComparison.Ordinal));
+                        body = (morning ? $"Today · {appointments} appointment{(appointments == 1 ? "" : "s")}\n" : "") +
+                            $"{dominant} open Dominant{(dominant == 1 ? "" : "s")} · {todo} weekly To do";
+                    }
+                    Show(key, title, body, "daily", plan.Coincides(topic, day, settings.Monday && !Blocked(Monday), settings.MorningMinutes));
+                }
+                using var edit = state.Edit()!;
+                edit.PutInt(tag, day.DayNumber);
+                edit.Commit();
+                due = NoticePlan.Daily(now, TimeZoneInfo.Local, minutes, day.DayNumber).When;
+            }
+            if (next == null || due < next) next = due;
+        }
+        return next;
+    }
+
     private List<DiaryItem> OpenItems(string key)
     {
         if (NoticePlan.Date(key) is not { } day) return [];
@@ -55,7 +99,7 @@ internal sealed partial class AndroidReminders
         DateTimeOffset? next = null;
         if (!Blocked(Review))
         {
-            using var prefs = JsonDocument.Parse(store.GetPreferences());
+            using var prefs = JsonDocument.Parse(store.GetMobileSettings());
             string? option = prefs.RootElement.TryGetProperty("reviewTime", out var field) &&
                 field.ValueKind == JsonValueKind.String ? field.GetString() : null;
             var review = NoticePlan.Review(now, TimeZoneInfo.Local, option, state.GetInt(Reviewed, -1));
@@ -65,7 +109,8 @@ internal sealed partial class AndroidReminders
                 int count = store.ReadRange(monday, monday.AddDays(6)).Count(item =>
                     !item.Carried && !item.Done && !item.IsEvent && (item.Key.EndsWith("/priority", StringComparison.Ordinal) ||
                         item.Key.Contains("/note", StringComparison.Ordinal)));
-                if (count > 0 && !options.Archives.Contains(Math.Max(2027, monday.Year)))
+                if (count > 0 && !options.Archives.Contains(Math.Max(2027, monday.Year)) &&
+                    !options.Daily.Muted("weekly", DateOnly.FromDateTime(cycle.When.LocalDateTime)))
                 {
                     string key = monday.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "/weeklyReview";
                     Show(key, "Weekly review", count == 1 ? "1 unfinished item" : $"{count} unfinished items", Review);
@@ -97,8 +142,9 @@ internal sealed partial class AndroidReminders
                     if (!blocked && (next == null || next > due)) next = due;
                     continue;
                 }
-                if (!blocked && items.Count > 0 && due.AddHours(4) >= now)
-                    Show(key, NoticePlan.AlertSlot(key) == null ? "Dominant · Reminder" : "Appointment · Reminder",
+                if (!blocked && items.Count > 0 && due.AddHours(4) >= now &&
+                    !options.Daily.Muted(DailyPlan.Topic(key), DateOnly.FromDateTime(due.LocalDateTime)))
+                    Show(key, DailyPlan.Topic(key) == "appointment" ? "Appointment · Reminder" : "Dominant · Reminder",
                         string.Join("\n", items.Select(i => i.Text)), Priority);
             }
             changes.Remove(name);

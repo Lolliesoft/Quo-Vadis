@@ -1,0 +1,27 @@
+/* Planner controls keep the weekly paper unobstructed. */
+.native #sheet .p7 form,.native #sheet .p7 form label,.p7-fields,.p7-grid,.p7-times,#p7-list,#p7-book{
+  display:grid;gap:10px;grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%
+}
+.native #sheet .p7 form{margin:0;padding:0}
+.native #sheet .p7 form label{color:var(--q-ink);font:600 15px/1.3 var(--body);gap:6px;align-items:stretch}
+.native #sheet .p7 form :is(input,select),.native #sheet #p7-year{
+  height:46px;width:100%;min-width:0;margin:0;padding:8px;border:1px solid var(--q-line);
+  background:var(--q-card);color:var(--q-text);border-radius:11px;font:16px/1.25 var(--body)
+}
+.native #sheet #p7-year{width:42%}
+.native #sheet #p7-goals label{grid-template-columns:20px minmax(0,1fr);align-items:center}
+.p7-fields,.p7-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.p7-times{grid-template-columns:repeat(auto-fit,minmax(71px,1fr));margin:8px 0}
+.p7-grid button,.p7-times button,.p7 button[data-del7],#p7-list button{
+  background:var(--q-wash);color:var(--q-ink);padding:10px;border-radius:12px;min-height:45px;overflow-wrap:anywhere
+}
+.p7-grid button{display:flex;flex-direction:column;align-items:start;gap:6px;text-align:left;padding:15px}
+.p7-grid b{font:bold 27px/1 Figure}
+.p7-grid span{font:15px/1.25 var(--body)}
+.p7 i{display:block;flex:none;width:14px;height:14px;border-radius:50%}
+.p7 .q5-choice input[type=checkbox]{flex:none;width:22px;height:22px}
+.native #sheet #qa-add .p7-quick[hidden],.native #sheet #qa-add .p7-quick [hidden],.native #sheet .p7-editor [hidden],.native #sheet #p7-year-row[hidden]{display:none}
+#p7-open,#p7-book{overflow-wrap:anywhere}
+.native #sheet #p7-interpret,.native #sheet #p7-restore{min-height:44px;background:var(--q-wash);color:var(--q-ink);border-radius:10px;padding:8px}
+.native #sheet #p7-phrase{font:14px/1.3 var(--body);color:var(--q-ink);overflow-wrap:anywhere}
+@media(max-width:355px){.p7-fields{grid-template-columns:minmax(0,1fr)}.p7-grid button{padding:10px}}

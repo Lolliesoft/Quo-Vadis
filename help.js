@@ -189,9 +189,10 @@ globalThis.DiaryHelp = function createHelp(api) {
     document.querySelector('#sheet [data-action="safe/tip/' + step + '"]').focus();
   }
   function releases(index = 0) {
-    const { version, build } = window.DiaryBuild || { version:"0.6.6", build:14 };
+    const { version, build } = window.DiaryBuild || { version:"0.7.5", build:15 };
     const notes = [
-      [version + " · Build " + build, "Writing shortcuts, week and time jumps, task templates, weekly totals, layout choices and categories. A refreshed guided tour, themed Recent apps, optional vibration, Dominant badge and overdue backup reminders."],
+      [version + " · Build " + build, "Plan the week with free-time suggestions and Quick add. Browse My Diaries, revisit journal memories and recover pages. Try sticky notes, the pencil case, Year Planner layers, new widgets and phone transfer."],
+      ["0.6.6 · Build 14", "Writing shortcuts, week and time jumps, task templates, weekly totals, layout choices and categories. A refreshed guided tour, themed Recent apps, optional vibration, Dominant badge and overdue backup reminders."],
       ["0.6.5 · Build 13", "PlanMyWeek personal edition. A notebook and daily journal, 15-minute scheduling, follow-ups, custom paper, new widgets and year-end refill. Former Phone and Email entries appear in Notes."],
       ["0.5.5 · Build 12", "Weekly review, day view, repeating tasks and reminder actions. New writing tools, dates and bookmarks, search, weekly routines, Android shortcuts, backup checks and this tour."],
       ["0.4.0 · Build 11", "Encrypted backups, Recently deleted, Undo and fingerprint lock."],

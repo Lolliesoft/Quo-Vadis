@@ -441,7 +441,8 @@ globalThis.Paper = (() => {
         const id = escape(row.id ?? (row.seriesId?"s"+row.seriesId:""));
         const check = i === 2 && id ? `<button class="list-check" role="checkbox" aria-checked="${!!row.done}" ` +
           `aria-label="${row.done ? "Reopen" : "Complete"} ${escape(row.text)}" data-action="checkNote/${key}/${id}"><span></span></button>` : "";
-        const carried = row.carried ? '<span class="list-carried" aria-label="Carried forward">↗</span>' : "";
+        const depth = row.detail?.trail?.length || 0;
+        const carried = row.carried || depth ? '<span class="list-carried" aria-label="Carried forward">↗'+(depth||"")+'</span>' : "";
         const grip=i===2 && id && !row.done && !row.carried?
           `<button class="q6-grip" data-task="${id}" data-action="openNote/${key}/${id}" aria-label="Drag ${escape(row.text)} to a time or tap to edit">⠿</button>`:"";
         return `<div class="list-row${row.done ? " completed" : ""}">${check}` +
@@ -508,10 +509,12 @@ globalThis.Paper = (() => {
       text(left + 19, 128, year, 13, "", "middle", 'letter-spacing="1" transform="rotate(-90 ' + (left + 19) + ' 128)"') +
       rect(left, top, 27, row*31, gray, 13);
     const legend = side ? left : right-230;
-    if (holidayEnabled(st)) s += rect(legend, 66, 122, 22, holidayFill, 4) +
+    const layer = k => globalThis.Plan7?.visible(st,k)!==false;
+    if (layer("holiday") && holidayEnabled(st)) s += rect(legend, 66, 122, 22, holidayFill, 4) +
       text(legend+61, 82, "Public holiday", 15, "holiday public", "middle");
-    if (st.settings?.breaks?.length) s += rect(legend+128, 66, 102, 22, vacationFill, 4) +
+    if (layer("vacation") && st.settings?.breaks?.length) s += rect(legend+128, 66, 102, 22, vacationFill, 4) +
       text(legend+179, 82, "Vacation", 15, "vacation", "middle");
+    if(st.settings && !st.pdf) s += hit(legend,57,230,34,"yearLayers7","Choose annual layers");
     for (let i = 0; i < 31; i++) {
       const y = top + row*i;
       s += text(left + 13, y + row/2 + size*.35, i+1, size*.91, "", "middle");
@@ -529,8 +532,8 @@ globalThis.Paper = (() => {
       for (let day = 1; day <= days; day++) {
         const d = D.date(year, m, day), wd = d.getUTCDay(), id = D.key(d), y = top + row*(day-1);
         const base = y + row/2 + size*.34;
-        const current = isToday(st,d), away = A.isVacation(id,st.settings);
-        const holiday = holidayEnabled(st) && A.isPublic(id);
+        const current = isToday(st,d), away = layer("vacation") && A.isVacation(id,st.settings);
+        const holiday = layer("holiday") && holidayEnabled(st) && A.isPublic(id);
         const fill = current ? todayFill : away ? vacationFill : holiday ? holidayFill : !wd ? highlight : null;
         if (fill) s += rect(x, y, w, row, fill);
         if (away) s += rect(x+.5, y, 3, row, vacationInk);
@@ -542,6 +545,7 @@ globalThis.Paper = (() => {
         const phase = DiaryMoons[id];
         if (phase !== undefined) s += moon(x+w-(weekNumber ? 37 : 12), y+row/2, phase);
         if (st.hasDay(id)) s += '<circle cx="' + (x+44) + '" cy="' + (y+row/2) + '" r="3.5" fill="' + blue + '"/>';
+        s += globalThis.Plan7?.markers(st,id,x,y,w,row) || "";
         s += hit(x, y, w, row, "date/" + id, dayLabel(st,d), true, "day-link");
       }
       if (i) s += line(x, 97, x, top + row * Math.max(days, D.monthDays(year,m-1)));

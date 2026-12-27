@@ -71,6 +71,7 @@
   const tools = native && globalThis.AndroidTools?.(mobileApi);
   if (native) ui.planning = Planning6(mobileApi);
   const five = native && DiaryFive(mobileApi);
+  const library = native && Library7.attach(mobileApi);
   const sampleButton = () => button("samples", icon("edit")+'Sample entries<i class="toggle"></i>', "Sample entries",
     `class="option" role="switch" aria-checked="${state.samples}"`);
   const pageDate = str => new Date(str + "T00:00:00Z");
@@ -148,6 +149,7 @@
     paper.querySelector(".lists-toggle")?.setAttribute("aria-expanded",String(!state.listsCollapsed));
     DiaryDecor.fit(paper);
     five?.afterDraw();
+    library?.decorate();
   }
 
   // Keep the corners current across midnight, a suspended WebView and clock changes.
@@ -248,10 +250,10 @@
   function haptic(kind) {
     if (ui?.settings.haptics) native?.request({op:"haptic",kind}).catch(()=>{});
   }
-  async function request(command, storage=true) {
+  async function request(command, storage=true, quiet=false) {
     if (pending) return false;
     pending = true;
-    sheet.inert = true;
+    if (!quiet) sheet.inert = true;
     sheet.setAttribute("aria-busy", "true");
     sheet.querySelector("[role=alert]")?.remove();
     let response;
@@ -353,6 +355,7 @@
     const key = queuedReminder;
     queuedReminder = null;
     if (key === "backupHealth") return ui.recovery.dispatch("health");
+    if (Mobile6.route?.(key,mobileApi,books)) return;
     if (tools?.handle(key) || five?.notification(key)) return;
     if (key === "today") return act("today");
     const [id, slot] = key.split("/");
@@ -767,6 +770,7 @@
     const [kind, arg, slot, rowId] = action.split("/");
     const oldPage = [+state.start,state.side,state.year,state.half].join("/");
     if (kind === "quickAdd" || kind === "voiceAdd") return tools?.quick(kind === "voiceAdd" ? "voice" : "quick");
+    if (library?.handle(kind,arg,slot)) return;
     if (books?.handle(kind,arg,slot)) return;
     if (five?.handle(kind,arg,slot)) return;
     if (ui?.handle(kind,arg,slot)) return;
@@ -857,6 +861,7 @@
     pressMenu(el,row);
   });
   paper.addEventListener("pointerdown", e => {
+    if (state.glasses) { origin = null; return; }
     if (e.target.closest(".list-scroll")) {
       origin = null;
       five?.hold(e,()=>{suppress=performance.now()+400;});
@@ -894,6 +899,7 @@
     }
   });
   paper.addEventListener("wheel", e => {
+    if(state.glasses) return;
     if (state.annual || !overlay.hidden || e.ctrlKey || !e.deltaY || e.target.closest(".week-list")) return;
     e.preventDefault();
     if (DiaryDecor.scrollHours(state,Math.sign(e.deltaY))) draw();

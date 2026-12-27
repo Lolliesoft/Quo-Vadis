@@ -13,7 +13,7 @@ internal sealed record BackupFile(string Format, int Version, Archive Data, stri
 
 public sealed partial class DiaryStore
 {
-    private const int MaxBackupBytes = 16 * 1024 * 1024;
+    private const int MaxBackupBytes = 64 * 1024 * 1024;
 
     public string GetPreferences() => Transact(ReadPrefs);
 
@@ -105,7 +105,7 @@ public sealed partial class DiaryStore
 
     // The recovery tables are additive. Verify the original diary independently
     // on first UI load, even when an alarm or widget opened the database first.
-    private const string LayoutLabel = "before-0.6.6";
+    private const string LayoutLabel = "before-0.7.5";
     private static string SnapshotPath(SqliteCommand command, string label) =>
         command.Connection!.DataSource + "." + label + ".json";
 
@@ -177,20 +177,18 @@ public sealed partial class DiaryStore
     private static string ReadPrefs(SqliteCommand command)
     {
         command.CommandText = "SELECT prefs FROM diary_info WHERE id=1";
-        return (string)command.ExecuteScalar()!;
+        return JoinPages(command, (string)command.ExecuteScalar()!);
     }
 
     private static void WritePrefs(SqliteCommand command, string? prefs)
     {
         CheckPrefs(prefs);
-        command.CommandText = "UPDATE diary_info SET prefs=$prefs WHERE id=1";
-        command.Parameters.AddWithValue("$prefs", prefs);
-        command.ExecuteNonQuery();
+        StorePages(command, prefs!);
     }
 
     private static void CheckPrefs(string? prefs)
     {
-        if (prefs is not { Length: > 0 and <= 4194304 })
+        if (prefs is not { Length: > 0 and <= 25165824 })
             throw new InputError("Check the diary preferences.");
         using var json = JsonDocument.Parse(prefs, new JsonDocumentOptions { MaxDepth = 16 });
         if (json.RootElement.ValueKind != JsonValueKind.Object)
@@ -208,7 +206,7 @@ public sealed partial class DiaryStore
     private static Archive Decode(byte[] bytes)
     {
         if (bytes is not { Length: > 0 and <= MaxBackupBytes })
-            throw new InvalidDataException("Choose a diary backup up to 16 MB.");
+            throw new InvalidDataException("Choose a diary backup up to 64 MB.");
         try
         {
             var file = JsonSerializer.Deserialize(bytes, DiaryJson.Default.BackupFile);
@@ -249,7 +247,7 @@ public sealed partial class DiaryStore
                 {
                     var target = ParseDay(row.CarriedTo);
                     if (!row.Carried || row.Key.EndsWith("/month", StringComparison.Ordinal) || target <= start ||
-                        kind == Slot.Note && target != start.AddDays(7))
+                        kind == Slot.Note && target.DayOfWeek != DayOfWeek.Monday)
                         throw new InvalidDataException("Invalid carried item.");
                 }
             }

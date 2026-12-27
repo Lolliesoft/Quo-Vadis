@@ -33,8 +33,23 @@ public sealed partial class DiaryPage
         string? op = command.GetProperty("op").GetString();
         const string ok = """{"ok":true}""";
         var service = AndroidReminders.Current;
+        // Never reveal journal titles or include protected writing in a manual
+        // export until the owner authorises the session. Scheduled encrypted
+        // backups continue privately in their existing background worker.
+        if ((op is "backup" or "restore" or "cloudCopy" or "journalAccess" ||
+             op == "autoBackup" && command.GetProperty("action").GetString() is "open" or "restore" or "password") &&
+            !await MainThread.InvokeOnMainThreadAsync(() => Current.OpenJournalAsync()))
+            return (Failed("Journal is locked. No changes were made."),false);
         switch (op)
         {
+            case "journalAccess":
+                return (ok,false);
+            case "privacySettings":
+                return (await MainThread.InvokeOnMainThreadAsync(() => Current.JournalOptionsAsync(command)),false);
+            case "storageInfo":
+                return (await StorageInfoAsync(),false);
+            case "photo":
+                return (await DocumentsAsync(op,command),false);
             case "haptic":
                 // A view-level response honours Android's touch feedback setting
                 // and is independent of vibration for scheduled notifications.

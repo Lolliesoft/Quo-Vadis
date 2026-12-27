@@ -31,7 +31,7 @@ public sealed partial class DiaryStore
 
         // An open-ended series may intersect a locked year after its first
         // occurrence. Validate every year it would actually touch.
-        var archives = PreferencesObject(ReadPrefs(command))["archives"] as System.Text.Json.Nodes.JsonObject;
+        var archives = PreferencesObject(CompactSettings(command))["archives"] as System.Text.Json.Nodes.JsonObject;
         if (archives is { Count: > 0 })
             for (int y = start.Year; y <= end.Year; y++)
             {

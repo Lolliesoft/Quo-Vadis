@@ -95,7 +95,7 @@ globalThis.Everyday6 = (() => {
         primary("about","Back to About"),()=>show("about"));
     }
     async function copyInfo() {
-      const b=window.DiaryBuild||{version:"0.6.6",build:14};
+      const b=window.DiaryBuild||{version:"0.7.5",build:15};
       const details=`PlanMyWeek personal edition · Android · v${b.version} · Build ${b.build} · ${state.portrait?"Portrait":"Landscape"}`;
       const status=sheet.querySelector("#pm-status");
       try {

@@ -1,13 +1,15 @@
 // Notebook pages travel with the diary. Work in progress stays private to this WebView.
 globalThis.Notebook6 = (() => {
-  const D = DiaryDates, esc = Paper.escape, key = D.key;
+  const D = DiaryDates, esc = Paper.escape, key = D.key, N = Notebook7;
   const kinds = ["notebook","journal","scratch","list","template"];
   const kindLabels = ["Page","Daily journal","Scratchpad","Checklist","Template"];
   const papers = ["Ruled","Blank","Dotted","Graph"];
-  const pageTones = ["Theme","White","Ivory","Cream","Parchment","Dark"];
+  const pageTones = ["Theme","White","Ivory","Cream","Parchment","Aged","Dark"];
   const finishes = ["Smooth","Light grain","Recycled"];
   const ribbons = ["None","Gold","Burgundy","Ocean","Plum","Forest"];
-  const metals = ["Gold","Silver"];
+  const metals = ["Gold","Silver","Matching leather"];
+  const grains = ["Default","Calfskin","Basket weave","Suede"];
+  const stitches = ["Classic","Tonal","Contrast","None"];
   const thickness = ["Fine","Medium","Bold"];
   const assets = ["","dark-plum","soft-blush","deep-teal","midnight-blue","royal-purple","forest-green",
     "sage-cream","charcoal-gold","terracotta","cyber-yellow","neon-synth"];
@@ -26,12 +28,13 @@ globalThis.Notebook6 = (() => {
   function load(s,v){
     s.six = {};
     const x = v.six || {};
-    for(const [k,values] of Object.entries({stock:pageTones,finish:finishes,metal:metals,ribbon:ribbons,weight:thickness}))
+    for(const [k,values] of Object.entries({stock:pageTones,finish:finishes,metal:metals,ribbon:ribbons,weight:thickness,grain:grains,stitch:stitches}))
       s.six[k] = choice(x[k],values);
     s.six.name=typeof x.name==="string"?x.name.slice(0,26):"";
     s.six.flip=x.flip===true;
     s.six.writing=x.writing===true;
-    s.pages=Array.isArray(v.pages)?v.pages:[];
+    s.pages=Array.isArray(v.pages)?v.pages.filter(p=>!N.expired(p)):[];
+    s.pencilCase=N.presets(v.pencilCase);
   }
   let soundPrefs={}, audio, lastSound=0;
   function sound(which){
@@ -56,13 +59,14 @@ globalThis.Notebook6 = (() => {
     soundPrefs=x;
     root.dataset.stock=x.stock;
     root.dataset.finish=x.finish;
+    root.dataset.leather=x.grain||"Default";
     root.style.setProperty("--s6-pen",["0px",".35px",".72px"][thickness.indexOf(x.weight)]);
     root.style.setProperty("--s6-ribbon",["transparent","#cda162","#a1284d","#05a4a6","#976ba3","#33734f"][ribbons.indexOf(x.ribbon)]);
     root.style.setProperty("--s6-metal",x.metal==="Silver"?"#e2e7ef":"#f3d7a0");
   }
   function book(s,year){
-    const x=s.six;
-    return `<span class="q-book" data-metal="${x.metal}">
+    const x=s.six, ribbon=["transparent","#cda162","#a1284d","#05a4a6","#976ba3","#33734f"][ribbons.indexOf(x.ribbon)]||"transparent";
+    return `<span class="q-book" data-metal="${choice(x.metal,metals)}" data-grain="${choice(x.grain,grains)}" data-stitch="${choice(x.stitch,stitches)}" style="--s6-ribbon:${ribbon}">
       <img alt="" class="s6-foil" src="${resource("foil")}"><small>PlanMyWeek</small>
       <strong>${Math.max(2027,Math.min(2099,Number(year)||2027))}</strong>
       ${x.name?`<em>${esc(x.name)}</em>`:""}${x.ribbon!=="None"?"<i></i>":""}</span>`;
@@ -83,9 +87,19 @@ globalThis.Notebook6 = (() => {
       if(+D.monday(today)===+state.start)return key(today);
       return key(D.add(state.start,state.portrait&&state.side===1?4:0));
     }
-    const allPages=()=>s.pages.filter(p=>p&&typeof p.id==="string"&&typeof p.body==="string");
+    const pages=()=>s.pages.filter(p=>p&&typeof p.id==="string"&&typeof p.body==="string"&&!N.locked(p));
+    const allPages=()=>pages().filter(p=>!p.deleted);
+    const trashed=()=>pages().filter(p=>p.deleted&&!N.expired(p));
+    const unlock=async callback=>{
+      if(!window.DiaryJournalLocked || await window.unlockJournal7?.()) {
+        if(!window.DiaryJournalLocked)callback();
+      }
+    };
+    const unlockButton=act=>window.DiaryJournalLocked?secondary("nb/"+act,icon("finger")+" Unlock journal"):"";
     let currentDraft=null,editorField=null,page=null,dirty=false,editing=false,readonly=false,groupBy="",query="",shown=[];
-    let fromWeek=false,afterLeave=null;
+    let fromWeek=false,afterLeave=null,autoTimer,revision=0,checkpoint=0,saving=false;
+    const status=msg=>{const node=$("#n7-status");if(node)node.textContent=msg;};
+    const pause=()=>clearTimeout(autoTimer);
     const storageKey="planmyweek.6.drafts";
     // A local reading position belongs to this device. Keep it separate from
     // the synced/exported page data and never store the text here.
@@ -131,12 +145,14 @@ globalThis.Notebook6 = (() => {
         if(!remove)rest.unshift({...d,time:Date.now()});
         if(rest.length)localStorage.setItem(storageKey,JSON.stringify(rest));
         else localStorage.removeItem(storageKey);
+        return true;
       }catch{
         showError("Not enough space to store a draft. Save your changes before leaving.");
+        return false;
       }
     }
     const clearEditor=()=>{if(editorField?.isConnected)remember(currentDraft,true);};
-    const detachEditor=()=>{editorField=null;currentDraft=null;editing=false;};
+    const detachEditor=()=>{pause();editorField=null;currentDraft=null;editing=false;};
     // Use stable field names, never HTML, credentials or an entire request object.
     function watchEntry(field,context){
       editorField=field;
@@ -159,21 +175,28 @@ globalThis.Notebook6 = (() => {
       form.addEventListener("click",e=>{if(e.target.closest("[data-paint]"))queueMicrotask(collect);});
     }
     function offerDraft(force=false){
-      const list=drafts();
+      const list=drafts().filter(d=>!N.locked(d.page));
       if(!force&&!list.length)return;
       fromWeek=false;
       shown=list;
       panel("Unfinished drafts",hint("Resume an edit or discard its draft. Your saved entries are unchanged.")+
-        (list.length?list.map((d,i)=>group(`<strong>${esc(d.page?.title||d.text?.slice(0,80)||"Untitled")}</strong>`+
+        unlockButton("unlockDrafts")+(list.length?list.map((d,i)=>group(`<strong>${esc(d.page?.title||d.text?.slice(0,80)||"Untitled")}</strong>`+
         hint((d.key?.split("/")[0]||"Notebook")+" · "+new Date(d.time).toLocaleString())+
         `<div class="s6-pair">${secondary("nb/drop/"+i,"Discard")}${primary("nb/resume/"+i,"Resume")}</div>`)).join(""):
         hint("No unfinished edits."))+secondary("nb/done","Back to diary"),closeSheet);
     }
     function resume(d){
+      if(!d)return;
       if(d.type==="page"){
-        const saved=allPages().find(p=>p.id===d.page.id);
-        const copy=saved&&saved.updated!==d.base;
-        return edit(copy?{...d.page,id:id(),kind:"notebook",title:d.page.title+" (draft copy)"}:d.page,true,d.id);
+        if(N.locked(d.page))return unlock(()=>resume(d));
+        const saved=pages().find(p=>p.id===d.page.id&&p.kind===d.page.kind);
+        // Recover photos referenced by a draft before making a conflict copy.
+        d={...d,page:{...d.page,photos:{...saved?.photos,...d.page.photos}}};
+        const copy=saved?!!(saved.deleted||saved.updated!==d.base):!!d.base;
+        // A conflict in a private journal must never create a public page.
+        if(copy&&d.page.kind==="journal")return journalConflict(d);
+        return edit(copy?{...d.page,id:id(),kind:"notebook",updated:0,title:d.page.title+" (draft copy)"}:
+          {...d.page,versions:saved?.versions||[]},true,d.id);
       }
       const [day,slot]=d.key.split("/");
       const row=ui.rows(d.key).find(r=>(r.id||r.seriesId)===d.rid);
@@ -199,7 +222,8 @@ globalThis.Notebook6 = (() => {
       panel("Notebook",
         `<div class="s6-pair">${primary("nb/new",icon("plus")+" New page")}${secondary("nb/list",icon("todo")+" Checklist")}</div>`+
         entryRow("scratch","pen","Weekly scratchpad",ui.range(state.start))+
-        entryRow("journal","today","Daily journal",current())+
+        entryRow("journal","today",window.DiaryJournalLocked?"Unlock daily journal":"Daily journal",current())+
+        (trashed().length?entryRow("nb/trash","undo","Recently deleted pages",trashed().length+" · Recover within 30 days"):"")+
         `<input type="search" aria-label="Search notebook" id="s6-query" placeholder="Search pages and sketches" value="${esc(query)}">`+
         select("folderFilter","Show",[[ "","All pages"],["fav","Favourites"],["template","Templates"],["list","Checklists"],["journal","Journal"],["scratch","Scratchpads"],
         ...Array.from(new Set(allPages().map(p=>p.folder).filter(Boolean))).sort().map(f=>["f:"+f,f])],groupBy)+
@@ -212,9 +236,9 @@ globalThis.Notebook6 = (() => {
       const term=query.toLowerCase().trim();
       shown=allPages().filter(p=>(!groupBy||groupBy==="fav"&&p.fav||p.kind===groupBy||"f:"+p.folder===groupBy)&&
         (!term||[p.title,p.folder,p.body,p.day,p.week].join(" ").toLowerCase().includes(term)))
-        .sort((a,b)=>Number(!!b.fav)-Number(!!a.fav)||b.updated-a.updated);
+        .sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||Number(!!b.fav)-Number(!!a.fav)||b.updated-a.updated);
       $("#s6-pages").innerHTML=shown.map((p,i)=>entryRow("nb/page/"+i,p.fav?"done":p.kind==="list"?"todo":"week",
-        p.title||"Untitled",[p.folder,p.day||p.week,p.body.split("\n")[0]?.slice(0,50)||kindLabels[kinds.indexOf(p.kind)]].filter(Boolean).join(" · "))).join("")||
+        (p.pinned?"Pinned · ":"")+(p.title||"Untitled"),[p.folder,p.day||p.week,p.body.split("\n")[0]?.slice(0,50)||kindLabels[kinds.indexOf(p.kind)]].filter(Boolean).join(" · "))).join("")||
         hint(allPages().length?"No matching pages.":"Start with a blank page or a shopping list.");
     }
     function blank(kind="notebook",day=null){
@@ -223,6 +247,7 @@ globalThis.Notebook6 = (() => {
         paper:papers[0],fav:false,strokes:[],updated:0};
     }
     function dated(kind,day,selected=false){
+      if(kind==="journal"&&window.DiaryJournalLocked)return unlock(()=>dated(kind,day,selected));
       if(!validDay(day)||date(day)<first||D.monday(date(day))>last)return;
       const d=kind==="scratch"?key(D.monday(date(day))):day;
       if(selected)state.selectedDate=d;
@@ -233,6 +258,8 @@ globalThis.Notebook6 = (() => {
       edit(saved||blank(kind,d));
     }
     function openPage(p){
+      if(!p||p.deleted)return home();
+      if(N.locked(p))return unlock(()=>openPage(p));
       const draft=drafts().find(x=>x.type==="page"&&x.page?.id===p.id);
       if(draft&&!archive(p.day||p.week))return resume(draft);
       edit(p);
@@ -253,21 +280,43 @@ globalThis.Notebook6 = (() => {
     }
     let draftKey="";
     function edit(p,resumed=false,originalDraftId=null){
-      afterLeave=null;
+      if(N.locked(p))return unlock(()=>edit(p,resumed,originalDraftId));
+      afterLeave=null; revision=checkpoint=0;
       page=JSON.parse(JSON.stringify(p));
       if(!Array.isArray(page.strokes))page.strokes=[];
       if(!Array.isArray(page.checks))page.checks=[];
+      page.photoIds=N.photos(page);
+      page.photos ||= {};
       page.paper=choice(page.paper,papers);
       draftKey=originalDraftId||"p:"+page.id;
       dirty=resumed;
       readonly=archive(page.day||page.week);
       view();
     }
+    function storeDraft(){
+      const saved=s.pages.find(p=>p?.id===page.id&&p.kind===page.kind);
+      return remember({id:draftKey,type:"page",page:N.draftPage(page,saved),base:page.updated});
+    }
     function changed(){
       if(readonly||!editing)return;
       dirty=true;
-      remember({id:draftKey,type:"page",page,base:page.updated});
-      markReading(page,$("#s6-body"));
+      revision++;
+      const held=storeDraft();
+      const body=$("#s6-body");
+      if(body)markReading(page,body);
+      status(held?"Draft":"Unsaved");
+      queueSave();
+    }
+    function queueSave(){
+      pause();
+      if(!editing||!dirty||readonly)return;
+      autoTimer=setTimeout(async()=>{
+        if(!editing||!dirty||readonly||N.locked(page)||saving||!$("#s6-body"))return;
+        // Leave a new, empty page as a draft. No phantom dated pages on a tap.
+        if(!page.updated&&!page.body.trim()&&!page.strokes.length&&!page.photoIds.length)return;
+        if(sheet.hasAttribute("aria-busy")){queueSave();return;}
+        try{await save(page,false,true);}catch{status("Unsaved");showError("Autosave failed. Try Save page.");}
+      },2300);
     }
     function finish(){
       const next=afterLeave;
@@ -276,6 +325,8 @@ globalThis.Notebook6 = (() => {
       return fromWeek?closeSheet():home();
     }
     function leave(next=null){
+      if($(".n7-focus")&&!next){$('[data-n7="focus"]').click();return;}
+      if(saving)return;
       afterLeave=next;
       if(!dirty||readonly)return finish();
       panel("Unfinished page",hint("Save now, keep a private draft on this phone, or discard the changes.")+
@@ -295,6 +346,7 @@ globalThis.Notebook6 = (() => {
         (day===today?" · Today":"")+'</strong>';
     }
     function view(){
+      if(N.locked(page))return unlock(view);
       const p=page,isJournal=p.kind==="journal",isScratch=p.kind==="scratch",isList=["list","template"].includes(p.kind);
       const appointments=Array.from(items.values()).flat().filter(r=>/\/\d\d:\d\d$/.test(r.key)).sort((a,b)=>a.key.localeCompare(b.key));
       const linkRow=appointments.find(r=>r.id===p.link);
@@ -312,7 +364,7 @@ globalThis.Notebook6 = (() => {
       const sketch=`<details class="s6-sketch" ${p.strokes.length?"open":""}>
         <summary>Handwriting & sketch</summary>
         <canvas width="920" height="920" aria-label="Draw with a finger or stylus"></canvas>
-        ${readonly?"":`<div class="s6-pair">${select("tool","Pen",["Ink","Teal","Berry","Gold"],"Ink")}
+        ${readonly?"":`<div class="s6-pair">${select("tool","Pen",["Ink","Teal","Berry","Gold","Highlighter","Eraser"],"Ink")}
           ${select("nib","Stroke",thickness,s.six.weight)}</div>
           <div class="s6-pair">${secondary("nb/undo","Undo stroke")}${secondary("nb/redo","Redo stroke")}</div>`}
        </details>`;
@@ -325,15 +377,24 @@ globalThis.Notebook6 = (() => {
          ${btn("nb/star",p.fav?"★":"☆","s6-star","Favourite",!!p.fav)}</div>`+
         (readonly?hint("Archived pages are read-only."):fromWeek?"":editingTools)+
         (isJournal&&!fromWeek?hint("Memories · Accomplishments · Reflections"):"")+
+        N.toolbar(readonly)+
         `<div class="s6-leaf" data-rules="${p.paper}"><textarea id="s6-body" rows="8" aria-label="Page text" placeholder="${prompt}">${esc(p.body)}</textarea></div>`+
         (isList?`<div id="s6-checks"></div>`:"")+shortcutActions+
+        (isJournal?secondary("nb/memories","On this day"):"")+
+        (isScratch&&!readonly?secondary("nb/convert","Turn selected text into a task"):"")+
+        `<div class="n7-photos">${N.gallery(p,!readonly)}</div>`+
+        (readonly?"":`<div class="s6-pair">${secondary("nb/photo","Add photo")}${secondary("nb/pin",p.pinned?"Unpin page":"Pin page")}</div>`)+
         (fromWeek&&!readonly?editingTools:"")+sketch+links+
+        secondary("nb/print","Print or save PDF")+
+        (N.history(p).length?secondary("nb/history","Previous versions"):"")+
         (readonly||fromWeek?"":primary("nb/save","Save page"))+
         (isList&&!readonly?secondary("nb/fresh","Start a fresh list")+(p.kind==="list"?secondary("nb/template","Save a copy as a template"):""):"")+
         (isScratch&&!readonly?secondary("nb/move","Move to next week"):"")+
         (!readonly&&p.updated?secondary("nb/delete",isScratch?"Dismiss scratchpad":"Delete page"):""),leave);
       editing=true;
       const body=$("#s6-body");
+      N.attach({p,s,root:$(".s6"),readonly,changed,persist,error:showError});
+      status(dirty?"Draft":page.updated?"Saved":"");
       function checklist(){
         const host=$("#s6-checks");
         if(!host)return;
@@ -377,22 +438,13 @@ globalThis.Notebook6 = (() => {
       });
       sketchPad(p);
       followReading(p,body);
+      if(dirty)queueSave();
     }
     let undoStroke,redoStroke;
     function sketchPad(p){
       const canvas=$("canvas"),ctx=canvas.getContext("2d"),redo=[];
-      const colors=[getComputedStyle($("#s6-body")).color,"#12998b","#d65073","#d18a2f"];
-      function line([color,size,points]){
-        if(!Array.isArray(points)||points.length<2)return;
-        ctx.strokeStyle=colors[color]||colors[0];
-        ctx.lineWidth=[3,6,11][size]||3;
-        ctx.lineCap="round";ctx.lineJoin="round";
-        ctx.beginPath();ctx.moveTo(points[0],points[1]);
-        if(points.length===2)ctx.lineTo(points[0]+.1,points[1]+.1);
-        for(let j=2;j<points.length;j+=2)ctx.lineTo(points[j],points[j+1]);
-        ctx.stroke();
-      }
-      const redraw=()=>{ctx.clearRect(0,0,920,920);for(const stroke of p.strokes)if(Array.isArray(stroke))line(stroke);};
+      const line=stroke=>N.drawStroke(ctx,stroke);
+      const redraw=()=>N.draw(ctx,p);
       redraw();
       if(readonly)return;
       undoStroke=()=>{if(p.strokes.length){redo.push(p.strokes.pop());redraw();changed();}};
@@ -419,39 +471,176 @@ globalThis.Notebook6 = (() => {
         line([a,b,[ox,oy,x,y]]);
       };
       canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{
-        if(drawing&&pen===e.pointerId){drawing=null;changed();}
+        if(drawing&&pen===e.pointerId){drawing=null;redraw();changed();}
       };
     }
-    async function save(p,remove=false,copy=false){
-      if(archive(p.day||p.week))return showError("Choose a date outside the archive.");
+
+    // Take an immutable snapshot before waiting for SQLite. Typing while
+    // autosave is in flight must leave the newer text and draft untouched.
+    async function save(p,remove=false,automatic=false){
+      if(saving||N.locked(p))return false;
+      pause();
+      const previous=s.pages, prior=previous.find(x=>x?.id===p.id),current=page,token=revision;
+      if(archive(p.day||p.week)||archive(prior?.day||prior?.week))return showError("Choose a date outside the archive.");
       if(!remove&&(p.week&&(!validDay(p.week)||date(p.week)<first||date(p.week)>last)||
         p.day&&(!validDay(p.day)||date(p.day)<first||D.monday(date(p.day))>last)))return showError("Choose a valid diary date.");
       if(!remove&&["journal","scratch"].includes(p.kind)&&allPages().some(x=>x.id!==p.id&&x.kind===p.kind&&(x.day||x.week)===(p.day||p.week)))
         return showError("That date already has a page. Pick a different date to keep both.");
-      const next=s.pages.filter(x=>x?.id!==p.id);
-      if(!remove)next.push({...p,title:p.title.trim()||"Untitled",updated:Date.now()});
-      if(JSON.stringify({...s,pages:next}).length>4194304)return showError("This notebook is full. Save a backup before removing anything.");
-      const previous=s.pages;
-      s.pages=next;
-      if(!await persist(null)){s.pages=previous;return;}
-      if(!copy)remember({id:draftKey},true);
+      if(prior && (prior.updated!==p.updated || prior.deleted) || !prior && p.updated){
+        status("Unsaved");
+        return showError("Another edit changed this page. Keep this draft, then reopen it to review the changes.");
+      }
+      const next=previous.filter(x=>x?.id!==p.id&&!N.expired(x));
+      const snap=JSON.parse(JSON.stringify({...p,title:p.title.trim()||"Untitled",versions:undefined}));
+      const withHistory=!automatic||!checkpoint||Date.now()-checkpoint>=5*60000;
+      const saved=N.savedPage(snap,prior,withHistory);
+      if(remove)saved.deleted=Date.now();
+      next.push(saved);
+      saving=true;
+      status("Saving…");
+      try{
+        s.pages=next;
+        if(!await persist(null,automatic)){
+          s.pages=previous;
+          status("Unsaved");
+          return false;
+        }
+      }catch(e){s.pages=previous;throw e;}
+      finally{saving=false;}
+      if(automatic){
+        if(current!==page)return false;
+        if(withHistory)checkpoint=Date.now();
+        page.updated=saved.updated;
+        page.versions=saved.versions;
+        if(token!==revision){
+          storeDraft();
+          status("Draft");queueSave();return false;
+        }
+      }
+      remember({id:draftKey},true);
       if(remove&&reading()?.id===p.id){
         try{localStorage.removeItem(readingKey);}catch{}
       }
-      dirty=false;query=groupBy="";
-      finish();
+      dirty=false;
+      status("Saved");
+      if(!automatic){query=groupBy="";finish();}
+      return true;
+    }
+    function trash(){
+      shown=trashed().sort((a,b)=>b.deleted-a.deleted);
+      panel("Recently deleted pages",
+        hint("Pages, photos and sketches stay here for 30 days.")+unlockButton("unlockTrash")+
+        (shown.map((p,i)=>entryRow("nb/removed/"+i,"undo",p.title,
+          "Deleted "+new Date(p.deleted).toLocaleDateString())).join("")||hint("No deleted pages.")),home);
+    }
+    function journalConflict(d){
+      // Keep a journal draft private and offer a different day if its
+      // original date is occupied by a saved entry or an older draft.
+      panel("Keep both entries",hint("The original entry changed. Choose an unused date to keep a separate copy of this journal draft.")+
+        N.preview(d.page)+`<label>New date<input id="n7-draft-date" type="date" min="${key(first)}" max="${key(D.add(last,6))}"></label>`+
+        primary("nb/rescue","Open draft copy"),()=>offerDraft(true));
+      N.drawPreview(sheet,d.page);
+      shown=[d];
+    }
+    function rescue(){
+      const day=$("#n7-draft-date").value, d=shown[0];
+      if(!validDay(day)||archive(day)||!(date(day)>=first&&D.monday(date(day))<=last)||
+        allPages().some(p=>p.kind==="journal"&&p.day===day)||
+        drafts().some(x=>x!==d&&x.id!==d.id&&x.page?.kind==="journal"&&x.page.day===day))
+        return showError("Choose a different day without a journal entry.");
+      edit({...d.page,id:id(),updated:0,day,title:"Journal · "+day},true,d.id);
+    }
+    function history(){
+      if(N.locked(page))return unlock(history);
+      shown=N.history(page).map(v=>({...v,photos:page.photos}));
+      panel("Previous versions",hint("The last 10 saved versions are available. Restoring keeps your current page in this history.")+
+        shown.map((p,i)=>entryRow("nb/version/"+i,"week",new Date(p.updated).toLocaleString(),p.title)).join(""),view);
+    }
+    function memories(){
+      if(N.locked(page))return unlock(memories);
+      const d=page.day, year=+d.slice(0,4);
+      shown=allPages().filter(p=>p.kind==="journal"&&validDay(p.day)&&p.day.slice(4)===d.slice(4)&&
+        +p.day.slice(0,4)<year&&+p.day.slice(0,4)>=year-10).sort((a,b)=>b.day.localeCompare(a.day));
+      panel("On this day",hint(Paper.label(date(d))+" · Up to ten previous years")+
+        (shown.map((p,i)=>entryRow("nb/memory/"+i,"week",p.day,p.title)).join("")||
+        hint("No earlier entries for this date yet.")),view);
+    }
+    function inspect(k,i){
+      const p=shown[i];
+      if(!p)return;
+      if(N.locked(p))return unlock(()=>inspect(k,i));
+      const removed=k==="removed",memory=k==="memory",back=removed?trash:memory?memories:history;
+      let buttons="";
+      if(!memory&&!archive(p.day||p.week)&&!(!removed&&readonly)){
+        const action=removed?"restore":"revert";
+        buttons=primary("nb/"+action+"/"+i,removed?"Recover page":"Restore this version");
+      }
+      panel(memory?p.day:removed?"Deleted page":"Saved version",
+        N.preview(p)+buttons+secondary("nb/"+(removed?"trash":memory?"memories":"history"),"Back"),back);
+      N.drawPreview(sheet,p);
+    }
+    async function recover(i){
+      const p=shown[i];
+      if(!p||!p.deleted||N.expired(p)||N.locked(p))return;
+      if(archive(p.day||p.week))return showError("Reopen the archived year before recovering this page.");
+      const collision=allPages().some(x=>x.kind===p.kind&&(x.day||x.week)===(p.day||p.week));
+      if(collision&&p.kind==="journal"){
+        return showError("A journal entry already exists for this day. Change its date first to keep both entries.");
+      }
+      const restored={...p,updated:Date.now()};
+      delete restored.deleted;
+      if(collision&&p.kind==="scratch")restored.kind="notebook";
+      const old=s.pages;
+      s.pages=old.map(x=>x?.id===p.id?restored:x);
+      if(!await persist(null)){s.pages=old;return;}
+      query=groupBy="";home();
+    }
+    async function attachPhoto(){
+      const p=page; pause();
+      try{
+        const result=await api.request({op:"photo"},false);
+        if(!result||result.cancelled||page!==p||!editing||N.locked(p))return;
+        if(!N.image(result.photo))return showError("Choose a photo that can be read on this device.");
+        const ref=id();
+        p.photos[ref]=result.photo;
+        p.photoIds.push(ref);
+        $(".n7-photos").innerHTML=N.gallery(p,true);
+        changed();
+      }finally{if(editing)queueSave();}
+    }
+    function convert(){
+      const input=$("#s6-body"),text=page.body.slice(input.selectionStart,input.selectionEnd).trim();
+      if(!text)return showError("Select the words to copy from your scratchpad first.");
+      const days=Array.from({length:7},(_,i)=>D.add(date(page.week),i)).map(d=>[key(d),Paper.label(d)]);
+      panel("Copy to the diary",hint("The scratchpad keeps the original text.")+
+        group(`<label>Task<textarea rows="3" id="n7-task">${esc(text)}</textarea></label>`+
+        select("where","Add to",[["note2","Weekly To do"],...days.map(([d,t])=>[d,"Dominant · "+t])],"note2"))+
+        primary("nb/createTask","Review task"),view);
+    }
+    async function createTask(){
+      const where=val("where"),task=$("#n7-task").value.trim(),weekly=where==="note2";
+      const target=weekly?page.week:where;
+      if(!task||task.length>(weekly?240:80))return showError("Enter up to "+(weekly?240:80)+" characters.");
+      if(archive(target))return showError("Choose a date outside the archive.");
+      if(dirty&&!await save(page,false,true))return;
+      editor(target,weekly?"note2":"priority",null);
+      if(editorField?.isConnected){
+        editorField.value=task;
+        editorField.dispatchEvent(new Event("input",{bubbles:true}));
+      }
     }
     function settingsPage(){
       const x=s.six;
       panel("Paper, embossing & sound",book(s,state.year)+group(
         `<label>Name or initials<input id="s6-name" maxlength="26" value="${esc(x.name)}" placeholder="Optional"></label>`+
         `<div class="s6-pair">${select("metal","Embossing",metals,x.metal)}${select("ribbon","Ribbon",ribbons,x.ribbon)}</div>`)+
-        group(`<div class="s6-pair">${select("stock","Diary paper",pageTones,x.stock)}${select("finish","Finish",finishes,x.finish)}</div>`+
+        group(`<div class="s6-pair">${select("grain","Leather",grains,x.grain)}${select("stitch","Stitching",stitches,x.stitch)}</div>`+
+        `<div class="s6-pair">${select("stock","Diary paper",pageTones,x.stock)}${select("finish","Finish",finishes,x.finish)}</div>`+
         select("weight","Pen thickness",thickness,x.weight)+
         `<div class="s6-leaf s6-sample" data-rules="Ruled">A week to remember</div>`)+
         group(["flip","writing"].map(k=>`<label class="s6-check"><input type="checkbox" id="s6-${k}" ${x[k]?"checked":""}>${k==="flip"?"Page turn":"Writing"} sound</label>`).join(""))+
         primary("nb/apply","Save changes"),()=>{style(s,document.documentElement);menu();});
-      const values=()=>({name:val("name").trim(),...Object.fromEntries(["metal","ribbon","stock","finish","weight"].map(k=>[k,val(k)])),
+      const values=()=>({name:val("name").trim(),...Object.fromEntries(["metal","ribbon","stock","finish","weight","grain","stitch"].map(k=>[k,val(k)])),
         flip:$("#s6-flip").checked,writing:$("#s6-writing").checked});
       $(".s6").oninput=e=>{
         const t={...s,six:values()};
@@ -462,7 +651,21 @@ globalThis.Notebook6 = (() => {
       $(".s6").readOptions=values;
     }
     async function act(k,i){
+      if(saving)return;
       if(k==="done")return closeSheet();
+      if(k==="unlockDrafts")return unlock(()=>offerDraft(true));
+      if(k==="unlockTrash")return unlock(trash);
+      if(k==="trash")return trash();
+      if(["removed","memory","version"].includes(k))return inspect(k,i);
+      if(k==="restore")return recover(i);
+      if(k==="rescue")return rescue();
+      if(k==="history")return history();
+      if(k==="memories")return memories();
+      if(k==="print"){
+        pause();
+        try{await N.print(page,api.request);}finally{queueSave();}
+        return;
+      }
       if(k==="resume")return resume(shown[i]);
       if(k==="drop"){remember(shown[i],true);return offerDraft(true);}
       if(k==="retain"){
@@ -474,10 +677,13 @@ globalThis.Notebook6 = (() => {
       if(k==="page")return openPage(shown[i]);
       if(k==="index")return leave(()=>{query=groupBy="";home();});
       if(k==="day")return i===page.day?undefined:leave(()=>dated("journal",i,true));
-      if(k==="keep")return finish();
+      if(k==="keep"){
+        if(!storeDraft())return;
+        return finish();
+      }
       if(k==="discard"){remember({id:draftKey},true);return finish();}
       if(k==="fresh"){
-        const p={...page,title:page.title.replace(/ · Template$/,""),id:id(),kind:"list",day:null,week:null,updated:0,checks:[]};
+        const p={...page,title:page.title.replace(/ · Template$/,""),id:id(),kind:"list",day:null,week:null,updated:0,checks:[],versions:[]};
         return edit(p,true);
       }
       if(k==="visit"){
@@ -492,6 +698,25 @@ globalThis.Notebook6 = (() => {
       }
       if(readonly)return;
       switch(k){
+        case "convert":return convert();
+        case "createTask":return createTask();
+        case "photo":return attachPhoto();
+        case "removePhoto":
+          page.photoIds.splice(+i,1);
+          $(".n7-photos").innerHTML=N.gallery(page,true);changed();return;
+        case "pin":
+          page.pinned=!page.pinned;
+          $('[data-action="nb/pin"]').textContent=page.pinned?"Unpin page":"Pin page";
+          changed();return;
+        case "revert":{
+          const prior=shown[i];
+          if(!prior||prior.id!==page.id||N.locked(prior))return;
+          if(dirty&&!await save(page,false,true))return;
+          const copy={...prior,photos:page.photos,updated:page.updated};
+          checkpoint=0;
+          if(await save(copy,false,true))edit(s.pages.find(x=>x.id===page.id));
+          return;
+        }
         case "star":
           page.fav=!page.fav;
           $(".s6-star").textContent=page.fav?"★":"☆";
@@ -504,8 +729,8 @@ globalThis.Notebook6 = (() => {
           if(date(page.week)>=last)return showError("Choose a week in the diary.");
           return save({...page,week:key(D.add(date(page.week),7)),
             title:page.title==="Week of "+page.week?"Week of "+key(D.add(date(page.week),7)):page.title});
-        case "template":return save({...page,id:id(),kind:"template",checks:[],title:(page.title||"List")+" · Template"});
-        case "delete":return panel("Remove this page?",hint("This permanently removes the notebook page and its sketch. Diary entries stay in place.")+
+        case "template":return save({...page,id:id(),kind:"template",checks:[],updated:0,versions:[],title:(page.title||"List")+" · Template"});
+        case "delete":return panel("Remove this page?",hint("You can recover this page and its attachments in Recently deleted pages for 30 days.")+
           primary("nb/remove","Remove page")+secondary("nb/cancel","Keep page"),view);
         case "remove":return save(page,true);
         case "cancel":return view();
@@ -525,6 +750,7 @@ globalThis.Notebook6 = (() => {
         case "drafts":offerDraft(true);break;
         case "writeNow":shortcut(arg);break;
         case "notebook":fromWeek=false;home();break;
+        case "openPage":fromWeek=true;openPage(allPages().find(p=>p.id===arg));break;
         case "scratch":fromWeek=!!$("#s6-pages")&&fromWeek;dated("scratch",week());break;
         case "journal":fromWeek=!!arg||!!$("#s6-pages")&&fromWeek;dated("journal",arg||current(),!!arg);break;
         case "personalInfo":info();break;

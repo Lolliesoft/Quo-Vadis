@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 
 namespace QuoVadis;
 
@@ -51,7 +52,7 @@ internal static class NoticePlan
 
     internal static DateTimeOffset? Delay(DateTimeOffset now, TimeZoneInfo zone, int minutes, int morning)
     {
-        if (minutes is 10 or 15 or 30 or 60) return now.AddMinutes(minutes);
+        if (minutes is >= 1 and <= 1439) return now.AddMinutes(minutes);
         if (minutes != -1 || morning is < 0 or >= 1440) return null;
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
         return Local(today.AddDays(1), morning, zone);
@@ -72,5 +73,100 @@ internal static class NoticePlan
             if (monday.DayNumber > lastMonday && now <= when.AddHours(4)) return (monday, when);
             monday = monday.AddDays(7);
         }
+    }
+
+    // Resolve a daily wall-clock time once per local date, including when
+    // Android delivers a little late, or the clock jumps forward/back.
+    internal static (DateOnly Day, DateTimeOffset When) Daily(DateTimeOffset now,
+        TimeZoneInfo zone, int minutes, int lastDay)
+    {
+        var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
+        var due = Local(day, minutes, zone);
+        if (day.DayNumber == lastDay || now > due.AddHours(2))
+        {
+            day = day.AddDays(1);
+            due = Local(day, minutes, zone);
+        }
+        return (day, due);
+    }
+}
+
+// Portable preferences shared by the scheduler and the in-app widget panel.
+// An older diary opts into no new alerts and retains its original sound.
+internal sealed class DailyPlan
+{
+    internal static readonly string[] Topics =
+        ["appointment", "dominant", "event", "monday", "weekly", "briefing", "evening", "journal"];
+    internal Dictionary<string, int> Times { get; } = [];
+    internal string Review { get; private set; } = "";
+    private readonly Dictionary<string, string> sounds = [];
+    private readonly HashSet<string> mute = [];
+    private readonly List<(DateOnly Start, DateOnly End)> breaks = [];
+
+    internal static DailyPlan Read(JsonElement prefs)
+    {
+        var plan = new DailyPlan();
+        if (!prefs.TryGetProperty("alerts7", out var alerts) || alerts.ValueKind != JsonValueKind.Object) return plan;
+        if (prefs.TryGetProperty("reviewTime", out var review) && review.ValueKind == JsonValueKind.String)
+            plan.Review = review.GetString() ?? "";
+        foreach (var topic in Topics)
+        {
+            if (topic is "briefing" or "evening" or "journal" &&
+                alerts.TryGetProperty(topic, out var active) && active.ValueKind == JsonValueKind.True &&
+                alerts.TryGetProperty(topic + "At", out var t) && t.ValueKind == JsonValueKind.Number &&
+                t.TryGetInt32(out int minutes) && minutes is >= 0 and < 1440)
+                plan.Times[topic] = minutes;
+            if (alerts.TryGetProperty("sounds", out var s) && s.ValueKind == JsonValueKind.Object &&
+                s.TryGetProperty(topic, out var profile) && profile.ValueKind == JsonValueKind.String &&
+                profile.GetString() is "soft_chime" or "fountain_pen" or "morning_bells" or "silent" or "system")
+                plan.sounds[topic] = profile.GetString()!;
+        }
+        if (alerts.TryGetProperty("mute", out var flags) && flags.ValueKind == JsonValueKind.Array)
+            foreach (var f in flags.EnumerateArray())
+                if (f.ValueKind == JsonValueKind.String && f.GetString() is string name && Topics.Contains(name))
+                    plan.mute.Add(name);
+        if (prefs.TryGetProperty("breaks", out var vacations) && vacations.ValueKind == JsonValueKind.Array)
+            foreach (var v in vacations.EnumerateArray())
+                if (v.ValueKind == JsonValueKind.Array && v.GetArrayLength() == 2 &&
+                    v[0].ValueKind == JsonValueKind.String && v[1].ValueKind == JsonValueKind.String &&
+                    DateOnly.TryParseExact(v[0].GetString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var start) &&
+                    DateOnly.TryParseExact(v[1].GetString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var end) &&
+                    start <= end) plan.breaks.Add((start, end));
+        return plan;
+    }
+
+    internal string Sound(string topic, string fallback) => sounds.GetValueOrDefault(topic, fallback);
+    // Keep one audible nudge when the owner chooses identical times. The
+    // Monday list and week-end reviews retain their own tap destinations.
+    internal bool Coincides(string topic, DateOnly day, bool mondayEnabled, int morningMinutes)
+    {
+        if (!Times.TryGetValue(topic, out int minute)) return false;
+        if (day.DayOfWeek == DayOfWeek.Monday &&
+            (mondayEnabled && minute == morningMinutes && !Muted("monday", day) ||
+            Review == "mon07" && minute == 420 && !Muted("weekly", day))) return true;
+        if (day.DayOfWeek == DayOfWeek.Sunday && !Muted("weekly", day) &&
+            (Review == "sun18" && minute == 1080 || Review == "sun20" && minute == 1200)) return true;
+        foreach (var other in new[] { "briefing", "evening", "journal" })
+        {
+            if (other == topic) break;
+            if (Times.GetValueOrDefault(other, -1) == minute && !Muted(other, day)) return true;
+        }
+        return false;
+    }
+    internal bool Muted(string topic, DateOnly date) => mute.Contains(topic) &&
+        breaks.Any(v => v.Start <= date && date <= v.End);
+
+    internal static string Topic(string key)
+    {
+        var slot = key[(key.IndexOf('/') + 1)..];
+        return slot switch
+        {
+            "review" => "monday",
+            "weeklyReview" => "weekly",
+            "briefing" or "evening" or "journal" => slot,
+            _ when slot.StartsWith("event", StringComparison.Ordinal) => "event",
+            _ when slot.Contains(':') || slot.StartsWith("alert", StringComparison.Ordinal) => "appointment",
+            _ => "dominant"
+        };
     }
 }

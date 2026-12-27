@@ -5,7 +5,8 @@ namespace Diary.Core;
 
 public sealed record BackupComparison(int Total, int NewEntries, int Matching, int Conflicts,
     int LocalOnly, int NewPages, int PageConflicts, bool SettingsDiffer, string[] Additions, string[] Differences,
-    string Revision, string FileRevision);
+    string Revision, string FileRevision, int Pages = 0, int Photos = 0, int RepeatExceptions = 0,
+    bool RemindersDiffer = false);
 
 public sealed partial class DiaryStore
 {
@@ -96,17 +97,20 @@ public sealed partial class DiaryStore
             if (newPages > 0 && prefs["pages"] == null) prefs["pages"] = pages;
         }
 
-        static string? PageKey(JsonObject x) => x["kind"]?.ToString() switch
+        static string? PageKey(JsonObject x) => x["deleted"] != null ? null : x["kind"]?.ToString() switch
         {
             "journal" when x["day"] != null => "journal/" + x["day"],
             "scratch" when x["week"] != null => "scratch/" + x["week"],
             _ => null
         };
 
+        var writing = previous["pages"] as JsonArray;
+        var photos = writing?.OfType<JsonObject>().Sum(page => (page["photos"] as JsonObject)?.Count ?? 0) ?? 0;
         var preview = new BackupComparison(source.Entries.Count, incoming.Count, same, overlap,
             ids.Keys.Except(source.Entries.Select(e => e.Id)).Count(), newPages, pageConflicts,
             local.Reminders != source.Reminders || local.Prefs != source.Prefs,
-            additions.ToArray(), conflicts.ToArray(), Checksum(local), Checksum(source));
+            additions.ToArray(), conflicts.ToArray(), Checksum(local), Checksum(source), writing?.Count ?? 0,
+            photos, source.Entries.Sum(e => e.Skip?.Length ?? 0), local.Reminders != source.Reminders);
         return new MergePlan(preview, incoming, newPages == 0 ? local.Prefs : prefs.ToJsonString());
     }
 

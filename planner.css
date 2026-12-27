@@ -163,7 +163,12 @@ h1 span{font:400 .89em var(--body);letter-spacing:-.02em;color:#647483}
 .handset{--size:100dvh}
 .handset body{display:block;background:var(--paper)}
 .handset .viewer,.handset .status,.handset .camera,.handset .chin,.handset .keys,.handset #device:before{display:none}
-.handset #device{width:100%;height:100dvh;padding:0;border-radius:0;background:none;box-shadow:none}
+.handset #device{width:100%;height:100%;height:100dvh;padding:0;border-radius:0;background:none;box-shadow:none}
+/* Older Android WebViews otherwise size the paper from the mock phone's aspect ratio. */
+@supports not (height:100dvh){
+  .handset{--size:100vh}
+  .handset #device{aspect-ratio:auto}
+}
 .handset .screen{inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);border-radius:0}
 .handset #phone-header{font-size:clamp(15px,4.2vw,21px);height:clamp(46px,6.5dvh,64px)}
 .handset #phone-footer{padding:0 2%;font-size:clamp(13px,3.55vw,18px);height:clamp(48px,7dvh,68px)}

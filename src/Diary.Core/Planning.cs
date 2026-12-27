@@ -28,6 +28,11 @@ public sealed partial class DiaryStore
             throw new InputError("Choose a duration that ends by midnight.");
         if (row.Detail is { } d)
         {
+            if (d.OriginYear is int year && (year < 1 || year > day.Year))
+                throw new InputError("Choose a starting year on or before this date.");
+            if (d.CalendarId != null && (!ValidUid(d.CalendarId) || d.CalendarText is not { Length: > 0 and <= 80 } ||
+                d.CalendarKey is not { Length: 16 or 19 }))
+                throw new InputError("Check the original calendar information.");
             if (d.Notes?.Length > 4000 || d.Location?.Length > 240 || d.Notes?.Contains('\0') == true ||
                 d.Location?.Contains('\0') == true || d.Order < 0 ||
                 d.Category is not (null or "Personal" or "Work" or "Family" or "Health" or "Travel" or "Other"
@@ -86,13 +91,13 @@ public sealed partial class DiaryStore
         using var sql = Mutation(parent);
         sql.CommandText = e.Id == "" ? """
             INSERT INTO entries(slot,body,priority,done,carried,reminder_since_ms,repeat_rule,skip_json,
-                carried_to,pinned,ink,highlight,duration,event_kind,span_days,alert_days,detail_json)
-            VALUES($slot,$body,$priority,$done,$carried,$since,$rule,$skip,$target,$pin,$ink,$highlight,$duration,$kind,$span,$alert,$detail)
+                carried_to,pinned,ink,highlight,duration,event_kind,span_days,alert_days,detail_json,calendar_uid)
+            VALUES($slot,$body,$priority,$done,$carried,$since,$rule,$skip,$target,$pin,$ink,$highlight,$duration,$kind,$span,$alert,$detail,$uid)
             """ : """
             UPDATE entries SET slot=$slot,body=$body,priority=$priority,done=$done,carried=$carried,
                 reminder_since_ms=$since,repeat_rule=$rule,skip_json=$skip,carried_to=$target,pinned=$pin,
                 ink=$ink,highlight=$highlight,duration=$duration,event_kind=$kind,span_days=$span,alert_days=$alert,
-                detail_json=$detail
+                detail_json=$detail,calendar_uid=$uid
             WHERE id=$id
             """;
         sql.Parameters.AddWithValue("$id", e.Id);
@@ -105,6 +110,7 @@ public sealed partial class DiaryStore
         sql.Parameters.AddWithValue("$rule", (object?)e.Repeat ?? DBNull.Value);
         sql.Parameters.AddWithValue("$skip", e.Skip == null ? DBNull.Value : JsonSerializer.Serialize(e.Skip, DiaryJson.Default.StringArray));
         sql.Parameters.AddWithValue("$target", (object?)e.CarriedTo ?? DBNull.Value);
+        sql.Parameters.AddWithValue("$uid", (object?)e.CalendarUid ?? DBNull.Value);
         BindExtras(sql, e);
         if (sql.ExecuteNonQuery() != 1) throw Stale();
     }
@@ -114,7 +120,8 @@ public sealed partial class DiaryStore
     private static Entry Detached(Entry e, string key, long since) =>
         e with { Id = "", Key = key, CalendarUid = null, Since = since, Repeat = null, Skip = null,
             Done = false, Carried = false, CarriedTo = null,
-            Detail = e.Detail == null ? null : e.Detail with { Until = null, Order = null } };
+            Detail = e.Detail == null ? null : e.Detail with { Until = null, Order = null,
+                CalendarId = null, CalendarKey = null, CalendarText = null } };
 
     private static Entry CarriedCopy(Entry e, string fromDate, string key, long since)
     {
@@ -168,7 +175,8 @@ public sealed partial class DiaryStore
         bool done = r.Done ?? row.Done;
         var details = r.Detail ?? row.Detail;
         if (details != null) details = details with { Until = rule == null ? null : details.Until,
-            Order = row.Detail?.Order, Trail = row.Detail?.Trail };
+            Order = row.Detail?.Order, Trail = row.Detail?.Trail, CalendarKey = row.Detail?.CalendarKey,
+            CalendarText = row.Detail?.CalendarText, CalendarId = row.Detail?.CalendarId };
         var change = row with
         {
             Key = dest, Text = CheckBody(r.Text, kind), Priority = priority, Done = done,
@@ -191,19 +199,22 @@ public sealed partial class DiaryStore
     {
         var rows = ReadEntries(command);
         var source = Resolve(rows, new(r.Key!, r.Id, r.SeriesId));
-        Exclude(command, source, r.Key!);
-        if (r.Op == "delete") return 1;
         if (r.Op == "carry" && kind != Slot.Appointment)
         {
             var date = ParseDay(r.Key![..10]);
             var to = r.Dest == null ? date.AddDays(7) : ParseDay(r.Dest);
-            if (to <= date || kind == Slot.Note && to != date.AddDays(7)) throw new InputError("Choose the following week.");
+            if (to <= date || kind == Slot.Note && to.DayOfWeek != DayOfWeek.Monday) throw new InputError("Choose a later week.");
+            if (!Occurs(source, to, r.Key![10..]) && MatchingTask(rows, Day(to) + r.Key![10..], to, source.Text))
+                return 0;
+            Exclude(command, source, r.Key!);
             var copy = Detached(source, r.Key!, Now(command));
             WriteEntry(command, copy with { Carried = true, CarriedTo = Day(to) });
             if (!Occurs(source, to, r.Key![10..]))
                 WriteEntry(command, CarriedCopy(copy, r.Key![..10], Day(to) + r.Key![10..], Now(command)));
             return 1;
         }
+        Exclude(command, source, r.Key!);
+        if (r.Op == "delete") return 1;
         if (r.Op != "save") throw new InputError("Choose a repeating entry.");
         string dest = r.Dest ?? r.Key!;
         var (targetKind, day) = ParseKey(dest);
@@ -288,7 +299,8 @@ public sealed partial class DiaryStore
     {
         var start = ParseDay(request.Start);
         bool review = request.Op == "review";
-        var dest = review ? start.AddDays(7) : ParseDay(request.Dest);
+        var dest = review && request.Dest == null ? start.AddDays(7) : ParseDay(request.Dest);
+        if (review && dest <= start) throw new InputError("Choose a later week to carry into.");
         if (start.DayOfWeek != DayOfWeek.Monday || dest.DayOfWeek != DayOfWeek.Monday || dest == start ||
             request.Selection is not { Length: > 0 and <= 5000 }) throw new InputError("Choose a different week and at least one entry.");
         var rows = ReadEntries(command);
@@ -312,7 +324,12 @@ public sealed partial class DiaryStore
                 {
                     if (target > LastMonday.AddDays(6)) throw new InputError("No following week is available.");
                     if (!Occurs(source, target, selected.Key[10..]))
-                        WriteEntry(command, CarriedCopy(entry, selected.Key[..10], key, Now(command)));
+                    {
+                        if (MatchingTask(rows, key, target, entry.Text)) continue;
+                        var copy = CarriedCopy(entry, selected.Key[..10], key, Now(command));
+                        WriteEntry(command, copy);
+                        rows.Add(copy);
+                    }
                 }
                 if (selected.SeriesId != null)
                 {

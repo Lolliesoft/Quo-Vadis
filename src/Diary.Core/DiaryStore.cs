@@ -30,17 +30,19 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
             {
                 var change = ApplyWithRecovery(command, request);
                 var entries = change.Entries!;
-                command.CommandText = "SELECT prefs, migrated_count FROM diary_info WHERE id = 1";
+                command.CommandText = "SELECT migrated_count FROM diary_info WHERE id = 1";
                 string prefs;
                 int? migrated;
                 using (var info = command.ExecuteReader())
                 {
                     if (!info.Read()) throw new InvalidDataException("Diary settings unavailable.");
-                    prefs = info.GetString(0);
-                    migrated = info.IsDBNull(1) ? null : info.GetInt32(1);
+                    migrated = info.IsDBNull(0) ? null : info.GetInt32(0);
                 }
+                // Changes already have the current notebook in the WebView.
+                // Avoid sending all the photos back on every appointment edit.
+                prefs = request.Op is "load" or "refill" ? ReadPrefs(command) : "{}";
                 var layout = request.Op == "load" ? CheckLayoutLoad(command, entries, prefs) : null;
-                return change with { Prefs = prefs, MigratedCount = migrated,
+                return change with { Prefs = request.Op is "load" or "refill" ? prefs : null, MigratedCount = migrated,
                     MigrationVerified = migrated.HasValue ? true : null, LayoutCheck = layout };
             });
             return JsonSerializer.Serialize(response, DiaryJson.Default.Response);
@@ -68,7 +70,7 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
         command.Transaction = transaction;
         command.CommandText = "PRAGMA user_version";
         long version = (long)command.ExecuteScalar()!;
-        if (version > 6) throw new InvalidDataException("This diary needs a newer app.");
+        if (version > 7) throw new InvalidDataException("This diary needs a newer app.");
         var before = version < 3 ? BeforeUpgrade(command, version) : null;
         if (version == 0)
         {
@@ -176,6 +178,7 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
                 VerifyUpgrade(original with { Entries = projected }, Capture(command, 6));
             }
         }
+        if (version < 7) UpgradeWriting(command, version >= 3 || before != null);
         command.Parameters.AddWithValue("$now", (clock ?? TimeProvider.System).GetUtcNow().ToUnixTimeMilliseconds());
         ExpireRecovery(command);
         var result = operation(command);
@@ -219,9 +222,11 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
         if (request.Op == "load") return null;
         if (request.Op == "prefs")
         {
+            EnsureWidgetCurrent(command, request.Prefs);
             WritePrefs(command, request.Prefs);
             return null;
         }
+        if (request.Op is "copyDates" or "calendarChanges" or "freeBooking") return PlanBatch(command,request);
         if (request.Op == "applyTasks") return ApplyTasks(command, request);
         if (request.Op is "routine" or "review") return Batch(command, request);
         if (request.Op == "carryBatch" && request.Selection != null)
@@ -263,7 +268,7 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
                 break;
             case "carry" when request.Id != null && (kind == Slot.Note || key.EndsWith("/priority", StringComparison.Ordinal)):
                 var target = request.Dest != null ? ParseDay(request.Dest) : date.AddDays(7);
-                if (target <= date || kind == Slot.Note && target != date.AddDays(7))
+                if (target <= date || kind == Slot.Note && target.DayOfWeek != DayOfWeek.Monday)
                     throw new InputError("Choose a later day or the following Monday for a weekly item.");
                 return CarryOne(command, key, request.Id, target);
             default:
@@ -312,10 +317,11 @@ internal sealed record Request(string? Op, string? Key = null, string? Id = null
     bool? Pinned = null, int? Ink = null, int? Highlight = null, int? Duration = null,
     string? EventKind = null, int? Span = null, int? AlertDays = null, string? Start = null,
     Selection[]? Selection = null, bool CreateOnly = false, EntryDetail? Detail = null, bool AllowOverlap = false,
-    int? Year = null, int? Cover = null, string[]? Tasks = null);
+    int? Year = null, int? Cover = null, string[]? Tasks = null, int PrepMinutes = 0, int TravelMinutes = 0);
 internal sealed record Selection(string Key, string? Id = null, string? SeriesId = null, string? Action = null);
 internal sealed record ImportItem(string Key, string Text, string? CalendarUid = null, bool Priority = false,
-    string? Repeat = null, string? Uid = null);
+    string? Repeat = null, string? Uid = null, string? CalendarId = null, string? Action = null,
+    string? ExistingId = null, string? PreviousUid = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record Entry(string Id, string Key, string Text, bool Priority, bool Done, bool Carried, long Since,
     string? Repeat = null, string[]? Skip = null, string? CarriedTo = null, string? CalendarUid = null,
@@ -324,7 +330,8 @@ internal sealed record Entry(string Id, string Key, string Text, bool Priority, 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record EntryDetail(string? Notes = null, string? Location = null, string? Category = null,
     int[]? Alerts = null, string? Until = null, string? Waiting = null, string? Follow = null,
-    int? Order = null, string[]? Trail = null, bool? Countdown = null);
+    int? Order = null, string[]? Trail = null, bool? Countdown = null, int? OriginYear = null,
+    string? CalendarKey = null, string? CalendarText = null, string? CalendarId = null);
 internal sealed record LayoutCheck(int Count, bool SnapshotSaved);
 internal sealed record Response(bool Ok, List<Entry>? Entries = null, string? Error = null, string? Prefs = null,
     int? Changed = null, int? MigratedCount = null, bool? MigrationVerified = null, LayoutCheck? LayoutCheck = null,

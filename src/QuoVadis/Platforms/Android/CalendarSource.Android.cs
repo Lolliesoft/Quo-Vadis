@@ -10,9 +10,20 @@ internal sealed partial class CalendarSource
     internal static string Phone(ContentResolver resolver, DateOnly first, DateOnly last)
     {
         var source = new CalendarSource(first, last);
+        // A hidden or removed calendar is never interpreted as deletion of its
+        // events. Only visible calendars offered by Android can be reviewed.
+        if (CalendarContract.Calendars.ContentUri is { } uri)
+        {
+            using var calendars = resolver.Query(uri, ["_id","calendar_displayName"], "visible=1", null, null);
+            while (calendars?.MoveToNext() == true)
+            {
+                string id = calendars.GetLong(0).ToString(Invariant);
+                source.calendars[id] = calendars.GetString(1) ?? "Calendar " + id;
+            }
+        }
         static long AsUtc(DateOnly day) => new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).ToUnixTimeMilliseconds();
         using var cursor = CalendarContract.Instances.Query(resolver,
-            ["event_id", "begin", "title", "allDay", "eventStatus"], AsUtc(first.AddDays(-1)), AsUtc(last.AddDays(2)))
+            ["event_id", "begin", "title", "allDay", "eventStatus", "calendar_id", "rrule", "rdate"], AsUtc(first.AddDays(-1)), AsUtc(last.AddDays(2)))
             ?? throw new IOException();
         while (cursor.MoveToNext())
         {
@@ -21,7 +32,8 @@ internal sealed partial class CalendarSource
             var milliseconds = cursor.GetLong(1);
             var instant = DateTimeOffset.FromUnixTimeMilliseconds(milliseconds);
             source.Add(allDay ? instant.UtcDateTime : instant.LocalDateTime, allDay,
-                cursor.GetString(2) ?? "", FormattableString.Invariant($"android:{cursor.GetLong(0)}:{milliseconds}"));
+                cursor.GetString(2) ?? "", FormattableString.Invariant($"android:{cursor.GetLong(0)}:{milliseconds}"),
+                cursor.GetLong(5).ToString(Invariant), !cursor.IsNull(6) || !cursor.IsNull(7));
         }
         return source.Result();
     }

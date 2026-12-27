@@ -13,7 +13,7 @@ namespace QuoVadis;
 [BroadcastReceiver(Name = "com.lolliesoft.quovadis.DiaryWidget", Label = "PlanMyWeek", Enabled = true, Exported = false)]
 [IntentFilter(new[] { "android.appwidget.action.APPWIDGET_UPDATE" })]
 [MetaData("android.appwidget.provider", Resource = "@xml/diary_widget_info")]
-public sealed class DiaryWidget : BroadcastReceiver
+public sealed partial class DiaryWidget : BroadcastReceiver
 {
     private static readonly string[] Light = ["#104C69", "#590632", "#590632", "#064C48", "#17345C", "#493267",
         "#294936", "#38553C", "#25272C", "#984D3E", "#880425", "#001EFF"];
@@ -25,7 +25,9 @@ public sealed class DiaryWidget : BroadcastReceiver
     private static readonly (Type Receiver, string? Style)[] Providers =
     [
         (typeof(DiaryWidget), null), (typeof(DominantWidget), "Dominant"),
-        (typeof(UpcomingWidget), "Upcoming"), (typeof(TodoWidget), "To do")
+        (typeof(UpcomingWidget), "Upcoming"), (typeof(TodoWidget), "To do"),
+        (typeof(WeekWidget), "This week"), (typeof(ShoppingWidget), "Shopping"),
+        (typeof(PageWidget), "Notebook"), (typeof(CountdownWidget), "Countdown")
     ];
     private static readonly object WidgetGate = new();
     private const string VoicePermit = "quickVoicePermit";
@@ -95,21 +97,7 @@ public sealed class DiaryWidget : BroadcastReceiver
                 {
                     using var component = new ComponentName(App, Java.Lang.Class.FromType(receiver));
                     if (manager?.GetAppWidgetIds(component) is not { Length: > 0 } ids) continue;
-                    using var views = new RemoteViews(App.PackageName, Resource.Layout.diary_widget);
-                    Shortcut(views, Resource.Id.diary_frame, "today");
-                    Shortcut(views, Resource.Id.diary_quick, "quick");
-                    Shortcut(views, Resource.Id.diary_voice, "voice");
-                    try { Populate(views, store, style); }
-                    catch (Exception ex)
-                    {
-                        // Never leave a stale diary entry displayed on a failed or private update.
-                        Android.Util.Log.Warn("PlanMyWeek", "Widget data unavailable: " + ex.GetType().Name);
-                        views.SetViewVisibility(Resource.Id.diary_todos, Android.Views.ViewStates.Gone);
-                        views.SetViewVisibility(Resource.Id.diary_agenda, Android.Views.ViewStates.Visible);
-                        views.SetTextViewText(Resource.Id.diary_agenda, "Open PlanMyWeek to refresh your diary");
-                        views.SetTextViewText(Resource.Id.diary_summary, "PlanMyWeek");
-                    }
-                    manager.UpdateAppWidget(ids, views);
+                    foreach (int id in ids) Update(manager, id, store, style);
                 }
             }
         }
@@ -119,9 +107,29 @@ public sealed class DiaryWidget : BroadcastReceiver
         }
     }
 
-    private static void Populate(RemoteViews views, DiaryStore store, string? fixedStyle)
+    private static void Update(AppWidgetManager manager, int id, DiaryStore store, string? style)
     {
-        using var document = JsonDocument.Parse(store.GetPreferences());
+        using var views = new RemoteViews(App.PackageName, Resource.Layout.diary_widget);
+        Shortcut(views, Resource.Id.diary_frame, "today");
+        Shortcut(views, Resource.Id.diary_quick, "quick");
+        Shortcut(views, Resource.Id.diary_voice, "voice");
+        try { Populate(views, store, style, id); }
+        catch (Exception ex)
+        {
+            // Never leave a stale diary entry displayed on a failed or private update.
+            Android.Util.Log.Warn("PlanMyWeek", "Widget data unavailable: " + ex.GetType().Name);
+            using var empty = new RemoteViews(App.PackageName, Resource.Layout.diary_widget);
+            Shortcut(empty, Resource.Id.diary_frame, "today");
+            empty.SetTextViewText(Resource.Id.diary_agenda, "Open PlanMyWeek to refresh your diary");
+            manager.UpdateAppWidget(id, empty);
+            return;
+        }
+        manager.UpdateAppWidget(id, views);
+    }
+
+    private static void Populate(RemoteViews views, DiaryStore store, string? fixedStyle, int widgetId)
+    {
+        using var document = JsonDocument.Parse(store.GetMobileSettings());
         var p = document.RootElement;
         string? Option(string key) => p.TryGetProperty(key, out var property) && property.ValueKind == JsonValueKind.String
             ? property.GetString() : null;
@@ -146,13 +154,30 @@ public sealed class DiaryWidget : BroadcastReceiver
         var style = fixedStyle ?? (Option("widget") switch
         {
             "Dominant" => "Dominant", "This week" => "This week", "Upcoming" => "Upcoming",
+            "Notebook" => "Notebook", "Shopping" => "Shopping", "Countdown" => "Countdown",
             "To do" => "To do", _ => "Today"
         });
         bool weekly = style is "This week" or "To do";
         bool hide = DiaryProtection.PrivateWidget ||
             (p.TryGetProperty("widgetPrivate", out var privacy) && privacy.ValueKind == JsonValueKind.True);
         var today = DateOnly.FromDateTime(DateTime.Now);
+        if (style is "Notebook" or "Shopping")
+        {
+            ShowPage(views, store, accent, style == "Shopping", hide || DiaryProtection.Read().Enabled);
+            return;
+        }
+        if (style == "Countdown")
+        {
+            ShowCountdown(views, store, p, today, alerts, hide);
+            return;
+        }
         var start = weekly ? today.AddDays(-(((int)today.DayOfWeek + 6) % 7)) : today;
+        if (style == "This week")
+        {
+            int pinned = Preferences.Default.Get("widgetWeek" + widgetId, 0);
+            if (pinned >= new DateOnly(2026,12,21).DayNumber && pinned <= new DateOnly(2099,12,28).DayNumber)
+                start = DateOnly.FromDayNumber(pinned);
+        }
         var end = weekly ? start.AddDays(6) : style == "Upcoming" ? today.AddDays(30) : today;
         var items = store.ReadRange(start, end)
             .Where(e => !alerts.Archived(e.Key) && !e.Carried && !e.Done && (e.Key.EndsWith("/priority", StringComparison.Ordinal)
@@ -169,7 +194,8 @@ public sealed class DiaryWidget : BroadcastReceiver
 
         string date = weekly ? start.ToString("d MMM", CultureInfo.InvariantCulture) + " – " + end.ToString("d MMM", CultureInfo.InvariantCulture)
             : today.ToString("ddd d MMM", CultureInfo.InvariantCulture);
-        views.SetTextViewText(Resource.Id.diary_heading, style + (away ? " · Vacation" : ""));
+        views.SetTextViewText(Resource.Id.diary_heading,
+            style == "This week" && (today < start || today > end) ? "Week" : style + (away ? " · Vacation" : ""));
         views.SetTextViewText(Resource.Id.diary_day, date);
 
         static string Count(int number, string noun) => $"{number} {noun}" + (number == 1 ? "" : "s");
@@ -218,16 +244,27 @@ public sealed class DiaryWidget : BroadcastReceiver
                     CultureInfo.InvariantCulture).ToString("ddd d · HH:mm", CultureInfo.InvariantCulture) + "  " + e.Text.Replace('\n', ' ')));
             Shortcut(views, Resource.Id.diary_frame, "upcoming");
         }
+        else if (weekly)
+        {
+            views.SetViewVisibility(Resource.Id.diary_week, Android.Views.ViewStates.Visible);
+            views.SetViewVisibility(Resource.Id.diary_agenda, Android.Views.ViewStates.Gone);
+            var days = Enumerable.Range(0, 7).Select(start.AddDays);
+            views.SetTextViewText(Resource.Id.diary_days, string.Join("  ", days.Select(d =>
+                d == today ? $"[{d.Day}]" : d.Day.ToString(CultureInfo.InvariantCulture))));
+            views.SetTextColor(Resource.Id.diary_days, accent);
+            views.SetTextColor(Resource.Id.diary_prev, accent);
+            views.SetTextColor(Resource.Id.diary_next, accent);
+            SetWeek(views, Resource.Id.diary_prev, widgetId, start.DayNumber - 7);
+            SetWeek(views, Resource.Id.diary_next, widgetId, start.DayNumber + 7);
+            SetWeek(views, Resource.Id.diary_day, widgetId, 0);
+            Shortcut(views, Resource.Id.diary_frame, start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "/widgetWeek");
+            summary = $"{appointments} appt · {marked} Dominant";
+            body = "";
+        }
         else if (hide)
         {
             body = style == "Dominant" ? summary : Count(appointments, "appointment");
             if (style == "Dominant") summary = "Details hidden";
-        }
-        else if (weekly)
-        {
-            var days = Enumerable.Range(0, 7).Select(start.AddDays);
-            body = string.Join("  ", days.Select(d => d == today ? $"[{d.Day}]" : d.Day.ToString(CultureInfo.InvariantCulture))) +
-                "\n" + Count(appointments, "appointment");
         }
         else
         {

@@ -48,6 +48,8 @@ public partial class MainActivity
         using var builder = new NativeDialog.Builder(this);
         builder.SetTitle("Compare with this phone");
         var text = $"{p.Total} saved entries · {p.Matching} matching\n" +
+            $"{p.Pages} pages · {p.Photos} photos · {p.RepeatExceptions} repeat exceptions\n" +
+            (p.RemindersDiffer ? "Reminder settings differ.\n" : "Reminder settings match.\n") +
             $"{p.NewEntries} missing entries · {p.NewPages} missing pages\n" +
             $"{p.Conflicts} entry conflicts · {p.PageConflicts} page conflicts\n" +
             $"{p.LocalOnly} entries only on this phone\n" +

@@ -97,12 +97,19 @@ globalThis.AndroidTools = function AndroidTools(api) {
     const times = Planning6.times().map(t => "<option>" + t + "</option>").join("");
     openSheet(shared ? "Add from Android" : "Quick add",
       '<form id="qa-add"><textarea aria-label="Entry" placeholder="Write an entry" rows="3"></textarea>' +
+      '<button type="button" id="p7-interpret">Read as appointment</button>'+
+      '<div id="p7-phrase" class="p7-quick" hidden><p></p><button type="button" id="p7-restore">Restore original wording</button></div>'+
       '<div class="date-time"><label>Save to<select id="qa-type">' +
       choices.map(([key,label]) => '<option value="' + key + '">' + label + '</option>').join("") +
       '</select></label><label><span id="qa-when"></span><input id="qa-date" type="date" min="' +
       D.key(first) + '" max="2099-12-31" value="' + D.key(date) + '" required></label></div>' +
       '<div id="qa-timed" class="date-time" hidden><label>Time<select id="qa-time">' + times +
       '</select></label><label><input id="qa-urgent" type="checkbox">Dominant</label></div>' +
+      '<div class="date-time p7-quick" id="p7-quick-time" hidden><label>Duration<select id="p7-quick-length">' +
+      Array.from({length:76},(_,i)=>'<option value="'+((i+1)*15)+'">'+((i+1)*15)+' min</option>').join("")+
+      '</select></label><label>Remind me<select id="p7-quick-lead"><option value="">No extra reminder</option>'+
+      [0,5,10,15,30,60,120,1440,2880,10080].map((m,i)=>'<option value="'+m+'">'+["At start","5 minutes","10 minutes","15 minutes","30 minutes","1 hour","2 hours","1 day","2 days","1 week"][i]+'</option>').join("")+
+      '</select></label></div>'+
       '<p role="status"></p><div class="actions"><button type="button" data-action="dismiss">Cancel</button>' +
       '<button class="save" type="submit">Save</button></div></form>');
     const form = $("#qa-add"), field = $("textarea"), day = $("#qa-date"),
@@ -112,15 +119,49 @@ globalThis.AndroidTools = function AndroidTools(api) {
     time.selectedIndex = Math.min(75, Math.max(0, Math.ceil((now.getHours()*60 + now.getMinutes())/15)-20));
     const note = () => type.value.startsWith("note");
     const picked = () => new Date(day.value + "T00:00:00Z");
+    const length=$("#p7-quick-length"),lead=$("#p7-quick-lead");
+    let original;
+    length.value="30";
+    $("#p7-interpret").onclick=()=>{
+      const phrase=field.value.trim();
+      if(!phrase)return showError("Try Dentist tomorrow at 10 am for one hour.");
+      const result=Plan7.parse(phrase,date);
+      original={phrase,day:day.value,type:type.value,time:time.value,length:length.value,lead:lead.value};
+      $("#p7-phrase p").textContent=phrase+" · "+(result.issue||"Check the details before saving.");
+      $("#p7-phrase").hidden=false;
+      $("#p7-interpret").hidden=true;
+      type.value="time";
+      field.value=result.title;
+      day.value=result.day;
+      time.value=result.at;
+      length.value=result.duration||"";
+      if(result.lead!=null&&![...lead.options].some(o=>o.value===String(result.lead)))
+        lead.add(new Option(result.lead+" minutes before",String(result.lead)));
+      lead.value=result.lead??"";
+      field.dispatchEvent(new Event("input",{bubbles:true}));
+    };
+    $("#p7-restore").onclick=()=>{
+      $("#p7-phrase").hidden=true;
+      $("#p7-interpret").hidden=false;
+      field.value=original.phrase;day.value=original.day;time.value=original.time;type.value=original.type;
+      length.value=original.length;lead.value=original.lead;original=null;
+      field.dispatchEvent(new Event("input",{bubbles:true}));
+    };
     const update = () => {
       const limit = note() ? 240 : 80;
       const size = field.value.trim().length;
       $("#qa-timed").hidden = type.value !== "time";
+      $("#p7-quick-time").hidden=type.value!=="time";
+      const timed=type.value==="time";
+      const start=time.value?+time.value.slice(0,2)*60+Number(time.value.slice(3)):0;
+      if (timed&&!original&&start===1425&&+length.value>15)length.value="15";
+      const tooLate=timed&&start+Number(length.value)>1440;
       $("#qa-when").textContent = note() ? "Week containing" : "Date";
       const detail = note() && day.value ? "Week of " + P.label(D.monday(picked())) + " · " : "";
       form.querySelector("[role=status]").textContent = detail + size + " / " + limit +
         (size > limit ? " · Shorten this entry to save it." : "");
-      save.disabled = !day.value || !size || size > limit;
+      if(tooLate)form.querySelector("[role=status]").textContent="Choose a duration ending by midnight.";
+      save.disabled = !day.value || !size || size > limit || (timed&&(!time.value||!length.value||tooLate));
     };
     form.oninput = form.onchange = update;
     enhance(field);
@@ -133,6 +174,7 @@ globalThis.AndroidTools = function AndroidTools(api) {
       if (timed && ui.rows(key).length) return showError("That time is occupied. Choose another slot.");
       const text = field.value.trim();
       if (!await request({op:"save", key, text, createOnly:true,
+          ...(timed?{duration:Number(length.value),...(lead.value!==""?{detail:{alerts:[Number(lead.value)]}}:{})}:{}),
           priority:slot === "priority" || (timed && $("#qa-urgent").checked)})) return;
       closeSheet();
       visit(key);
@@ -166,12 +208,20 @@ globalThis.AndroidTools = function AndroidTools(api) {
         done ? action(i, '<span>' + P.escape(r.text) + '</span><b>Done</b>') :
           '<div>' + P.escape(r.text) + '</div>').join("") + '</div>' +
       (done ? "" : '<div class="qa-delays">' + choices.map(([m,t]) => action(m,t)).join("") + '</div>') +
+      (mode==="snooze"?'<div class="qa-custom"><label>Custom minutes<input type="number" min="1" max="1439" step="1" id="qa-minutes" value="20" inputmode="numeric"></label>'+action("custom","Snooze")+'</div>':"") +
       '<div class="actions"><button type="button" data-action="dismiss">Cancel</button>' +
       action("open", "Open entry") + '</div></form>');
+    $("#qa-alert").onsubmit = e => e.preventDefault();
     $("#qa-alert").onclick = async event => {
       const button = event.target.closest("[data-tool]");
       if (!button) return;
-      const id = button.dataset.tool;
+      let id = button.dataset.tool;
+      if(id==="custom"){
+        const minutes=$("#qa-minutes").valueAsNumber;
+        if(!Number.isInteger(minutes)||minutes<1||minutes>1439)
+          return showError("Choose a delay from 1 to 1,439 minutes.");
+        id=String(minutes);
+      }
       if (id === "open") {
         closeSheet();
         window.openReminder(key);

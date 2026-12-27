@@ -23,6 +23,31 @@ Check(NoticePlan.Review(sunday.AddHours(14), utc, "mon07", monday.DayNumber) ==
 Check(NoticePlan.Delay(sunday, utc, 15, 480) == sunday.AddMinutes(15), "15 minute delay");
 Check(NoticePlan.Delay(sunday, utc, -1, 480) == sunday.AddHours(14), "Tomorrow morning");
 Check(NoticePlan.Delay(sunday, utc, 1440, 480) == null, "Reject unknown delay");
+Check(NoticePlan.Delay(sunday, utc, 37, 480) == sunday.AddMinutes(37), "Custom snooze");
+Check(NoticePlan.Delay(sunday, utc, 0, 480) == null, "Zero delay rejected");
+Check(NoticePlan.Daily(sunday, utc, 1080, -1).When == sunday, "Daily reminder now");
+Check(NoticePlan.Daily(sunday, utc, 1080, monday.AddDays(6).DayNumber).When == sunday.AddDays(1),
+    "No duplicate daily reminder");
+Check(NoticePlan.Daily(sunday.AddHours(3), utc, 1080, -1).When == sunday.AddDays(1), "Stale reminder skipped");
+using var defaults = System.Text.Json.JsonDocument.Parse("{}");
+Check(DailyPlan.Read(defaults.RootElement).Times.Count == 0, "No new reminders on upgrade");
+using var schedule = System.Text.Json.JsonDocument.Parse("""
+    {"alerts7":{"briefing":true,"briefingAt":450,"evening":true,"eveningAt":1080,
+        "journal":true,"journalAt":1080,"sounds":{"journal":"silent","monday":"unknown"},
+        "mute":["appointment","briefing"]},"breaks":[["2027-11-08","2027-11-14"]]}
+    """);
+var plan = DailyPlan.Read(schedule.RootElement);
+Check(plan.Times.Count==3 && plan.Times["briefing"]==450,"Custom daily times");
+Check(plan.Coincides("journal", monday, false, 450) && !plan.Coincides("evening", monday, false, 450),
+    "Only one audible notification at coincident times");
+Check(plan.Coincides("briefing", monday.AddDays(7), true, 450), "Monday coordination");
+Check(plan.Muted("appointment",monday) && plan.Muted("appointment",monday.AddDays(6)) &&
+    !plan.Muted("appointment",monday.AddDays(7)) && !plan.Muted("dominant",monday), "Vacation selection and resumption");
+Check(plan.Sound("journal","system") == "silent" && plan.Sound("monday","system") == "system", "Sound overrides validated");
+Check(DailyPlan.Topic("2027-11-08/alert239-0515-30")=="appointment" && DailyPlan.Topic("2027-11-08/10:30")=="appointment"
+    && DailyPlan.Topic("2027-11-08/event72")=="event" && DailyPlan.Topic("2027-11-08/review")=="monday"
+    && DailyPlan.Topic("2027-11-08/weeklyReview")=="weekly" && DailyPlan.Topic("2027-11-08/journal")=="journal",
+    "Distinct notification profiles");
 var east = TimeZoneInfo.FindSystemTimeZoneById("America/Toronto");
 var dst = new DateTimeOffset(2027, 3, 13, 12, 0, 0, TimeSpan.FromHours(-5));
 Check(NoticePlan.Delay(dst, east, -1, 150) ==

@@ -14,7 +14,10 @@ globalThis.DiaryWriting = (() => {
   ];
   const defaults = { letterSize: 19, ink: 1, highlight: 2, strikethrough: true };
   const bounded = (n, min, max, fallback) => Number.isInteger(n) && n >= min && n <= max ? n : fallback;
-  const colour = ([, day, night]) => "light-dark(" + day + "," + night + ")";
+  const colour = ([, day, night]) => {
+    const classic=document.documentElement.dataset.classic;
+    return classic ? (classic==="night"?night:day) : "light-dark(" + day + "," + night + ")";
+  };
   const pin = '<svg class="q-icon qw-pin" viewBox="0 0 24 24" aria-hidden="true">' +
     '<path d="M7 3h10v2l-2 1v5l3 3v2H6v-2l3-3V6L7 5ZM12 16v6"/></svg>';
   function load(s, value) {

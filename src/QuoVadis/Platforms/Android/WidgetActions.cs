@@ -60,7 +60,7 @@ internal sealed partial class AndroidReminders
             try
             {
                 if (token is not { Length: > 11 } || token[10] != '/' || DiaryProtection.Read().Enabled) return;
-                using var settings = JsonDocument.Parse(store.GetPreferences());
+                using var settings = JsonDocument.Parse(store.GetMobileSettings());
                 if (settings.RootElement.TryGetProperty("widgetPrivate", out var p) && p.ValueKind == JsonValueKind.True) return;
                 var today = DateOnly.FromDateTime(DateTime.Now);
                 var week = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));

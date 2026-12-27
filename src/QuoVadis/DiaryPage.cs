@@ -24,7 +24,7 @@ public sealed partial class DiaryPage : ContentPage
     private async void OnRequest(object? sender, HybridWebViewRawMessageReceivedEventArgs e)
     {
         var message = e.Message;
-        if (string.IsNullOrEmpty(message) || message.Length > 10485760) return;
+        if (string.IsNullOrEmpty(message) || message.Length > 54525952) return;
         var split = message.IndexOf(':');
         if (split < 1 || !int.TryParse(message.AsSpan(0, split), NumberStyles.None,
             CultureInfo.InvariantCulture, out int id)) return;
@@ -58,7 +58,8 @@ public sealed partial class DiaryPage : ContentPage
                 var year = typeof(DiaryPage).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
                     .FirstOrDefault(a => a.Key == "BuildYear")?.Value;
                 var app = AppInfo.Current;
-                callback = $"window.DiaryBuild={{year:'{year}',version:'{app.VersionString}',build:'{app.BuildString}',themedTasks:true}};" + callback;
+                bool guarded = await MainThread.InvokeOnMainThreadAsync(() => Current.JournalLocked);
+                callback = $"window.DiaryJournalLocked={(guarded ? "true" : "false")};window.DiaryBuild={{year:'{year}',version:'{app.VersionString}',build:'{app.BuildString}',themedTasks:true}};" + callback;
                 using var result = JsonDocument.Parse(response);
                 var data = result.RootElement;
                 if (data.TryGetProperty("layoutCheck", out var check))

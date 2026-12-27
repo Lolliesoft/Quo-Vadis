@@ -2,14 +2,14 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const read = file => fs.readFileSync(path.join(__dirname, file), "utf8").replaceAll("\r\n","\n");
-const css = ["planner.css","diary-ui.css","paper-extra.css","writing.css","search.css","help.css","android-tools.css","five.css","planning6.css","mobile6.css","refill6.css","notebook6.css","everyday6.css"].map(read).join("\n").replace(/url\("(fonts\/[^"]+\.woff2?)"\)/g, (_, file) => {
+const css = ["planner.css","diary-ui.css","paper-extra.css","writing.css","search.css","help.css","android-tools.css","five.css","planning6.css","mobile6.css","refill6.css","notebook6.css","everyday6.css","plan7.css","library7.css"].map(read).join("\n").replace(/url\("(fonts\/[^"]+\.woff2?)"\)/g, (_, file) => {
   const font = fs.readFileSync(path.join(__dirname, file)).toString("base64");
   return 'url("data:font/' + path.extname(file).slice(1) + ';base64,' + font + '")';
 });
 const licenses = ["NOTICE.txt", "Apache-2.0.txt", "OFL-1.1.txt", "PatrickHand-OFL.txt", "Kalam-OFL.txt", "ArchitectsDaughter-OFL.txt", "DancingScript-OFL.txt"]
   .map(name => read("fonts/" + name)).join("\n");
 const html = read("index.html")
-  .replace(/\s*<link rel="stylesheet" href="(?:diary-ui|paper-extra|writing|search|android-tools|help|five|planning6|mobile6|refill6|notebook6|everyday6)\.css">/g,"")
+  .replace(/\s*<link rel="stylesheet" href="(?:diary-ui|paper-extra|writing|search|android-tools|help|five|planning6|mobile6|refill6|notebook6|everyday6|plan7|library7)\.css">/g,"")
   .replace('<link rel="stylesheet" href="planner.css">', () => "<style>\n" + css + "</style>")
   .replace(/<script src="([\w-]+\.js)"><\/script>/g, (_, file) => "<script>\n" + read(file) + "\n</script>")
   .replace("</body>", () => '<script type="text/plain" id="font-notices">\n' + licenses + "\n</script>\n</body>");

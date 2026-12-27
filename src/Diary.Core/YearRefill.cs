@@ -19,7 +19,7 @@ public sealed partial class DiaryStore
     private static void CheckArchive(SqliteCommand command, List<Entry> before, List<Entry> after)
     {
         if (before.Count == 0 && after.Count == 0) return;
-        string raw = ReadPrefs(command);
+        string raw = CompactSettings(command);
         if (!raw.Contains("\"archives\"", StringComparison.Ordinal) || raw.Contains("\"archives\":{}", StringComparison.Ordinal) ||
             PreferencesObject(raw)["archives"] is not JsonObject { Count: > 0 } years) return;
         Entry HistoricPart(Entry e) => e with { Skip = e.Skip?.Where(s => Archived(years, s)).ToArray() };
@@ -69,6 +69,12 @@ public sealed partial class DiaryStore
             carried.Add(item.Id);
         }
         int oldCover = prefs["cover"] is JsonValue v && v.TryGetValue<int>(out int c) ? c : 5;
+        var library = prefs["diaryCovers"] as JsonObject;
+        if (library == null) prefs["diaryCovers"] = library = new JsonObject();
+        library[label] = new JsonObject {
+            ["cover"] = oldCover, ["texture"] = prefs["texture"]?.DeepClone(),
+            ["six"] = prefs["six"]?.DeepClone()
+        };
         archives[label] = oldCover;
         prefs["cover"] = request.Cover.Value;
         WritePrefs(command, prefs.ToJsonString());

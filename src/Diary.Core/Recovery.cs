@@ -88,6 +88,12 @@ public sealed partial class DiaryStore
         }
 
         var after = ReadEntries(command);
+        if (request.Op == "calendarChanges")
+        {
+            var remaining = after.Select(e => e.Id).ToHashSet();
+            foreach (var deleted in before.Where(e => !remaining.Contains(e.Id)))
+                added.Add(new DeletedItem(Guid.NewGuid().ToString("N"), deleted, now, false));
+        }
         var change = new EntryChange(Differences(before, after), Differences(after, before), added, removed);
         CheckArchive(command, change.Before, change.After);
         string? token = null;

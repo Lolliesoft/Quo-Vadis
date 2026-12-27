@@ -91,6 +91,8 @@ globalThis.Planning6 = (() => {
       el.className="q6-edit";
       const repeat=timed?$("#appointment-repeat"):$("#q5-repeat");
       const leads=detail.alerts||[];
+      const choices=[...alertOptions,...leads.filter(n=>Number.isInteger(n)&&!alertOptions.some(([lead])=>lead===n))
+        .map(n=>[n,n+" min"])];
       const canConvert=row && !row.carried && !row.eventKind && !row.repeat && (daily||weekly);
       const history=detail.trail || [];
       const showDetails=detail.notes||detail.location||leads.length||detail.category;
@@ -102,7 +104,7 @@ globalThis.Planning6 = (() => {
           <label>Notes<textarea id="q6-notes" rows="3" maxlength="4000" placeholder="Appointment details"></textarea></label>
           <label>Category<select id="q6-category"><option value="">No colour</option>${options(Object.keys(palette),detail.category)}</select></label>
           <b>Remind me</b>
-          <div class="q6-leads">${alertOptions.map(([n,label])=>tick("q6-lead"+n,label,leads.includes(n))).join("")}</div>
+          <div class="q6-leads">${choices.map(([n,label])=>tick("q6-lead"+n,label,leads.includes(n))).join("")}</div>
           <small>Choose one or more reminders. With none selected, marked appointments use the usual Dominant reminder. Enable Dominant reminders in Reminders.</small></div></details>`:"")+
         (daily||timed ? tick("q6-count","Show in Countdowns",detail.countdown??!!row?.eventKind) : "")+
         (!timed?`${tick("q6-wait","Waiting for",detail.waiting)}
@@ -179,12 +181,13 @@ globalThis.Planning6 = (() => {
     }
     function values(cmd,row,trigger){
       const d={};
+      if(["Anniversary","Birthday"].includes(cmd.eventKind)&&$("#p7-year")?.value) d.originYear=Number($("#p7-year").value);
       if(cmd.repeat && cmd.repeat!=="Never" && $("#q6-until")?.value) d.until=$("#q6-until").value;
       if(cmd.key.includes(":")){
         d.location=$("#q6-location").value.trim()||null;
         d.notes=$("#q6-notes").value.trim()||null;
         d.category=$("#q6-category").value||null;
-        const leads=alertOptions.map(([n])=>n).filter(n=>$("#q6-lead"+n).checked);
+        const leads=all(".q6-leads input:checked").map(el=>Number(el.id.slice("q6-lead".length)));
         if(leads.length) d.alerts=leads;
       }
       if($("#q6-count")) d.countdown=$("#q6-count").checked;
@@ -229,7 +232,8 @@ globalThis.Planning6 = (() => {
         const cell=cells[i],edit=cell.querySelector(".edit-item");
         const lines=[];
         if(row.detail?.waiting && !row.done && !row.carried) lines.push(waitStatus(row));
-        if(row.detail?.trail?.length) lines.push("From "+stamp(row.detail.trail[0]));
+        if(row.detail?.trail?.length) lines.push("↗ "+row.detail.trail.length+" · From "+stamp(row.detail.trail[0]));
+        if(Plan7.age(row))lines.push(Plan7.age(row).slice(3));
         if(lines.length){
           const sub=document.createElement("small");
           sub.className="q5-caption";
@@ -295,7 +299,7 @@ globalThis.Planning6 = (() => {
     function countdowns(){
       const id=key(D.localDate());
       results=upcoming(id);
-      const cards=results.map((r,i)=>entryRow("plan6/go/"+i,r.vacation?"week":"year",r.text,
+      const cards=results.map((r,i)=>entryRow("plan6/go/"+i,r.vacation?"week":"year",r.text+Plan7.age(r),
         (settings.countdowns?diff(id,r)+" · ":"")+stamp(entered(r))+(r.vacation?" – "+stamp(r.to):""))).join("");
       panel("Countdowns",`<h3>Important dates</h3>${group(cards||"<p>No upcoming dates selected.</p>")}
         ${group('<label class="q5-choice"><span>Show countdowns<small>In Day view and on this page</small></span><input type="checkbox" id="q6-show"'+checked(settings.countdowns)+'></label>')}

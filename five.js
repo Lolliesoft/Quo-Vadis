@@ -23,6 +23,8 @@ globalThis.DiaryFive = function DiaryFive(api) {
   const categories = ["Dominant", ...P.categories];
   const symbols = ["done","system","carry","todo","pen"];
   let selection, reviewWeek, eventRows, dayRows, currentDay;
+  let destination;
+  const plan7=Plan7.attach(api,reviewItems);
   function reviewItems(week) {
     const tasks = [], until = key(D.add(week,7));
     for (const c of [0,3,4]) {
@@ -49,6 +51,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
     }
     const open=tasks.length-done-carried;
     if (!keep) {
+      destination=D.add(week,7);
       selection = [];
       for (const {row,c} of tasks) {
         if (row.done || row.carried || DiaryRefill.isArchived(settings,row.key)) continue;
@@ -63,7 +66,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
       $("#q5-totals").textContent = carry+" to carry · "+done+" to complete · "+leave+" to leave";
       $("[data-action='q5/confirm']").disabled = !carry && !done;
     };
-    const n=D.add(week,7);
+    const n=destination;
     panel("Weekly review",`<div class="q5-lead"><div class="q5-date"><b>${P.month(week).slice(0,3)}</b>${week.getUTCDate()}</div>
       <div><h3>Week ${D.week(week)} · ${ui.range(week)}</h3><small>Dominant · To do · Notes</small></div></div>
       <div class="q66-counts" role="group" aria-label="Weekly completion">
@@ -75,11 +78,23 @@ globalThis.DiaryFive = function DiaryFive(api) {
       <select data-review="${i}" aria-label="Action for ${esc(row.text)}">${options([...(allowCarry?[["carry","Carry"]]:[]),["done","Done"],["leave","Leave"]],action)}</select></label>`).join("") || '<p>No open items to review for this week.</p>')}
       <label class="q5-choice">${icon("bell")}<span>Review reminder</span>
       <select id="q5-reminder">${options([["off","Off"],["sun18","Sunday at 6 pm"],["sun20","Sunday at 8 pm"],["mon07","Monday at 7 am"]],settings.reviewTime)}</select></label>
-      ${selection.length && week<last ? '<small>Carry keeps the original here and moves the task to '+ui.range(n)+'. Repeating items already due next week appear once.</small>' : ''}
+      ${selection.length && week<last ? `<label class="q5-choice">Carry to week of<input type="date" id="p7-later" value="${key(n)}" min="${key(D.add(week,7))}" max="${key(last)}"></label>
+      <small id="p7-later-label">Keep originals here and carry to ${ui.range(n)}. Existing matches are skipped.</small>` : ''}
       <div id="q5-totals" role="status"></div>${primary("q5/confirm","Review changes","q-end")}
+      ${entryRow("glance7","week","My Week at a Glance","Goals, appointments and upcoming birthdays")}
       ${entryRow("taskTemplates/review","todo","Task templates","Preview daily and weekly routines")}`);
     $("#q5-totals").hidden=$("[data-action='q5/confirm']").hidden=!selection.length;
     summary();
+    if($("#p7-later"))$("#p7-later").onchange=e=>{
+      const chosen=D.monday(date(e.target.value));
+      if(!(chosen>week&&chosen<=last)) {
+        e.target.value=key(destination);
+        return showError("Choose a later week.");
+      }
+      destination=chosen;
+      e.target.value=key(chosen);
+      $("#p7-later-label").textContent="Carry to "+ui.range(chosen)+". Existing matches are skipped.";
+    };
     for(const el of sheet.querySelectorAll("[data-review]")) el.onchange=()=>{
       selection[+el.dataset.review].action=el.value;
       summary();
@@ -93,16 +108,25 @@ globalThis.DiaryFive = function DiaryFive(api) {
   function confirmReview() {
     const changes = selection.filter(x=>x.action!=="leave");
     if (!changes.length) return;
+    const target=row=>D.add(destination,(date(row.key.slice(0,10))-reviewWeek)/86400000);
+    const describe=row=>{
+      const to=target(row),k=key(to)+row.key.slice(10);
+      if(DiaryRefill.isArchived(settings,k))return "Archived · choose a different week";
+      const match=rows(k).find(r=>r.text.toLowerCase()===row.text.toLowerCase());
+      if(match&&match.seriesId!==(row.seriesId||row.id))return "Skip duplicate · "+P.label(to);
+      return "Carry to "+P.label(to)+" · "+to.getUTCFullYear();
+    };
     panel("Review changes",group(changes.map(({row,action})=>`<div class="q5-choice">${icon(action==="carry"?"carry":"done")}<span>${esc(row.text)}
-      <small>${action==="carry"?"Carry to "+P.label(D.add(date(row.key.split("/")[0]),7)):"Mark done"}</small></span></div>`).join(""))+
+      <small>${action==="carry"?describe(row):"Mark done"}</small></span></div>`).join(""))+
       primary("q5/apply","Apply "+changes.length+(changes.length===1?" change":" changes"),"q-end"),()=>review(reviewWeek,true));
   }
   async function apply() {
     const chosen = selection.filter(x=>x.action!=="leave");
     if(!chosen.length) return;
     const result=await request({op:"review",start:key(reviewWeek),
+      ...(chosen.some(x=>x.action==="carry")&&+destination!==+D.add(reviewWeek,7)?{dest:key(destination)}:{}),
       selection:chosen.map(({row,action})=>({...identity(row),action}))});
-    if (result) navigate(chosen.some(x=>x.action==="carry") ? D.add(reviewWeek,7) : reviewWeek,0);
+    if (result) navigate(chosen.some(x=>x.action==="carry") ? destination : reviewWeek,0);
   }
 
   // Template definitions are portable diary preferences. Applying one writes
@@ -297,7 +321,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
   state.eventsFor=id=>spans.get(id)||[];
   const eventInfo = row => {
     const start=date(row.key.slice(0,10)), end=D.add(start,(row.span||1)-1);
-    return typeLabel(row.eventKind)+" · "+P.label(start)+((row.span||1)>1?" – "+P.label(end):"");
+    return typeLabel(row.eventKind)+Plan7.age(row)+" · "+P.label(start)+((row.span||1)>1?" – "+P.label(end):"");
   };
   function events() {
     eventRows=[...new Set([...spans.values()].flat())];
@@ -396,6 +420,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
       if (value) $("#q5-alert").value=value==="Event"?"0":"1";
     };
     ui.planning.fields(row,k,box);
+    plan7.addEditor(row,k,box);
   }
   function values(cmd,row,submitter) {
     if ($("#q5-repeat")) cmd.repeat=$("#q5-repeat").value;
@@ -434,7 +459,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
     const list=rows(id+"/priority");
     dayRows=[...list,...state.eventsFor(id).filter(r=>!list.includes(r))];
     const entries=dayRows.map((r,i)=>`<button type="button" data-action="q5/item/${i}" class="q5-dom ${r.done?"completed":""}">
-      ${icon(r.done?"done":r.eventKind?"year":"todo")}<span ${DiaryWriting.attr(r,settings)}>${esc(r.text)}</span>${r.repeat||r.seriesId?icon("redo"):""}</button>`).join("");
+      ${icon(r.done?"done":r.eventKind?"year":"todo")}<span ${DiaryWriting.attr(r,settings)}>${esc(r.text+Plan7.age(r))}</span>${r.repeat||r.seriesId?icon("redo"):""}</button>`).join("");
     const dom=`<div class="q5-dominant">${btn("addNote/"+id+"/priority","Dominant"+icon("plus"),"q5-head","Add Dominant")}${entries}
       <small>${esc(labels.join(" · "))}</small></div>`;
     const slots=Planning6.times().map((slot,i)=>{
@@ -638,6 +663,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
     return true;
   }
   function handle(kind,arg,n) {
+    if(plan7.handle(kind))return true;
     if(ui.planning.handle(kind,arg,n))return true;
     if(kind==="taskTemplates") {
       templateBack=arg==="review"?()=>review(reviewWeek,true):ui.menu;

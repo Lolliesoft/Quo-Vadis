@@ -13,6 +13,12 @@ dotnet build src/QuoVadis/QuoVadis.csproj -f net11.0-android -c Release -p:Andro
 
 The signing script creates `artifacts/PlanMyWeek-Personal.apk` and verifies the signature. On its first run it generates a private signing identity under `%LOCALAPPDATA%\Lolliesoft\QuoVadis\Signing`. The password is protected by Windows for the current user. Keep that identity and Windows account available for future updates. Do not share the signing folder or check it into Git. The APK produced directly by the build may use a different development signature. Install the one from **artifacts**.
 
+## Build 15 · Personal APK
+
+[0.7.5](ITERATION-7.md) uses schema 7. Opening an existing build 14 database saves and verifies a private pre-upgrade copy. Each page is stored in a dedicated SQLite row, with the original portable representation checked inside the transaction. The first UI load verifies another copy. The alarm service and widget readers can safely initiate the upgrade before the first UI load.
+
+Use the signed personal APK from the artifacts directory for an in-place upgrade. Version numbers can change independently of the Android package name. Only test replacement restores on an isolated installation.
+
 ## First launch and Recent apps
 
 The guided tour appears once on a fresh installation after the diary opens. An upgrade keeps the existing diary and skips the welcome. **About → Replay guided tour** and **Menu → Guided tour** both open the complete guide. Use a separate test device or a clean emulator to check the first launch. Never clear a personal diary to test this.
@@ -43,7 +49,7 @@ In portrait, Sunday appears only on **Fri–Sun**. Both tabs share the same week
 
 Open **☰ → Backup & restore → Save backup** and choose a private location in Android's file picker. The JSON file includes all diary years, entries, repeats, carried items, imported events, reminder settings, vacations and appearance preferences. Anyone with access to the file can read it. There is no automatic cloud sync.
 
-**Restore from backup** checks the file and shows its entry count before asking for confirmation. **Merge keeps local conflicts. Replace all replaces the whole diary and its settings.** Save a separate backup of your current diary first if you want to keep both versions. The app takes a private snapshot before replacing data in a transaction and recalculates future reminders. The backup size limit is 16 MiB.
+**Restore from backup** checks the file and shows its entry count before asking for confirmation. **Merge keeps local conflicts. Replace all replaces the whole diary and its settings.** Save a separate backup of your current diary first if you want to keep both versions. The app takes a private snapshot before replacing data in a transaction and recalculates future reminders. The backup size limit is 64 MiB.
 
 ## Encrypted automatic backups
 
@@ -51,7 +57,7 @@ Open **☰ → Backup & restore → Save backup** and choose a private location 
 2. Turn on **Automatic backups**. Choose a dedicated folder in [Android’s folder picker](https://developer.android.com/training/data-storage/shared/documents-files) and confirm a backup password of 12–256 characters. Keep the password somewhere separate from the phone. Earlier copies still need their original password after a password change.
 3. Tap **Back up now** and check **Backup history** for the new copy. You can also use this button with scheduling off. A folder on the phone protects against accidental changes. Keep an independent copy elsewhere in case the phone is lost.
 
-Each encrypted `.qvb` file contains the same diary data as a manual JSON backup, with the same 16 MiB limit on the underlying archive. The automatic schedule, folder permission, lock settings, undo history and Recently deleted items are excluded. The app encrypts each file with AES-256-GCM and stores a password-derived key in [MAUI SecureStorage](https://learn.microsoft.com/en-us/dotnet/maui/platform-integration/storage/secure-storage). A replacement phone needs the original password.
+Each encrypted `.qvb` file contains the same diary data as a manual JSON backup, with the same 64 MiB limit on the underlying archive. The automatic schedule, folder permission, lock settings, undo history and deleted appointment and list records stay local. Saved notebook pages include their versions and recoverable page deletions. The app encrypts each file with AES-256-GCM and stores a password-derived key in [MAUI SecureStorage](https://learn.microsoft.com/en-us/dotnet/maui/platform-integration/storage/secure-storage). A replacement phone needs the original password.
 
 **Keep backups** applies to the last 3, 7 or 14 verified copies in the current folder, including manual `.qvb` copies. The default is 7. After verifying a new file, the app removes only older files that this installation created and that still match its recorded contents. Changing folders starts a new history and leaves the previous files in place. Manually exported JSON files are separate and remain readable without a password.
 

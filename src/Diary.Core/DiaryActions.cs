@@ -33,7 +33,10 @@ public sealed partial class DiaryStore
         var row = Resolve(ReadEntries(parent), new Selection(key,id));
         if (row.Done || row.Carried) return 0;
         if (!Occurs(row,target,key[10..]))
+        {
+            if (MatchingTask(ReadEntries(parent), Day(target)+key[10..], target, row.Text)) return 0;
             WriteEntry(parent,CarriedCopy(row, key[..10], Day(target)+key[10..], Now(parent)));
+        }
         WriteEntry(parent,row with { Carried=true, CarriedTo=Day(target) });
         return 1;
     }
@@ -81,17 +84,12 @@ public sealed partial class DiaryStore
             if (kind == Slot.Appointment &&
                 (slots.Contains(item.Key) || Booked(existing, new Entry("",item.Key,body,false,false,false,0),day)
                     || series.Any(s => Occurs(s, day, item.Key[10..])))) continue;
-            using var command = Mutation(parent);
-            command.CommandText = """
-                INSERT INTO entries(slot,body,priority,reminder_since_ms,calendar_uid,repeat_rule)
-                VALUES($slot,$body,$priority,$now,$uid,$repeat)
-                """;
-            command.Parameters.AddWithValue("$slot", item.Key);
-            command.Parameters.AddWithValue("$body", body);
-            command.Parameters.AddWithValue("$priority", item.Priority || kind == Slot.Priority);
-            command.Parameters.AddWithValue("$uid", uid);
-            command.Parameters.AddWithValue("$repeat", (object?)repeat ?? DBNull.Value);
-            count += command.ExecuteNonQuery();
+            var original = item.CalendarId is { } calendar && uid.StartsWith("android:",StringComparison.Ordinal)
+                ? new EntryDetail(CalendarId: calendar, CalendarKey: item.Key, CalendarText: body) : null;
+            WriteEntry(parent, new Entry("", item.Key, body, item.Priority || kind == Slot.Priority,
+                false, false, Now(parent), Repeat: repeat, CalendarUid: uid, Detail: original,
+                Duration: item.Key.EndsWith("/23:45", StringComparison.Ordinal) ? 15 : null));
+            count++;
             slots.Add(item.Key);
             uids.Add(uid);
             if (repeat != null) series.Add(new Entry("", item.Key, body, item.Priority, false, false, 0, repeat));

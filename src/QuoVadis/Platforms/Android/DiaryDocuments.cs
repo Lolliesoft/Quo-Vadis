@@ -33,6 +33,7 @@ public partial class MainActivity
                 request.SetType(mime ?? "application/json");
                 request.PutExtra(Intent.ExtraTitle, name ?? $"PlanMyWeek-{DateTime.Now:yyyy-MM-dd-HHmmss}.json");
             }
+            else if (mime == "image/*") request.SetType(mime);
             else
             {
                 // File managers disagree on the MIME types of JSON and iCalendar.
@@ -111,9 +112,16 @@ public sealed partial class DiaryPage
     {
         try
         {
+            if (op == "photo")
+            {
+                using var file = await MainThread.InvokeOnMainThreadAsync(() => Current.PickDocumentAsync(false,false,mime:"image/*"));
+                if (file == null) return """{"ok":true,"cancelled":true}""";
+                return await Task.Run(() => ReadPhoto(file));
+            }
             if (op == "print")
                 return await MainThread.InvokeOnMainThreadAsync(() => PrintDiaryAsync(
-                    request.TryGetProperty("size", out var size) && size.GetString() == "A4"));
+                    request.TryGetProperty("size", out var size) && size.GetString() == "A4",
+                    request.TryGetProperty("portrait",out var portrait) && portrait.GetBoolean()));
 
             if (op == "calendarExport")
             {
@@ -167,7 +175,11 @@ public sealed partial class DiaryPage
                     using var target = await MainThread.InvokeOnMainThreadAsync(() =>
                         Current.PickDocumentAsync(true, false, name, "application/octet-stream"));
                     if (target == null) return Failed("Backup cancelled.");
-                    await Task.Run(() => WriteDocument(target, content));
+                    await Task.Run(() =>
+                    {
+                        WriteDocument(target,content);
+                        VerifySavedFile(target,content);
+                    });
                     await BackupScheduler.RecordExportAsync();
                     return Success;
                 }
@@ -206,13 +218,14 @@ public sealed partial class DiaryPage
                     output.Write(archive);
                     output.Flush();
                 });
+                await Task.Run(() => VerifySavedFile(destination,archive));
                 await BackupScheduler.RecordExportAsync();
                 return Success;
             }
 
             using var uri = await MainThread.InvokeOnMainThreadAsync(() => Current.PickDocumentAsync(false, false));
             if (uri == null) return Failed("Restore cancelled.");
-            byte[] restore = await Task.Run(() => ReadFile(uri, 16 * 1024 * 1024));
+            byte[] restore = await Task.Run(() => ReadFile(uri, 64 * 1024 * 1024));
             try { await ReviewBackupAsync(restore); }
             finally { CryptographicOperations.ZeroMemory(restore); }
             return Success;
@@ -225,14 +238,22 @@ public sealed partial class DiaryPage
             return Failed(op switch
             {
                 "calendar" => "Couldn’t read this calendar. Check the date range, calendar access or .ics format (maximum 4 MB).",
-                "restore" => "Couldn’t restore the file. Compare again with a valid diary JSON backup (maximum 16 MB).",
+                "restore" => "Couldn’t restore the file. Compare again with a valid diary JSON backup (maximum 64 MB).",
                 "calendarExport" => "Couldn’t save your calendar. Try another location.",
                 "cloudCopy" => "Couldn’t save the encrypted backup. Check the password and your storage provider.",
                 "backup" => "Couldn’t save your backup. Check storage and try another location.",
+                "photo" => "Couldn’t open that image. Try a smaller photo.",
                 "print" => "Couldn’t open Android printing. Check the print service and try again.",
                 _ => "Long-press your home screen, choose Widgets, then add PlanMyWeek."
             });
         }
+    }
+
+    private static void VerifySavedFile(Uri file, byte[] expected)
+    {
+        using var copy = Resolver.OpenInputStream(file) ?? throw new IOException();
+        if (!SHA256.HashData(copy).AsSpan().SequenceEqual(SHA256.HashData(expected)))
+            throw new IOException("Backup readback did not match.");
     }
 
     private static void WriteDocument(Uri target, byte[] bytes)
@@ -242,7 +263,7 @@ public sealed partial class DiaryPage
         output.Flush();
     }
 
-    private async Task<string> PrintDiaryAsync(bool a4)
+    private async Task<string> PrintDiaryAsync(bool a4, bool portrait)
     {
         if (paper.Handler?.PlatformView is not AndroidView web ||
             Current.GetSystemService(Context.PrintService) is not PrintManager manager)
@@ -252,7 +273,8 @@ public sealed partial class DiaryPage
         using var inner = web.CreatePrintDocumentAdapter(title);
         using var adapter = new DiaryPrintAdapter(inner!);
         using var builder = new PrintAttributes.Builder();
-        builder.SetMediaSize((a4 ? PrintAttributes.MediaSize.IsoA4 : PrintAttributes.MediaSize.NaLetter)!.AsLandscape());
+        var media = (a4 ? PrintAttributes.MediaSize.IsoA4 : PrintAttributes.MediaSize.NaLetter)!;
+        builder.SetMediaSize(portrait ? media.AsPortrait() : media.AsLandscape());
         builder.SetMinMargins(PrintAttributes.Margins.NoMargins!);
         builder.SetColorMode(PrintColorMode.Color);
         using var settings = builder.Build();

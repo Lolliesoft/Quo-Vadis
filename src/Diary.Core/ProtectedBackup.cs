@@ -14,7 +14,7 @@ public static class ProtectedBackup
     private static ReadOnlySpan<byte> Magic => "QVB1"u8;
     private const int Salt = 16, Key = 32, Nonce = 12, Tag = 16;
     private const int Header = 4 + Salt + Nonce;
-    public const int MaxBytes = Header + Tag + 16 * 1024 * 1024;
+    public const int MaxBytes = Header + Tag + 64 * 1024 * 1024;
 
     public static byte[] CreateKey(string password)
     {

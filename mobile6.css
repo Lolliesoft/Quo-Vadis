@@ -1,6 +1,14 @@
 #sheet.panel .q-aw-settings .q-segments.q6-widget-modes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
 #sheet.panel .q6-widget-modes button{grid-column:span 2;min-height:42px}
-#sheet.panel .q6-widget-modes button:nth-child(n+4){grid-column:span 3}
+#sheet.panel .q6-widget-modes button:nth-child(n+7){grid-column:span 3}
+#sheet.panel .q7-pick,#sheet.panel .q7-topics{display:grid;gap:8px;min-width:0}
+#sheet.panel .q7-pick select{width:100%;min-width:0;background:var(--q-paper);color:var(--q-ink);border:1px solid color-mix(in srgb,var(--q-ink) 32%,transparent);border-radius:10px;padding:8px;min-height:44px;font:inherit}
+#sheet.panel .q7-topics summary{cursor:pointer;line-height:44px;font-weight:600;color:var(--q-accent,var(--q-ink))}
+#sheet.panel .q7-topics label{min-height:44px;margin:3px 0}
+#sheet.panel .q7-topics input[type=checkbox]{width:22px;height:22px;min-height:22px;accent-color:var(--q-accent)}
+#sheet .qa-custom{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:8px}
+#sheet .qa-custom input{width:100%;min-height:44px}
+#sheet .qa-custom button{height:44px;border-radius:10px;border:1px solid currentColor;color:var(--q-ink);background:transparent;font:inherit}
 #sheet.panel .q6-alert{display:grid;gap:10px;color:var(--q-ink);margin-top:8px}
 #sheet.panel .q6-alert h3{margin:4px 0 0;font-size:18px}
 #sheet.panel .q6-alert label{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}

@@ -41,7 +41,7 @@ internal sealed partial class AndroidReminders(DiaryStore store)
         Notifications.GetNotificationChannel(channel)?.Importance == NotificationImportance.None;
     private static bool Exact => !OperatingSystem.IsAndroidVersionAtLeast(31) || Alarms.CanScheduleExactAlarms();
 
-    private void Show(string key, string title, string body, string channel)
+    private void Show(string key, string title, string body, string channel, bool silently = false)
     {
         if (options.Hidden)
         {
@@ -53,9 +53,10 @@ internal sealed partial class AndroidReminders(DiaryStore store)
         intent.SetAction(Open + key);
         intent.SetFlags(ActivityFlags.ClearTop | ActivityFlags.SingleTop);
         using var tap = PendingIntent.GetActivity(Context, 0, intent, Flags);
-        bool quiet = options.SilentNow;
-        using var builder = new NotificationCompat.Builder(Context, ChannelFor(channel, quiet));
-        Tune(builder, quiet);
+        bool quiet = silently || options.SilentNow;
+        string topic = DailyPlan.Topic(key), sound = options.Daily.Sound(topic, options.Sound);
+        using var builder = new NotificationCompat.Builder(Context, ChannelFor(channel, topic, sound, quiet));
+        Tune(builder, sound, quiet);
         builder.SetSmallIcon(Resource.Drawable.ic_diary);
         builder.SetColor(unchecked((int)0xff006494));
         builder.SetContentTitle(title);
@@ -81,7 +82,8 @@ internal sealed partial class AndroidReminders(DiaryStore store)
             }
             ActionButton("done", "Done");
             ActionButton("snooze", "Snooze");
-            ActionButton("tomorrow", "Tomorrow");
+            if (topic == "appointment") ActionButton("move", "Reschedule");
+            else ActionButton("tomorrow", "Tomorrow");
         }
         using var notification = builder.Build();
         Notifications.Notify(key, 1, notification);
@@ -174,6 +176,8 @@ internal sealed partial class AndroidReminders(DiaryStore store)
         var now = DateTimeOffset.UtcNow;
         bool mondayBlocked = Blocked(Monday), priorityBlocked = Blocked(Priority);
         var next = ReviewAndSnoozes(now, priorityBlocked);
+        var daily = DailyReminders(now);
+        if (daily.HasValue && (!next.HasValue || daily < next)) next = daily;
         try
         {
             var midnight = RefreshBadge(now);
@@ -205,7 +209,8 @@ internal sealed partial class AndroidReminders(DiaryStore store)
                 if (next == null || reminder.When < next) next = reminder.When;
                 break;
             }
-            Show(reminder.Key, reminder.Title, reminder.Body, review ? Monday : Priority);
+            if (!options.Daily.Muted(DailyPlan.Topic(reminder.Key), DateOnly.FromDateTime(reminder.When.LocalDateTime)))
+                Show(reminder.Key, reminder.Title, reminder.Body, review ? Monday : Priority);
             store.MarkDelivered(reminder.Key);
         }
         Arm(next);

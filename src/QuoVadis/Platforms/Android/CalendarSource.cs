@@ -8,7 +8,8 @@ namespace QuoVadis;
 internal sealed partial class CalendarSource(DateOnly start, DateOnly end)
 {
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
-    private readonly List<(string Key, string Text, string Id, bool AllDay)> candidates = [];
+    private readonly List<(string Key, string Text, string Id, bool AllDay, string? Calendar, bool Series)> candidates = [];
+    private readonly Dictionary<string,string> calendars = [];
     private readonly HashSet<string> included = new(StringComparer.Ordinal);
     private int skipped;
     internal static (DateOnly Start, DateOnly End) Range(JsonElement request)
@@ -19,7 +20,7 @@ internal sealed partial class CalendarSource(DateOnly start, DateOnly end)
         return (from, to);
     }
 
-    private void Add(DateTime local, bool allDay, string summary, string uid)
+    private void Add(DateTime local, bool allDay, string summary, string uid, string? calendar = null, bool series = false)
     {
         var day = DateOnly.FromDateTime(local);
         if (day < start || day > end) return;
@@ -29,7 +30,7 @@ internal sealed partial class CalendarSource(DateOnly start, DateOnly end)
             (allDay ? "priority" : local.ToString("HH:mm", Invariant));
         if (!included.Add(uid)) return;
         if (candidates.Count >= 2000 || name.Length > 300) { skipped++; return; }
-        candidates.Add((key, name, uid, allDay));
+        candidates.Add((key, name, uid, allDay, calendar, series));
     }
 
     private string Result()
@@ -40,6 +41,15 @@ internal sealed partial class CalendarSource(DateOnly start, DateOnly end)
             writer.WriteStartObject();
             writer.WriteBoolean("ok", true);
             writer.WriteNumber("skipped", skipped);
+            writer.WriteStartArray("calendars");
+            foreach (var (id, name) in calendars)
+            {
+                writer.WriteStartObject();
+                writer.WriteString("id", id);
+                writer.WriteString("name", name);
+                writer.WriteEndObject();
+            }
+            writer.WriteEndArray();
             writer.WriteStartArray("events");
             foreach (var item in candidates.OrderBy(t => t.Key, StringComparer.Ordinal))
             {
@@ -48,6 +58,11 @@ internal sealed partial class CalendarSource(DateOnly start, DateOnly end)
                 writer.WriteString("text", item.Text);
                 writer.WriteString("uid", item.Id);
                 writer.WriteBoolean("allDay", item.AllDay);
+                if (item.Calendar != null)
+                {
+                    writer.WriteString("calendarId", item.Calendar);
+                    writer.WriteBoolean("series", item.Series);
+                }
                 writer.WriteEndObject();
             }
             writer.WriteEndArray();

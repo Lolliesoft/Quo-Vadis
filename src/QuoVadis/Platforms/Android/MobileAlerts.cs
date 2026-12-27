@@ -12,6 +12,7 @@ namespace QuoVadis;
 internal sealed record AlertOptions(int Scheme, string Sound, bool Vibrate, bool Quiet, int From, int Until,
     bool Ongoing, bool Private, HashSet<int> Archives, bool DominantBadge = false)
 {
+    internal DailyPlan Daily { get; init; } = new();
     internal bool Hidden => Private || DiaryProtection.HideReminders;
     internal bool SilentNow
     {
@@ -24,7 +25,7 @@ internal sealed record AlertOptions(int Scheme, string Sound, bool Vibrate, bool
 
     internal static AlertOptions Read(DiaryStore store)
     {
-        using var data = JsonDocument.Parse(store.GetPreferences());
+        using var data = JsonDocument.Parse(store.GetMobileSettings());
         return Parse(data.RootElement);
     }
 
@@ -45,7 +46,7 @@ internal sealed record AlertOptions(int Scheme, string Sound, bool Vibrate, bool
                 if (int.TryParse(year.Name, out int n)) archives.Add(n);
         return new(Number("scheme", 0, 12), sound, Flag("vibrate", true), Flag("quietHours"),
             Number("quietFrom", 1320), Number("quietUntil", 420), Flag("ongoingAlert"), Flag("alertsPrivate"), archives,
-            Flag("dominantBadge"));
+            Flag("dominantBadge")) { Daily = DailyPlan.Read(prefs) };
     }
 
     internal bool Archived(string key) => key.Length >= 4 &&
@@ -60,15 +61,21 @@ internal sealed partial class AndroidReminders
 
     // Android owns a channel once created. Reuse bounded, stable IDs for the
     // selected profiles, without changing channel overrides in Android settings.
-    private string ChannelFor(string kind, bool quiet)
+    private string ChannelFor(string kind, string topic, string sound, bool quiet)
     {
         if (!OperatingSystem.IsAndroidVersionAtLeast(26)) return kind;
-        if (!quiet && options.Sound == "system" && options.Vibrate) return kind;
-        var name = quiet ? "quiet" : options.Sound;
+        bool distinct = topic is "briefing" or "evening" or "journal" || sound != options.Sound;
+        if (!distinct && !quiet && sound == "system" && options.Vibrate) return kind;
+        var name = quiet ? "quiet" : sound;
         var vibration = !quiet && options.Vibrate;
-        string id = kind + "." + name + (vibration ? ".buzz" : "");
+        string id = (distinct ? "planner." + topic : kind) + "." + name + (vibration ? ".buzz" : "");
         if (Notifications.GetNotificationChannel(id) != null) return id;
-        var label = kind == Priority ? "Diary" : kind == Monday ? "Monday" : "Weekly review";
+        var label = distinct ? topic switch
+        {
+            "briefing" => "Morning briefing", "evening" => "Evening review", "journal" => "Daily journal",
+            "monday" => "Monday", "weekly" => "Weekly review", "appointment" => "Appointments",
+            "event" => "Special dates", _ => "Dominant"
+        } : kind == Priority ? "Diary" : kind == Monday ? "Monday" : "Weekly review";
         var description = name switch
         {
             "soft_chime" => "soft chime",
@@ -83,24 +90,24 @@ internal sealed partial class AndroidReminders
         channel.EnableVibration(vibration);
         using var audio = new AudioAttributes.Builder()!
             .SetUsage(AudioUsageKind.Notification)!.SetContentType(AudioContentType.Sonification)!.Build();
-        channel.SetSound(quiet ? null : Sound(), audio);
+        channel.SetSound(quiet ? null : Sound(sound), audio);
         Notifications.CreateNotificationChannel(channel);
         return id;
     }
 
-    private NativeUri? Sound() => options.Sound switch
+    private static NativeUri? Sound(string sound) => sound switch
     {
         "silent" => null,
         "system" => RingtoneManager.GetDefaultUri(RingtoneType.Notification),
-        _ => NativeUri.Parse("android.resource://" + Context.PackageName + "/raw/" + options.Sound)
+        _ => NativeUri.Parse("android.resource://" + Context.PackageName + "/raw/" + sound)
     };
 
-    private void Tune(NotificationCompat.Builder builder, bool quiet)
+    private void Tune(NotificationCompat.Builder builder, string sound, bool quiet)
     {
         if (quiet) builder.SetSilent(true);
         else if (!OperatingSystem.IsAndroidVersionAtLeast(26))
         {
-            if (Sound() is { } uri) builder.SetSound(uri);
+            if (Sound(sound) is { } uri) builder.SetSound(uri);
             if (options.Vibrate) builder.SetVibrate([0L, 200L, 90L, 160L]);
         }
     }
@@ -117,7 +124,7 @@ internal sealed partial class AndroidReminders
         var today = DateOnly.FromDateTime(now.LocalDateTime);
         var tomorrow = new DateTimeOffset(now.LocalDateTime.Date.AddDays(1));
         var key = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "/priority";
-        int count = options.Archived(key) ? 0 : store.ReadRange(today, today).Count(e =>
+        int count = options.Archived(key) || options.Daily.Muted("dominant", today) ? 0 : store.ReadRange(today, today).Count(e =>
             NoticePlan.OpenDominant(e.Key, e.Done, e.Carried, e.IsEvent));
         if (count == 0)
         {
@@ -165,6 +172,11 @@ internal sealed partial class AndroidReminders
         var local = now.LocalDateTime;
         var today = DateOnly.FromDateTime(local);
         var tomorrow = new DateTimeOffset(local.Date.AddDays(1));
+        if (options.Daily.Muted("appointment", today))
+        {
+            Notifications.Cancel(Pinned, 2);
+            return tomorrow;
+        }
         var item = store.ReadRange(today, today.AddDays(30)).FirstOrDefault(e =>
             e.Key.Length == 16 && e.Key[13] == ':' && !e.Carried && !e.Done && !options.Archived(e.Key) &&
             DateTime.TryParseExact(e.Key, "yyyy-MM-dd/HH:mm", CultureInfo.InvariantCulture,

@@ -2,7 +2,13 @@
 
 An English-language .NET MAUI diary for Android, based on the Business weekly refill. In portrait, **Mon–Thu** and **Fri–Sun** show the same weekly lists underneath the days. Sunday has its own column on Fri–Sun. In landscape and print, Sunday spans the bottom of the two-page spread.
 
-## [Iteration 6.6 on Android](ITERATION-6.6.md)
+## [Iteration 7.0–7.5 on Android](ITERATION-7.md)
+
+**0.7.5 · Build 15** is permanently unlocked. Start with **☰ → Plan → My Week at a Glance**. Try typing an appointment into **Quick add**, then review the suggested time before saving. Look under **Write** for sticky notes, **Organise** for My Diaries and **Protect & recover** for phone transfer and journal privacy.
+
+[Weekly summary](release/iteration7/plan7-glance.png) · [Pencil case](release/iteration7/notebook7-pens.png) · [Year Planner layers](release/iteration7/plan7-layers.png) · [My Diaries](release/iteration7/7-shelf.png)
+
+## [Previous release · 6.6](ITERATION-6.6.md)
 
 **0.6.6 · Build 14** is permanently unlocked. In portrait, tap **Notebook**, **Scratchpad** or **Journal** above To do and Notes. The shortcuts stay within reach on either half of the week, even with both lists hidden.
 
@@ -65,7 +71,7 @@ Open **☰ → Diary tools** for these actions.
 
 ### Keep your entries
 
-**Update in place using the same app ID and signing key.** The diary stores entries in private SQLite storage. Version 0.6.6 verifies a new private recovery copy on first load and keeps earlier copies. Uninstalling or clearing app data can remove both your entries and private copies.
+**Update in place using the same app ID and signing key.** The diary stores entries in private SQLite storage. Version 0.7.5 verifies the original data before migrating notebook storage, checks a new private recovery copy on first load and keeps earlier copies. Uninstalling or clearing app data can remove both your entries and private copies.
 
 Under **☰ → Backup & restore**, choose **Save backup** to keep a separate copy of all years, lists, appointments, repeat exceptions, reminders and preferences. The JSON contains readable entries, so choose a private location. **Restore from backup** checks the file and asks before replacing your diary. Save a current backup first if you want to keep both versions.
 
