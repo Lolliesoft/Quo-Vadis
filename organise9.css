@@ -1,0 +1,26 @@
+/* Use the diary ink and paper colours, including the dark palettes. */
+.native #sheet .o9 :is(.o9-wait,#o9-waiting,#o9-result){
+  display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;gap:13px
+}
+.native #sheet .o9 :is(.p8-row,.q-row) .q-icon{width:20px;height:20px;flex:none;color:var(--q-ink)}
+.native #sheet .o9 .p8-row span{line-height:1.4}
+.native #sheet .o9 :is(.p8-row,.p8-lead) small{display:block;margin-top:3px}
+.native #sheet .o9 .q5-choice input:checked+span{text-decoration:line-through;color:var(--q-muted)}
+.native #sheet .o9 .q5-choice span{padding:4px 0}
+.native #sheet .o9 .o9-add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.native #sheet .o9 .o9-add button{padding:0 18px;min-height:46px}
+.native #sheet .o9 .q-primary{margin-top:0}
+.native #sheet .o9 button[data-follow9]{margin:9px 0}
+.native #sheet .o9 :is(.p8-row,button,label),.native #sheet #o9-editor{min-width:0;overflow-wrap:anywhere}
+.native #sheet .q6-edit label.o9-input{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;justify-content:stretch}
+.native #sheet .q6-edit .o9-input input[type=text]{
+  width:100%;background:var(--q-card);color:var(--q-text);border:1px solid var(--q-line);
+  border-radius:10px;padding:9px 11px;min-width:0;min-height:44px;font:16px/1.35 var(--body)
+}
+.native #sheet .o9-chips{display:flex;flex-wrap:wrap;gap:7px}
+.native #sheet .o9-chips button{
+  border-radius:14px;color:var(--q-ink);background:var(--q-wash);width:auto;
+  min-width:46px;max-width:100%;padding:8px 13px;min-height:44px;font:600 15px/1.25 var(--body);overflow-wrap:anywhere
+}
+.native #sheet .o9-chips button[aria-pressed=true]{background:var(--q-base);color:var(--q-basefg)}
+.native #sheet .o9-chips button[aria-pressed=true]::before{content:"✓ "}

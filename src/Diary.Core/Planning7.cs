@@ -73,6 +73,13 @@ public sealed partial class DiaryStore
         return 1 + (prep > 0 ? 1 : 0) + (travel > 0 ? 1 : 0);
     }
 
+    private static int? ImportedLength9(ImportItem item, Slot slot) =>
+        slot == Slot.Appointment ? item.Duration ?? (item.Key.EndsWith("/23:45",StringComparison.Ordinal) ? 15 : (int?)null) : null;
+
+    private static EntryDetail Baseline9(ImportItem item, string calendar, string text) =>
+        new(CalendarKey: item.Key, CalendarText: text, CalendarId: calendar, CalendarDuration: item.Duration,
+            CalendarLocation: item.Location, Location: string.IsNullOrEmpty(item.Location) ? null : item.Location);
+
     private static int RefreshCalendars(SqliteCommand command, Request request, List<Entry> rows)
     {
         if (request.Items is not { Length: > 0 and <= 2000 })
@@ -87,7 +94,7 @@ public sealed partial class DiaryStore
             var (kind, day) = ParseKey(item.Key);
             if (kind != Slot.Appointment && !item.Key.EndsWith("/priority", StringComparison.Ordinal)) throw Stale();
             var body = CheckBody(item.Text, kind);
-            var baseline = new EntryDetail(CalendarKey: item.Key, CalendarText: body, CalendarId: cal);
+            var baseline = Baseline9(item,cal,body);
             var old = rows.Find(e => e.Id == item.ExistingId);
             if (item.Action == "add")
             {
@@ -109,10 +116,12 @@ public sealed partial class DiaryStore
                     continue;
                 }
                 if (item.Action is not ("update" or "remove") || old.Detail?.CalendarId != cal ||
-                    old.Detail != new EntryDetail(CalendarId: cal, CalendarKey: old.Key, CalendarText: old.Text) ||
+                    old.Detail != new EntryDetail(CalendarId: cal, CalendarKey: old.Key, CalendarText: old.Text,
+                        CalendarDuration: old.Detail.CalendarDuration, CalendarLocation: old.Detail.CalendarLocation,
+                        Location: string.IsNullOrEmpty(old.Detail.CalendarLocation) ? null : old.Detail.CalendarLocation) ||
                     old.Repeat != null || old.Done || old.Carried || old.Ink != null || old.Highlight != null ||
-                    old.Pinned == true || old.EventKind != null || old.Duration != null &&
-                        !(old.Duration == 15 && old.Key.EndsWith("/23:45",StringComparison.Ordinal)) ||
+                    old.Pinned == true || old.EventKind != null ||
+                    (old.Duration ?? 30) != (old.Detail.CalendarDuration ?? (old.Key.EndsWith("/23:45",StringComparison.Ordinal) ? 15 : 30)) ||
                     old.Priority != old.Key.EndsWith("/priority", StringComparison.Ordinal))
                     throw new InputError("A local edit needs review. Refresh the calendar preview.");
                 if (item.Action == "remove")
@@ -129,9 +138,17 @@ public sealed partial class DiaryStore
                 if (old.CalendarUid!.Split(':')[1] != uid.Split(':')[1]) throw Stale();
                 rows.Remove(old);
             }
+            // Missing provider columns are unknown. Keep the last known values on a title-only change.
+            if (old != null && item.Action == "update")
+            {
+                var updated = item with { Duration = kind == Slot.Appointment ? item.Duration ?? old.Detail?.CalendarDuration : null,
+                    Location = item.Location ?? old.Detail?.CalendarLocation };
+                baseline = Baseline9(updated,cal,body);
+            }
             var entry = new Entry(old?.Id ?? "", item.Key, body, kind == Slot.Priority,
                 false, false, Now(command), CalendarUid: uid, Detail: baseline,
-                Duration: item.Key.EndsWith("/23:45",StringComparison.Ordinal) ? 15 : null);
+                Duration: ImportedLength9(item with {Duration = baseline.CalendarDuration},kind));
+            ValidateEntry(entry,kind,day);
             if (rows.Any(e => e.CalendarUid == uid) || (kind == Slot.Appointment ?
                 Booked(rows, entry, day) : MatchingTask(rows, entry.Key, day, entry.Text)))
                 throw new InputError("Calendar changes overlap an entry. Refresh the preview.");

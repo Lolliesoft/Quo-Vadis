@@ -1,0 +1,115 @@
+/* Leather, binding and hand-cut edges. Effects sit inside the paper
+   bounds so they never move the hour targets or landscape centre fold. */
+.native[data-leather="Pebble hide"] .screen,
+#sheet.panel .q-book[data-grain="Pebble hide"]::before {
+  background-image:radial-gradient(ellipse at 48% 38%,#fff2 5%,#fff1 27%,#17090e50 57%,transparent 63%),
+    radial-gradient(ellipse at 35% 80%,#fff1 4%,#0002 43%,transparent 57%),linear-gradient(133deg,#fff1,#24110b36);
+  background-size:5px 3.8px,7px 4px,100% 100%;
+  background-position:0 0,2.6px 1.8px,0 0;
+}
+.native[data-leather="Saffiano"] .screen,
+#sheet.panel .q-book[data-grain="Saffiano"]::before {
+  background-image:repeating-linear-gradient(-38deg,#fff1 0 .8px,#190c0e32 1.2px,transparent 2px 4px),
+    repeating-linear-gradient(38deg,#13050838 0 .6px,#ffebc828 1px,transparent 1.8px 4px),
+    linear-gradient(112deg,#fff1,transparent 80%);
+  background-size:auto;
+}
+#sheet.panel .q-book:is([data-grain="Saffiano"],[data-grain="Pebble hide"])::before{opacity:1}
+#sheet.panel .q-book[data-metal="Rose gold"]{color:#ffc0a6;text-shadow:0 .7px .6px #381913,0 -.5px #fff5e1}
+#sheet.panel .q-book[data-metal="Rose gold"] .s6-foil{filter:hue-rotate(-21deg) saturate(1.6) drop-shadow(0 1px .5px #29160e)}
+#sheet.panel .q-book[data-metal="Blind emboss"]{
+  color:color-mix(in srgb,var(--q-leather),#120c0d 42%);
+  text-shadow:0 .8px .4px #fff5,0 -.8px .5px #150b0bac;
+}
+#sheet.panel .q-book[data-metal="Blind emboss"] .s6-foil{filter:grayscale(1) brightness(.57) drop-shadow(0 .9px .7px #fff9);mix-blend-mode:soft-light}
+#sheet.panel .q-book[data-stitch="Saddle"]::after{
+  inset:4px;border:1.6px dashed #f1dfb9bd;outline:1px solid #13080430;outline-offset:1.5px;
+  filter:drop-shadow(0 .8px .3px #1d0e0e9e);
+}
+#sheet.panel .q-book>.f9-monogram{
+  position:absolute;inset:8% 14% auto auto;font:600 8cqw Georgia,serif;
+  letter-spacing:.08em;z-index:1;text-transform:uppercase;
+}
+#sheet.panel .q-book>.f9-elastic{
+  position:absolute;inset:-.4% 6% -.6% auto;width:5%;border-radius:2px;
+  background:repeating-linear-gradient(90deg,#fff2 0 .5px,transparent 1px 1.9px),
+    linear-gradient(#20170f59,#141011c4 84%,#08070c80),var(--q-leather);
+  box-shadow:inset 0 .8px 1px #fff8,inset 0 -1px 1px #fff5,1px 1px 3px #1309117a;z-index:2;
+}
+#sheet.panel .q-book[data-thickness="Fine"]{--f9-depth:1px}
+#sheet.panel .q-book[data-thickness="Heavy"]{--f9-depth:5px}
+#sheet.panel .q-book[data-edge="Ivory"],:root[data-edge="Ivory"]{--f9-edge:#f9efda}
+#sheet.panel .q-book[data-edge="Gilt"],:root[data-edge="Gilt"]{--f9-edge:#d3a347}
+#sheet.panel .q-book[data-edge="Silver"],:root[data-edge="Silver"]{--f9-edge:#b6c6d1}
+#sheet.panel .q-book[data-edge="Deckled"],:root[data-edge="Deckled"]{--f9-edge:#c9b795}
+#sheet.panel .q-book:is(:not([data-edge="Natural"]),:not([data-thickness="Standard"])){
+  box-shadow:inset 0 1px 2px #ffffff42,inset -3px -2px 4px #0803093d,
+    0 1px #e7dabd,0 var(--f9-depth,3px) var(--f9-edge,#dac9ac),
+    0 calc(var(--f9-depth,3px) + 1px) #0006,0 calc(var(--f9-depth,3px) + 3px) var(--q-leather),0 9px 14px #0003;
+}
+:root[data-thickness="Fine"]{--f9-weight:1px}
+:root[data-thickness="Heavy"]{--f9-weight:4px}
+.native:is([data-edge]:not([data-edge="Natural"]),[data-thickness]:not([data-thickness="Standard"])) #paper::before {
+  content:"";position:absolute;z-index:1;inset:0;pointer-events:none;border-radius:inherit;
+  border-inline:var(--f9-weight,2px) solid var(--f9-edge,#cdbfa6);opacity:.8;
+  box-shadow:inset 0 -1px var(--f9-edge,#b8a98c),inset 0 -2px #2f241314;
+}
+.native[data-edge="Deckled"] #paper::before{border-inline-style:dotted}
+.qw-leaf{overflow:hidden;border-inline-end:var(--f9-weight,2px) solid var(--f9-edge,#ded4c2)}
+.qw-leaf>span {
+  position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(96deg,transparent 30%,#382b1d24 42%,#fff4 50%,#fff2 54%,transparent 69%);
+}
+.qw-leaf.qw-reverse{border-inline-end:none;border-inline-start:var(--f9-weight,2px) solid var(--f9-edge,#ded4c2)}
+#sheet.panel .f9 .f9-binding{
+  width:min(100%,350px);margin:8px auto 12px;padding:9px 10px 10px 14px;
+  border-radius:6px 18px 18px 6px;box-shadow:0 5px 9px #16080020;
+  background:linear-gradient(90deg,#1a0b0060,transparent 2%,#fff1),var(--q-leather);
+}
+#sheet.panel .f9-liner{
+  display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
+  gap:13px;min-height:308px;border-radius:3px 12px 12px 3px;padding:20px;
+  background:linear-gradient(90deg,#301d093d,#98724321 3%,#fff9 7%,transparent 12%),
+    repeating-linear-gradient(124deg,#63481908 0 1px,transparent 1px 4px),#fffbf1;
+  color:#3c372d;outline:1px solid #9b754666;outline-offset:-8px;
+}
+#sheet.panel .f9-liner header{display:block;background:none;color:#6c5943;font:600 11px var(--body);letter-spacing:.09em;text-transform:uppercase;position:static;padding:0}
+#sheet.panel .f9-liner .f9-rosette{color:#a07138;font:31px/1 Georgia}
+#sheet.panel .f9-liner strong,#sheet.panel .f9-liner span{
+  color:#205a78;font:italic 19px/1.4 Georgia,serif;padding-bottom:4px;width:95%;border-bottom:1px solid #af946736;
+}
+#sheet.panel .f9-liner strong{font-size:23px}
+#sheet.panel .f9-liner em{font:italic 16px/1.4 Georgia,serif;white-space:pre-wrap}
+#sheet.panel .f9-liner small{font:14px Georgia,serif;color:#836743}
+#sheet.panel .s6 .s6-check input[type=checkbox]{width:45px;height:26px;margin:0}
+#sheet.panel .f9 canvas{width:100%;display:block;height:auto;aspect-ratio:1000/313;background:#fffdf8;border-radius:10px;border:1px solid #ddd6c8}
+#sheet.panel .f9 canvas:not(#f9-pad){touch-action:pan-y}
+#sheet.panel .f9 #f9-pad{touch-action:none;cursor:crosshair;background:linear-gradient(transparent 77%,#d7d4cb 77.5%,transparent 78%),#fffdf8}
+#sheet.panel .f9 small{line-height:1.55}
+#sheet.panel .f9-options{margin:4px 0 0}
+#sheet.panel #f9-dimensions[hidden]{display:none}
+#sheet.panel .f9-options #f9-size{color:var(--q-ink)}
+#sheet.panel .qt-print button:disabled{opacity:.55}
+.f8-ink select{flex:0 1 auto;max-width:42%;text-overflow:ellipsis}
+.f8-ink button{flex-shrink:0}
+
+/* Refills print on standard Letter or A4 sheets. Dimensions are physical in
+   the print tree. Only the in-app preview is reduced to the width of a phone. */
+.print-page{--qt-holwash:#d7eee8;--qt-hol:#075e55}
+.print-page.f9-refill{padding-bottom:3cqw}
+.print-page.f9-refill .spread{
+  position:relative;margin:2cqw auto;width:var(--f9-w);height:var(--f9-h);
+}
+.print-page .f9-guide{pointer-events:none;position:absolute;inset:0;color:#4d4b44;--cut:1.65cqw;--line:max(.25px,.08cqw)}
+.f9-guide i{position:absolute;width:var(--cut);height:var(--cut)}
+.f9-guide i:nth-child(1){right:100%;bottom:100%;border-right:var(--line) solid;border-bottom:var(--line) solid}
+.f9-guide i:nth-child(2){left:100%;bottom:100%;border-left:var(--line) solid;border-bottom:var(--line) solid}
+.f9-guide i:nth-child(3){right:100%;top:100%;border-right:var(--line) solid;border-top:var(--line) solid}
+.f9-guide i:nth-child(4){left:100%;top:100%;border-left:var(--line) solid;border-top:var(--line) solid}
+.f9-guide::before,.f9-guide::after{content:"";position:absolute;left:50%;border-left:var(--line) solid;height:var(--cut)}
+.f9-guide::before{bottom:100%}.f9-guide::after{top:100%}
+#print-pages .f9-refill{--sheet-height:215.9mm;padding:calc((var(--sheet-height) - var(--f9-mm-h))/2 - 11mm) 0 5mm;display:flow-root}
+#print-pages .f9-refill.A4{--sheet-height:210mm}
+#print-pages .f9-refill .print-caption{font-size:8.5pt;height:6mm}
+#print-pages .f9-refill .spread{width:var(--f9-mm-w);height:var(--f9-mm-h);margin:5mm auto 3mm}
+#print-pages .f9-refill .f9-guide{--line:.21mm;--cut:4.5mm}

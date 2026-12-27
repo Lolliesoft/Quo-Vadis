@@ -13,9 +13,15 @@ dotnet build src/QuoVadis/QuoVadis.csproj -f net11.0-android -c Release -p:Andro
 
 The signing script creates `artifacts/PlanMyWeek-Personal.apk` and verifies the signature. On its first run it generates a private signing identity under `%LOCALAPPDATA%\Lolliesoft\QuoVadis\Signing`. The password is protected by Windows for the current user. Keep that identity and Windows account available for future updates. Do not share the signing folder or check it into Git. The APK produced directly by the build may use a different development signature. Install the one from **artifacts**.
 
+## Build 17 · Personal APK
+
+[0.9.5](ITERATION-9.md) uses the same Android package and signing identity as build 16. The signed versioned file is `artifacts/PlanMyWeek-Personal-0.9.5-build17.apk`. The personal APK remains independent of the subscription preview. For a USB upgrade, use the in-place update script below. On first load, compare the snapshot and loaded counts before editing. A recovery snapshot shares the phone's storage. Keep an independent encrypted copy.
+
+The schema stays at 7. Optional details include tags, waiting contact, provider location and duration, travel lead and time zone. Portable settings include favourites, monthly and yearly payment schedules, per-date payment status, new paper options, the capture inbox and digest preferences. Use a complete backup for transfer.
+
 ## Build 16 · Personal APK
 
-Version 0.8.5 keeps the application ID, SQLite schema 7 and notebook storage. Entry details include optional subtasks, deadlines, projects, private flags, stamps and attachment references. A first launch compares the diary and the portable recovery snapshot for this build. Use the signed build 16 personal APK for upgrades. Never uninstall the previous version to resolve an update error.
+Version 0.8.5 keeps the application ID, SQLite schema 7 and notebook storage. Entry details include optional subtasks, deadlines, projects, private flags, stamps and attachment references. A first launch compares the diary and the portable recovery snapshot for this build. Use a newer signed personal APK for subsequent upgrades. Never uninstall the previous version to resolve an update error.
 
 Use **Choose items…** from the backup comparison to restore individual additions. Scope, permissions, limitations and the holiday dataset are described in the [release guide](ITERATION-8.md). New photo and contact tools delegate picking to Android. The file provider grants temporary access to an individually selected file in the app cache.
 

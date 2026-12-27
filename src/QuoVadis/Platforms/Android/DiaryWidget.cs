@@ -198,8 +198,8 @@ public sealed partial class DiaryWidget : BroadcastReceiver
                 start = DateOnly.FromDayNumber(pinned);
         }
         var end = weekly ? start.AddDays(6) : style == "Upcoming" ? today.AddDays(30) : today;
-        var items = store.ReadRange(start, end, skipPrivate: true)
-            .Where(e => !alerts.Archived(e.Key) && !e.Carried && !e.Done && (e.Key.EndsWith("/priority", StringComparison.Ordinal)
+        var items = store.ReadRange(start, end, skipPrivate: true, localAppointments: true)
+            .Where(e => !alerts.Archived(e.OriginalKey ?? e.Key) && !e.Carried && !e.Done && (e.Key.EndsWith("/priority", StringComparison.Ordinal)
                 || (style == "To do" && e.Key.EndsWith("/note2", StringComparison.Ordinal))
                 || (e.Key.Length == 16 && e.Key[13] == ':')))
             .OrderBy(e => e.Key, StringComparer.Ordinal).ToList();

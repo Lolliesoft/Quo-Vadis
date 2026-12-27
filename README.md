@@ -2,6 +2,12 @@
 
 An English-language .NET MAUI diary for Android, based on the Business weekly refill. In portrait, **Mon–Thu** and **Fri–Sun** show the same weekly lists underneath the days. Sunday has its own column on Fri–Sun. In landscape and print, Sunday spans the bottom of the two-page spread.
 
+## [Iteration 9.0–9.5 on Android](ITERATION-9.md)
+
+**0.9.5 · Build 17** is permanently unlocked. Open the menu to search or pin tools. Try **Move & resize**, **Quick capture**, **Print a refill**, **Money planner** or **Diary health check**. The new alerts are optional.
+
+[Move & resize](release/iteration9/schedule9-move.png) · [Weekly balance](release/iteration9/schedule9-balance.png) · [Refill options](release/iteration9/paper9-refill.png)
+
 ## [Iteration 8.0–8.5 on Android](ITERATION-8.md)
 
 **0.8.5 · Build 16** is permanently unlocked. Start with **☰ → Plan → Compare two weeks**. Use **Tomorrow’s page** to prepare for the next day. New tools are optional. The three standard writing shortcuts and the portrait and landscape layouts remain available.

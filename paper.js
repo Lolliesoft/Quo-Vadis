@@ -55,7 +55,14 @@ globalThis.Paper = (() => {
     return text(x, y, trimmed, adjusted, "hand", "start", fit + rotation);
   }
 
-  function appointment(st, slot, x, y, w, size, tilt) {
+  function appointment(st, slot, x, y, w, size, tilt, lanes) {
+    const lane=lanes?.get(slot);
+    if(lane?.width>1){
+      w/=lane.width;
+      x+=w*lane.lane;
+      w-=3;
+      size=Math.min(size,21);
+    }
     const mark = st.isPriority(slot);
     const star = mark ? '<path transform="translate(' + x + " " + (y-12) + ')" fill="' + todayInk +
       '" d="M6 0 7.6 4.1 12 4.6 8.6 7.5 9.7 12 6 9.4 2.3 12 3.4 7.5 0 4.6 4.4 4.1Z"/>' : "";
@@ -70,7 +77,7 @@ globalThis.Paper = (() => {
     const indent=(mark?15:0)+(color?8:0);
     const prefix=quarter?text(x+indent,y,":"+slot.slice(-2),Math.min(size,14),"blue"):"";
     const gap=indent+(quarter?19:0);
-    let ink = globalThis.DiaryWriting ? DiaryWriting.svg(st,row,x+gap,y,w-gap,size,tilt,writing)
+    let ink = w<=gap ? "" : globalThis.DiaryWriting ? DiaryWriting.svg(st,row,x+gap,y,w-gap,size,tilt,writing)
       : writing(st, x + gap, y, row.text, w - gap, size, tilt);
     if (row.done) ink = '<g class="crossed">'+ink+'</g>';
     return star + tag + prefix + ink;
@@ -188,6 +195,7 @@ globalThis.Paper = (() => {
 
   function daily(st, d, x, col, grid, endCol) {
     const key = D.key(d), {bottom,start,count,first,step,end} = grid;
+    const stats=st.settings&&!st.pdf&&st.rows ? globalThis.Schedule9?.dayLayout(key,st.rows) : null;
     const handset = st.portrait && !st.pdf;
     const endWidth = handset ? 44 : 33;
     const headerY = A.firstHour(st) - 25;
@@ -201,16 +209,20 @@ globalThis.Paper = (() => {
       annotation(st, labels, x+col-6, headerY-(st.portrait?15:11), !st.portrait) +
       priorityLines(st, key + "/priority", x + 9, st.portrait ? 119 : 116, col - 17, st.portrait ? 26 : 21, lines);
     const top = st.settings && !st.pdf ? 79 : 9;
-    if (top>9) s += hit(x,9,col,top-9,"dayView/"+key,"Open "+label(d));
+    if (stats?.busy) s+='<g class="s9-busy-day"><title>Six or more hours booked</title>'+
+      rect(x+col-28,65,22,6,todayInk,3)+'</g>';
+    if (top>9) s += hit(x,9,col,top-9,"dayView/"+key,"Open "+label(d)+(stats?.busy?" · Busy day":""));
     s += hit(x, top, col, A.firstHour(st)-6-top, "edit/" + key + "/priority", dayLabel(st,d) + " · Dominant or appointment");
     if (st.rows) {
       for (let h=10;h<start+count;h+=.5) {
-        const length=st.rows(key+"/"+time(h))[0]?.duration;
-        if (!length || length<=30 || h+length/30<=start) continue;
+        const slot=key+"/"+time(h), lane=stats?.lanes.get(slot);
+        const length=(stats?lane?.row:st.rows(slot)[0])?.duration||(lane?.width>1?30:0);
+        if (!length || length<=30 && !(lane?.width>1) || h+length/30<=start) continue;
         const y=first+Math.max(h-start,0)*step;
         const height=step*(Math.min(h+length/30,start+count)-Math.max(h,start));
-        const colour=globalThis.Planning6?.palette[st.rows(key+"/"+time(h))[0]?.detail?.category] || blue;
-        s+='<g class="q5-duration" pointer-events="none" opacity=".13">'+rect(x+18,y-step*.52,col-24,height,colour,5)+'</g>';
+        const colour=globalThis.Planning6?.palette[(stats?lane?.row:st.rows(slot)[0])?.detail?.category] || blue;
+        const w=(col-24)/(lane?.width||1);
+        s+='<g class="q5-duration" pointer-events="none" opacity=".13">'+rect(x+18+(lane?.lane||0)*w,y-step*.52,w-(lane?.width>1?3:0),height,colour,5)+'</g>';
       }
     }
     for (let i = 0; i < count; i++) {
@@ -231,10 +243,10 @@ globalThis.Paper = (() => {
           (i && (st.read(key+"/"+time(half-1)) || st.read(key+"/"+time(half-.5))));
         const left = !i && !full ? 48 : handset ? 24 : 21;
         const inkSize = Math.min(28, step*(crowded ? .88 : 1.18), i ? 28 : 23);
-        const width=col-left-(endCol && full ? endWidth+1 : 10);
+          const width=col-left-(endCol && full ? endWidth+1 : 10);
         if (st.read(slotKey)) s += appointment(st,slotKey,x+left,y-(both?step*.25:0),width,
-          both?Math.min(24,step*.46):inkSize, both?0:full ? -1.1 : .6);
-        if (hasLater) s += appointment(st,later,x+left,y+(both?step*.25:0),width,both?Math.min(24,step*.46):inkSize,both?0:.6);
+            both?Math.min(24,step*.46):inkSize, both?0:full ? -1.1 : .6,stats?.lanes);
+          if (hasLater) s += appointment(st,later,x+left,y+(both?step*.25:0),width,both?Math.min(24,step*.46):inkSize,both?0:.6,stats?.lanes);
       }
       const hitTop=y-Math.min(17,.6*step);
       if (!hasLater || both) s += hit(x, hitTop, col, both?step/2:step, "edit/"+slotKey, appointmentLabel(st,slotKey,label(d)+" "+slot), true, "hour-slot");

@@ -275,6 +275,24 @@ Keep the weekly spread, Sunday strip, three portrait writing shortcuts and share
 - [ ] Rehearse encrypted file selection and restore on separate hardware, with mixed notebook pages, drawings, clips, a journal, archived dates and local conflicts. Keep replacement tests off the personal installation.
 - [ ] Profile cold start, long diary navigation and memory on a photo-heavy personal-sized fixture. Verify the iPhone target on a Mac before planning iOS distribution.
 
+## Iteration 9
+
+[Personal build 17](ITERATION-9.md) adds all six areas and the eight extra tools. Checkmarks cover implementation and software checks.
+
+- [x] **9.0** Drag and resize appointments, including cross-week moves, schedule To do items, show overlapping blocks, suggest times, mark busy days, compare last year and review weekly balance.
+- [x] **9.1** Named follow-ups, tags and projects, reusable shopping and packing checklists, Quick capture inbox, menu search and favourite tools.
+- [x] **9.2** Cover and page choices, owner details, handwriting collection, weekly PDF ink and printable inserts with cut marks.
+- [x] **9.3** Optional payment diary with recurring schedules, individual settlement, spending totals, paydays, subscription renewals and reminders.
+- [x] **9.4** Custom and travel alerts, appointment zones, combined digest, overdue reminders and provider comparison for location and duration.
+- [x] **9.5** Index repeated entries, reduce repeated work on page turns and startup, add Diary health check, refresh guided tour and test in-place recovery against fictional diaries.
+- [x] Exercise 104 week changes and five year changes using 2,080 entries and 96 pictures in the Chrome test harness. Run `node tests/profile9.cjs` to measure this fixture locally. Timings vary by host.
+- [ ] Verify the actual build 17 update count on Samsung, permissions, locked and unlocked behaviour, notification timing across reboot and zone changes, camera, calendar provider, widgets, screen reader, large type and battery behaviour. Test backup replacement only on a separate device.
+- [ ] Check a printed sheet for actual dimensions and margins on the intended printer.
+
+## Next steps after 9
+
+The next proposed milestone is an opt-in cross-device prototype. Start with two separate fictional diaries and test changes made offline, conflicts, deletion, duplicate retries, attachments and recovery. Keep the personal APK permanently unlocked. Confirm the sync design before connecting personal devices. The [commercial release checklist](release/LISTING.md) remains separate. No service, billing or public release is enabled by this build.
+
 ## Optional iPhone build
 
 Keep the pages, storage and reminder rules shared from the first iteration. When a [Mac with Xcode](https://learn.microsoft.com/en-us/dotnet/maui/ios/pair-to-mac) is available, build and sign the iOS target, connect iOS notification delivery and repeat the same phone checks. Verify the type size, keyboard and page turns on an iPhone. Test importing an Android backup separately from any future decision about synchronization.

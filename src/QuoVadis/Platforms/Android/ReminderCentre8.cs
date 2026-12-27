@@ -118,7 +118,7 @@ internal sealed partial class AndroidReminders
             // undelivered items appear as missed, never completed or muted ones.
             var cutoff = now.AddDays(-7);
             foreach (var r in store.GetReminders(cutoff,zone).Concat(store.GetReminders(now,zone))
-                .DistinctBy(r=>r.Key).Where(r=>r.When >= cutoff && r.When <= now.AddDays(30) && !waiting.Contains(r.Key)))
+                .DistinctBy(r=>r.Key).Where(r=>r.When >= cutoff && r.When <= now.AddDays(30) && r.Body.Length > 0 && !waiting.Contains(r.Key)))
                 Add(r.When >= now?"upcoming":"missed",r.Key,r.When,r.Title,r.Body);
             foreach (var (topic,minutes) in options.Daily.Times)
             {

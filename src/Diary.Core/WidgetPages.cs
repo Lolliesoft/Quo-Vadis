@@ -15,7 +15,7 @@ public sealed partial class DiaryStore
         // routine background reads. The portable backup still reads every field.
         command.CommandText = """
             SELECT json_remove(prefs, '$.paper8', '$.planning8', '$.paper7.notes',
-                '$.android8.contacts', '$.journal8.reference', '$.journal8.reflections')
+                '$.organise9', '$.money9', '$.favourites9', '$.android8.contacts', '$.journal8.reference', '$.journal8.reflections')
             FROM diary_info WHERE id=1
             """;
         return (string)command.ExecuteScalar()!;

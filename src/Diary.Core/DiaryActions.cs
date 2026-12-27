@@ -5,7 +5,7 @@ using Microsoft.Data.Sqlite;
 
 namespace Diary.Core;
 
-public sealed record DiaryItem(string Id, string Key, string Text, bool Priority, bool Done, bool Carried, bool IsEvent = false);
+public sealed record DiaryItem(string Id, string Key, string Text, bool Priority, bool Done, bool Carried, bool IsEvent = false, string? OriginalKey = null);
 
 public sealed partial class DiaryStore
 {
@@ -82,14 +82,17 @@ public sealed partial class DiaryStore
             if (kind != Slot.Appointment && (!item.Key.EndsWith("/priority", StringComparison.Ordinal) || repeat != null))
                 throw new InputError("Choose an appointment or a daily item.");
             if (uids.Contains(uid) || !seen.Add((item.Key, body.ToUpperInvariant()))) continue;
+            var length = ImportedLength9(item, kind);
             if (kind == Slot.Appointment &&
-                (slots.Contains(item.Key) || Booked(existing, new Entry("",item.Key,body,false,false,false,0),day)
+                (slots.Contains(item.Key) || Booked(existing, new Entry("",item.Key,body,false,false,false,0, Duration:length),day)
                     || series.Any(s => Occurs(s, day, item.Key[10..])))) continue;
             var original = item.CalendarId is { } calendar && uid.StartsWith("android:",StringComparison.Ordinal)
-                ? new EntryDetail(CalendarId: calendar, CalendarKey: item.Key, CalendarText: body) : null;
-            WriteEntry(parent, new Entry("", item.Key, body, item.Priority || kind == Slot.Priority,
-                false, false, Now(parent), Repeat: repeat, CalendarUid: uid, Detail: original,
-                Duration: item.Key.EndsWith("/23:45", StringComparison.Ordinal) ? 15 : null));
+                ? Baseline9(item,calendar,body) : null;
+            var imported = new Entry("", item.Key, body, item.Priority || kind == Slot.Priority,
+                false, false, Now(parent), Repeat: repeat, CalendarUid: uid, Detail: original, Duration: length);
+            ValidateEntry(imported,kind,day);
+            WriteEntry(parent, imported);
+            existing.Add(imported);
             count++;
             slots.Add(item.Key);
             uids.Add(uid);
@@ -184,6 +187,8 @@ public sealed partial class DiaryStore
         Field("BEGIN:VEVENT");
         Field("UID:" + item.Id + "-" + Day(date) + "@planmyweek.local");
         Field("DTSTAMP:" + Utc((clock ?? TimeProvider.System).GetUtcNow().UtcDateTime));
+        if (item.Detail?.TimeZone != null)
+            start = LocalTime(date,TimeOnly.FromDateTime(start),AppointmentZone(item,TimeZoneInfo.Local)).UtcDateTime;
         Field("DTSTART:" + Utc(start));
         Field("DTEND:" + Utc(start.AddMinutes(item.Duration ?? 30)));
         Field("SUMMARY:" + Text(item.Text));
@@ -193,11 +198,32 @@ public sealed partial class DiaryStore
         return result.ToString();
     });
 
-    public List<DiaryItem> ReadRange(DateOnly first, DateOnly last, bool skipPrivate = false) => Transact(command =>
+    public List<DiaryItem> ReadRange(DateOnly first, DateOnly last, bool skipPrivate = false,
+        bool localAppointments = false) => Transact(command =>
     {
         var entries = ReadEntries(command);
-        var occupied = new HashSet<string>(entries.Select(e => e.Key));
         var result = new List<DiaryItem>();
+        var min = first; var max = last;
+        bool shift = localAppointments && entries.Any(r => r.Detail?.TimeZone != null);
+        if (shift)
+        {
+            first = DateOnly.FromDayNumber(Math.Max(0,first.DayNumber-2));
+            last = DateOnly.FromDayNumber(Math.Min(DateOnly.MaxValue.DayNumber,last.DayNumber+2));
+        }
+        void Add(Entry row,string key,DateOnly date,bool done,bool carried)
+        {
+            string? original = null;
+            if (shift && row.Detail?.TimeZone != null && key.Contains(':'))
+            {
+                original = key;
+                var time = TimeOnly.ParseExact(key[11..],"HH:mm",CultureInfo.InvariantCulture);
+                var at = LocalTime(date,time,AppointmentZone(row,TimeZoneInfo.Local)).LocalDateTime;
+                key = at.ToString("yyyy-MM-dd/HH:mm",CultureInfo.InvariantCulture);
+                date = DateOnly.FromDateTime(at);
+            }
+            if (date >= min && date <= max) result.Add(new DiaryItem(row.Id,key,row.Text,row.Priority,done,carried,row.EventKind!=null,original));
+        }
+        var occupied = new HashSet<string>(entries.Select(e => e.Key));
         if (first < FirstMonday) first = FirstMonday;
         if (last > LastMonday.AddDays(6)) last = LastMonday.AddDays(6);
         foreach (var row in entries)
@@ -205,7 +231,7 @@ public sealed partial class DiaryStore
             if (skipPrivate && row.Detail?.Private == true) continue;
             var day = ParseKey(row.Key).Date;
             if (day >= first && day <= last)
-                result.Add(new DiaryItem(row.Id, row.Key, row.Text, row.Priority, row.Done, row.Carried, row.EventKind != null));
+                Add(row,row.Key,day,row.Done,row.Carried);
             if (row.Repeat == null) continue;
             string suffix = row.Key[10..];
             for (var d = first; d <= last; d = d.AddDays(1))
@@ -213,7 +239,7 @@ public sealed partial class DiaryStore
                 if (!Occurs(row, d, suffix)) continue;
                 string key = Day(d) + suffix;
                 if (!suffix.Contains(':') || occupied.Add(key))
-                    result.Add(new DiaryItem(row.Id, key, row.Text, row.Priority, false, false, row.EventKind != null));
+                    Add(row,key,d,false,false);
             }
         }
         return result.OrderBy(r => r.Key, StringComparer.Ordinal).ToList();

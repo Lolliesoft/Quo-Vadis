@@ -1,0 +1,66 @@
+/* Enlarged drag surface. Its hour pitch is four 25px quarter hours. */
+.native #sheet.panel.s9-panel {display:flex;flex-direction:column;width:min(100%,1100px);padding:0;overflow:hidden}
+.native #sheet.s9-panel #sheet-title {flex-shrink:0}
+.s9-board {display:flex;flex:1;min-height:0;flex-direction:column;color:var(--q-text)}
+.s9-week {display:flex;justify-content:space-between;align-items:center;gap:3px;color:var(--q-ink);font-size:15px;font-weight:bold;text-align:center}
+.native #sheet .s9-week button {background:var(--q-wash);color:var(--q-ink);height:42px;min-width:46px;border-radius:12px;font-size:26px;line-height:1;padding:0 8px}
+.s9-week button:disabled {opacity:.45}
+#s9-heading {padding:5px 8px}
+#s9-tray:not([hidden]) {display:flex;gap:8px;padding:0 8px;align-items:center;font-size:14px}
+#s9-tray b {white-space:nowrap}
+#s9-tray>div {display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px}
+.native #sheet #s9-tray button {flex:none;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  background:var(--q-wash);border-radius:10px;padding:9px 12px;min-height:42px;font:600 14px var(--body);color:var(--q-ink);touch-action:none;cursor:grab}
+.s9-scroll {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;position:relative;background:var(--q-card);border-top:1px solid var(--q-line)}
+.s9-grid {display:grid;grid-template-columns:48px repeat(7,minmax(0,1fr));min-width:825px}
+.s9-ruler,.s9-col {height:1900px}
+.s9-col {position:relative;border-left:1px solid var(--q-line);background:
+  repeating-linear-gradient(to bottom,var(--q-line) 0 1px,transparent 1px 100px),
+  repeating-linear-gradient(to bottom,transparent 0 49px,var(--q-wash) 49px 50px)}
+.s9-ruler {position:sticky;left:0;z-index:1;background:var(--q-card);color:var(--q-muted);font-size:13px;text-align:center}
+.s9-ruler span {display:block;height:100px;padding-top:3px}
+.s9-head {text-align:center;position:sticky;top:0;z-index:2;background:var(--q-wash);color:var(--q-ink);
+  padding:5px 0;font-size:15px;border-left:1px solid var(--q-line)}
+.native #sheet .s9-head small {display:block;font-size:12px;line-height:1.2;color:inherit}
+.s9-head[data-busy=true],.s9-busy {border-bottom:3px solid var(--q-today)}
+.s9-corner {left:0;z-index:3;border-left:none;font-size:13px;display:grid;place-items:center}
+.native #sheet .s9-event,.s9-mark {position:absolute;display:block;font-size:14px;line-height:1.15;border-radius:7px;
+  overflow:hidden;text-align:left;color:var(--q-text);background:var(--q-wash);padding:3px 4px 0 6px;border:1px solid var(--q-card);
+  border-left:4px solid var(--s9-ink);touch-action:none;cursor:grab;min-width:0;min-height:0}
+.native #sheet .s9-event:enabled {background:color-mix(in srgb,var(--s9-ink) 14%,var(--q-card))}
+.native #sheet .s9-event strong,.native #sheet .s9-event small {display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.native #sheet .s9-event[data-dense=true] strong {white-space:normal;overflow-wrap:anywhere;font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.native #sheet .s9-event small {font-size:12px;color:var(--q-text);margin-top:2px}
+.native #sheet .s9-event:disabled {opacity:.72;cursor:default;touch-action:auto}
+.native #sheet .s9-event i {display:grid;place-items:end center;position:absolute;inset:auto 0 0;height:min(44%,22px);cursor:ns-resize}
+.native #sheet .s9-event i::before {content:"";display:block;width:min(32px,55%);height:4px;margin-bottom:3px;border-radius:4px;background:var(--s9-ink)}
+.s9-mark {pointer-events:none;inset-inline:1px;background:var(--q-wash);color:var(--q-ink);border:2px dashed currentColor;font-size:13px}
+.s9-ghost {pointer-events:none;position:fixed;transform:translate(-50%,-50%);background:var(--q-base);color:var(--q-basefg);
+  width:180px;text-align:center;border-radius:12px;padding:10px;z-index:6;font-size:14px;box-shadow:0 4px 18px #0002}
+.s9-help {padding:8px 12px;background:var(--q-wash);color:var(--q-ink);font-size:14px;line-height:1.3}
+.native #sheet .s9-bar {display:grid;gap:10px;grid-template-columns:fit-content(36%) minmax(14px,1fr) auto;
+  align-items:center;text-align:left;min-height:44px;width:100%;padding:6px 0;font-size:14px;color:var(--q-text)}
+.native #sheet .s9-bar>span:last-child {white-space:nowrap}
+.s9-bar .s9-busy {margin-right:3px;font-size:13px}
+.s9-history {align-items:stretch}
+.native #sheet .s9-history button {align-self:stretch;display:flex;flex-direction:column;gap:5px;padding:9px}
+.s9-memory {color:var(--q-text);font-size:14px;line-height:1.3}
+.s9-memory b {color:var(--q-ink);display:block;font-size:13px}
+dialog.s9-conflict,dialog.s9-precise {width:min(355px,90vw);background:var(--q-card,Canvas);color:var(--q-text,CanvasText)}
+dialog.s9-conflict form,.native #sheet dialog.s9-precise form {display:grid;gap:10px;margin:0;padding:0;grid-template-columns:minmax(0,1fr)}
+dialog.q6-dialog.s9-conflict button,.native #sheet dialog.s9-precise button {background:var(--q-wash);color:var(--q-ink);font-size:15px;padding:8px 12px}
+dialog.s9-conflict form div,.native #sheet dialog.s9-precise form div {display:flex;justify-content:flex-end;gap:10px}
+.native #sheet dialog.s9-precise button[value=save],dialog.q6-dialog.s9-conflict button[value=keep] {color:var(--q-basefg);background:var(--q-base)}
+.native #sheet dialog.s9-precise label {display:grid;grid-template-columns:54px minmax(0,1fr);gap:10px;font-size:15px;align-items:center}
+.native #sheet dialog.s9-precise :is(select,input) {min-width:0;width:100%;min-height:40px;padding:6px;margin:0}
+@media(max-height:480px) {
+  .native #sheet.s9-panel {display:grid;grid-template-rows:auto minmax(0,1fr)}
+  .s9-board {display:grid;grid-template-columns:160px minmax(0,1fr);grid-template-rows:auto 1fr auto}
+  #s9-heading {grid-area:1/1}
+  .s9-week {font-size:13px}
+  .s9-scroll {grid-area:1/2/4/3}
+  .s9-help {grid-area:3/1;font-size:12px}
+  #s9-tray:not([hidden]) {grid-area:2/1;flex-direction:column;min-height:0}
+  #s9-tray>div {flex-direction:column;overflow-y:auto;padding:0 8px}
+  .native #sheet #s9-tray button {max-width:125px}
+}

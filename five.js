@@ -301,9 +301,15 @@ globalThis.DiaryFive = function DiaryFive(api) {
   // Build an event index per rendered week. Long events starting on earlier
   // pages only have one editable record. Additional dates link to that record.
   let spans = new Map();
+  let eventDays, allEvents;
   function indexEvents(weekStart=state.start) {
     spans = new Map();
-    const all = [...items.values()].flat().filter(r=>r.eventKind);
+    if(!allEvents || eventDays!==state.days){
+      eventDays=state.days;
+      allEvents=[];
+      for(const bucket of items.values())for(const r of bucket)if(r.eventKind)allEvents.push(r);
+    }
+    const all = allEvents;
     if (!all.length) return;
     const longest = Math.max(...all.map(r=>r.span||1));
     for(let i=1-longest;i<7;i++){
@@ -520,7 +526,11 @@ globalThis.DiaryFive = function DiaryFive(api) {
     cancel();
     const row=selected||rows(k)[0];
     if(!row) return;
-    move={el,row,x:e.clientX,y:e.clientY,id:e.pointerId};
+      if(api.schedule9&&!api.schedule9.movable(row)){
+        if(el.dataset.grip)return;
+        menuOnly=true;
+      }
+      move={el,row,x:e.clientX,y:e.clientY,id:e.pointerId};
     function start(){
       if(!move || !el.isConnected) return cancel();
       ready();
@@ -604,7 +614,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
     const ghost=move.ghost;
     ghost.style.left=Math.max(65,Math.min(innerWidth-65,e.clientX))+"px";
     ghost.style.top=Math.max(65,e.clientY)+"px";
-    ghost.textContent=(move.dest?move.dest.slice(11)+" · ":move.hover?"Hold to turn · ":"")+move.row.text;
+      ghost.textContent=(move.dest?P.label(date(move.dest.slice(0,10)))+" · "+move.dest.slice(11)+" · ":move.hover?"Hold to turn · ":"")+move.row.text;
     return true;
   }
   function drop(e){
@@ -625,8 +635,8 @@ globalThis.DiaryFive = function DiaryFive(api) {
       const run=async()=>{
         const task=row.key.endsWith("/note2");
         const cmd={op:task?"convert":"save",...identity(row),dest,text:row.text};
-        if(task && row.text.length>80){
-          cmd.detail={...row.detail,notes:row.text};
+          if(task && row.text.length>80){
+            cmd.detail={...row.detail,notes:[row.text,row.detail?.notes].filter(Boolean).join("\n")};
           cmd.text=Planning6.shortTitle(row.text);
         }
         if(!await ui.planning.check(cmd,row)) return;

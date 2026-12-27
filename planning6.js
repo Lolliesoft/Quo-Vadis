@@ -173,6 +173,7 @@ globalThis.Planning6 = (() => {
       });
     }
     async function check(cmd,row){
+      if(api.schedule9 && cmd.dest?.includes(":"))return api.schedule9.check(cmd,row);
       const booked=conflict(cmd,row);
       if(booked && booked.key===cmd.dest) return showError("This start time is occupied. Choose a different time.");
       if(booked && settings.overlapWarning && !await approveOverlap(booked)) return false;
@@ -269,6 +270,7 @@ globalThis.Planning6 = (() => {
     function waiting(){
       results=actual().filter(r=>r.detail?.waiting && !r.done && !r.carried)
         .sort((a,b)=>(a.detail.follow||"z").localeCompare(b.detail.follow||"z") || a.detail.waiting.localeCompare(b.detail.waiting));
+      if(api.waiting9)return api.waiting9(results);
       panel("Waiting for",group(results.map((r,i)=>entryRow("plan6/go/"+i,"clock",r.text,
         waitStatus(r)+(r.detail.follow?" · Follow up "+stamp(r.detail.follow):""))).join("") ||
         "<p>No open follow-ups. Mark a Dominant or weekly item as Waiting for to see it here.</p>")+

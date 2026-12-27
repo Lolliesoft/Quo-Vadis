@@ -19,6 +19,7 @@ globalThis.Paper8=(()=>{
     const buttons=Array.isArray(f.buttons)&&f.buttons.length===3&&new Set(f.buttons).size===3&&f.buttons.every(a=>slots.some(i=>i[0]===a))?f.buttons:slots.slice(0,3).map(i=>i[0]);
     s.paper8={buttons,dates,margins:cleanObj(f.margins),drawings:cleanObj(f.drawings),covers:cleanObj(f.covers),clips:cleanObj(f.clips),
       corners:f.corners!==false,custom:(Array.isArray(f.custom)?f.custom:[]).filter(x=>x&&validDay(x.day)&&typeof x.name==="string")};
+    Paper9.load(s.paper8,f);
     DiaryDecor.configure?.(s.paper8);
   }
   function regional(days,year,f,easter){
@@ -77,6 +78,7 @@ globalThis.Paper8=(()=>{
     const toggle=(name,title,on)=>'<label class="f8-switch"><input type="checkbox" id="f8-'+name+'" '+(on?"checked":"")+'>'+title+'</label>';
     let strokeMode=false, working=[], canvas, marks=[], pen=0, pendingClip, clipId, original;
     const locked=()=>!window.DiaryPrivateOpen;
+    const stationery=Paper9.attach(api,start,palette);
     function redact(result){
       if(!locked())return;
       const protect=r=>!r?.detail?.private?r:{id:r.id,key:r.key,priority:r.priority,duration:r.duration,repeat:r.repeat,
@@ -157,7 +159,7 @@ globalThis.Paper8=(()=>{
       return true;
     }
     function committed(c){
-      if(c.op==="save"&&c.prefs&&pendingClip){f().clips[clipId]=pendingClip;pendingClip=null;ui.confirmSettings(c.prefs);}
+      if(c.op==="save"&&c.prefs&&pendingClip&&c.detail?.clip===clipId){f().clips[clipId]=pendingClip;pendingClip=null;ui.confirmSettings(c.prefs);}
     }
     const regionNames={"AB":"Alberta","BC":"British Columbia","MB":"Manitoba","NB":"New Brunswick","NL":"Newfoundland and Labrador","NS":"Nova Scotia","NT":"Northwest Territories","NU":"Nunavut","ON":"Ontario","PE":"Prince Edward Island","QC":"Quebec","SK":"Saskatchewan","YT":"Yukon","AK":"Alaska","AL":"Alabama","AR":"Arkansas","AS":"American Samoa","AZ":"Arizona","CA":"California","CO":"Colorado","CT":"Connecticut","DC":"District of Columbia","DE":"Delaware","FL":"Florida","GA":"Georgia","GU":"Guam","HI":"Hawaii","IA":"Iowa","ID":"Idaho","IL":"Illinois","IN":"Indiana","KS":"Kansas","KY":"Kentucky","LA":"Louisiana","MA":"Massachusetts","MD":"Maryland","ME":"Maine","MI":"Michigan","MN":"Minnesota","MO":"Missouri","MP":"Northern Mariana Islands","MS":"Mississippi","MT":"Montana","NC":"North Carolina","ND":"North Dakota","NE":"Nebraska","NH":"New Hampshire","NJ":"New Jersey","NM":"New Mexico","NV":"Nevada","NY":"New York","OH":"Ohio","OK":"Oklahoma","OR":"Oregon","PA":"Pennsylvania","PR":"Puerto Rico","RI":"Rhode Island","SC":"South Carolina","SD":"South Dakota","TN":"Tennessee","TX":"Texas","UM":"US Minor Outlying Islands","UT":"Utah","VA":"Virginia","VI":"US Virgin Islands","VT":"Vermont","WA":"Washington","WI":"Wisconsin","WV":"West Virginia","WY":"Wyoming"};
     function dates(){
@@ -279,6 +281,7 @@ globalThis.Paper8=(()=>{
     }
     function plot(ctx,line,m){
       if(!Array.isArray(line.points)||!line.points.length)return;
+      m=Paper9.frame(line,m);
       ctx.beginPath();ctx.strokeStyle=palette[line.pen]||palette[0];
       ctx.lineWidth=line.pen===4?8:2;ctx.globalAlpha=line.pen===4?.4:1;
       ctx.lineCap="round";ctx.lineJoin="round";
@@ -325,11 +328,22 @@ globalThis.Paper8=(()=>{
         const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
         const at=marks.find(m=>x>=m.x&&x<=m.x+m.w&&y>=m.y&&y<=m.y+m.h);
         if(!at||DiaryRefill.isArchived(s,at.id)){current=null;return;}
+        if(pen>=6){
+          if(e.type==="pointerdown"){
+            const stamp=f().marks[pen-6],group=uid();
+            const placed={group,x:Math.round((x-at.x)*1000/at.w),y:Math.round((y-at.y)*1000/at.h)};
+            for(const points of stamp.lines)working.push({id:at.id,pen:stamp.pen,points,placed});
+            paint();
+          }
+          return;
+        }
         if(pen===5){
           for(let j=working.length-1;j>=0;j--){
             const l=working[j];
-            if(l.id===at.id&&l.points.some((v,i)=>i%2===0&&Math.hypot((x-at.x)-v*at.w/1000,(y-at.y)-l.points[i+1]*at.h/1000)<10)){
-              working.splice(j,1);paint();break;
+            if(l.id!==at.id)continue;
+            const r=Paper9.frame(l,at);
+            if(l.points.some((v,i)=>i%2===0&&Math.hypot((x-r.x)-v*r.w/1000,(y-r.y)-l.points[i+1]*r.h/1000)<10)){
+              erase(j);paint();break;
             }
           }
           return;
@@ -355,7 +369,7 @@ globalThis.Paper8=(()=>{
         return '<label>'+esc(labelDate(d))+'<input data-margin="'+key(d)+'" value="'+esc(note)+'" maxlength="100" placeholder="Add a margin note"></label>';
       });
       page("Write on this week",'<p>Write inside a day’s Dominant box or on the time grid with your finger or stylus. Save before turning the page. A stroke stays with its day and time.</p>'+
-        primary("folio/start","Write directly on this week")+'<h3>Margin notes · '+ui.range(state.start)+'</h3>'+
+        primary("folio/start","Write directly on this week")+second("startSigns","Save notes & open stamps")+'<h3>Margin notes · '+ui.range(state.start)+'</h3>'+
         group(rows.join(""))+primary("folio/saveMargins","Save notes"));
     }
     function saveMargins(){
@@ -365,16 +379,25 @@ globalThis.Paper8=(()=>{
         if(el.value.trim())f().margins[id]=el.value.trim();else delete f().margins[id];
       }
     }
-    function start(){
+    function erase(i){
+      const group=working[i]?.placed?.group;
+      if(group)working=working.filter(line=>line.placed?.group!==group);
+      else if(i>=0)working.splice(i,1);
+    }
+    function start(tool=0){
+      if(state.annual)return showError("Open a week to place your mark.");
+      if(DiaryRefill.isArchived(s,monday()))return showError("Reopen this archived diary to make changes.");
       closeSheet();strokeMode=true;
       working=structuredClone(f().drawings[monday()]||[]);
       const tools=document.createElement("div");
       tools.className="f8-ink";tools.role="toolbar";tools.setAttribute("aria-label","Writing tools");
-      tools.innerHTML='<select aria-label="Writing tool">'+["Ocean","Berry","Teal","Violet","Marker","Eraser"].map((x,i)=>'<option value="'+i+'">'+x+'</option>').join("")+'</select>'+
+      tools.innerHTML='<select aria-label="Writing tool">'+["Ocean","Berry","Teal","Violet","Marker","Eraser",...f().marks.map(m=>"Stamp · "+m.name)].map((x,i)=>'<option value="'+i+'">'+esc(x)+'</option>').join("")+'</select>'+
         '<button type="button">Undo</button><button type="button">Cancel</button><button type="button">Save</button>';
-      tools.querySelector("select").onchange=e=>pen=+e.target.value;pen=0;
+      const picker=tools.querySelector("select");
+      picker.onchange=e=>pen=+e.target.value;
+      picker.selectedIndex=pen=tool;
       const [undo,cancel,save]=tools.querySelectorAll("button");
-      undo.onclick=()=>{working.pop();paint();};
+      undo.onclick=()=>{erase(working.length-1);paint();};
       cancel.onclick=()=>stop();
       save.onclick=()=>finish();
       document.querySelector(".screen").append(tools);
@@ -405,6 +428,9 @@ globalThis.Paper8=(()=>{
     async function handle(action){
       const [,kind,id]=action.split("/");
       switch(kind){
+        case "refill9":return ui.printRefill();
+        case "inside":return stationery.inside();
+        case "signs":return stationery.signs();
         case "private":return privacy();
         case "auth":
           if(locked()){if(await unlock())privacy();}
@@ -432,8 +458,13 @@ globalThis.Paper8=(()=>{
         case "margin":
           page("Margin note · "+esc(id),group("<p>"+esc(f().margins[id])+"</p>")+
             (DiaryRefill.isArchived(s,id)?"":primary("folio/ink","Edit notes")),closeSheet);break;
-        case "start":case "saveMargins":
-          saveMargins();if(await persist(null,true)){if(kind==="start")start();else {closeSheet();render();}}break;
+        case "start":case "startSigns":case "saveMargins":
+          saveMargins();
+          if(await persist(null,true)){
+            if(kind==="start")start();
+            else if(kind==="startSigns"){render();stationery.signs();}
+            else {closeSheet();render();}
+          }break;
       }
     }
     return {handle,unlock,openRow,redact,fields,update,committed,draw(){draw();if(f())margins();},writing:()=>strokeMode,finish};
@@ -442,5 +473,5 @@ globalThis.Paper8=(()=>{
     const d=r?.detail;
     return !d?.stamp&&!d?.clip?r:{...r,text:(d.clip?"📎 ":"")+(d.stamp?"["+d.stamp+"] ":"")+r.text};
   }
-  return {load,attach,regional,label};
+  return {load,attach,regional,label,palette};
 })();

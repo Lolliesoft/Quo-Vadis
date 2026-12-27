@@ -121,11 +121,23 @@ globalThis.DiaryWriting = (() => {
     leaf.className = "qw-leaf" + (dir < 0 ? " qw-reverse" : "");
     leaf.setAttribute("aria-hidden", "true");
     el.append(leaf);
+    // The leading edge curls first. Sweep a thin highlight across the moving
+    // leaf instead of animating a second copy of the diary with live inputs.
+    const sign=dir<0?1:-1;
+    const pose=(angle,bend)=>"perspective(1350px) rotateY("+sign*angle+"deg) skewY("+sign*bend+"deg)";
+    const duration=({Fine:215,Heavy:335})[document.documentElement.dataset.thickness]||270;
+    const timing={duration,easing:"cubic-bezier(.22,.34,.26,1)"};
+    const crease=document.createElement("span");
+    leaf.append(crease);
+    crease.animate([{transform:"translateX("+(-sign*45)+"%)",opacity:.16},
+      {transform:"translateX(0)",opacity:1,offset:.48},
+      {transform:"translateX("+(sign*45)+"%)",opacity:0}],timing);
     const anim = leaf.animate([
-      { transform: "perspective(1100px) rotateY(0)", opacity: .94 },
-      { transform: "perspective(1100px) rotateY(" + (dir < 0 ? 72 : -72) + "deg)", opacity: .83, offset:.65 },
-      { transform: "perspective(1100px) rotateY(" + (dir < 0 ? 90 : -90) + "deg)", opacity: 0 }
-    ], { duration: 225, easing: "cubic-bezier(.24,.34,.25,1)" });
+      { transform: pose(0,0), opacity:.98 },
+      { transform: pose(24,1.6), opacity:.95, offset:.17 },
+      { transform: pose(68,1.1), opacity:.82, offset:.62 },
+      { transform: pose(90,0), opacity:0 }
+    ],timing);
     anim.onfinish = anim.oncancel = () => leaf.remove();
   }
   function change(el, s, persist) {

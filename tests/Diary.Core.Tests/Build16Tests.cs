@@ -20,11 +20,11 @@ internal static class Build16Tests
             Send(original,new{op="save",key="2028-02-28/priority",text="Week",priority=true});
             Send(original,new{op="save",key="2028-02-29/12:30",text="Visit",duration=30});
             var initial = original.ExportBackup();
-            File.WriteAllBytes(path+".before-0.7.5.json",initial);
+            File.WriteAllBytes(path+".before-0.8.5.json",initial);
             var db = new DiaryStore(path);
             var load=Send(db,new{op="load"},true);
             Check(load.GetProperty("layoutCheck").GetProperty("count").GetInt32()==2);
-            foreach (var version in new[]{"0.7.5","0.8.5"})
+            foreach (var version in new[]{"0.8.5","0.9.5"})
                 Check(initial.SequenceEqual(File.ReadAllBytes(path+".before-"+version+".json")));
             const string prefs = """
                 {"pages":[{"kind":"notebook","id":"p","body":"private writing","title":"Travel","private":true},
@@ -62,6 +62,9 @@ internal static class Build16Tests
             mixed["paper8"]!["margins"]=System.Text.Json.Nodes.JsonNode.Parse("""{"2028-02-22":"Skate ⛸"}""");
             Send(db,new {op="prefs",prefs=mixed.ToJsonString()});
             db.MarkDelivered("2028-02-28/priority");
+            mixed["money9"]=System.Text.Json.Nodes.JsonNode.Parse("""{"rows":[{"id":"b","kind":"bill","name":"Test","cents":1499,"date":"2028-02-29","cadence":"month","paid":["2028-02-29"],"lead":0}]}""");
+            mixed["alerts9"]=System.Text.Json.Nodes.JsonNode.Parse("""{"digest":true,"at":430}""");
+            Send(db,new { op="prefs",prefs=mixed.ToJsonString() });
             var populated=db.ExportBackup();
             const string sample="Example recovery check";
             var transfer=ProtectedBackup.Protect(populated,ProtectedBackup.CreateKey(sample));
@@ -69,7 +72,7 @@ internal static class Build16Tests
             Check(newPhone.RestoreBackup(ProtectedBackup.Open(transfer,sample))==24);
             Check(newPhone.ExportBackup().SequenceEqual(populated));
             Check(newPhone.HasPrivateData());
-            Console.WriteLine("Passed build 16 snapshot, locked update rollback, attachments, selective merge and encrypted 24-entry recovery into a separate diary.");
+            Console.WriteLine("Passed build 16 to 17 snapshot, locked update rollback, attachments, selective merge and encrypted 24-entry recovery into a separate diary.");
         }
         finally {dir.Delete(true);}
     }

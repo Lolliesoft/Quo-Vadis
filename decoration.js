@@ -89,8 +89,17 @@ globalThis.DiaryDecor = (() => {
     return days;
   }
   let personal;
-  function configure(f){personal=f;years.clear();}
-  const years = new Map();
+  let years = new Map();
+  const publicYears = new Map();
+  function configure(f){personal=f;years.clear();publicYears.clear();}
+  // Rendering one spread is synchronous. Preserve regional options but keep
+  // family dates out of blank refills, including in the year planner.
+  function blankSpread(render){
+    if(!personal?.custom?.length)return render();
+    const saved=personal,cache=years;
+    personal={...saved,custom:[]};years=publicYears;
+    try{return render();}finally{personal=saved;years=cache;}
+  }
   function yearData(year) {
     if (!years.has(year)) years.set(year, calendar(year));
     return years.get(year);
@@ -253,7 +262,7 @@ globalThis.DiaryDecor = (() => {
     for (const [bar,w] of markers) bar.setAttribute("width",w);
     for (const el of constrained) el.setAttribute("textLength", el.dataset.width);
   }
-  return { configure, holidayKeys, holidayLabel, holidayLines, isPublic, isVacation,
+  return { configure, blankSpread, holidayKeys, holidayLabel, holidayLines, isPublic, isVacation,
     sectionIcons, iconPath, glyph, visibleMask, firstHour, sectionTop, sectionSizes,
     resetHours, visibleHours, hourOffset, scrollHours, portraitLayout, fit };
 })();

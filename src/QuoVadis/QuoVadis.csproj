@@ -9,8 +9,8 @@
     <Nullable>enable</Nullable>
     <ApplicationTitle>PlanMyWeek</ApplicationTitle>
     <ApplicationId>com.lolliesoft.quovadis</ApplicationId>
-    <ApplicationDisplayVersion>0.8.5</ApplicationDisplayVersion>
-    <ApplicationVersion>16</ApplicationVersion>
+    <ApplicationDisplayVersion>0.9.5</ApplicationDisplayVersion>
+    <ApplicationVersion>17</ApplicationVersion>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
   </PropertyGroup>
@@ -27,7 +27,7 @@
     <MauiAsset Include="Resources/Raw/**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
     <AssemblyMetadata Include="BuildYear" Value="$([System.DateTime]::UtcNow.Year)" />
     <MauiAsset Include="../../calendar.js;../../moons.js;../../decoration.js;../../paper.js;../../planner.js;../../planner.css;../../paper-extra.css;../../diary-ui.js;../../diary-ui.css;../../five.js;../../five.css;../../android-tools.js;../../android-tools.css;../../help.js;../../help.css;../../writing.js;../../writing.css;../../search.js;../../search.css" LogicalName="wwwroot/%(Filename)%(Extension)" />
-    <MauiAsset Include="../../*6.js;../../*6.css;../../*7.js;../../*7.css;../../*8.js;../../*8.css;../../mockups/iteration6/*.svg" LogicalName="wwwroot/%(Filename)%(Extension)" />
+    <MauiAsset Include="../../*6.js;../../*6.css;../../*7.js;../../*7.css;../../*8.js;../../*8.css;../../*9.js;../../*9.css;../../mockups/iteration6/*.svg" LogicalName="wwwroot/%(Filename)%(Extension)" />
     <MauiAsset Include="../../fonts/*" LogicalName="wwwroot/fonts/%(Filename)%(Extension)" />
     <MauiAsset Include="../../tools/holidays-MIT.txt" LogicalName="wwwroot/holidays-MIT.txt" />
     <MauiAsset Include="../../recovery.js" LogicalName="wwwroot/recovery.js" />

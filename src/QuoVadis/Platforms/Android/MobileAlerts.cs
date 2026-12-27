@@ -178,8 +178,8 @@ internal sealed partial class AndroidReminders
             Notifications.Cancel(Pinned, 2);
             return tomorrow;
         }
-        var item = store.ReadRange(today, today.AddDays(30), skipPrivate: true).FirstOrDefault(e =>
-            e.Key.Length == 16 && e.Key[13] == ':' && !e.Carried && !e.Done && !options.Archived(e.Key) &&
+        var item = store.ReadRange(today, today.AddDays(30), skipPrivate: true, localAppointments: true).FirstOrDefault(e =>
+            e.Key.Length == 16 && e.Key[13] == ':' && !e.Carried && !e.Done && !options.Archived(e.OriginalKey ?? e.Key) &&
             DateTime.TryParseExact(e.Key, "yyyy-MM-dd/HH:mm", CultureInfo.InvariantCulture,
                 DateTimeStyles.AssumeLocal, out var when) && when > local);
         if (item == null)
@@ -197,7 +197,7 @@ internal sealed partial class AndroidReminders
             Notifications.CreateNotificationChannel(channel);
         }
         using var launch = new Intent(Context, typeof(DiaryRoute));
-        launch.SetAction(Open + item.Key);
+        launch.SetAction(Open + (item.OriginalKey ?? item.Key));
         launch.SetFlags(ActivityFlags.ClearTop | ActivityFlags.SingleTop);
         using var tap = PendingIntent.GetActivity(Context, 715, launch, Flags);
         using var builder = new NotificationCompat.Builder(Context, Pinned);

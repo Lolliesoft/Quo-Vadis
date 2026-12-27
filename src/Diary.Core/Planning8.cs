@@ -10,7 +10,7 @@ public sealed partial class DiaryStore
     {
         if (source.Detail is not { } old) return null;
         var detail = old with { Until = null, Order = null,
-            CalendarId = null, CalendarKey = null, CalendarText = null };
+            CalendarId = null, CalendarKey = null, CalendarText = null, CalendarDuration = null, CalendarLocation = null };
         if (source.Repeat == null || key == source.Key) return detail;
         string? deadline = null;
         if (detail.Deadline is string due)
@@ -26,6 +26,18 @@ public sealed partial class DiaryStore
     private static void ValidateOrganise8(Entry row)
     {
         if (row.Detail is not { } d) return;
+        if (d.Tags is { } tags && (tags.Length > 10 || tags.Any(t => string.IsNullOrWhiteSpace(t) ||
+                t.Length > 32 || t.Contains('\0')) || tags.Distinct(StringComparer.OrdinalIgnoreCase).Count() != tags.Length) ||
+            d.WaitingFor is { } who && (who.Length > 80 || who.Contains('\0')))
+            throw new InputError("Check the waiting name and choose up to 10 different tags.");
+        if (d.CalendarLocation is { } place && (place.Length > 240 || place.Contains('\0')) ||
+            d.CalendarDuration is int duration && (duration is < 15 or > 1140 || duration % 15 != 0))
+            throw new InputError("Check the original calendar duration and location.");
+        if (d.TravelMinutes is < 1 or > 1440 || d.TimeZone is { } zone && (zone.Length is 0 or > 96 ||
+            zone.Contains("..", StringComparison.Ordinal) || zone.StartsWith('/') ||
+            zone.Any(ch => !char.IsAsciiLetterOrDigit(ch) && ch is not ('/' or '_' or '-' or '+'))) ||
+            (d.TimeZone != null || d.TravelMinutes != null) && !row.Key.Contains(':'))
+            throw new InputError("Check the appointment time zone and travel time.");
         if (d.Project is { Length: > 80 } || d.Clip is { Length: > 80 } || d.Stamp is { Length: > 30 } ||
             d.Project?.Contains('\0') == true || d.Clip?.Contains('\0') == true || d.Stamp?.Contains('\0') == true)
             throw new InputError("Check the project, clip and stamp.");
@@ -42,8 +54,13 @@ public sealed partial class DiaryStore
         if (change == null) return null;
         static string? Optional(string? value) => value == "" ? null : value;
         var steps = change.Steps ?? previous?.Steps;
+        var tags = change.Tags ?? previous?.Tags;
         return change with
         {
+            Tags = tags is { Length: 0 } ? null : tags,
+            WaitingFor = change.Waiting == null ? null : Optional(change.WaitingFor ?? previous?.WaitingFor),
+            TimeZone = Optional(change.TimeZone ?? previous?.TimeZone),
+            TravelMinutes = change.TravelMinutes == 0 ? null : change.TravelMinutes ?? previous?.TravelMinutes,
             Project = Optional(change.Project ?? previous?.Project),
             Deadline = Optional(change.Deadline ?? previous?.Deadline),
             Steps = steps is { Length: 0 } ? null : steps,

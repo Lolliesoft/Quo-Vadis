@@ -55,8 +55,16 @@ public sealed partial class DiaryStore
                 Line("BEGIN:VEVENT");
                 Line("UID:" + item.Id + "-" + Day(date) + "@planmyweek.local");
                 Line("DTSTAMP:" + timestamp);
-                Line("DTSTART:" + Stamp(begin));
-                Line("DTEND:" + Stamp(begin.AddMinutes(item.Duration ?? 30)));
+                // Use actual UTC instants for a fixed city. Unzoned entries
+                // remain floating wall times as in earlier diary exports.
+                var suffix = "";
+                if (item.Detail?.TimeZone != null)
+                {
+                    begin = LocalTime(date,TimeOnly.FromDateTime(begin),AppointmentZone(item,TimeZoneInfo.Local)).UtcDateTime;
+                    suffix = "Z";
+                }
+                Line("DTSTART:" + Stamp(begin) + suffix);
+                Line("DTEND:" + Stamp(begin.AddMinutes(item.Duration ?? 30)) + suffix);
                 Line("SUMMARY:" + Escape(item.Text));
                 if (!string.IsNullOrWhiteSpace(item.Detail?.Location)) Line("LOCATION:" + Escape(item.Detail.Location));
                 if (!string.IsNullOrWhiteSpace(item.Detail?.Notes)) Line("DESCRIPTION:" + Escape(item.Detail.Notes));

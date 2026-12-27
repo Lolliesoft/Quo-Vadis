@@ -176,7 +176,8 @@ public sealed partial class DiaryStore
         var details = r.Detail ?? row.Detail;
         if (details != null) details = details with { Until = rule == null ? null : details.Until,
             Order = row.Detail?.Order, Trail = row.Detail?.Trail, CalendarKey = row.Detail?.CalendarKey,
-            CalendarText = row.Detail?.CalendarText, CalendarId = row.Detail?.CalendarId };
+            CalendarText = row.Detail?.CalendarText, CalendarId = row.Detail?.CalendarId,
+            CalendarLocation = row.Detail?.CalendarLocation, CalendarDuration = row.Detail?.CalendarDuration };
         details = PreserveOrganise8(details, row.Detail, r.Op is "copy" or "duplicate");
         var change = row with
         {
@@ -287,6 +288,8 @@ public sealed partial class DiaryStore
             Project = detail.Project ?? source.Detail?.Project, Deadline = detail.Deadline ?? source.Detail?.Deadline,
             Steps = detail.Steps ?? source.Detail?.Steps, Private = detail.Private ?? source.Detail?.Private,
             Clip = copy ? null : detail.Clip ?? source.Detail?.Clip, Stamp = detail.Stamp ?? source.Detail?.Stamp,
+            Tags = detail.Tags ?? source.Detail?.Tags,
+            WaitingFor = kind == Slot.Appointment ? null : detail.WaitingFor ?? source.Detail?.WaitingFor,
             Waiting = kind == Slot.Appointment ? null : detail.Waiting,
             Follow = kind == Slot.Appointment ? null : detail.Follow,
             Order = null, Until = null, Trail = source.Detail?.Trail

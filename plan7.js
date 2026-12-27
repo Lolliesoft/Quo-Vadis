@@ -5,6 +5,17 @@ globalThis.Plan7=(()=>{
   const date=s=>new Date(s+"T00:00:00Z");
   const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
   const time=m=>Planning6.clock(m);
+  const calendarLength=r=>r.duration??(r.key.endsWith("/23:45")?15:30);
+  function calendarFits(item,rows,cache,old) {
+    const [day,slot]=item.key.split("/");
+    const from=minutes(slot),until=from+calendarLength(item);
+    if(!cache.has(day))cache.set(day,Planning6.times().flatMap(t=>rows(day+"/"+t)));
+    return until<=1440 && !cache.get(day).some(r=>{
+      if(old && r.id===old.id)return false;
+      const start=minutes(r.key.slice(11));
+      return start<until && from<start+calendarLength(r);
+    });
+  }
   const valid=s=>typeof s==="string"&&/^20\d\d-\d\d-\d\d$/.test(s)&&Number.isFinite(+date(s))&&key(date(s))===s;
   const colour=s=>typeof s==="string"&&/^#[\da-f]{6}$/i.test(s);
   const layerTypes=[
@@ -372,10 +383,13 @@ globalThis.Plan7=(()=>{
       const remote=new Map(source.map(e=>[e.uid,e]));
       const imported=new Map(entries.map(r=>[r.calendarUid,r])),seen=new Set();
       const moveId=uid=>uid.split(":")[1];
-      const taken=new Set();
+        const taken=new Set(),booked=new Map();
+        const sourceKeys=new Set(["calendarId","calendarKey","calendarText","calendarDuration","calendarLocation","location"]);
       const cleanRow=r=>r.text===r.detail?.calendarText&&r.key===r.detail?.calendarKey&&
-        !r.done&&!r.carried&&!r.pinned&&(!r.duration||r.duration===15&&r.key.endsWith("/23:45"))&&!r.repeat&&!r.ink&&!r.highlight&&!r.eventKind&&
-        !!r.priority===r.key.endsWith("/priority")&&Object.keys(r.detail).every(k=>["calendarId","calendarKey","calendarText"].includes(k));
+          !r.done&&!r.carried&&!r.pinned&&!r.repeat&&!r.ink&&!r.highlight&&!r.eventKind&&
+          (r.duration??null)===(r.detail.calendarDuration??(r.key.endsWith("/23:45")?15:null))&&
+          (r.detail.location||"")===(r.detail.calendarLocation||"")&&
+          !!r.priority===r.key.endsWith("/priority")&&Object.keys(r.detail).every(k=>sourceKeys.has(k));
       for(const e of source){
         let old=imported.get(e.uid),action="add",reason="";
         if(!old&&!e.series){
@@ -386,7 +400,8 @@ globalThis.Plan7=(()=>{
           seen.add(old.id);
           action=old.detail?.calendarId?"update":"link";
           if(old.detail?.calendarId&&old.detail.calendarId!==e.calendarId)reason="Different calendar";
-          else if(old.key===e.key&&old.text===e.text&&old.calendarUid===e.uid){
+            else if(old.key===e.key&&old.text===e.text&&old.calendarUid===e.uid&&
+              (e.duration==null||calendarLength(old)===e.duration)&&(e.location==null||(old.detail?.location||"")===e.location)){
             if(action==="update")continue;
           }else if(action==="link"||!cleanRow(old))reason="Keep local changes";
         }
@@ -396,14 +411,16 @@ globalThis.Plan7=(()=>{
         else if(!reason){
           const claim=slot==="priority"?e.key+":"+e.text.toLowerCase():e.key;
           if(taken.has(claim)||rows(e.key).some(r=>(!old||r.id!==old.id)&&r.text.toLowerCase()===e.text.toLowerCase()))reason="Duplicate";
-          if(slot!=="priority"){
-            const from=minutes(slot);
-            if(!free(appointments(day).filter(r=>!old||r.id!==old.id),from,Math.min(1440,from+30))||
-              taken.has(day+"/"+time(from-15))||taken.has(day+"/"+time(from+15)))reason="Time occupied";
-          }
-          if(!reason)taken.add(claim);
+            if(slot!=="priority"&&action!=="link"&&!calendarFits({...e,duration:e.duration??old?.duration},rows,booked,old))
+              reason="Time occupied";
+            if(!reason){
+              taken.add(claim);
+              if(slot!=="priority"&&action!=="link")booked.get(day).push({...e,duration:e.duration??old?.duration});
+            }
         }
-        changes.push({old,reason,item:{action,key:e.key,text:e.text,calendarId:e.calendarId,calendarUid:e.uid,existingId:old?.id,previousUid:old?.calendarUid}});
+          changes.push({old,reason,item:{action,key:e.key,text:e.text,calendarId:e.calendarId,calendarUid:e.uid,
+            duration:e.duration??old?.detail?.calendarDuration,location:e.location??old?.detail?.calendarLocation,
+            existingId:old?.id,previousUid:old?.calendarUid}});
       }
       for(const r of relevant)if(!seen.has(r.id)){
         const reason=answer.skipped?"Incomplete source":archived(r.key)?"Archived":cleanRow(r)?"":"Keep local changes";
@@ -411,7 +428,8 @@ globalThis.Plan7=(()=>{
           calendarUid:r.calendarUid,existingId:r.id,previousUid:r.calendarUid}});
       }
       const words={add:"Add",update:"Update",link:"Track matching event",remove:"Remove local copy"};
-      const desc=r=>esc(r.text)+" · "+r.key.replace("/priority"," · All day").replace("/"," ");
+        const desc=r=>esc([r.text,r.key.replace("/priority"," · All day").replace("/"," "),
+          r.key.includes(":")&&calendarLength(r)+" min",r.location??r.detail?.location].filter(Boolean).join(" · "));
       panel("Review changes",`<p>${start} – ${end} · ${changes.length} to review</p>
         <p>Only checked changes apply. A missing event may have moved outside this range. Removed copies are kept in Recently deleted for 30 days.</p>
         ${answer.skipped?"<p>Android omitted some events. Removals are disabled for this check.</p>":""}
@@ -435,5 +453,5 @@ globalThis.Plan7=(()=>{
     }
     return {handle,addEditor};
   }
-  return {attach,clean,visible,age,markers,parse};
+  return {attach,clean,visible,age,markers,parse,calendarFits};
 })();

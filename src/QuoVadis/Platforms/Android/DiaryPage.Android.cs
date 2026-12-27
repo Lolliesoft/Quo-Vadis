@@ -128,7 +128,7 @@ public sealed partial class DiaryPage
                     """{"ok":false,"error":"Allow diary notifications in Android settings first."}""", false);
             default:
                 bool protect = await MainThread.InvokeOnMainThreadAsync(() => !Current.PrivateOpen);
-                string response = await Task.Run(() => service.DiaryRequest(json, protect));
+                string response = await Task.Run(() => service.DiaryRequest(json, protect, opening: op == "load"));
                 if (op != "load") return (response, false);
                 using (var result = JsonDocument.Parse(response))
                     return (response, result.RootElement.GetProperty("ok").GetBoolean());

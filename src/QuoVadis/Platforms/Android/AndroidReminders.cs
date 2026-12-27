@@ -220,7 +220,7 @@ internal sealed partial class AndroidReminders(DiaryStore store)
                 if (next == null || reminder.When < next) next = reminder.When;
                 break;
             }
-            if (!options.Daily.Muted(DailyPlan.Topic(reminder.Key), DateOnly.FromDateTime(reminder.When.LocalDateTime)))
+            if (reminder.Body.Length > 0 && !options.Daily.Muted(DailyPlan.Topic(reminder.Key), DateOnly.FromDateTime(reminder.When.LocalDateTime)))
                 Show(reminder.Key, reminder.Title, reminder.Body, review ? Monday : Priority);
             store.MarkDelivered(reminder.Key);
         }
@@ -271,7 +271,7 @@ internal sealed partial class AndroidReminders(DiaryStore store)
         }
     }
 
-    internal string DiaryRequest(string json, bool restrictPrivate = false)
+    internal string DiaryRequest(string json, bool restrictPrivate = false, bool opening = false)
     {
         lock (gate)
         {
@@ -290,7 +290,15 @@ internal sealed partial class AndroidReminders(DiaryStore store)
                     Log.Warn("PlanMyWeek","Could not remove stale private reminder: " + error.GetType().Name);
                 }
             }
-            Refresh();
+            // Avoid holding the first frame behind alarm and widget work. Refresh
+            // still reads the latest committed diary under gate. Mutations wait
+            // for their refresh so notifications cannot outlive an edit.
+            if (opening)
+                _ = Task.Run(() => {
+                    try { Refresh(); }
+                    catch (Exception ex) { Log.Warn("PlanMyWeek","Startup refresh failed: " + ex.GetType().Name); }
+                });
+            else Refresh();
             return response;
         }
     }

@@ -100,6 +100,8 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     globalThis.Journal8?.load(settings,v);
     globalThis.Android8?.load(settings,v);
     globalThis.Paper8?.load(settings,v);
+    globalThis.Organise9?.load(settings,v);
+    globalThis.Diary9?.load(settings,v);
     settings.taskTemplates = DiaryFive.templates?.(v.taskTemplates) ?? [];
     for (const k of ["weekendShade", "openingCover", "followClock"])
       if (typeof v[k] === "boolean") settings[k] = v[k];
@@ -342,7 +344,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       year: buildYear,
       version,
       build,
-    } = window.DiaryBuild || { year: 2026, version: "0.8.5", build: "16" };
+    } = window.DiaryBuild || { year: 2026, version: "0.9.5", build: "17" };
     const studioPath=document.querySelector('script[src="bridge.js"]')?"":"src/QuoVadis/Resources/Raw/wwwroot/";
     const logo = '<img class="q-studio-logo" alt="Chunky Corduroy Studios" src="'+studioPath+'studio.webp">';
     return (
@@ -962,11 +964,20 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     );
   }
 
+  const seriesBySlot = new Map();
   function rebuild() {
-    series = Array.from(items.values())
-      .flat()
-      .filter((r) => r.repeat && r.repeat !== "Never")
-      .sort((a, b) => Number(a.id) - Number(b.id));
+    // The repeat order is significant. When several series share an hour the
+    // oldest one wins, and a real appointment always has precedence.
+    series = [];
+    for (const bucket of items.values()) for (const row of bucket)
+      if (row.repeat && row.repeat !== "Never") series.push(row);
+    series.sort((a, b) => Number(a.id) - Number(b.id));
+    seriesBySlot.clear();
+    for (const row of series) {
+      const slot = row.key.slice(11);
+      if (!seriesBySlot.has(slot)) seriesBySlot.set(slot, []);
+      seriesBySlot.get(slot).push(row);
+    }
     indexed.clear();
   }
   // Keep original IDs, source keys and repeat histories intact, including old backups.
@@ -979,23 +990,34 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   }
   function sourceRows(k) {
     const actual = items.get(k) || [];
-    const [day, slot] = k.split("/");
-    if (!series.length || slot === "month" || (actual.length && slot?.includes(":"))) return actual;
+    if (!series.length || (actual.length && k.includes(":"))) return actual;
     if (indexed.has(k)) return indexed.get(k);
+    const slot = k.slice(11);
+    const candidates = seriesBySlot.get(slot);
+    if (!candidates) return actual;
+    const day = k.slice(0, 10);
     const d = date(day);
-    const found = series.filter((r) => {
-      const start = r.key.slice(0, 10);
-      return r.key.endsWith("/" + slot) && start < day && Planning6.occurs(r, day, d);
-    });
-    const result = actual.concat((slot.includes(":") ? found.slice(0,1) : found).map(r => ({
+    const found = [];
+    for (const r of candidates) {
+      if (!Planning6.occurs(r, day, d)) continue;
+      found.push(r);
+      if (slot.includes(":")) break;
+    }
+    // Cache occupied slots until the next edit. Do not retain every empty
+    // date visited in Anno-Planning.
+    if (!found.length) {
+      if (actual.length) indexed.set(k, actual);
+      return actual;
+    }
+    const result = actual.concat(found.map(r => ({
       ...r, key:k, seriesId:r.id, id:undefined, repeat:null, skip:null, done:false, carried:false, carriedTo:null,
-        detail:r.detail && {...r.detail, until:null, waiting:null, follow:null, trail:null,...(globalThis.Plan8?.occurrence(r,day)||{})}
+        detail:r.detail && {...r.detail, until:null, waiting:null, waitingFor:null, follow:null, trail:null,...(globalThis.Plan8?.occurrence(r,day)||{})}
     })));
     indexed.set(k, result);
     return result;
   }
   function markRepeats(days, year) {
-    for (const slot of new Set(series.map((r) => r.key.split("/")[1]))) {
+    for (const slot of seriesBySlot.keys()) {
       if (slot.startsWith("note")) continue;
       for (let d = D.date(year, 0, 1); d.getUTCFullYear() === year; d = D.add(d, 1)) {
         const id = key(d);
@@ -1037,13 +1059,13 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   const find = DiarySearch({...api,settings,recordTitle,rows,icon,btn,navigate,openYear,menu,range,entryRow,primary});
   const refill = DiaryRefill.attach({...api,settings,menu,entryRow,covers,primary,btn,show,persist,hydrate,navigate,openYear});
   const menuGroups = [
-    ["Plan", ["quickAdd","glance7","p8/tomorrow","p8/compare","p8/tasks","free7","weeklyReview","dayView","jumpDate","bookmark"]],
-    ["Write", ["notebook","scratch","journal","sticky7","folio/ink","j8/index","j8/reflection","drafts"]],
-    ["Organise", ["p8/someday","p8/projects","p8/history","waiting","countdowns","events","taskTemplates","routine","tools","shelf7","years","yearLayers7","refill"]],
+    ["Plan", ["quickAdd","o9/inbox","glance7","p8/tomorrow","p8/compare","schedule9","balance9","lastyear9","p8/tasks","free7","weeklyReview","dayView","jumpDate","bookmark"]],
+    ["Write", ["notebook","scratch","journal","sticky7","folio/ink","folio/signs","j8/index","j8/reflection","drafts"]],
+    ["Organise", ["p8/someday","p8/projects","p8/history","waiting","o9/tags","o9/shopping","o9/packing","d9/money","countdowns","events","taskTemplates","routine","tools","folio/refill9","shelf7","years","yearLayers7","refill"]],
     ["Goals & habits", ["j8/habits","j8/goals","j8/annual","j8/keepsake"]],
-    ["Android", ["a8/centre","a8/links","a8/style","a8/lock"]],
-    ["Personalise", ["themes","custom7","reading7","diaryLayout","folio/shortcuts","folio/dates","paperOptions","cover","folio/cover","sections","reminders","widgets"]],
-    ["Protect & recover", ["safe/lock","privacy7","folio/private","folio/storage","transfer7","safe/bin","safe/auto","safe/health","backup"]],
+    ["Android", ["a8/centre","d9/digest","a8/links","a8/style","a8/lock"]],
+    ["Personalise", ["themes","custom7","reading7","diaryLayout","folio/shortcuts","folio/dates","paperOptions","cover","folio/cover","folio/inside","sections","reminders","widgets"]],
+    ["Protect & recover", ["d9/health","safe/lock","privacy7","folio/private","folio/storage","transfer7","safe/bin","safe/auto","safe/health","backup"]],
     ["Help", ["safe/tour","about"]]
   ];
   let collapsed = [];
@@ -1053,8 +1075,21 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   } catch {}
   function menu() {
     updatePage();
-    const { version, build } = window.DiaryBuild || { version: "0.8.5", build: "16" };
+    const { version, build } = window.DiaryBuild || { version: "0.9.5", build: "17" };
     const rowsByName = new Map([
+      ["d9/money","archive","Money planner","Bills, paydays, expenses and subscriptions"],
+      ["d9/digest","bell","Daily digest","Combine alerts and follow up on open items"],
+      ["d9/health","done","Diary health check","Copies, storage, reminders and duplicates"],
+      ["folio/inside","week","Inside cover","If found, please contact…"],
+      ["folio/signs","pen","Signatures & stamps","Save handwriting for your week"],
+      ["folio/refill9","week","Print a refill","Cut to fit your paper planner"],
+      ["schedule9","clock","Move & resize","Drag appointments and To do items"],
+      ["balance9","week","Weekly balance","Busy days and hours by category"],
+      ["lastyear9","year","This time last year","Compare the same weekdays"],
+      ["o9/tags","archive","Tags & projects","Filter your diary by tag or project"],
+      ["o9/shopping","todo","Shopping lists","Items by category and reusable lists"],
+      ["o9/packing","week","Packing lists","Holidays, work trips and templates"],
+      ["o9/inbox","pen","Quick capture","An inbox for ideas to sort later"],
       ["p8/compare","week","Compare two weeks","Availability, moves and time blocks"],
       ["p8/tomorrow","today","Tomorrow’s page","Prepare and plan tomorrow"],
       ["p8/tasks","todo","Tasks & deadlines","Subtasks and upcoming work"],
@@ -1130,12 +1165,14 @@ globalThis.DiaryUI = function createDiaryUI(api) {
         (!state.portrait
           ? entryRow("today", "today", "Today") + entryRow("search", "search", "Search diary")
           : "") +
-        recovery.menuAction() + rowsHtml +
+        '<div class="menu9"></div>'+recovery.menuAction() + rowsHtml +
         "</div>",
       null
     );
     const sections = [...sheet.querySelectorAll(".pm-group")];
+    const filtering=globalThis.Diary9?.tools(sheet,sections,settings,rowsByName,persist,showError);
     for (const group of sections) group.ontoggle = () => {
+      if (filtering?.()) return;
       if (!group.isConnected) return;
       collapsed = sections.flatMap((el,i) => el.open ? [] : [menuGroups[i][0]]);
       try { localStorage.setItem("collapsedGroups", JSON.stringify(collapsed)); } catch {}
@@ -1208,7 +1245,10 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       backup: "menu",
     };
     panel(name, names[name], builders[name](), parents[name]);
-    if (name === "pdf") drawPrint($("#pdf-preview"));
+    if (name === "pdf") {
+      drawPrint($("#pdf-preview"));
+      if(printing.refill)Paper9.bindPrint(sheet,printing);
+    }
     sheet.scrollTop = pos;
   }
   async function persist(next = active, quiet = false) {
@@ -1359,7 +1399,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       '<div class="q-list">' +
       calendarRows
         .map((r, i) => {
-          const detail = recordTitle(r.key) + (r.reason ? " · " + r.reason : "");
+            const detail = [recordTitle(r.key), r.duration && r.duration + " min", r.location, r.reason].filter(Boolean).join(" · ");
           const html =
             icon(r.reason ? "info" : r.chosen ? "done" : "todo") +
             "<span>" +
@@ -1399,7 +1439,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
           .map((r) => r.calendarUid)
           .filter(Boolean)
       ),
-      claimed = new Set();
+        claimed = new Map();
     calendarRows = [];
     for (const e of response.events || []) {
       const [day, slot] = e.key.split("/");
@@ -1412,10 +1452,11 @@ globalThis.DiaryUI = function createDiaryUI(api) {
         rows(e.key).some((r) => r.text.trim().toLowerCase() === e.text.trim().toLowerCase())
       )
         reason = "Already in diary";
-      else if (!all && (claimed.has(e.key) || rows(e.key).length)) reason = "Time occupied";
+        else if (DiaryRefill.isArchived(settings, day)) reason = "Archived";
+        else if (!all && !Plan7.calendarFits(e, rows, claimed)) reason = "Time occupied";
       else if (!e.text.trim() || e.text.length > 80) reason = "Title must have 1–80 characters";
       if (!reason) {
-        claimed.add(e.key);
+          if (!all) claimed.get(day).push(e);
         uids.add(e.uid);
       }
       calendarRows.push({ ...e, reason, chosen: !reason });
@@ -1435,6 +1476,8 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       text: e.text,
       calendarUid: e.uid,
       calendarId: e.calendarId || undefined,
+        duration: e.duration ?? undefined,
+        location: e.location ?? undefined,
       priority: e.key.endsWith("/priority"),
     }));
     if (JSON.stringify(payload).length > 1600000) return showError("Choose fewer events in one import.");
@@ -1453,7 +1496,8 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     show("calendar");
   }
 
-  const printing = { period: "Week", size: "Letter", entries: true };
+  const printing = { period:"Week",size:"Letter",entries:true,ink:true,refill:false,
+    trim:"4 × 6 in",width:101.6,height:152.4 };
   function printOptions() {
     const opts = (prop, v, label = v) =>
       btn("pdfoption/" + prop + "/" + v, label, "", "", printing[prop] === v);
@@ -1474,7 +1518,10 @@ globalThis.DiaryUI = function createDiaryUI(api) {
         printing.entries,
         "Clear to print blank writing space."
       ) +
-      "<p>Uses the landscape sections and a light paper background. In Android’s print screen, choose Save as PDF and landscape orientation.</p>" +
+      (printing.entries && printing.period!=="Year" ? toolSwitch("printInk","Include weekly ink",printing.ink,"Includes marks you placed on the page.") : "") +
+      toolSwitch("printRefill","Trim to fit a paper planner",printing.refill,"Print two facing pages on one sheet.")+
+      (printing.refill ? Paper9.printOptions(printing) :
+        "<p>Uses the landscape sections and a light paper background. In Android’s print screen, choose Save as PDF and landscape orientation.</p>") +
       primary("print", "Print or save PDF") +
       '<p class="yr6-progress" role="status"></p>'+
       "</div>"
@@ -1489,7 +1536,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     }
     if (!printing.entries) {
       Object.assign(printState, {
-        rows: () => [], eventsFor: () => [],
+        rows: () => [], eventsFor: () => [], markDates7:()=>"",
         noteItems: () => [],
         priorityItems: () => [],
         isPriority: () => false,
@@ -1505,6 +1552,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     const caption = annual
       ? "Anno-Planning · " + year
       : "Week " + D.week(start) + " · " + dates;
+    const spread=()=>P.page(printState,0)+P.page(printState,1);
     host.insertAdjacentHTML("beforeend",
       '<div class="print-page ' +
       printing.size +
@@ -1512,11 +1560,12 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       caption +
       "</span></div>" +
       '<div class="spread">' +
-      P.page(printState, 0) +
-      P.page(printState, 1) +
+      (printing.entries ? spread() : decor.blankSpread(spread)) +
       "</div></div>");
     const page=host.lastElementChild;
+    if(printing.entries && printing.ink && !annual)Paper9.printInk(page,printState);
     page.querySelectorAll(".hit,.corner").forEach((e) => e.remove());
+    Paper9.trim(page,printing);
     if (host.id !== "print-pages") await decor.fit(page);
   }
   async function printDiary() {
@@ -1737,6 +1786,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     }
     if (cmd === "importData") return importData();
     if (cmd === "pdf") {
+      printing.refill=false;
       printing.period = state.annual ? "Year" : "Week";
       return show("pdf");
     }
@@ -1802,8 +1852,8 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     }
     if (!el.dataset.feature) return;
     const [a, i] = el.dataset.feature.split("/");
-    if (a === "printEntries") {
-      printing.entries = el.checked;
+    if (a === "printEntries"||a==="printInk"||a==="printRefill") {
+      printing[{printEntries:"entries",printInk:"ink",printRefill:"refill"}[a]] = el.checked;
       return show();
     }
     if (a === "group") settings.forwardGroups[+i] = el.checked;
@@ -1897,7 +1947,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       t = $("#appointment-time")?.value;
     if (!validDate(dest) || !t) return showError("Choose a date and an available time.");
     const k = dest + "/" + t;
-    if (k !== cmd.key && rows(k).length) return showError("That time is occupied. Choose another slot.");
+      if (!globalThis.Schedule9 && k !== cmd.key && rows(k).length) return showError("That time is occupied. Choose another slot.");
     return { ...cmd, dest: k, repeat: $("#appointment-repeat").value, seriesId: row?.seriesId };
   }
   function carryOne(row) {
@@ -1935,7 +1985,8 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   return {
     recovery, everyday, covers, openYear, show, style,
     confirmSettings(encoded){confirmed=encoded;},
-    fullPdf(){ printing.period="Full"; printing.entries=true; show("pdf"); },
+    fullPdf(){ printing.period="Full"; printing.refill=false; printing.entries=true; show("pdf"); },
+    printRefill(){ printing.period=state.annual?"Full":"Week";printing.entries=false;printing.refill=true;show("pdf"); },
     about: () => show("about"),
     menu,
     handle,

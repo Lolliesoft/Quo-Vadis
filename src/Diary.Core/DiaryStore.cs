@@ -331,7 +331,7 @@ internal sealed record Request(string? Op, string? Key = null, string? Id = null
 internal sealed record Selection(string Key, string? Id = null, string? SeriesId = null, string? Action = null);
 internal sealed record ImportItem(string Key, string Text, string? CalendarUid = null, bool Priority = false,
     string? Repeat = null, string? Uid = null, string? CalendarId = null, string? Action = null,
-    string? ExistingId = null, string? PreviousUid = null);
+    string? ExistingId = null, string? PreviousUid = null, int? Duration = null, string? Location = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record Entry(string Id, string Key, string Text, bool Priority, bool Done, bool Carried, long Since,
     string? Repeat = null, string[]? Skip = null, string? CarriedTo = null, string? CalendarUid = null,
@@ -343,7 +343,9 @@ internal sealed record EntryDetail(string? Notes = null, string? Location = null
     int? Order = null, string[]? Trail = null, bool? Countdown = null, int? OriginYear = null,
     string? CalendarKey = null, string? CalendarText = null, string? CalendarId = null,
     string? Project = null, string? Deadline = null, TaskStep8[]? Steps = null,
-    bool? Private = null, string? Clip = null, string? Stamp = null);
+    bool? Private = null, string? Clip = null, string? Stamp = null,
+    string[]? Tags = null, string? WaitingFor = null, int? CalendarDuration = null, string? CalendarLocation = null,
+    string? TimeZone = null, int? TravelMinutes = null);
 internal sealed record LayoutCheck(int Count, bool SnapshotSaved);
 internal sealed record Response(bool Ok, List<Entry>? Entries = null, string? Error = null, string? Prefs = null,
     int? Changed = null, int? MigratedCount = null, bool? MigrationVerified = null, LayoutCheck? LayoutCheck = null,

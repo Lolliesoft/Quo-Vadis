@@ -74,10 +74,14 @@
   const library = native && Library7.attach(mobileApi);
   Object.assign(mobileApi,{books,act});
   const plan8 = native && globalThis.Plan8?.attach(mobileApi);
+  const organise9 = native && globalThis.Organise9?.attach(mobileApi);
+  const schedule9 = native && globalThis.Schedule9?.attach(mobileApi);
+  if (native) mobileApi.schedule9 = schedule9;
   const journal8 = native && globalThis.Journal8?.attach(mobileApi);
   const android8 = native && globalThis.Android8?.attach(mobileApi);
   const folio = native && globalThis.Paper8?.attach(mobileApi);
   if (native) mobileApi.folio = folio;
+  const diary9 = native && globalThis.Diary9?.attach(mobileApi);
   const sampleButton = () => button("samples", icon("edit")+'Sample entries<i class="toggle"></i>', "Sample entries",
     `class="option" role="switch" aria-checked="${state.samples}"`);
   const pageDate = str => new Date(str + "T00:00:00Z");
@@ -124,6 +128,9 @@
   // These offsets belong to the week, not to a particular half of the page.
   // Keep them through page turns, edits, hour changes and screen rotation.
   const listOffsets = new Map();
+  // Non-empty dates change with an acknowledged transaction. Scrolling the
+  // weekly grid should cost the same for one page as for several years.
+  let savedDays = new Set();
   let revealAddedList;
   function draw() {
     const {width, height} = paper.getBoundingClientRect();
@@ -132,7 +139,7 @@
     state.today = D.localDate();
     state.h = Math.max(portrait ? 925 : 660, Math.min(portrait ? 1750 : 910,
       Math.round(height / width * (portrait ? 750 : 1500))));
-    state.days = new Set([...(state.samples ? Object.keys(samples) : []), ...edits.keys()]
+    state.days = native ? (annual ? new Set(savedDays) : savedDays) : new Set([...(state.samples ? Object.keys(samples) : []), ...edits.keys()]
       .filter(k => state.read(k) && !k.includes("/note")).map(k => k.split("/")[0]));
     state.indexEvents?.();
     if (annual) ui?.markRepeats(state.days, state.year);
@@ -287,7 +294,9 @@
     ui.recovery.committed(command, response);
     items.clear();
     edits.clear();
+    savedDays = new Set();
     for (const row of response.entries) {
+      if (!row.key.includes("/note") && row.text) savedDays.add(row.key.slice(0,row.key.indexOf("/")));
       if (!items.has(row.key)) items.set(row.key, []);
       items.get(row.key).push(row);
       edits.set(row.key, row.text);
@@ -363,6 +372,7 @@
     }
     const key = queuedReminder;
     queuedReminder = null;
+    if (/\/(money9|digest9)$/.test(key)) return diary9?.handle(key.endsWith("/money9")?"d9/money":"d9/today");
     if (key==="tomorrow8") return plan8?.handle("p8/tomorrow");
     if (key==="habits"||key.startsWith("habits/")) return journal8?.handle("j8/"+key);
     if (key === "backupHealth") return ui.recovery.dispatch("health");
@@ -633,7 +643,9 @@
         field.value = row?.text || "";
         five.fields(row, key);
         plan8?.fields(row,key);
+        organise9?.fields(row,key);
         folio?.fields(row,key);
+        diary9?.fields(row,key);
         DiaryWriting.edit(sheet,row,ui.settings);
         if (priority) {
           priority.parentElement.hidden = times.value === "priority";
@@ -695,6 +707,8 @@
         command = await five.values({...command, ...DiaryWriting.values(sheet), seriesId:row?.seriesId}, row, event.submitter);
         if (!command) return;
         if (plan8 && !plan8.update(command)) return;
+        if (organise9 && !organise9.update(command)) return;
+        if (diary9 && !diary9.update(command)) return;
         if (folio && !await folio.update(command)) return;
         if (await request(command)) {
           books.clearEditor();
@@ -766,6 +780,7 @@
       const label=slot==="priority"?"Dominant":slot.startsWith("note")?P.categories[+slot[4]]:slot;
       const lines=[
         ["edit","pen",slot.includes(":")?"Edit or reschedule":"Edit entry"],
+        ...(schedule9?.movable(row)?[["schedule9","today",slot==="note2"?"Schedule To do":"Move & resize"]]:[]),
         ...(!row.carried?[["done","done",row.done?"Mark unfinished":"Mark complete"]]:[]),
         ...(!row.seriesId?[["pin","bookmark",row.pinned?"Unpin":"Pin to favourites"]]:[]),
         ...(slot.startsWith("note")?[["copy","archive","Duplicate"]]:[]),
@@ -777,6 +792,7 @@
         lines.map(([a,g,t])=>ui.entryRow("hold/"+a,g,t)).join("")+'</div>',null,"panel");
       for(const button of sheet.querySelectorAll('[data-action^="hold/"]'))button.onclick=async()=>{
         const a=button.dataset.action.slice(5);
+        if(a==="schedule9")return schedule9.open(row);
         if(a==="contacts"||a==="invite")return android8.handle("a8/"+a+"/"+(row.id||row.seriesId)+"/"+day);
         if(a==="edit")return editor(day,slot,row);
         if(a==="day")return five.handle("dayView",day);
@@ -795,7 +811,10 @@
     const oldPage = [+state.start,state.side,state.year,state.half].join("/");
     if (kind === "quickAdd" || kind === "voiceAdd") return tools?.quick(kind === "voiceAdd" ? "voice" : "quick");
     if (kind==="p8") return plan8?.handle(action);
+    if (kind==="o9") return organise9?.handle(action);
+    if (schedule9?.handle(kind)) return;
     if (kind==="j8") return journal8?.handle(action);
+    if (kind==="d9") return diary9?.handle(action);
     if (kind==="a8") return android8?.handle(action);
     if (kind==="folio") return folio?.handle(action);
     if (library?.handle(kind,arg,slot)) return;

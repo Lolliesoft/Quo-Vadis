@@ -8,7 +8,7 @@ namespace QuoVadis;
 internal sealed partial class CalendarSource(DateOnly start, DateOnly end)
 {
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
-    private readonly List<(string Key, string Text, string Id, bool AllDay, string? Calendar, bool Series)> candidates = [];
+    private readonly List<(string Key, string Text, string Id, bool AllDay, string? Calendar, bool Series, int? Duration, string? Location)> candidates = [];
     private readonly Dictionary<string,string> calendars = [];
     private readonly HashSet<string> included = new(StringComparer.Ordinal);
     private int skipped;
@@ -20,7 +20,8 @@ internal sealed partial class CalendarSource(DateOnly start, DateOnly end)
         return (from, to);
     }
 
-    private void Add(DateTime local, bool allDay, string summary, string uid, string? calendar = null, bool series = false)
+    private void Add(DateTime local, bool allDay, string summary, string uid, string? calendar = null, bool series = false,
+        int? duration = null, string? location = null)
     {
         var day = DateOnly.FromDateTime(local);
         if (day < start || day > end) return;
@@ -30,7 +31,7 @@ internal sealed partial class CalendarSource(DateOnly start, DateOnly end)
             (allDay ? "priority" : local.ToString("HH:mm", Invariant));
         if (!included.Add(uid)) return;
         if (candidates.Count >= 2000 || name.Length > 300) { skipped++; return; }
-        candidates.Add((key, name, uid, allDay, calendar, series));
+        candidates.Add((key, name, uid, allDay, calendar, series, duration, location));
     }
 
     private string Result()
@@ -62,6 +63,8 @@ internal sealed partial class CalendarSource(DateOnly start, DateOnly end)
                 {
                     writer.WriteString("calendarId", item.Calendar);
                     writer.WriteBoolean("series", item.Series);
+                    if (item.Duration is int length) writer.WriteNumber("duration", length);
+                    if (item.Location != null) writer.WriteString("location", item.Location);
                 }
                 writer.WriteEndObject();
             }

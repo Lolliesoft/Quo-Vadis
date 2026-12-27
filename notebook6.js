@@ -7,9 +7,11 @@ globalThis.Notebook6 = (() => {
   const pageTones = ["Theme","White","Ivory","Cream","Parchment","Aged","Dark"];
   const finishes = ["Smooth","Light grain","Recycled"];
   const ribbons = ["None","Gold","Burgundy","Ocean","Plum","Forest"];
-  const metals = ["Gold","Silver","Matching leather"];
-  const grains = ["Default","Calfskin","Basket weave","Suede","Vintage leather","Linen","Marbled","Two-tone"];
-  const stitches = ["Classic","Tonal","Contrast","None"];
+  const metals = ["Gold","Silver","Matching leather","Rose gold","Blind emboss"];
+  const grains = ["Default","Calfskin","Basket weave","Suede","Vintage leather","Linen","Marbled","Two-tone","Pebble hide","Saffiano"];
+  const stitches = ["Classic","Tonal","Contrast","None","Saddle"];
+  const edges = ["Natural","Ivory","Gilt","Silver","Deckled"];
+  const stocks = ["Standard","Fine","Heavy"];
   const thickness = ["Fine","Medium","Bold"];
   const assets = ["","dark-plum","soft-blush","deep-teal","midnight-blue","royal-purple","forest-green",
     "sage-cream","charcoal-gold","terracotta","cyber-yellow","neon-synth"];
@@ -28,8 +30,10 @@ globalThis.Notebook6 = (() => {
   function load(s,v){
     s.six = {};
     const x = v.six || {};
-    for(const [k,values] of Object.entries({stock:pageTones,finish:finishes,metal:metals,ribbon:ribbons,weight:thickness,grain:grains,stitch:stitches}))
+    for(const [k,values] of Object.entries({stock:pageTones,finish:finishes,metal:metals,ribbon:ribbons,weight:thickness,grain:grains,stitch:stitches,edge:edges,thickness:stocks}))
       s.six[k] = choice(x[k],values);
+    s.six.elastic=x.elastic===true;
+    s.six.initials=typeof x.initials==="string"?x.initials.slice(0,5).trim():"";
     s.six.name=typeof x.name==="string"?x.name.slice(0,26):"";
     s.six.flip=x.flip===true;
     s.six.writing=x.writing===true;
@@ -60,14 +64,18 @@ globalThis.Notebook6 = (() => {
     root.dataset.stock=x.stock;
     root.dataset.finish=x.finish;
     root.dataset.leather=x.grain||"Default";
+    root.dataset.thickness=choice(x.thickness,stocks);
+    root.dataset.edge=choice(x.edge,edges);
     root.style.setProperty("--s6-pen",["0px",".35px",".72px"][thickness.indexOf(x.weight)]);
     root.style.setProperty("--s6-ribbon",["transparent","#cda162","#a1284d","#05a4a6","#976ba3","#33734f"][ribbons.indexOf(x.ribbon)]);
     root.style.setProperty("--s6-metal",x.metal==="Silver"?"#e2e7ef":"#f3d7a0");
   }
   function book(s,year){
     const x=s.six, ribbon=["transparent","#cda162","#a1284d","#05a4a6","#976ba3","#33734f"][ribbons.indexOf(x.ribbon)]||"transparent";
-    return `<span class="q-book" data-metal="${choice(x.metal,metals)}" data-grain="${choice(x.grain,grains)}" data-stitch="${choice(x.stitch,stitches)}" style="--s6-ribbon:${ribbon}">
+    return `<span class="q-book" data-metal="${choice(x.metal,metals)}" data-grain="${choice(x.grain,grains)}" data-stitch="${choice(x.stitch,stitches)}" data-edge="${choice(x.edge,edges)}" data-thickness="${choice(x.thickness,stocks)}" style="--s6-ribbon:${ribbon}">
       ${N.image(s.paper8?.covers?.[year])?'<img class="f8-cover" alt="" src="'+s.paper8.covers[year]+'">':""}
+      ${x.elastic?'<span class="f9-elastic" aria-hidden="true"></span>':""}
+      ${x.initials?`<span class="f9-monogram">${esc(x.initials)}</span>`:""}
       <img alt="" class="s6-foil" src="${resource("foil")}"><small>PlanMyWeek</small>
       <strong>${Math.max(2027,Math.min(2099,Number(year)||2027))}</strong>
       ${x.name?`<em>${esc(x.name)}</em>`:""}${x.ribbon!=="None"?"<i></i>":""}</span>`;
@@ -643,21 +651,25 @@ globalThis.Notebook6 = (() => {
     function settingsPage(){
       const x=s.six;
       panel("Paper, embossing & sound",book(s,state.year)+group(
-        `<label>Name or initials<input id="s6-name" maxlength="26" value="${esc(x.name)}" placeholder="Optional"></label>`+
+        `<label>Name or initials<input id="s6-name" maxlength="26" value="${esc(x.name)}" placeholder="Optional"></label>
+        <label>Monogram<input id="s6-initials" maxlength="5" value="${esc(x.initials||"")}" placeholder="ABC"></label>
+        <label class="s6-check"><input id="s6-elastic" type="checkbox" ${x.elastic?"checked":""}>Elastic closure</label>`+
         `<div class="s6-pair">${select("metal","Embossing",metals,x.metal)}${select("ribbon","Ribbon",ribbons,x.ribbon)}</div>`)+
         group(`<div class="s6-pair">${select("grain","Leather",grains,x.grain)}${select("stitch","Stitching",stitches,x.stitch)}</div>`+
         `<div class="s6-pair">${select("stock","Diary paper",pageTones,x.stock)}${select("finish","Finish",finishes,x.finish)}</div>`+
+        `<div class="s6-pair">${select("thickness","Paper thickness",stocks,x.thickness)}${select("edge","Page edges",edges,x.edge)}</div>`+
         select("weight","Pen thickness",thickness,x.weight)+
         `<div class="s6-leaf s6-sample" data-rules="Ruled">A week to remember</div>`)+
         group(["flip","writing"].map(k=>`<label class="s6-check"><input type="checkbox" id="s6-${k}" ${x[k]?"checked":""}>${k==="flip"?"Page turn":"Writing"} sound</label>`).join(""))+
         primary("nb/apply","Save changes"),()=>{style(s,document.documentElement);menu();});
-      const values=()=>({name:val("name").trim(),...Object.fromEntries(["metal","ribbon","stock","finish","weight","grain","stitch"].map(k=>[k,val(k)])),
+      const values=()=>({name:val("name").trim(),initials:val("initials").trim(),elastic:$("#s6-elastic").checked,
+        ...Object.fromEntries(["metal","ribbon","stock","finish","weight","grain","stitch","thickness","edge"].map(k=>[k,val(k)])),
         flip:$("#s6-flip").checked,writing:$("#s6-writing").checked});
       $(".s6").oninput=e=>{
         const t={...s,six:values()};
         style(t,document.documentElement);
         $(".s6 .q-book").outerHTML=book(t,state.year);
-        if(e.target.checked)sound(e.target.id==="s6-flip"?"flip":"writing");
+        if(e.target.checked&&e.target.id!=="s6-elastic")sound(e.target.id==="s6-flip"?"flip":"writing");
       };
       $(".s6").readOptions=values;
     }
@@ -769,7 +781,7 @@ globalThis.Notebook6 = (() => {
         case "scratch":fromWeek=!!$("#s6-pages")&&fromWeek;dated("scratch",week());break;
         case "journal":fromWeek=!!arg||!!$("#s6-pages")&&fromWeek;dated("journal",arg||current(),!!arg);break;
         case "personalInfo":info();break;
-        case "previewCover":panel("Diary cover",'<div class="s6-large">'+book(s,state.year)+'</div>'+secondary("nb/about","Back to About"),ui.about);break;
+        case "previewCover":panel("Diary cover",'<div class="s6-large">'+book(s,state.year)+'</div>'+primary("folio/inside","Inside cover")+secondary("nb/about","Back to About"),ui.about);break;
         case "paperOptions":settingsPage();break;
         case "nb":
           if(arg==="about")ui.about();
