@@ -93,7 +93,7 @@ public sealed partial class DiaryStore
 
     // This release changes no tables. Take a separate recovery copy on the first
     // UI load so an alarm or widget waking first cannot consume the verification.
-    private const string LayoutLabel = "before-0.3.2";
+    private const string LayoutLabel = "before-0.3.3";
     private static string SnapshotPath(SqliteCommand command, string label) =>
         command.Connection!.DataSource + "." + label + ".json";
 

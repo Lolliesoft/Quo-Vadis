@@ -291,7 +291,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       year: buildYear,
       version,
       build,
-    } = window.DiaryBuild || { year: 2026, version: "0.3.2", build: "9" };
+    } = window.DiaryBuild || { year: 2026, version: "0.3.3", build: "10" };
     const logo = '<img class="q-studio-logo" alt="Chunky Corduroy Studios" src="studio.webp">';
     return (
       '<div class="q-inner q-about">' +
@@ -945,7 +945,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     ]
       .map(([a, i, t, s]) => entryRow(a, i, t, s))
       .join("");
-    const { version, build } = window.DiaryBuild || { version: "0.3.2", build: 9 };
+    const { version, build } = window.DiaryBuild || { version: "0.3.3", build: 10 };
     panel(
       "menu",
       "Quo Vadis",

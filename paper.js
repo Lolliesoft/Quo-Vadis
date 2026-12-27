@@ -128,20 +128,21 @@ globalThis.Paper = (() => {
   }
 
   // A shared half-hour position keeps all the columns on the same baseline.
-  // At night let the page end early rather than pulling past hours back in.
-  function timetable(st, bottom, rows) {
-    const start = A.hourOffset(st) * 2;
-    const count = Math.min(rows, 48-start);
+  function timetable(st, bottom, hours = A.visibleHours(st)) {
+    const start = A.hourOffset(st, hours) * 2;
+    const count = hours * 2;
     const pad = st.pdf ? 0 : st.portrait ? 60 : 31;
     const first = A.firstHour(st) + (start > 10 ? pad : 0);
-    const space = bottom - first - pad;
-    const step = space / Math.max(rows/2, count + (start + count === 48 ? 1 : 0));
+    // At the last window replace the Later hours control with just the
+    // midnight label. The printed spread keeps its original full-day scale.
+    const footer = start + count < 48 ? pad : st.portrait ? 20 : 14;
+    const step = st.pdf ? (bottom - first) / (count + 1) : (bottom - first - footer) / count;
     return {bottom, start, count, pad, first, step, end:first + count*step};
   }
 
   function scheduleControls(st, x, width, grid) {
     if (st.pdf) return "";
-    const {bottom,start,count,pad,first,step,end} = grid;
+    const {bottom,start,count,pad,first,step} = grid;
     const size = st.portrait ? 21 : 15;
     const center = x+width/2;
     function jump(up, y) {
@@ -155,12 +156,7 @@ globalThis.Paper = (() => {
       return path + text(center+10, mid+size*.35, caption, size, "mark", "middle") +
         hit(x, y-4, width, height, up ? "earlierHours" : "laterHours", caption);
     }
-    // After a late start, the empty paper below midnight also accepts a
-    // vertical drag. It has no appointment action on a tap.
-    const tail = bottom - end;
-    const blank = tail > pad ? '<rect class="hour-slot timeline-end" aria-hidden="true" x="' + x +
-      '" y="' + end + '" width="' + width + '" height="' + tail + '" fill="transparent"/>' : "";
-    return blank + (start > 10 ? jump(true,first-pad) : "") +
+    return (start > 10 ? jump(true,first-pad) : "") +
       (start+count < 48 ? jump(false,bottom-pad) : "");
   }
 
@@ -394,7 +390,7 @@ globalThis.Paper = (() => {
 
   function portraitWeek(st, side) {
     const layout = A.portraitLayout(st);
-    const grid = timetable(st,layout.bottom,layout.hours * 2);
+    const grid = timetable(st,layout.bottom,layout.hours);
     const left = inset, width = portraitWidth, days = side ? 3 : 4;
     const col = width / days;
     let s = "";
@@ -407,7 +403,7 @@ globalThis.Paper = (() => {
   function weekPage(st, side) {
     if (st.portrait && !st.pdf) return portraitWeek(st,side);
     const {left, right, col} = pageBox(side);
-    const grid = timetable(st,st.h - (st.pdf ? 239 : 112),st.pdf ? 38 : 24);
+    const grid = timetable(st,st.h - (st.pdf ? 239 : 112));
     let s = "";
     for (let i = 0; i < (side ? 2 : 4); i++) {
       s += daily(st, D.add(st.start, side*4+i), left + col*i, col, grid, i === (side ? 1 : 3));

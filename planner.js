@@ -617,8 +617,8 @@
 
   function revealTime(slot) {
     const t = Number(slot.slice(0,2)) + (slot.endsWith("30") ? .5 : 0);
-    const start = DiaryDecor.hourOffset(state);
-    const hours = state.portrait ? DiaryDecor.portraitLayout(state).hours : 12;
+    const hours = DiaryDecor.visibleHours(state);
+    const start = DiaryDecor.hourOffset(state, hours);
     if (t < start || t >= start + hours) {
       DiaryDecor.scrollHours(state,t - start);
     }
@@ -718,6 +718,13 @@
     origin.dragging = true;
     const target = origin.top + dy / origin.height;
     if (DiaryDecor.scrollHours(state,target - DiaryDecor.hourOffset(state))) draw();
+    // Discard excess drag at either edge so reversing direction responds
+    // immediately, even without lifting the finger.
+    const edge = Math.max(5, Math.min(24 - DiaryDecor.visibleHours(state), target));
+    if (target !== edge) {
+      origin.top = edge;
+      origin[1] = e.clientY;
+    }
   });
   paper.addEventListener("wheel", e => {
     if (state.annual || !overlay.hidden || e.ctrlKey || !e.deltaY || e.target.closest(".week-list")) return;

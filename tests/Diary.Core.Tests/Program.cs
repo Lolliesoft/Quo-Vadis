@@ -114,7 +114,7 @@ try
 finally
 {
     File.Delete(path);
-    File.Delete(path + ".before-0.3.2.json");
+    File.Delete(path + ".before-0.3.3.json");
 }
 
 ReminderTests.Run();

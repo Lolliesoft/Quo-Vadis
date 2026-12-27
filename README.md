@@ -6,13 +6,15 @@ An English-language .NET MAUI diary for Android, based on the Business weekly re
 
 Tap **Today** to open the current week with today’s date highlighted. Turn the phone sideways to see both pages. Past weeks have torn corners. Use **☰ → Diary years** to browse Anno-Planning from December 21, 2026 through 2099, or **Search diary** to find an entry, date or holiday.
 
-The current week opens at the current hour, with a 5 am start for early mornings. Other weeks start at 5 am. Swipe up or down over an appointment column to scroll the whole week together. Tap **Earlier hours** or **Later hours** to jump three hours. The printed spread always includes the full day.
+The current week opens with the current hour in view. Other weeks and early mornings start at 5 am. Swipe vertically over an appointment column to scroll the week or tap **Earlier hours** or **Later hours** to move up to three hours. Scrolling stops with midnight at the bottom and 11:30 pm as the last editable slot. Late in the day, earlier hours fill the rest of the page. The printed spread always includes the full day.
 
 **To do** and **Notes** sit side by side. Swipe inside either list to scroll it independently. Tap **+** to add an item, tap its text to edit it, or check the box to finish a task. Tap the list title for the full list and carry-forward actions.
 
 Tap **Weekly lists** to make more room for appointments. Use the sliders to show **Phone** or **Email** for the week. Both start hidden in portrait unless the week has saved settings. A Monday review can temporarily reveal hidden lists with entries.
 
 [Mon–Thu](mockups/iteration3/diary.png) · [Fri–Sun](mockups/iteration3/weekend.png) · [Lists collapsed](mockups/iteration3/collapsed.png) · [Landscape spread](mockups/iteration3/spread.png) · [Nine leather covers](mockups/iteration3/covers.png) · [Weekly sections](mockups/iteration3/sections.png) · [Diary tools](mockups/iteration3/tools.png)
+
+See the last appointment slots in [portrait](mockups/iteration3/midnight-portrait.png) and [landscape](mockups/iteration3/midnight-landscape.png) with sample entries.
 
 - **Appointments** run from 5 am to midnight every day, including Sunday. The last half-hour starts at 11:30 pm. Tap a line to write or move an appointment. Repeat daily, weekly, monthly or yearly. Edit the first appointment to change the series, or a later occurrence to change just that date.
 - **Dominant** is the new name for Priority. Daily and Anno-Planning boxes still hold multiple items. Check off individual items or tap their text to edit them.
@@ -34,7 +36,7 @@ Open **☰ → Diary tools** for these actions.
 
 ### Keep your entries
 
-**Update in place using the same app ID and signing key.** The diary stores entries in private SQLite storage. On first load, 0.3.2 verifies the entries and preferences and saves a separate private recovery copy. Uninstalling or clearing app data can remove both.
+**Update in place using the same app ID and signing key.** The diary stores entries in private SQLite storage. On first load, 0.3.3 verifies the entries and preferences and saves a separate private recovery copy. Uninstalling or clearing app data can remove both.
 
 Under **☰ → Backup & restore**, choose **Save backup** to keep a separate copy of all years, lists, appointments, repeat exceptions, reminders and preferences. The JSON contains readable entries, so choose a private location. **Restore from backup** checks the file and asks before replacing your diary. Save a current backup first if you want to keep both versions.
 
@@ -105,6 +107,7 @@ node tests/ui.cjs Planner-2027.html
 node tests/reminders-ui.cjs
 node tests/iteration3-ui.cjs
 node tests/portrait-ui.cjs
+node tests/midnight-ui.cjs
 node tests/screens.cjs
 ```
 

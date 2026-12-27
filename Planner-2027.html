@@ -2264,21 +2264,28 @@ globalThis.DiaryDecor = (() => {
   // persisted diary. Rotating, writing and turning to the other half of a
   // week should all preserve it. A new day or week gets a fresh position.
   const timeKey = st => dayKey(st.start) + "/" + dayKey(st.today ?? D.localDate());
+  const visibleHours = st => st.pdf ? 19 : st.portrait ? portraitLayout(st).hours : 12;
   function resetHours(st) {
     const today = st.today ?? D.localDate();
     st.hourDate = timeKey(st);
     st.hourStart = +D.monday(today) === +st.start ? Math.max(5, new Date().getHours()) : 5;
-    return st.hourStart;
   }
-  function hourOffset(st) {
+  function hourOffset(st, hours = visibleHours(st)) {
     if (st.pdf) return 5;
-    return st.hourDate === timeKey(st) ? st.hourStart : resetHours(st);
+    if (st.hourDate !== timeKey(st)) resetHours(st);
+    // Keep the preferred time through a temporary change of orientation.
+    // A deliberate scroll to the end pins midnight across layout changes.
+    const latest = 24 - hours;
+    return st.hourStart === null ? latest : Math.min(st.hourStart, latest);
   }
   function scrollHours(st, deltaHours) {
     if (st.pdf || st.annual || !Number.isFinite(deltaHours)) return false;
-    const old = hourOffset(st);
-    st.hourStart = Math.min(23.5, Math.max(5, Math.round((old + deltaHours) * 2) / 2));
-    return old !== st.hourStart;
+    const hours = visibleHours(st);
+    const old = hourOffset(st, hours);
+    const next = Math.max(5, Math.round((old + deltaHours) * 2) / 2);
+    if (next === old) return false;
+    st.hourStart = next >= 24 - hours ? null : next;
+    return old !== hourOffset(st, hours);
   }
   // Coordinates are in the 750-unit paper viewBox. Use the same window for
   // drawing and for navigation to a particular half-hour from a notification.
@@ -2350,7 +2357,7 @@ globalThis.DiaryDecor = (() => {
   }
   return { holidayKeys, holidayLabel, holidayLines, isPublic, isVacation,
     sectionIcons, iconPath, glyph, visibleMask, firstHour, sectionTop, sectionSizes,
-    resetHours, hourOffset, scrollHours, portraitLayout, fit };
+    resetHours, visibleHours, hourOffset, scrollHours, portraitLayout, fit };
 })();
 
 </script>
@@ -2485,20 +2492,21 @@ globalThis.Paper = (() => {
   }
 
   // A shared half-hour position keeps all the columns on the same baseline.
-  // At night let the page end early rather than pulling past hours back in.
-  function timetable(st, bottom, rows) {
-    const start = A.hourOffset(st) * 2;
-    const count = Math.min(rows, 48-start);
+  function timetable(st, bottom, hours = A.visibleHours(st)) {
+    const start = A.hourOffset(st, hours) * 2;
+    const count = hours * 2;
     const pad = st.pdf ? 0 : st.portrait ? 60 : 31;
     const first = A.firstHour(st) + (start > 10 ? pad : 0);
-    const space = bottom - first - pad;
-    const step = space / Math.max(rows/2, count + (start + count === 48 ? 1 : 0));
+    // At the last window replace the Later hours control with just the
+    // midnight label. The printed spread keeps its original full-day scale.
+    const footer = start + count < 48 ? pad : st.portrait ? 20 : 14;
+    const step = st.pdf ? (bottom - first) / (count + 1) : (bottom - first - footer) / count;
     return {bottom, start, count, pad, first, step, end:first + count*step};
   }
 
   function scheduleControls(st, x, width, grid) {
     if (st.pdf) return "";
-    const {bottom,start,count,pad,first,step,end} = grid;
+    const {bottom,start,count,pad,first,step} = grid;
     const size = st.portrait ? 21 : 15;
     const center = x+width/2;
     function jump(up, y) {
@@ -2512,12 +2520,7 @@ globalThis.Paper = (() => {
       return path + text(center+10, mid+size*.35, caption, size, "mark", "middle") +
         hit(x, y-4, width, height, up ? "earlierHours" : "laterHours", caption);
     }
-    // After a late start, the empty paper below midnight also accepts a
-    // vertical drag. It has no appointment action on a tap.
-    const tail = bottom - end;
-    const blank = tail > pad ? '<rect class="hour-slot timeline-end" aria-hidden="true" x="' + x +
-      '" y="' + end + '" width="' + width + '" height="' + tail + '" fill="transparent"/>' : "";
-    return blank + (start > 10 ? jump(true,first-pad) : "") +
+    return (start > 10 ? jump(true,first-pad) : "") +
       (start+count < 48 ? jump(false,bottom-pad) : "");
   }
 
@@ -2751,7 +2754,7 @@ globalThis.Paper = (() => {
 
   function portraitWeek(st, side) {
     const layout = A.portraitLayout(st);
-    const grid = timetable(st,layout.bottom,layout.hours * 2);
+    const grid = timetable(st,layout.bottom,layout.hours);
     const left = inset, width = portraitWidth, days = side ? 3 : 4;
     const col = width / days;
     let s = "";
@@ -2764,7 +2767,7 @@ globalThis.Paper = (() => {
   function weekPage(st, side) {
     if (st.portrait && !st.pdf) return portraitWeek(st,side);
     const {left, right, col} = pageBox(side);
-    const grid = timetable(st,st.h - (st.pdf ? 239 : 112),st.pdf ? 38 : 24);
+    const grid = timetable(st,st.h - (st.pdf ? 239 : 112));
     let s = "";
     for (let i = 0; i < (side ? 2 : 4); i++) {
       s += daily(st, D.add(st.start, side*4+i), left + col*i, col, grid, i === (side ? 1 : 3));
@@ -3162,7 +3165,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       year: buildYear,
       version,
       build,
-    } = window.DiaryBuild || { year: 2026, version: "0.3.2", build: "9" };
+    } = window.DiaryBuild || { year: 2026, version: "0.3.3", build: "10" };
     const logo = '<img class="q-studio-logo" alt="Chunky Corduroy Studios" src="studio.webp">';
     return (
       '<div class="q-inner q-about">' +
@@ -3816,7 +3819,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     ]
       .map(([a, i, t, s]) => entryRow(a, i, t, s))
       .join("");
-    const { version, build } = window.DiaryBuild || { version: "0.3.2", build: 9 };
+    const { version, build } = window.DiaryBuild || { version: "0.3.3", build: 10 };
     panel(
       "menu",
       "Quo Vadis",
@@ -5265,8 +5268,8 @@ globalThis.DiaryUI = function createDiaryUI(api) {
 
   function revealTime(slot) {
     const t = Number(slot.slice(0,2)) + (slot.endsWith("30") ? .5 : 0);
-    const start = DiaryDecor.hourOffset(state);
-    const hours = state.portrait ? DiaryDecor.portraitLayout(state).hours : 12;
+    const hours = DiaryDecor.visibleHours(state);
+    const start = DiaryDecor.hourOffset(state, hours);
     if (t < start || t >= start + hours) {
       DiaryDecor.scrollHours(state,t - start);
     }
@@ -5366,6 +5369,13 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     origin.dragging = true;
     const target = origin.top + dy / origin.height;
     if (DiaryDecor.scrollHours(state,target - DiaryDecor.hourOffset(state))) draw();
+    // Discard excess drag at either edge so reversing direction responds
+    // immediately, even without lifting the finger.
+    const edge = Math.max(5, Math.min(24 - DiaryDecor.visibleHours(state), target));
+    if (target !== edge) {
+      origin.top = edge;
+      origin[1] = e.clientY;
+    }
   });
   paper.addEventListener("wheel", e => {
     if (state.annual || !overlay.hidden || e.ctrlKey || !e.deltaY || e.target.closest(".week-list")) return;

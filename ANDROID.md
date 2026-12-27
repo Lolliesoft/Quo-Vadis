@@ -23,7 +23,7 @@ adb -d install -r artifacts/QuoVadis-2027.apk
 
 Keep the same package ID and signing key for every update. If Android reports an incompatible signature, stop and check the signing identity. **Uninstalling the app or clearing its storage can erase your entries and private snapshots.**
 
-Version 0.3.2 keeps the same SQLite tables and entry keys as 0.3.1. On first load it compares the entries and preferences returned to the screen with a second read in the same transaction. It saves a verified recovery copy inside the app, leaves the 0.3.1 copy intact and records only counts in the Android log. If the file cannot be saved, the diary remains available and the copy is retried on the next load. Keep an independent backup outside the app as well.
+Version 0.3.3 keeps the same SQLite tables and entry keys as 0.3.2. On first load it compares the entries and preferences returned to the screen with a second read in the same transaction. It saves a verified recovery copy inside the app, leaves earlier copies intact and records only counts in the Android log. If the file cannot be saved, the diary remains available and the copy is retried on the next load. Keep an independent backup outside the app as well.
 
 In portrait, Sunday appears only on **Fri–Sun**. Both tabs share the same weekly entries and scroll positions. Swipe vertically inside **To do** or **Notes** to scroll just that list. The **+** button adds an item, the checkbox marks it done and the text opens the editor. Tap the list title to see all items. Tap **Weekly lists** to collapse or expand the area. Rotation preserves the position of the shared schedule. Landscape and PDF keep the original Sunday strip.
 
@@ -36,6 +36,7 @@ Open **☰ → Backup & restore → Save backup** and choose a private location 
 ## Using the diary
 
 - Tap **Today** to open the week and page containing the highlighted date. The diary starts on Monday, 21 December 2026. Scroll the schedule vertically from 5 AM to midnight. Every day, including Sunday, has half-hour starts from 5 AM through 11:30 PM.
+- Scrolling stops with midnight at the bottom. On a late start the diary fills the screen with the preceding hours. If you scroll to the end and then rotate the phone or collapse the weekly lists, midnight stays in view.
 - Tap a time to add an appointment. Change its date or time to reschedule, or choose a daily, weekly, monthly or yearly repeat. Tap a **Dominant** box to keep several items on the same day.
 - Open **Year** for the Anno-Planning spread. Use **☰ → Diary years** to revisit another year. Search the diary to find an entry across years.
 - Open **☰ → Weekly sections** or tap the sliders next to **Weekly lists**. Phone and Email start hidden in portrait unless the week has saved visibility settings. Turning a list back on reveals its saved items. Portrait choices are stored separately and leave the landscape and print layout intact. A Monday review temporarily reveals filled hidden lists for that week.
@@ -88,6 +89,7 @@ node tests/calendar.test.cjs
 node tests/reminders-ui.cjs
 node tests/iteration3-ui.cjs
 node tests/portrait-ui.cjs
+node tests/midnight-ui.cjs
 ```
 
 The calendar parser tests run without Android. The reminder UI test uses Chrome and playwright-core with a simulated native bridge. Use a test device or emulator for practice entries and restore checks.

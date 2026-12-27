@@ -153,21 +153,28 @@ globalThis.DiaryDecor = (() => {
   // persisted diary. Rotating, writing and turning to the other half of a
   // week should all preserve it. A new day or week gets a fresh position.
   const timeKey = st => dayKey(st.start) + "/" + dayKey(st.today ?? D.localDate());
+  const visibleHours = st => st.pdf ? 19 : st.portrait ? portraitLayout(st).hours : 12;
   function resetHours(st) {
     const today = st.today ?? D.localDate();
     st.hourDate = timeKey(st);
     st.hourStart = +D.monday(today) === +st.start ? Math.max(5, new Date().getHours()) : 5;
-    return st.hourStart;
   }
-  function hourOffset(st) {
+  function hourOffset(st, hours = visibleHours(st)) {
     if (st.pdf) return 5;
-    return st.hourDate === timeKey(st) ? st.hourStart : resetHours(st);
+    if (st.hourDate !== timeKey(st)) resetHours(st);
+    // Keep the preferred time through a temporary change of orientation.
+    // A deliberate scroll to the end pins midnight across layout changes.
+    const latest = 24 - hours;
+    return st.hourStart === null ? latest : Math.min(st.hourStart, latest);
   }
   function scrollHours(st, deltaHours) {
     if (st.pdf || st.annual || !Number.isFinite(deltaHours)) return false;
-    const old = hourOffset(st);
-    st.hourStart = Math.min(23.5, Math.max(5, Math.round((old + deltaHours) * 2) / 2));
-    return old !== st.hourStart;
+    const hours = visibleHours(st);
+    const old = hourOffset(st, hours);
+    const next = Math.max(5, Math.round((old + deltaHours) * 2) / 2);
+    if (next === old) return false;
+    st.hourStart = next >= 24 - hours ? null : next;
+    return old !== hourOffset(st, hours);
   }
   // Coordinates are in the 750-unit paper viewBox. Use the same window for
   // drawing and for navigation to a particular half-hour from a notification.
@@ -239,5 +246,5 @@ globalThis.DiaryDecor = (() => {
   }
   return { holidayKeys, holidayLabel, holidayLines, isPublic, isVacation,
     sectionIcons, iconPath, glyph, visibleMask, firstHour, sectionTop, sectionSizes,
-    resetHours, hourOffset, scrollHours, portraitLayout, fit };
+    resetHours, visibleHours, hourOffset, scrollHours, portraitLayout, fit };
 })();

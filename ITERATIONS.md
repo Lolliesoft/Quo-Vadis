@@ -50,6 +50,7 @@ Request [notification permission](https://developer.android.com/develop/ui/compo
 - [x] Add calendar import with review, PDF output through Android printing and a home-screen widget with Today, This week, Dominant and privacy options.
 - [x] In portrait, give Sunday a full column on Fri–Sun only. Place the collapsible weekly lists below the three days.
 - [x] Share weekly lists across both portrait tabs. Show To do and Notes side by side with independent scrolling. Keep Phone and Email available in Weekly sections. Distinguish teal holidays from Today.
+- [x] Stop the schedule at midnight in both orientations and fill the page with the preceding hours. Check all 38 half-hour starts and reverse a swipe at the boundary.
 
 ### Device checks
 
@@ -57,6 +58,7 @@ Request [notification permission](https://developer.android.com/develop/ui/compo
 - [x] Update version 0.2.3 to 0.3.0 on a physical Android phone. Confirm that the original install time stays unchanged and all existing records match the pre-upgrade snapshot. Keep backups, live data and signing keys outside this repository.
 - [x] Update 0.3.0 to 0.3.1 in place on Android and verify all entries against the private recovery copy. Compare landscape and print previews from both packages pixel for pixel in light and dark modes with sample entries.
 - [x] Update 0.3.1 to 0.3.2 in place on Android. Verify entries and preferences on first launch and check the installed APK against the signed release. Test independent list swipes with sample entries and repeat the light and dark landscape and print comparisons.
+- [x] Update 0.3.2 to 0.3.3 in place on Android. Verify the recovery copy and confirm the final half-hour and midnight labels on the phone. Test both orientations with sample entries and compare daytime and PDF views with 0.3.2.
 - [ ] On a test diary, try a Sunday at 5 am and 11:30 pm, edit one repeating occurrence, carry selected items and repeat the same calendar import. Inspect the saved PDF and confirm the widget can hide details.
 - [ ] Use the diary alongside the paper version for one week. Review missed taps, small text, Sunday navigation and any unwanted alerts before adding features.
 
