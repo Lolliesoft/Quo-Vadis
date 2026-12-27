@@ -41,8 +41,19 @@ Request [notification permission](https://developer.android.com/develop/ui/compo
 
 ## 3 · Make it dependable for daily use
 
-- [ ] Export a private backup and restore it into a clean test installation. Verify appointments, priorities, weekly blocks and preferences, then rebuild future reminders without duplicates.
-- [ ] Install an update over the previous APK and check that the diary survives. Keep personal backups, live data and signing keys outside this repository.
+- [x] Before upgrading, keep a private recovery copy and verify that entries, IDs, flags, reminder settings and delivery history survive the migration. Cover corruption, rollback and clean restore in automated storage tests.
+- [x] Add Today, date highlighting, search and Anno-Planning navigation from December 21, 2026 through 2099. Rename Priority to Dominant without changing old entry keys.
+- [x] Extend appointments from 5 am to midnight in half-hour slots every day, including Sunday. Support moving appointments, repeating series and single-date exceptions.
+- [x] Add System, Light and Dark themes, writing fonts, covers and an About page. Let each week hide unused sections and redistribute space. Default to Mobile, Send, Checklist and Notepad icons.
+- [x] Offer manual carry-forward for unfinished daily Dominant, Phone, Email, To do and Notes items. Keep it off by default, require review and protect existing entries on both pages.
+- [x] Show Canadian and US holidays, equinoxes and solstices. Allow separate holiday and vacation colours.
+- [x] Add calendar import with review, PDF output through Android printing and a home-screen widget with Today, This week, Dominant and privacy options.
+
+### Device checks
+
+- [ ] Save a backup and restore it into a clean test installation. Verify appointments, lists, repeat exceptions, vacation dates, section visibility and preferences. Check future reminders for duplicates.
+- [x] Update version 0.2.3 to 0.3.0 on a physical Android phone. Confirm that the original install time stays unchanged and all existing records match the pre-upgrade snapshot. Keep backups, live data and signing keys outside this repository.
+- [ ] On a test diary, try a Sunday at 5 am and 11:30 pm, edit one repeating occurrence, carry selected items and repeat the same calendar import. Inspect the saved PDF and confirm the widget can hide details.
 - [ ] Use the diary alongside the paper version for one week. Review missed taps, small text, Sunday navigation and any unwanted alerts before adding features.
 
 ## 4 · Optional iPhone build

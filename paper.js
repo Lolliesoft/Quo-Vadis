@@ -1,7 +1,7 @@
 // The spread uses the same 750-unit page width in both orientations.
 // All lettering and rules stay vector-sharp when zooming or changing phones.
 globalThis.Paper = (() => {
-  const D = DiaryDates;
+  const D = DiaryDates, A = DiaryDecor;
   const months = "January February March April May June July August September October November December".split(" ");
   const weekdays = "Sunday Monday Tuesday Wednesday Thursday Friday Saturday".split(" ");
   const categories = ["Phone", "Email", "To do", "Notes"];
@@ -27,82 +27,184 @@ globalThis.Paper = (() => {
     return {left, right, col:(right - left) / 4};
   };
 
-  function writing(x, y, s, w, size = 24, tilt = -2) {
-    if (!s) return "";
-    const max = Math.floor(w / (size * .31));
-    const trimmed = s.length > max ? s.slice(0, max - 1) + "…" : s;
-    const fit = `data-width="${w}" lengthAdjust="spacingAndGlyphs"`;
-    return text(x, y, trimmed, size, "hand", "start", `transform="rotate(${tilt} ${x} ${y})" ${fit}`);
+  const isToday = (st, d) => !st.pdf && +d === +st.today;
+  const holidayEnabled = st => st.settings?.colorHolidays !== false;
+  const todayFill = "var(--q-todaywash,#fff2ec)";
+  const vacationFill = "var(--qt-vacwash,#dbf1ee)";
+  const holidayFill = "var(--qt-holwash,#f8e6d5)";
+  const blue = "var(--q-ink,#006494)";
+  const todayInk = "var(--q-today,#bc422c)";
+  const vacationInk = "var(--qt-vac,#00675d)";
+  const highlight = "var(--q-wash,#d7e1f1)";
+
+  function writing(st, x, y, s, w, size = 24, tilt = -2) {
+    if (!s || w <= 0) return "";
+    const face = st.settings?.pen ?? 0;
+    const adjusted = size * ([1,.95,.92,.76,.80][face] ?? 1);
+    const max = Math.max(2, Math.floor(w / (size * .31)));
+    const letters = Array.from(s);
+    const trimmed = letters.length > max ? letters.slice(0, max - 1).join("") + "…" : s;
+    const fit = 'data-width="' + w + '" lengthAdjust="spacingAndGlyphs"';
+    const rotation = face >= 3 ? "" : ' transform="rotate(' + tilt + " " + x + " " + y + ')"';
+    return text(x, y, trimmed, adjusted, "hand", "start", fit + rotation);
   }
 
   function appointment(st, slot, x, y, w, size, tilt) {
     const mark = st.isPriority(slot);
-    const star = mark ? `<path transform="translate(${x} ${y-12})" fill="#b34321" d="M6 0 7.6 4.1 12 4.6 8.6 7.5 9.7 12 6 9.4 2.3 12 3.4 7.5 0 4.6 4.4 4.1Z"/>` : "";
+    const star = mark ? '<path transform="translate(' + x + " " + (y-12) + ')" fill="' + todayInk +
+      '" d="M6 0 7.6 4.1 12 4.6 8.6 7.5 9.7 12 6 9.4 2.3 12 3.4 7.5 0 4.6 4.4 4.1Z"/>' : "";
     const gap = mark ? 15 : 0;
-    return star + writing(x + gap, y, st.read(slot), w - gap, size, tilt);
+    return star + writing(st, x + gap, y, st.read(slot), w - gap, size, tilt);
   }
 
-  function priority(x, y, w) {
-    return text(x, y, "Priority", 13) + line(x + 42, y - 2, x + w - 4, y - 2, "light-rule");
+  function dominant(st, x, y, w) {
+    return text(x, y, "Dominant", st.portrait ? 18 : 15, "blue") +
+      line(x + (st.portrait ? 76 : 65), y - 2, x + w - 4, y - 2, "light-rule");
   }
 
-  // The editor supplies open priorities first. Reserve room for the count on
-  // the last visible line so the handwriting never runs under it.
+  function item(st, row, x, y, w, size, tilt, overflow = 0) {
+    const more = overflow > 0 ? "+" + overflow : "";
+    const countWidth = more ? 7 + 10 * more.length : 0;
+    const carried = row.carried && !row.done;
+    const width = w - countWidth - (carried ? 22 : 0);
+    let ink = writing(st, x, y, row.text.replace(/\s+/g, " "), width, size, tilt);
+    if (row.done || carried) ink = '<g class="' + (row.done ? "crossed" : "carried") + '">' + ink + "</g>";
+    if (carried) {
+      ink += '<path d="M' + (x + w - countWidth - 18) + ' ' + (y - size*.3) +
+        'h16l-6-5m6 5-6 5" stroke="' + blue + '" stroke-width="2" fill="none"/>';
+    }
+    if (more) ink += rect(x+w-countWidth, y-17, countWidth, 21, highlight, 5) +
+      text(x+w-countWidth/2, y-1, more, 15, "mark", "middle");
+    return ink;
+  }
+
+  // Keep the original /priority key so existing diary entries stay attached to their dates.
   function priorityLines(st, key, x, y, w, size, capacity, firstY = y) {
     const rows = st.priorityItems?.(key);
-    if (!rows) return writing(x, y, st.read(key), w, size);
-    const overflow = rows.length - capacity;
+    if (!rows) return writing(st, x, y, st.read(key), w, size);
     const top = rows.length > 1 ? firstY : y;
-    return rows.slice(0, capacity).map((row, i) => {
-      const more = i === capacity - 1 && overflow > 0 ? "+" + overflow : "";
-      const width = more ? w - 6 - 9 * more.length : w;
-      const baseline = top + i * (size + 1);
-      const ink = writing(x, baseline, row.text.replace(/\s+/g, " "), width, size, i % 2 ? -1 : -2);
-      return (row.done ? '<g class="crossed">' + ink + '</g>' : ink) +
-        (more ? text(x + w, baseline, more, 15, "mark", "end") : "");
+    return rows.slice(0, capacity).map((row, i) =>
+      item(st, row, x, top + i * (size + 1), w, size, i % 2 ? -1 : -2,
+        i === capacity-1 ? rows.length-capacity : 0)).join("");
+  }
+
+  function dayLabel(st, d) {
+    return [label(d), isToday(st,d) ? "Today" : "", A.holidayLabel(d),
+      A.isVacation(d, st.settings) ? "Vacation" : ""].filter(Boolean).join(" · ");
+  }
+
+  function heading(st, d, x, top, w) {
+    const current = isToday(st, d);
+    const away = A.isVacation(d, st.settings);
+    const small = name(d).length > 8;
+    const weekday = text(x + 5, top + 26, name(d), small ? 24 : 26, current ? "current-day" : "",
+      "start", small ? 'textLength="109" lengthAdjust="spacingAndGlyphs"' : "");
+    const monthLine = away ?
+      rect(x + 5, top + 32, w - 10, 21, vacationFill, 4) +
+      '<path d="M2 12a10 10 0 0 1 20 0H2Zm5.5 0Q8 6 12 2q4 4 4.5 10M12 12v9M6 21h12M12 1v1" transform="translate(' +
+      (x+11) + ' ' + (top+33) + ') scale(.8)" fill="none" stroke="' + vacationInk + '" stroke-width="2"/>' +
+      text(x+38, top+49, "VACATION", 17, "vacation", "start", 'letter-spacing="1.2"') :
+      text(x+6, top+48, "(" + pad(d.getUTCMonth()+1) + ") " + month(d), 17, current ? "current-day" : "blue");
+    const number = current ?
+      '<circle cx="' + (x+w-26) + '" cy="' + (top+10) + '" r="22" fill="' + todayInk + '"/>' +
+      text(x+w-26, top+21, d.getUTCDate(), 32, "number today-number", "middle") :
+      text(x+w-5, top+29, d.getUTCDate(), 37, "number", "end");
+    return weekday + monthLine + number;
+  }
+
+  function annotation(st, labels, right, bottom, compact = false) {
+    // Boxing Day and the first day of Kwanzaa can share their date with
+    // the U.S. observance of Christmas. Keep the same space for entries.
+    const size = labels.length > 2 ? (compact ? 9 : 11) : (compact ? 13 : 17);
+    const step = size + (compact ? 1 : 2);
+    return labels.map(({label,publicDay}, i) => {
+      const value = label.toUpperCase();
+      const y = bottom - (labels.length - 1 - i) * step;
+      const coloured = holidayEnabled(st) && publicDay;
+      const fit = value.length * size * .61 > 154 ? 'textLength="152" lengthAdjust="spacingAndGlyphs"' : "";
+      return (coloured ? rect(right-156, y-step+4, 159, step, holidayFill, 2) : "") +
+        text(right, y, value, size, coloured ? "holiday public" : "holiday blue", "end", fit);
     }).join("");
   }
 
-  function heading(d, x, top, w) {
-    return text(x + 5, top + 26, name(d), 25) +
-      text(x + 6, top + 48, `(${pad(d.getUTCMonth()+1)}) ${month(d)}`, 17, "blue") +
-      text(x + w - 5, top + 29, d.getUTCDate(), 37, "number", "end");
+  const weeklyBottom = st => st.h - (st.pdf ? 239 : st.portrait ? 177 : 112);
+
+  // A shared half-hour position keeps all the columns on the same baseline.
+  // At night let the page end early rather than pulling past hours back in.
+  function timetable(st, bottom) {
+    const start = A.hourOffset(st) * 2;
+    const rows = st.pdf ? 38 : 24;
+    const count = Math.min(rows, 48-start);
+    const pad = st.pdf ? 0 : st.portrait ? 44 : 31;
+    const first = A.firstHour(st) + (start > 10 ? pad : 0);
+    const space = bottom - first - pad;
+    const step = space / Math.max(rows/2, count + (start + count === 48 ? 1 : 0));
+    return {start, count, pad, first, step, end:first + count*step};
+  }
+
+  function scheduleControls(st, x, width, bottom) {
+    if (st.pdf) return "";
+    const {start,count,pad,first,step,end} = timetable(st,bottom);
+    const size = st.portrait ? 18 : 15;
+    const center = x+width/2;
+    const laterSunday = st.portrait && start+count === 48 && start+12 < 48;
+    function jump(up, y) {
+      const caption = up ? "Earlier hours" : laterSunday ? "Later Sunday hours" : "Later hours";
+      const arrow = up ? -1 : 1;
+      const height = up ? pad + 4 - Math.min(17,step*.6) : pad;
+      const mid = y+height/2-4;
+      const path = '<path d="M-7 -3 0 4 7 -3" transform="translate(' + (center-size*(!up && laterSunday ? 5 : 3.36)) +
+        ' ' + mid + ') scale(1 ' + arrow + ')" fill="none" stroke="' + blue +
+        '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>';
+      return path + text(center+10, mid+size*.35, caption, size, "mark", "middle") +
+        hit(x, y-4, width, height, up ? "earlierHours" : "laterHours", caption);
+    }
+    // After a late start, the empty paper below midnight also accepts a
+    // vertical drag. It has no appointment action on a tap.
+    const tail = bottom - end;
+    const blank = tail > pad ? '<rect class="hour-slot timeline-end" aria-hidden="true" x="' + x +
+      '" y="' + end + '" width="' + width + '" height="' + tail + '" fill="transparent"/>' : "";
+    return blank + (start > 10 ? jump(true,first-pad) : "") +
+      (start+count < 48 || laterSunday ? jump(false,bottom-pad) : "");
   }
 
   function daily(st, d, x, col, bottom, endCol) {
-    const key = D.key(d), first = st.portrait ? 206 : 180;
-    const step = (bottom - first - 16) / 13;
-    const headerY = first - 25;
-    const holiday = key === "2027-11-11";
-    const lines = (st.portrait ? 3 : 2) - (holiday ? 1 : 0);
-    let s = heading(d, x, 25, col) + priority(x + 6, 92, col - 9) +
+    const key = D.key(d), {start,count,first,step,end} = timetable(st,bottom);
+    const headerY = A.firstHour(st) - 25;
+    const labels = A.holidayLines(d);
+    const lines = (st.portrait ? 3 : 2) - (labels.length ? 1 : 0);
+    let s = isToday(st,d) ? rect(x+1, 10, col-2, bottom-10, todayFill, 8) : "";
+    s += heading(st, d, x, 25, col) + dominant(st, x + 6, 95, col - 9) +
       line(x, 27, x, headerY) + line(x, headerY, x + col - 49, headerY) +
-      text(x + col - 6, headerY, counter(d), 12, "blue", "end");
-    if (holiday) {
-      s += text(x + col - 6, headerY - 25, "VETERANS DAY (USA)", 10, "mark", "end") +
-        text(x + col - 6, headerY - 13, "REMEMBRANCE DAY (CAN)", 10, "mark", "end");
-    }
-    s += priorityLines(st, key + "/priority", x + 9, 116, col - 17, 23, lines, 114);
-    s += hit(x, 14, col, headerY - 8, "edit/" + key + "/priority", label(d) + " · Priority or appointment");
-    for (let hour = 8; hour <= 21; hour++) {
-      const y = first + (hour - 8) * step;
-      s += line(x + 18, y + 2, x + col - (endCol ? 33 : 6), y + 2, "dot") +
-        text(x + 6, y + 3, hour, st.portrait ? 19 : 15, "", "middle");
-      if (hour < 21) s += text(x + 6, y + step / 2 + 3, "30", st.portrait ? 13 : 10, "", "middle");
-      if (endCol) s += text(x + col - 1, y + 3, civil(hour), st.portrait ? 13 : 11, "", "end");
-      for (let half = 0; half < (hour === 21 ? 1 : 2); half++) {
-        const slot = time(hour * 2 + half), slotKey = key + "/" + slot;
-        const baseline = y + half * step / 2;
-        const entry = st.read(slotKey);
-        const paired = st.read(key + "/" + time(hour * 2 + 1 - half));
-        if (entry) {
-          s += appointment(st, slotKey, x + 21, baseline, col - (endCol && !half ? 55 : 31),
-            paired ? Math.min(step / 2 + 1, 24) : Math.min(step * .72, 26), half ? 1 : -1.5);
-        } else if (holiday && slot === "08:30" && !paired) {
-          s += text(x + 22, baseline + 3, "Holiday   (USA)", 16, "blue", "start", 'opacity=".76"');
-        }
-        s += hit(x, baseline - .3 * step, col, step / 2, "edit/" + slotKey, slot, false);
+      text(x + col - 6, headerY, counter(d), 12, "blue", "end") +
+      annotation(st, labels, x+col-6, headerY-(st.portrait?15:11), !st.portrait) +
+      priorityLines(st, key + "/priority", x + 9, st.portrait ? 119 : 116, col - 17, st.portrait ? 26 : 21, lines);
+    s += hit(x, 9, col, A.firstHour(st)-15, "edit/" + key + "/priority", dayLabel(st,d) + " · Dominant or appointment");
+    for (let i = 0; i < count; i++) {
+      const half = start+i, slot = time(half), slotKey = key+"/"+slot;
+      const hour = Math.floor(half/2), full = half%2 === 0;
+      const y = first + step*i;
+      const size = Math.min(st.portrait ? 19 : 15, step*1.04);
+      if (full) {
+        s += line(x+18, y+2, x+col-(endCol ? 33 : 6), y+2, "dot") +
+          text(x+6, y+3, hour, size, "", "middle");
+        if (endCol) s += text(x+col-1, y+3, civil(hour), size*.71, "", "end");
+      } else {
+        s += text(x+6, y+3, i ? "30" : slot, i ? size*.7 : size*.76, "", i ? "middle" : "start");
       }
+      if (st.read(slotKey)) {
+        const crowded = (i+1 < count && st.read(key+"/"+time(half+1))) ||
+          (i && st.read(key+"/"+time(half-1)));
+        const left = !i && !full ? 48 : 21;
+        const inkSize = Math.min(28, step*(crowded ? 1 : 1.36), i ? 28 : 23);
+        s += appointment(st, slotKey, x+left, y, col-left-(endCol && full ? 34 : 10),
+          inkSize, full ? -1.1 : .6);
+      }
+      s += hit(x, y-Math.min(17,.6*step), col, step, "edit/"+slotKey, label(d)+" "+slot, true, "hour-slot");
+    }
+    if (start + count === 48) {
+      s += text(x+6, end+3, "24", st.portrait ? 17 : 13, "blue", "middle");
+      if (endCol) s += text(x+col-1, end+3, "Midnight · 12 am", st.portrait ? 13 : 11, "blue", "end");
     }
     return s;
   }
@@ -121,13 +223,13 @@ globalThis.Paper = (() => {
       const first = row.find(Boolean);
       if (!first) return;
       const yy = top + 34 + i * 10;
-      if (+D.monday(first) === +start) s += rect(x + 1, yy - 8, w - 2, 10, "#ccdeec");
+      if (+D.monday(first) === +start) s += rect(x + 1, yy - 8, w - 2, 10, highlight);
       s += text(x + 9, yy, D.week(first), 8.6, "mark", "middle");
       row.forEach((date, j) => {
         if (date) s += text(x + cw * (j + 1.5) + 3, yy, date.getUTCDate(), 8.7, "mini", "middle");
       });
     });
-    return s + hit(x, top, w, 90, "year/" + (m < 6 ? 0 : 1), "Open Anno-Planning");
+    return s + hit(x, top, w, 90, "year/" + D.key(d), "Open Anno-Planning for " + months[m] + " " + y);
   }
 
   function indexBlock(st, x, w, first) {
@@ -142,89 +244,123 @@ globalThis.Paper = (() => {
     return s;
   }
 
-  function noteMark(i, x, y) {
-    const paths = [
-      '<rect x="3" y="1" width="12" height="20" rx="1.5"/><path d="M3 17h12M8 19h2M8 3h2"/>',
-      '<text x="0" y="17" font-family="Figure" font-weight="700" font-size="21" fill="currentColor" stroke="none">@</text>',
-      '<path d="M2 4h15l1 16H1zM5 2v4M9 2v4M13 2v4M5 11l2.5 3 5-5"/>',
-      '<path d="M3 20l1-5L14 1l3 2L7 17zM12 4l3 2M4 15l3 2"/>'
-    ];
-    return `<g transform="translate(${x} ${y})" color="#006494" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round">${paths[i]}</g>`;
-  }
-
   function notes(st, x, w, h) {
-    const top = st.portrait ? 206 : 180;
-    let s = indexBlock(st, x + 1, w - 1, top) + line(x, top, x, h-31);
-    const cuts = [0,.194,.389,.648,1].map(n => top + n * (h - top - 29));
-    categories.forEach((cat, i) => {
-      const y = cuts[i], slot = D.key(st.start) + "/note" + i;
-      if (i) s += line(x, y, x + w, y);
-      s += noteMark(i, x + 4, y + 6);
-      const rows = st.noteItems(slot) ?? st.read(slot).split("\n").map(text => ({text}));
-      const capacity = Math.floor((cuts[i+1]-y-6)/26);
-      rows.slice(0, capacity).forEach((row,j) => {
-        const yy = y + 26 + j*26, more = j === capacity-1 && rows.length > capacity;
-        const msg = row.text.replace(/\s+/g, " ");
-        const entry = writing(x + 32, yy, msg, w - (more ? 88 : 54), 24, j % 2 ? 0 : -1.3);
-        if (row.done) s += '<g class="crossed">' + entry + '</g>';
-        else if (row.carried) {
-          s += '<g class="carried">' + entry + '</g>' +
-            `<path d="M${x+w-23} ${yy-7}h16l-6-5m6 5-6 5" stroke="#006494" stroke-width="2" fill="none"/>`;
-        } else s += entry;
-        if (more) s += text(x+w-30, yy, "+" + (rows.length-capacity), 15, "blue", "end");
+    const blocks = A.sectionSizes(st);
+    const top = A.sectionTop(st), miniTop = st.portrait ? 77 : 68;
+    let s = indexBlock(st, x + 1, w - 1, miniTop + 114) + line(x, top, x, h-31);
+    if (!st.pdf) {
+      const start = miniTop + 90, center = (top + start) / 2;
+      const size = st.portrait ? 22 : 18;
+      s += '<path d="M3 6h3M10 6h11M3 12h11m4 0h3M3 18h3m4 0h11M10 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM18 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM10 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z" transform="translate(' +
+        (x + 7) + ' ' + (center-12) + ')" fill="none" stroke="' + blue + '" stroke-width="2"/>' +
+        text(x+40, center+size*.35, "Sections", size, "mark") +
+        text(x+w-6, center+size*.35, blocks.length + "/4", size-1, "mark", "end") +
+        hit(x, start, w, top-start, "sections", "Weekly sections and icons");
+    }
+    for (const block of blocks) {
+      const {i,y,height,lines,step} = block;
+      const slot = D.key(st.start) + "/note" + i;
+      const rows = st.noteItems?.(slot) ?? (st.read(slot) || "").split("\n").filter(Boolean).map(text => ({text}));
+      const iconSize = st.portrait ? 32 : 23;
+      const size = st.portrait ? (st.pdf ? 26 : 29) : 23;
+      const left = x+iconSize+11;
+      const right = x+w-11;
+      s += line(x, y, x+w, y, y === top ? "light-rule" : "rule") +
+        '<g data-week-icon="' + i + '" transform="translate(' + (x+6) + ' ' + (y+6) + ') scale(' + (iconSize/24) +
+        ')" color="' + blue + '" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">' +
+        A.iconPath(i, st.settings?.glyphs?.[i]) + "</g>";
+      rows.slice(0, lines).forEach((row,j) => {
+        const yy = y + step * (j+.86);
+        s += item(st, row, left, yy, right-left, size, j % 2 ? 0 : -1.2, j === lines-1 ? rows.length-lines : 0);
       });
-      s += hit(x, y, w, cuts[i+1]-y, "edit/" + slot, "Weekly " + cat.toLowerCase());
-    });
+      s += hit(x, y, w, height, "edit/" + slot, "Weekly " + categories[i] + " · " + rows.length + " items");
+    }
+    if (!blocks.length && !st.pdf) {
+      const center = (h+top-30)/2;
+      s += text(x+w/2, center-20, "All sections hidden", 24, "blue", "middle") +
+        rect(x+w/2-91, center+5, 182, 70, highlight, 24) +
+        text(x+w/2, center+49, "Show all", 23, "mark", "middle") +
+        hit(x+12, center-5, w-24, 90, "showAll", "Show all weekly sections");
+    }
     const tabY = h * .78;
-    return s + rect(709, tabY, 50, 17, "#006494", 8) +
-      text(728, tabY + 13, D.week(st.start), 13, "mark", "middle", 'style="fill:white"') +
-      hit(690, tabY - 26, 60, 72, "menu", "Planner menu");
+    return s + rect(709, tabY, 50, 17, blue, 8) +
+      text(728, tabY + 13, D.week(st.start), 13, "mark on-ink", "middle") +
+      hit(711, tabY - 26, 39, 72, "menu", "Planner menu");
   }
 
   function sunday(st, side, bottom) {
     const {left, col} = pageBox(side), d = D.add(st.start, 6), key = D.key(d);
-    const continuation = side && st.portrait ? 39 : 0;
-    const row = (st.h - bottom - 54 - continuation) / 2;
-    let s = "";
+    const continuation = side && st.portrait && !st.pdf ? 39 : 0;
+    const labels = A.holidayLines(key);
+    const title = dayLabel(st,d) + " · Dominant or appointment";
+    const today = isToday(st,d), away = A.isVacation(key, st.settings);
+    let s = today ? rect(left, bottom, col * (side ? 2 : 4) - 4, st.h-bottom-20, todayFill, 8) : "";
     if (!side) {
+      const limit = st.portrait ? (labels.length ? 2 : 4) : (labels.length ? 1 : 2);
       s += line(left, bottom, left + col * 2 - 6, bottom) +
         line(left, bottom, left, st.h - 26) +
-        heading(d, left, bottom + 7, col) + priority(left + col + 5, bottom + 21, col - 12) +
-        priorityLines(st, key + "/priority", left + col + 8, bottom + 49, col - 18, 23, st.portrait ? 4 : 2, bottom + 46) +
+        heading(st, d, left, bottom + 7, col) + dominant(st, left + col + 5, bottom + 21, col - 12) +
+        priorityLines(st, key + "/priority", left + col + 8, bottom + (st.portrait ? 48 : 42),
+          col - 18, st.portrait ? 23 : 20, limit) +
+        annotation(st, labels, left+col*2-9, st.h-(st.portrait ? 39 : 36), !st.portrait) +
         line(left + col + 4, st.h - 25, left + col*2 - 53, st.h - 25, "light-rule") +
         text(left + col*2 - 9, st.h - 23, counter(d), 12, "blue", "end") +
-        hit(left, bottom, col*2 - 8, st.h-bottom-18, "edit/" + key + "/priority", label(d) + " · Priority or appointment");
+        hit(left, bottom, col*2 - 8, st.h-bottom-18, "edit/" + key + "/priority", title);
     } else if (continuation) {
-      s += line(left, bottom, left+col*2-5, bottom) +
-        text(left+5, bottom+25, "Sunday " + d.getUTCDate(), 20, "blue") +
-        hit(left, bottom, col*2, 30, "edit/" + key + "/priority", label(d) + " · Priority or appointment");
+      const desc = (away ? "Sun " : "Sunday ") + d.getUTCDate() + (away ? " · Vacation" : today ? " · Today" : "");
+      const open = st.priorityItems?.(key+"/priority")?.filter(item => !item.done && !item.carried) ?? [];
+      s += line(left, bottom, left+col*2-5, bottom);
+      if (away) s += rect(left+1, bottom+3, col-12, 30, vacationFill, 4);
+      s += text(left+5, bottom+24, desc, 19, away ? "vacation" : today ? "current-day" : "blue");
+      if (labels.length) s += annotation(st, labels, left + col*2-6, bottom+30, true);
+      else if (open.length) s += item(st, open[0], left+col, bottom+25, col-8, 23, -1, open.length-1);
+      s += hit(left, bottom, col*2, 39, "edit/" + key + "/priority", title);
     }
-    for (let j = 0; j < 6; j++) {
-      const hour = 8 + side*6 + j, x = left + (side ? 0 : 2) * col + Math.floor(j / 3) * col;
-      const y = bottom + 21 + continuation + row * (j % 3);
-      const slot = key + "/" + time(hour*2);
-      s += text(x + 6, y + 2, hour, st.portrait ? 18 : 14, "", "middle") +
-        line(x + 17, y+1, x+col-42, y+1, "dot") +
-        text(x+col-10, y+3, civil(hour), st.portrait ? 12 : 11, "", "end") +
-        appointment(st, slot, x + 19, y, col-62, 21) +
-        hit(x-3, y-19, col, row, "edit/" + slot, label(d) + " " + time(hour*2), j === 0);
+    // When one half of the diary is visible, repeat the first six Sunday
+    // hours on both sides so that the current hour is always in view. On
+    // the full spread flow the same window across all four Sunday columns.
+    const {start,count} = timetable(st,bottom);
+    const single = st.portrait && !st.pdf;
+    const total = single ? Math.min(12,count) : count;
+    const perColumn = Math.ceil(total/(single ? 2 : 4));
+    const step = (st.h - bottom - 26 - continuation) / Math.max(perColumn, st.pdf ? 10 : 5);
+    for (let i = 0; i < perColumn*2; i++) {
+      const offset = (single ? 0 : side*perColumn*2) + i;
+      if (offset >= total) break;
+      const half = start+offset, hour = Math.floor(half/2);
+      const x = left + ((side ? 0 : 2) + Math.floor(i / perColumn)) * col;
+      const y = bottom + continuation + 7 + step*(.7 + i%perColumn);
+      const slot = key+"/"+time(half);
+      const full = half%2 === 0, explicit = !full && i%perColumn === 0;
+      const size = Math.min(st.portrait ? 17 : 14, step*.96);
+      const indent = explicit ? 45 : 19;
+      if (full) {
+        s += text(x+6, y+2, hour, size, "", "middle") +
+          line(x+17, y+1, x+col-42, y+1, "dot") +
+          text(x+col-10, y+3, civil(hour), size*.73, "", "end");
+      } else {
+        s += text(x+6, y+2, explicit ? time(half) : "30", size*.75, "", explicit ? "start" : "middle");
+      }
+      if (st.read(slot)) s += appointment(st, slot, x+indent, y,
+        col-indent-(full ? 43 : 13), Math.min(22,step*1.03), -1);
+      s += hit(x-3, y-step*.7, col, step, "edit/"+slot, label(d)+" "+time(half), true, "hour-slot");
     }
     return s;
   }
 
   function weekPage(st, side) {
-    const {left, right, col} = pageBox(side), bottom = st.h - (st.portrait ? 177 : 112);
+    const {left, right, col} = pageBox(side), bottom = weeklyBottom(st);
     let s = "";
     for (let i = 0; i < (side ? 2 : 4); i++) {
       s += daily(st, D.add(st.start, side*4+i), left + col*i, col, bottom, i === (side ? 1 : 3));
     }
     if (side) s += notes(st, left + 2 * col, right - left - 2 * col, st.h);
-    return s + sunday(st, side, bottom);
+    return s + scheduleControls(st, left, (side ? 2 : 4)*col, bottom) + sunday(st, side, bottom);
   }
 
   // The date of each phase is taken at the offset printed on the insert.
   function moon(x, y, phase) {
-    const fill = "#616c73";
+    const fill = "var(--q-muted,#616c73)";
     if (phase === 0 || phase === 2)
       return `<circle cx="${x}" cy="${y}" r="5.2" fill="${phase === 0 ? fill : 'none'}" stroke="${fill}" stroke-width="1.15"/>`;
     const sweep = phase === 1 ? 1 : 0;
@@ -232,49 +368,61 @@ globalThis.Paper = (() => {
   }
 
   function yearPage(st, side) {
-    const {left, right} = pageBox(side);
+    const {left, right} = pageBox(side), year = st.year ?? 2027;
     const top = st.portrait ? 252 : 191;
     const w = (right - left - 29) / 6, row = (st.h-top-47)/31;
     const mid = (left+right)/2;
-    const gray = "#e6e9ea", shade = "#d7e1f1";
-    const size = Math.min(19,row * .77);
-    let s = rect(left, 25, right-left, 30, "#006297", 15) +
-      text(side ? right-15 : left+15, 46, "ANNO-PLANNING", 19, "mark", side ? "end" : "start", 'style="fill:white" letter-spacing="3.4"') +
-      text(side ? left+15 : right-15, 46, "2027", 18, "mark", side ? "start" : "end", 'style="fill:white" letter-spacing="1.8"') +
+    const gray = "var(--q-mutedwash,var(--q-wash,#e6e9ea))";
+    const size = Math.min(19, row * .77);
+    let s = rect(left, 25, right-left, 30, blue, 15) +
+      text(side ? right-15 : left+15, 46, "ANNO-PLANNING", 19, "mark on-ink", side ? "end" : "start", 'letter-spacing="3.4"') +
+      text(side ? left+15 : right-15, 46, year, 18, "mark on-ink", side ? "start" : "end", 'letter-spacing="1.8"') +
       text(side ? right : left, 82, "The organization of your year at a single glance", 14, "", side ? "end" : "start") +
       hit(left, 5, right-left, 82, "week", "Back to weekly planner") +
       rect(left + 3, 98, 21, 60, gray, 10) +
-      text(left + 19, 128, "2027", 13, "", "middle", `letter-spacing="1" transform="rotate(-90 ${left + 19} 128)"`) +
+      text(left + 19, 128, year, 13, "", "middle", 'letter-spacing="1" transform="rotate(-90 ' + (left + 19) + ' 128)"') +
       rect(left, top, 27, row*31, gray, 13);
+    const legend = side ? left : right-230;
+    if (holidayEnabled(st)) s += rect(legend, 66, 122, 22, holidayFill, 4) +
+      text(legend+61, 82, "Public holiday", 15, "holiday public", "middle");
+    if (st.settings?.breaks?.length) s += rect(legend+128, 66, 102, 22, vacationFill, 4) +
+      text(legend+179, 82, "Vacation", 15, "vacation", "middle");
     for (let i = 0; i < 31; i++) {
-      const y = top + row * i;
+      const y = top + row*i;
       s += text(left + 13, y + row/2 + size*.35, i+1, size*.91, "", "middle");
       if (i) s += line(left, y, left+29, y, "light-rule");
     }
     for (let i = 0; i < 6; i++) {
-      const m = side*6 + i, x = left + 29 + w*i, days = D.monthDays(2027,m);
-      const priorityKey = "2027-" + pad(m+1) + "/month";
-      s += rect(x+6, 98, w-12, 40, shade, 9) +
+      const m = side*6 + i, x = left + 29 + w*i, days = D.monthDays(year,m);
+      const priorityKey = year + "-" + pad(m+1) + "/month";
+      s += rect(x+6, 98, w-12, 40, highlight, 9) +
         text(x+w/2, 124, months[m], 18, "", "middle") +
         text(x+w/2, 154, "(" + pad(m+1) + ")", 13, "", "middle") +
-        text(x+w/2, 169, "Priority", 12, "", "middle") +
-        priorityLines(st, priorityKey, x+5, top-4, w-11, 18, st.portrait ? 4 : 1, 186) +
-        hit(x, 91, w, top-91, "edit/" + priorityKey, months[m] + " priority");
+        text(x+w/2, 169, "Dominant", 14, "blue", "middle") +
+        priorityLines(st, priorityKey, x+5, top-6, w-11, 18, st.portrait ? 4 : 1, 189) +
+        hit(x, 91, w, top-91, "edit/" + priorityKey, months[m] + " · Dominant");
       for (let day = 1; day <= days; day++) {
-        const d = D.date(2027, m, day), wd = d.getUTCDay(), id = D.key(d), y = top + row * (day-1);
+        const d = D.date(year, m, day), wd = d.getUTCDay(), id = D.key(d), y = top + row*(day-1);
         const base = y + row/2 + size*.34;
-        if (!wd) s += rect(x, y, w, row, shade);
-        s += text(x+5, base, name(d).slice(0,3), size, "", "start", wd === 0 ? 'font-weight="bold"' : "") +
+        const current = isToday(st,d), away = A.isVacation(id,st.settings);
+        const holiday = holidayEnabled(st) && A.isPublic(id);
+        const fill = current ? todayFill : away ? vacationFill : holiday ? holidayFill : !wd ? highlight : null;
+        if (fill) s += rect(x, y, w, row, fill);
+        if (away) s += rect(x+.5, y, 3, row, vacationInk);
+        if (holiday) s += rect(x+w-3, y, 3, row, "var(--qt-hol,#9b4609)");
+        s += text(x+5, base, name(d).slice(0,3), size, current ? "current-day" : "", "start", wd === 0 ? 'font-weight="bold"' : "") +
           line(x, y+row, x+w, y+row);
-        if (wd === 1 || id === "2027-01-01") s += text(x+w-6, base, D.week(d), size, "mark", "end", 'style="fill:#586369;font-style:italic"');
+        const weekNumber = wd === 1 || (!m && day === 1);
+        if (weekNumber) s += text(x+w-6, base, D.week(d), size, "mark week-number", "end");
         const phase = DiaryMoons[id];
-        if (phase !== undefined) s += moon(x+w-(wd === 1 ? 37 : 12), y+row/2, phase);
-        if (st.hasDay(id)) s += `<circle cx="${x+44}" cy="${y+row/2}" r="3.5" fill="#084482"/>`;
-        s += hit(x, y, w, row, "date/" + id, label(d), true, "day-link");
+        if (phase !== undefined) s += moon(x+w-(weekNumber ? 37 : 12), y+row/2, phase);
+        if (st.hasDay(id)) s += '<circle cx="' + (x+44) + '" cy="' + (y+row/2) + '" r="3.5" fill="' + blue + '"/>';
+        s += hit(x, y, w, row, "date/" + id, dayLabel(st,d), true, "day-link");
       }
-      if (i) s += line(x, 97, x, top + row * Math.max(days, D.monthDays(2027,m-1)));
+      if (i) s += line(x, 97, x, top + row * Math.max(days, D.monthDays(year,m-1)));
     }
-    return s + text(mid, st.h - 18, "Moon data for New York (UTC−5)", 13, "", "middle", 'font-style="italic"');
+    if (year === 2027) s += text(mid, st.h-18, "Moon data for New York (UTC−5)", 13, "", "middle", 'font-style="italic"');
+    return s;
   }
 
   function corner(st, side) {
@@ -284,18 +432,19 @@ globalThis.Paper = (() => {
     const edge = torn
       ? '<path fill="#a8a79e" d="M0 49L5 45 6 42 9 41 15 34 18 34 20 29 25 26 26 22 30 21 33 15 36 14 42 7 44 7 49 0H0Z"/>' +
         '<path fill="#e8e4d9" d="M0 47L7 38 12 36 16 30 22 26 24 22 30 17 39 7 42 6 47 0H0Z"/>' +
-        '<path fill="#132b3c" d="M0 43L6 38 8 34 13 31 15 27 21 23 24 18 28 17 34 9 37 8 43 0H0Z"/>' +
-        '<path fill="#203d52" d="M0 37L37 0H0Z"/>'
+        '<path fill="var(--q-leather,#132b3c)" d="M0 43L6 38 8 34 13 31 15 27 21 23 24 18 28 17 34 9 37 8 43 0H0Z"/>' +
+        '<path fill="var(--q-leather,#203d52)" d="M0 37L37 0H0Z"/>'
       : '<path class="dot" d="M0 48L48 0" style="stroke-dasharray:2 4;stroke-width:1.6"/>';
     return `<g class="corner ${torn ? "torn" : "intact"}" aria-hidden="true" transform="translate(${side ? 750 : 0} ${st.h}) scale(${side ? -1 : 1} -1)">${edge}</g>`;
   }
 
   function page(st, side) {
+    if (!st.today) st = {...st, today:D.localDate()};
     const {h, annual} = st;
     const title = annual ? (side ? "July – December" : "January – June") : (side ? "Friday, Saturday & notes" : "Monday – Thursday");
     return `<svg xmlns="http://www.w3.org/2000/svg" class="page" role="group" aria-label="${title}" viewBox="0 0 750 ${h}" preserveAspectRatio="none">` +
       (annual ? yearPage(st, side) : weekPage(st, side)) +
-      corner(st, side) + hit(side ? 696 : 0, h-54, 54, 54, side ? "next" : "prev", side ? "Next page" : "Previous page") +
+      (st.pdf ? "" : corner(st, side) + hit(side ? 696 : 0, h-54, 54, 54, side ? "next" : "prev", side ? "Next page" : "Previous page")) +
       "</svg>";
   }
   return { page, months, categories, time, name, month, label, escape };

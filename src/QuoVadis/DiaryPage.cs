@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Reflection;
+using System.Text.Json;
 using Diary.Core;
 
 namespace QuoVadis;
@@ -22,7 +24,7 @@ public sealed partial class DiaryPage : ContentPage
     private async void OnRequest(object? sender, HybridWebViewRawMessageReceivedEventArgs e)
     {
         var message = e.Message;
-        if (string.IsNullOrEmpty(message) || message.Length > 8192) return;
+        if (string.IsNullOrEmpty(message) || message.Length > 2097152) return;
         var split = message.IndexOf(':');
         if (split < 1 || !int.TryParse(message.AsSpan(0, split), NumberStyles.None,
             CultureInfo.InvariantCulture, out int id)) return;
@@ -50,6 +52,24 @@ public sealed partial class DiaryPage : ContentPage
             // RawMessageReceived can run on a worker. Both the response and the Android
             // permission and navigation callbacks must execute on the WebView's thread.
             var callback = $"window.DiaryNative?.receive({id},{response})";
+#if ANDROID
+            if (loaded)
+            {
+                var year = typeof(DiaryPage).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                    .FirstOrDefault(a => a.Key == "BuildYear")?.Value;
+                var app = AppInfo.Current;
+                callback = $"window.DiaryBuild={{year:'{year}',version:'{app.VersionString}',build:'{app.BuildString}'}};" + callback;
+                using var result = JsonDocument.Parse(response);
+                var data = result.RootElement;
+                if (data.TryGetProperty("migrationVerified", out var verified) && verified.ValueKind == JsonValueKind.True &&
+                    data.TryGetProperty("migratedCount", out var count))
+                {
+                    // Never write titles, dates, IDs or other diary content to Logcat.
+                    global::Android.Util.Log.Info("DiaryUpgrade",
+                        $"Verified snapshot rows={count.GetInt32()} loaded={data.GetProperty("entries").GetArrayLength()}");
+                }
+            }
+#endif
             await MainThread.InvokeOnMainThreadAsync(async () =>
             {
                 await paper.EvaluateJavaScriptAsync(callback);

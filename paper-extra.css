@@ -1,0 +1,27 @@
+/* Shared by the live and print spreads, including SVG presentation attributes. */
+.page {
+    font-family: Diary, "Arial Narrow", sans-serif;
+    fill: var(--q-muted,#595e62);
+    background: var(--q-paper,var(--paper,#fffefa));
+}
+.page .rule, .page .dot, .page .light-rule { stroke: var(--q-rule,#90989d); }
+.page .light-rule { stroke-opacity: .7; }
+.page :is(.blue,.number,.mark,.mini,.holiday) { fill: var(--q-ink,#006494); }
+.page .number.today-number {
+    font-size: 32px;
+    letter-spacing: -1px;
+    fill: var(--q-paper,#fffefa);
+}
+.page .current-day { font-weight: bold; fill: var(--q-today,#bc422c); }
+.page .holiday { font-weight: bold; }
+.page .holiday.public { fill: var(--qt-hol,#9b4609); }
+.page .vacation { font-weight: bold; fill: var(--qt-vac,#00675d); }
+.page .mark.on-ink { fill: var(--q-paper,#fffefa); }
+.page .mark.week-number { fill: var(--q-muted,#595e62); font-style: italic; }
+.page .hand { font-family: var(--q-font,Pen,cursive); fill: var(--q-writing,#113a77); }
+.page .crossed .hand, .page .carried .hand { fill: var(--q-muted,#67757b); opacity: .8; }
+.page .crossed .hand { text-decoration: line-through; }
+@media print {
+    .page { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .page .hit { display: none; }
+}

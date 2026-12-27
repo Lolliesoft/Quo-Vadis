@@ -2,33 +2,52 @@
 
 An English-language .NET MAUI diary for Android, based on the Business weekly refill. The spread keeps four days on the left page, two days and four note areas on the right, and Sunday across the bottom.
 
-## Android diary · Iteration 2
+## Android diary · Iteration 3
 
-The installed app opens to the current local week, or the closest spread in the 2027 diary. Turn the phone sideways to see both pages. Tap the date or the three dots for the weekly menu. In landscape, tap the week number. Tap **This week** to go back to the current page.
+Tap **Today** to open the current week with today’s date highlighted. Turn the phone sideways to see both pages. Past weeks have torn corners. Use **☰ → Diary years** to browse Anno-Planning from December 21, 2026 through 2099, or **Search diary** to find an entry, date or holiday.
 
-- Tap a line to write. Choose a half hour, mark **Priority** if needed and tap **Save**.
-- Each daily and monthly **Priority** box holds a list. Tap an empty box to write the first item. Tap it again and choose **Add priority** to write another. Check off individual items or tap their text to edit or delete them. Unfinished priorities appear first. A blue **+N** shows how many more items are in the box. Tap it to read them all.
-- Past weeks have torn lower corners. The current week and future weeks keep their perforated tabs. The change happens on Monday at midnight by the phone’s local clock. The first spread, December 28 through January 3, gets its torn corners on January 4, 2027.
-- Add separate items in the Phone, Email, To do and Notes blocks. Open a filled block to check items off, edit them, or tap **Next week** beside an unfinished item.
-- To copy everything still open, select **Carry forward** in the weekly menu. The original items stay marked on the old page. Completed and previously copied items are skipped. New items are added to the same sections alongside anything already written. The final spread has no following week.
-- Entries are stored in a private SQLite database on the device. **Keep this installation in place.** Uninstalling or clearing app data can remove the diary. Export and restore are still planned. Use the same application ID and signing identity for updates.
+The current week opens at the current hour, with a 5 am start for early mornings. Other weeks start at 5 am. Swipe up or down over an appointment column to scroll the whole week together. Tap **Earlier hours** or **Later hours** to jump three hours. The printed spread always includes the full day.
+
+[Weekly page](mockups/iteration3/diary.png) · [Landscape spread](mockups/iteration3/spread.png) · [Nine leather covers](mockups/iteration3/covers.png) · [Weekly sections](mockups/iteration3/sections.png) · [Diary tools](mockups/iteration3/tools.png)
+
+- **Appointments** run from 5 am to midnight every day, including Sunday. The last half-hour starts at 11:30 pm. Tap a line to write or move an appointment. Repeat daily, weekly, monthly or yearly. Edit the first appointment to change the series, or a later occurrence to change just that date.
+- **Dominant** is the new name for Priority. Daily and Anno-Planning boxes still hold multiple items. Check off individual items or tap their text to edit them.
+- **Weekly sections** lets you change the Phone, Email, To do and Notes icons. Hide a section for one week to give the others more room. Its entries stay saved.
+- **Themes & writing** offers System, Light and Dark modes, colour palettes, covers, three handwriting fonts and two typing fonts. **About** shows the version, build and Chunky Corduroy Studios Inc. credit.
+- **Leather cover** previews Navy, Burgundy, Cognac, Forest, Black, Plum, Red, Raspberry and Steel Blue. Choose a cover independently of the page colours.
+
+### Diary tools
+
+Open **☰ → Diary tools** for these actions.
+
+| Tool | How it works |
+| --- | --- |
+| Carry forward | Off by default. Enable it, choose sections and review individual items before copying. Send unfinished daily Dominants to the same weekday or Monday next week. Weekly items stay in their sections. Originals get an arrow. Completed and previously carried items are skipped. Nothing moves automatically. |
+| Holidays & vacation | Choose separate colours for Canadian and US holidays and vacation ranges. Equinoxes and solstices appear on the pages too. Vacation leaves appointments and reminders in place. |
+| Calendar import | Read up to 12 months from the phone calendar or an `.ics` file. Review the selection before copying. All-day events become Dominant items. Timed events need a free half-hour start. Duplicates are skipped. The source calendar stays unchanged. |
+| Export to PDF | Choose the week or Anno-Planning and Letter or A4. In Android’s print screen, select **Save as PDF** and landscape orientation. |
+| Android widgets | Choose Today, This week or Dominant. **Hide entry details** shows counts only. Add the widget to the home screen and tap it to open today’s page. |
+
+### Keep your entries
+
+**Update in place using the same app ID and signing key.** The diary stores entries in private SQLite storage. The upgrade takes a private recovery copy and verifies the migrated records against the original before committing. Uninstalling or clearing app data can remove both.
+
+Under **☰ → Backup & restore**, choose **Save backup** to keep a separate copy of all years, lists, appointments, repeat exceptions, reminders and preferences. The JSON contains readable entries, so choose a private location. **Restore from backup** checks the file and asks before replacing your diary. Save a current backup first if you want to keep both versions.
 
 See [Android build instructions](ANDROID.md) and the [iteration plan](ITERATIONS.md). The app project includes a separate iOS target for future testing.
 
 ### Reminders
 
-[Priority list](mockups/priority-list.png) · [Reminder settings](mockups/reminders.png) · [Past week with torn tabs](mockups/past-week.png)
-
-Allow Android notifications when the diary opens. Go to **⋮ → Reminders** to change the morning time, choose an appointment lead time, switch either kind of reminder off or send a test. If Android has blocked notifications, this screen links to the relevant settings.
+Allow Android notifications when the diary opens. Go to **☰ → Reminders** to change the morning time, choose an appointment lead time, switch either kind of reminder off or send a test. If Android has blocked notifications, this screen links to the relevant settings.
 
 | Entry | Default alert in local time |
 | --- | --- |
-| Appointment marked Priority | 15 minutes before it starts |
-| Daily priorities | One alert for unfinished items at 8 am that day |
-| Anno-Planning priorities | One alert for unfinished items at 8 am on the first day of the month |
+| Appointment marked Dominant | 15 minutes before it starts |
+| Daily Dominant | One alert for unfinished items at 8 am that day |
+| Anno-Planning Dominant | One alert for unfinished items at 8 am on the first day of the month |
 | Phone, Email, To do and Notes | One Monday review at 8 am listing the filled sections |
 
-Tap a priority alert to open the entry. A Monday review takes you to the four weekly sections. A week with no notes stays quiet. Add items or carry them forward before the review time. Changes after a review won’t send it again. Unmarked appointments stay quiet.
+Tap a Dominant alert to open the entry. A Monday review takes you to the weekly sections. A week with no notes stays quiet. Add items or carry them forward before the review time. Changes after a review won’t send it again. Unmarked appointments stay quiet.
 
 The diary schedules reminders locally. New morning entries added after the chosen time do not trigger a late alert. If you mark an upcoming appointment inside its lead time, the reminder appears right away. If a reminder opens while you’re writing, save or close the draft first.
 
@@ -50,7 +69,7 @@ Open **Planner-2027.html** in a browser. All fonts and dates are in this one fil
 - Tap the week number in landscape or the three dots in portrait to switch on **Sample entries** for November 8–14.
 - Tap one of the three miniature calendars or **Year** to open Anno-Planning. Select any date to go straight to that week.
 
-## Anno-Planning
+### Anno-Planning in the 2027 preview
 
 ![Full-year spread for 2027](mockups/anno-planning.png)
 
@@ -62,7 +81,9 @@ Moon symbols use [U.S. Naval Observatory phase times](https://aa.usno.navy.mil/c
 
 ## Source and checks
 
-The editable version starts at [index.html](index.html). Calendar math lives in `calendar.js`, the page drawings in `paper.js` and interactions in `planner.js`. The prototype makes no network requests.
+The editable preview starts at [index.html](index.html). Calendar math lives in `calendar.js`, the page drawings in `paper.js` and interactions in `planner.js`. The Android app also uses `diary-ui.js` and `decoration.js`. The prototype makes no network requests.
+
+Run the shared storage, upgrade, reminder and backup checks with `dotnet run --project tests/Diary.Core.Tests`. These use temporary diaries.
 
 Run these commands from the repository root with Node.js 20 or later. The build and date tests need no packages.
 
@@ -78,9 +99,12 @@ npm install --no-save --package-lock=false playwright-core
 node tests/ui.cjs
 node tests/ui.cjs Planner-2027.html
 node tests/reminders-ui.cjs
+node tests/iteration3-ui.cjs
 node tests/screens.cjs
 ```
 
-The UI checks use Chrome touch emulation at 390 × 844 and 844 × 390, plus a desktop viewport. The mockups are screenshots of the same interactive pages. Font credits and licenses are in [fonts](fonts/NOTICE.txt).
+The UI checks use Chrome touch emulation at 390 × 844 and 844 × 390, plus a desktop viewport. The iteration 3 checks simulate the Android bridge and use sample entries. Set `DIARY_CAPTURES` to a local directory to save the sample screens.
+
+Font credits and licenses are in [fonts](fonts/NOTICE.txt), [Patrick Hand](fonts/PatrickHand-OFL.txt) and [Dancing Script](fonts/DancingScript-OFL.txt).
 
 Independent personal design study. Quo Vadis and Anno-Planning are used to identify the paper planner that inspired this project.

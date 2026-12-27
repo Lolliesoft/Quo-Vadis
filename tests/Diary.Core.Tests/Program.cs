@@ -87,7 +87,7 @@ try
         Check(list.Length == 2 && list[0].GetRawText() == original.GetRawText() && Flag(list[1], "done")
             && Body(list[1]) == "Return library books", "List edit lost another priority or its status");
         Send(new { op = "save", key, text = new string('a', 81) }, false);
-        Send(new { op = "carry", key, id = Id(original) }, false);
+        Send(new { op = "carry", key, id = Id(original), dest = "2027-11-01" }, false);
         Send(new { op = "delete", key, id });
         Send(new { op = "save", key, id, text = "Stale item" }, false);
         Check(Load().Single(e => Key(e) == key).GetRawText() == original.GetRawText(), "Wrong priority deleted");
@@ -96,12 +96,12 @@ try
 
     var before = Load();
     foreach (var key in new[] { "2026-12/month", "2027-13/month", "2027-02-29/priority", "2027-11-09/note0",
-        "2027-11-08/note4", "2027-11-10/21:30", "2027-11-10/08:15", "2027-11-14/09:30", "2028-01-03/priority" })
+        "2027-11-08/note4", "2027-11-10/24:00", "2027-11-10/08:15", "2027-11-14/04:30", "2100-01-04/priority" })
         Send(new { op = "save", key, text = "Bad date or slot" }, false);
     Send(new { op = "save", key = timed, text = "  " }, false);
     Send(new { op = "save", key = timed, text = new string('x', 81) }, false);
     Send(new { op = "save", key = notes, text = new string('x', 241) }, false);
-    Send(new { op = "carryWeek", monday = "2027-12-27" }, false);
+    Send(new { op = "carryWeek", monday = "2099-12-28" }, false);
     Send(new { op = "carryWeek", monday = "2027-01-01" }, false);
     Send(new { op = "delete", key = notes, id = Id(first) }, false);
     Send("broken json", false);
@@ -117,3 +117,4 @@ finally
 }
 
 ReminderTests.Run();
+IterationThreeTests.Run();

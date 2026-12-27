@@ -25,21 +25,31 @@ public sealed partial class DiaryStore
 
     public void SaveReminderSettings(ReminderSettings settings)
     {
-        if (settings.MorningMinutes is < 0 or >= 1440 || settings.LeadMinutes is not (0 or 5 or 10 or 15 or 30 or 60))
-            throw new ArgumentOutOfRangeException(nameof(settings), "Choose a valid reminder time and lead time.");
-
+        CheckSettings(settings);
         Transact(command =>
         {
-            command.CommandText = """
-                INSERT OR REPLACE INTO reminder_settings (id, priorities, monday, morning_minutes, lead_minutes)
-                VALUES (1, $priorities, $monday, $morning, $lead)
-                """;
-            command.Parameters.AddWithValue("$priorities", settings.Priorities);
-            command.Parameters.AddWithValue("$monday", settings.Monday);
-            command.Parameters.AddWithValue("$morning", settings.MorningMinutes);
-            command.Parameters.AddWithValue("$lead", settings.LeadMinutes);
-            return command.ExecuteNonQuery();
+            WriteSettings(command, settings);
+            return true;
         });
+    }
+
+    private static void CheckSettings(ReminderSettings settings)
+    {
+        if (settings.MorningMinutes is < 0 or >= 1440 || settings.LeadMinutes is not (0 or 5 or 10 or 15 or 30 or 60))
+            throw new ArgumentOutOfRangeException(nameof(settings), "Choose a valid reminder time and lead time.");
+    }
+
+    private static void WriteSettings(SqliteCommand command, ReminderSettings settings)
+    {
+        command.CommandText = """
+            INSERT OR REPLACE INTO reminder_settings (id, priorities, monday, morning_minutes, lead_minutes)
+            VALUES (1, $priorities, $monday, $morning, $lead)
+            """;
+        command.Parameters.AddWithValue("$priorities", settings.Priorities);
+        command.Parameters.AddWithValue("$monday", settings.Monday);
+        command.Parameters.AddWithValue("$morning", settings.MorningMinutes);
+        command.Parameters.AddWithValue("$lead", settings.LeadMinutes);
+        command.ExecuteNonQuery();
     }
 
     /// <summary>Claim a slot once, even if two receivers wake up at the same time.</summary>
@@ -66,19 +76,17 @@ public sealed partial class DiaryStore
         // items in entry order and the Monday categories in printed page order.
         var priorities = new Dictionary<string, (DateTimeOffset When, string Prefix, List<string> Items)>();
         var reviews = new Dictionary<string, List<string>>();
-        command.CommandText = """
-            SELECT slot, body, reminder_since_ms FROM entries
-            WHERE (priority = 1 AND done = 0) OR slot GLOB '*/note[0-3]'
-            ORDER BY slot, id
-            """;
-        using var reader = command.ExecuteReader();
-        while (reader.Read())
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
+        var entries = ReadEntries(command);
+        var occurrences = settings.Priorities ? UpcomingOccurrences(entries, today, delivered) : [];
+        foreach (var row in entries.Concat(occurrences).OrderBy(e => e.Key, StringComparer.Ordinal))
         {
-            var key = reader.GetString(0);
+            var key = row.Key;
+            if (row.Carried || row.Done || !row.Priority && !key.Contains("/note", StringComparison.Ordinal)) continue;
             if (delivered.Contains(key)) continue;
             var (kind, date) = ParseKey(key);
             if (kind == Slot.Note ? !settings.Monday : !settings.Priorities) continue;
-            var since = DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(2));
+            var since = DateTimeOffset.FromUnixTimeMilliseconds(row.Since);
 
             if (kind == Slot.Appointment)
             {
@@ -88,8 +96,8 @@ public sealed partial class DiaryStore
                 var when = start.AddMinutes(-settings.LeadMinutes);
                 // Marking an imminent appointment Priority still gives a timely reminder.
                 if (since > when) when = TimeZoneInfo.ConvertTime(since, zone);
-                var title = "Priority · " + time.ToString("h:mm tt", CultureInfo.InvariantCulture);
-                result.Add(new Reminder(key, when, title, reader.GetString(1)));
+                var title = "Dominant · " + time.ToString("h:mm tt", CultureInfo.InvariantCulture);
+                result.Add(new Reminder(key, when, title, row.Text));
                 continue;
             }
 
@@ -103,7 +111,7 @@ public sealed partial class DiaryStore
                         ? date.ToString("MMMM", CultureInfo.InvariantCulture) : "Daily";
                     priorities[key] = group = (morning, prefix, []);
                 }
-                group.Items.Add(reader.GetString(1));
+                group.Items.Add(row.Text);
                 continue;
             }
 
@@ -117,7 +125,7 @@ public sealed partial class DiaryStore
 
         foreach (var (key, group) in priorities)
         {
-            var title = group.Prefix + (group.Items.Count == 1 ? " priority" : $" priorities · {group.Items.Count}");
+            var title = group.Prefix + (group.Items.Count == 1 ? " Dominant" : $" Dominant · {group.Items.Count}");
             result.Add(new Reminder(key, group.When, title, string.Join("\n", group.Items)));
         }
         foreach (var (key, categories) in reviews)
@@ -128,6 +136,30 @@ public sealed partial class DiaryStore
         result.Sort((a, b) => a.When == b.When ? string.CompareOrdinal(a.Key, b.Key) : a.When.CompareTo(b.When));
         return result;
     });
+
+    // Android queues one alarm. Include today's possible late delivery and only
+    // the next real future occurrence, then recompute when that alarm fires.
+    private static IEnumerable<Entry> UpcomingOccurrences(List<Entry> entries, DateOnly today, HashSet<string> delivered)
+    {
+        var series = entries.Where(e => e.Repeat != null).ToList();
+        if (!series.Any(e => e.Priority && ParseDay(e.Key[..10]) <= today)) yield break;
+        var occupied = entries.Select(e => e.Key).ToHashSet();
+        var last = LastMonday.AddDays(6);
+        for (var day = today; day <= last; day = day.AddDays(1))
+        {
+            bool future = false;
+            foreach (var row in series)
+            {
+                var suffix = row.Key[10..];
+                if (!Occurs(row, day, suffix)) continue;
+                var key = Day(day) + suffix;
+                if (!occupied.Add(key) || !row.Priority || delivered.Contains(key)) continue;
+                yield return row with { Key = key };
+                if (day > today) future = true;
+            }
+            if (future) yield break;
+        }
+    }
 
     private static DateTimeOffset LocalTime(DateOnly day, TimeOnly time, TimeZoneInfo zone)
     {

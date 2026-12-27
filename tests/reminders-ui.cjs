@@ -93,7 +93,7 @@ async function check(browser) {
     assert.equal(await list.textContent(), text);
     await back();
   }
-  const selector = page.locator('select[aria-label="Time or priority"]');
+  const selector = page.locator('select[aria-label="Time or Dominant"]');
   await tap("edit/2027-01-01/10:30");
   await field.fill("Unsaved");
   await selector.selectOption("priority");

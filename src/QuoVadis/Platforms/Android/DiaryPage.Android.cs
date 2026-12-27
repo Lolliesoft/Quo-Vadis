@@ -24,6 +24,12 @@ public sealed partial class DiaryPage
         var service = AndroidReminders.Current;
         switch (op)
         {
+            case "backup":
+            case "restore":
+            case "print":
+            case "calendar":
+            case "pinWidget":
+                return (await DocumentsAsync(op, command), false);
             case "reminders":
             case "setReminders":
                 try

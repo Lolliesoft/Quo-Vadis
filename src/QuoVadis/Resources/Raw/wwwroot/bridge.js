@@ -9,7 +9,7 @@
         const timeout = setTimeout(() => {
           callbacks.delete(id);
           resolve({ok: false, error: "No reply from storage. Reopen the diary to check your entries."});
-        }, 45000);
+        }, ["calendar", "backup", "restore", "print"].includes(command.op) ? 300000 : 45000);
         callbacks.set(id, result => {
           clearTimeout(timeout);
           resolve(result);

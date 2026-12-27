@@ -11,7 +11,7 @@ namespace QuoVadis;
     WindowSoftInputMode = SoftInput.AdjustResize,
     ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode |
                            ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
-public class MainActivity : MauiAppCompatActivity
+public partial class MainActivity : MauiAppCompatActivity
 {
     private const string Asked = "askedPostNotifications";
     private string? target;
@@ -51,6 +51,8 @@ public class MainActivity : MauiAppCompatActivity
         [Android.Runtime.GeneratedEnum] Permission[] grantResults)
     {
         base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == CalendarPermission)
+            calendarAccess?.TrySetResult(grantResults is [Permission.Granted, ..]);
         if (requestCode == 2027) ResumeDiary();
     }
 

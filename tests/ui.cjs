@@ -70,7 +70,7 @@ async function check(browser, mobile) {
     assert.equal((await paper.textContent()).includes("Team meeting"), enabled);
     await checkInk("Buy paper");
   }
-  await act("year/1");
+  await act("year/2027-11-01");
   assert.equal(await paper.locator(".day-link").count(), 365);
   await corners("intact", 2);
   await act("date/2027-01-01");
@@ -79,13 +79,16 @@ async function check(browser, mobile) {
     await page.setViewportSize(viewport);
     await target("tab/1").waitFor();
   }
+  await act("prevWeek");
+  await target("edit/2026-12-25/priority").waitFor();
   assert.ok(await target("prevWeek").isDisabled());
   await corners("torn", mobile ? 1 : 2);
   await act("year");
   if (mobile) await act("tab/1");
   await act("date/2027-12-31");
   await target("edit/2027-12-31/priority").waitFor();
-  assert.ok(await target("nextWeek").isDisabled());
+  await act("nextWeek");
+  await target("edit/2028-01-07/priority").waitFor();
   await corners("intact", mobile ? 1 : 2);
   assert.deepEqual(errors, []);
   await page.close();

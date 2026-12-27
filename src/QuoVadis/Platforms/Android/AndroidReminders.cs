@@ -28,8 +28,8 @@ internal sealed class AndroidReminders(DiaryStore store)
     private static void CreateChannels()
     {
         if (!OperatingSystem.IsAndroidVersionAtLeast(26)) return;
-        Notifications.CreateNotificationChannel(new NotificationChannel(Priority, "Priority reminders",
-            NotificationImportance.High) { Description = "Priority appointments, days and months" });
+        Notifications.CreateNotificationChannel(new NotificationChannel(Priority, "Dominant reminders",
+            NotificationImportance.High) { Description = "Dominant appointments, days and months" });
         Notifications.CreateNotificationChannel(new NotificationChannel(Monday, "Monday review",
             NotificationImportance.Default) { Description = "One review of the week’s four note sections" });
     }
@@ -132,6 +132,19 @@ internal sealed class AndroidReminders(DiaryStore store)
                 try { Arm(DateTimeOffset.UtcNow.AddMinutes(2)); }
                 catch (Exception) { Log.Warn("QuoVadis", "Unable to set retry alarm."); }
             }
+            DiaryWidget.Refresh(store);
+        }
+    }
+
+    internal int Restore(byte[] data)
+    {
+        lock (gate)
+        {
+            int count = store.RestoreBackup(data);
+            try { Notifications.CancelAll(); }
+            catch (Exception ex) { Log.Warn("QuoVadis", "Old alert removal failed: " + ex.GetType().Name); }
+            Refresh();
+            return count;
         }
     }
 

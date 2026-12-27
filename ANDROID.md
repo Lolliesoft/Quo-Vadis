@@ -21,13 +21,57 @@ With the phone connected and authorized for USB debugging, the following install
 adb -d install -r artifacts/QuoVadis-2027.apk
 ```
 
-Keep the same package ID and key for updates. If an update reports an incompatible signature, check the signing identity before taking any other action. Removing the existing app or clearing its data can erase the diary. There is no export or sync in this version.
+Keep the same package ID and signing key for every update. If Android reports an incompatible signature, stop and check the signing identity. **Uninstalling the app or clearing its storage can erase your entries and private snapshots.**
+
+Version 0.3.0 upgrades the existing SQLite diary in place. It takes a private snapshot before migration and verifies the contents before committing. Your old Priority items appear under **Dominant**. After updating, open a familiar week, check a few entries and save a backup outside the app.
+
+## Back up or restore
+
+Open **☰ → Backup & restore → Save backup** and choose a private location in Android's file picker. The JSON file includes all diary years, entries, repeats, carried items, imported events, reminder settings, vacations and appearance preferences. Anyone with access to the file can read it. There is no automatic cloud sync.
+
+**Restore from backup** checks the file and shows its entry count before asking for confirmation. **Restore replaces the whole diary and its settings.** Save a separate backup of your current diary first if you want to keep both versions. The app takes a private snapshot before replacing data in a transaction and recalculates future reminders. The backup size limit is 16 MiB.
+
+## Using the diary
+
+- Tap **Today** to open the week and page containing the highlighted date. The diary starts on Monday, 21 December 2026. Scroll the schedule vertically from 5 AM to midnight. Every day, including Sunday, has half-hour starts from 5 AM through 11:30 PM.
+- Tap a time to add an appointment. Change its date or time to reschedule, or choose a daily, weekly, monthly or yearly repeat. Tap a **Dominant** box to keep several items on the same day.
+- Open **Year** for the Anno-Planning spread. Use **☰ → Diary years** to revisit another year. Search the diary to find an entry across years.
+- In **☰ → Weekly sections**, hide any unused sections for the displayed week. The others expand to fill the space. Showing a section again reveals its saved items. You can also change the icons. Phone, Email, To do and Notes start with a mobile phone, send arrow, checklist and notepad.
+- In **☰ → Themes & writing**, choose System, Light or Dark, a colour scheme, a cover and a typed or handwritten font. **☰ → About** shows the installed version, build and studio credit.
+
+## Diary tools
+
+Open **☰ → Diary tools** to use the following features.
+
+### Carry forward
+
+Enable **Carry forward** and choose which unfinished Dominant, Phone, Email, To do and Notes items to include. Review the selection for the displayed week and confirm the move. Dominant items can go to the same weekday next week or to Monday. The originals stay marked in the old week. Completed and already carried items stay behind. Enabling the option never moves items automatically.
+
+### Holidays & vacation
+
+Choose colours for holidays and vacation. The daily Dominant boxes show Canadian and US observances and seasonal dates. Mark a personal vacation by choosing the first and last dates. You can remove the range without deleting diary entries.
+
+### Calendar import
+
+1. Select **Phone calendar** for a read-only Android calendar request, or select an `.ics` file through the system picker (UTF-8, up to 4 MiB).
+2. Choose a date range of up to 12 months and review the event list. All-day events become Dominant items. Timed events keep their local start time. The review flags duplicates, occupied slots, times outside the half-hour grid and titles outside the 1–80 character limit.
+3. Check the events you want and tap **Import**. Each occurrence becomes a separate diary entry. Subsequent edits stay in the diary. The source calendar is unchanged.
+
+The preview accepts up to 2,000 events. Split large calendars into shorter date ranges. The file reader handles floating times, UTC, recognized time zones and common daily, weekly, monthly and yearly recurrences. Check the preview for skipped events, especially with complex recurrence rules.
+
+### Export to PDF
+
+Choose **This week** or **Anno-Planning**, then Letter or A4. Turn off **Include personal entries** for blank writing space. The output uses the visible weekly sections and light paper. Tap **Print or save PDF**, select **Save as PDF** in Android's print dialog, check landscape orientation and choose where to save. Use a JSON backup for a restorable diary.
+
+### Android widgets
+
+Choose **Today**, **This week** or **Dominant**. Turn on privacy to show counts and hide entry text. These settings apply to all copies of the Quo Vadis widget. Add the widget from the app on supported launchers, or long-press a blank part of the home screen and select **Widgets → Quo Vadis**. Tap the widget to return to today. The diary refreshes widgets after changes and requests a 30-minute refresh interval from Android. Android can delay background updates.
 
 ## Local reminders
 
-Version 0.2.3 upgrades the SQLite database in place. Each existing daily or monthly priority becomes the first item in its list. On Android 13 and later, allow notifications when the diary first opens. If you decline, you can still write in the diary and return to **⋮ → Reminders → Notification settings** later. **Send test** checks Android delivery without adding a diary entry.
+On Android 13 and later, allow notifications when the diary first opens. If you decline, you can still write in the diary and return to **☰ → Reminders → Notification settings** later. **Send test** checks Android delivery without adding a diary entry.
 
-Android has separate channels for priority alerts and the Monday review. Priority alerts include the entry text, subject to Android’s lock-screen privacy settings. Reviews list only the category names. Tapping an alert opens the entry or weekly page, waiting for any draft to be saved or closed.
+Android has separate channels for Dominant alerts and the Monday review. Dominant alerts include the entry text, subject to Android’s lock-screen privacy settings. Reviews list only the category names. Tapping an alert opens the entry or weekly page, waiting for any draft to be saved or closed.
 
 The shared reminder rules use local time. Android keeps one pending alarm for the next deadline. The receiver reads the latest diary, posts any due alerts, records delivered slots and schedules the next deadline. The app recalculates after writes, launch, reboot, an app update, clock and time-zone changes. After a manual force-stop, reopen the diary. The calendar uses [Android exact alarms](https://developer.android.com/develop/background-work/services/alarms) for appointment timing. If precise scheduling is unavailable, the settings screen warns about possible delays. Delayed morning reminders expire after two hours and appointment alerts expire 15 minutes after the start.
 
@@ -37,11 +81,18 @@ Deadline alarms use [foreground broadcast priority](https://developer.android.co
 
 ```powershell
 dotnet run --project tests/Diary.Core.Tests
+dotnet run --project tests/Calendar.Tests
 node tests/calendar.test.cjs
 node tests/reminders-ui.cjs
+node tests/iteration3-ui.cjs
 ```
 
-The reminder UI test uses Chrome and playwright-core with a simulated native bridge. Use a test device or emulator for practice entries. Write a timed appointment with Priority enabled, save a weekly item, and check off a second one. Carry unfinished items forward. Confirm the first item appears once in the same category next week and the checked item stays behind. Close and relaunch the app, then revisit the dates. Check Android Back, keyboard visibility, portrait and landscape, and both ends of the 2027 year planner. For alarm delivery checks, see [iteration 2](ITERATIONS.md).
+The calendar parser tests run without Android. The reminder UI test uses Chrome and playwright-core with a simulated native bridge. Use a test device or emulator for practice entries and restore checks.
+
+1. Upgrade a populated 0.2.3 diary in place. Check existing items under Dominant and verify a saved appointment, weekly list and reminder settings after relaunch.
+2. Check 5 AM and 11:30 PM on Sunday. Move an appointment, repeat it, then review unfinished items. Confirm selected items appear once next week and completed items stay behind.
+3. Import a small calendar twice and check the duplicate warnings. Save a PDF and a JSON backup. On the test device, restore the backup and compare entries and preferences.
+4. Check widget privacy, tap-through, Android Back, keyboard visibility, both orientations and both halves of Anno-Planning. For alarm delivery checks, see [iteration 2](ITERATIONS.md).
 
 ## iPhone target
 
