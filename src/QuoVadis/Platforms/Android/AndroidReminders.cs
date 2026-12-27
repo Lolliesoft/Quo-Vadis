@@ -40,6 +40,11 @@ internal sealed class AndroidReminders(DiaryStore store)
 
     private static void Show(string key, string title, string body, string channel)
     {
+        if (DiaryProtection.HideReminders)
+        {
+            title = "Quo Vadis";
+            body = "Diary reminder";
+        }
         // Distinct actions keep simultaneous Monday, monthly and daily taps independent.
         using var intent = new Intent(Context, typeof(MainActivity));
         intent.SetAction(Open + key);
@@ -59,6 +64,32 @@ internal sealed class AndroidReminders(DiaryStore store)
         builder.SetContentIntent(tap);
         using var notification = builder.Build();
         Notifications.Notify(key, 1, notification);
+    }
+
+    internal void RefreshPrivacy()
+    {
+        lock (gate)
+        {
+            // Redact reminders already in the shade, preserving their original tap targets.
+            if (DiaryProtection.HideReminders)
+            {
+                try
+                {
+                    foreach (var alert in Notifications.GetActiveNotifications() ?? [])
+                    {
+                        if (alert.Id != 1 || alert.Tag is not { } key) continue;
+                        string channel = key.EndsWith("/review", StringComparison.Ordinal) ? Monday : Priority;
+                        Show(key, "Quo Vadis", "Diary reminder", channel);
+                    }
+                }
+                catch (Exception)
+                {
+                    try { Notifications.CancelAll(); }
+                    catch (Exception) { Log.Warn("QuoVadis", "Could not clear previous reminders."); }
+                }
+            }
+            DiaryWidget.Refresh(store);
+        }
     }
 
     private static void Arm(DateTimeOffset? when)

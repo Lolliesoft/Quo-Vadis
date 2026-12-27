@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Diary.Core/Diary.Core.csproj" />
+    <Compile Include="../../src/QuoVadis/Platforms/Android/DiaryGate.cs" Link="DiaryGate.cs" />
   </ItemGroup>
 </Project>

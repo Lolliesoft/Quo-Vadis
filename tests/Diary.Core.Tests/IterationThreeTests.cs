@@ -155,19 +155,19 @@ internal static class IterationThreeTests
         finally
         {
             foreach(var path in new[]{file,other})
-                foreach (var suffix in new[]{"",".before-v3.json",".before-restore.json",".before-0.3.3.json"})
+                foreach (var suffix in new[]{"",".before-v3.json",".before-restore.json",".before-0.4.0.json"})
                     File.Delete(path+suffix);
         }
     }
 
     private static void CheckPortraitUpgrade(string source, TimeProvider clock)
     {
-        // Simulate 0.3.2 with entries added since the old seven-row migration.
+        // Simulate 0.3.3 with entries added since the old seven-row migration.
         // The fixture closes every connection before copying the database.
         string file = source + ".portrait";
-        string first = file + ".before-0.3.1.json";
-        string previous = file + ".before-0.3.2.json";
-        string backup = file + ".before-0.3.3.json";
+        string first = file + ".before-0.3.2.json";
+        string previous = file + ".before-0.3.3.json";
+        string backup = file + ".before-0.4.0.json";
         File.Copy(source, file);
         try
         {
@@ -185,11 +185,20 @@ internal static class IterationThreeTests
                 """{"op":"save","key":"2027-01-04/note3","id":"11","text":"Revised note"}"""));
             using var settings = JsonDocument.Parse(store.Handle(JsonSerializer.Serialize(new { op = "prefs", prefs })));
             Check(edit.RootElement.GetProperty("ok").GetBoolean() && settings.RootElement.GetProperty("ok").GetBoolean(),
-                "Could not prepare 0.3.2 edits.");
-            store.GetReminders(clock.GetUtcNow(), TimeZoneInfo.Utc);
+                "Could not prepare 0.3.3 edits.");
             store.MarkDelivered("2027-01-10/05:00");
-            Check(!File.Exists(backup), "A background refresh consumed the layout check.");
             byte[] original = store.ExportBackup();
+            using (var db = new SqliteConnection($"Data Source={file};Pooling=False"))
+            {
+                db.Open();
+                using var command = db.CreateCommand();
+                command.CommandText = "DROP TABLE entry_change; DROP TABLE recently_deleted; PRAGMA user_version = 3;";
+                command.ExecuteNonQuery();
+            }
+            store.GetReminders(clock.GetUtcNow(), TimeZoneInfo.Utc);
+            Check(!File.Exists(backup), "A background refresh consumed the layout check.");
+            Check(File.ReadAllBytes(file + ".before-v4.json").SequenceEqual(original) &&
+                store.ExportBackup().SequenceEqual(original), "Recovery migration modified the diary.");
             int count = store.InspectBackup(original);
             const string load = """{"op":"load"}""";
             // A blocked destination must leave the existing diary available.
@@ -221,7 +230,7 @@ internal static class IterationThreeTests
                 "A later launch replaced the original snapshot or lost a new entry.");
             Check(oldest.SequenceEqual(File.ReadAllBytes(first)) && earlier.SequenceEqual(File.ReadAllBytes(previous)),
                 "A previous release's recovery copy changed.");
-            Console.WriteLine("Passed 0.3.2 to 0.3.3 snapshots, recent edits, alarm-first launch, retry and reopen.");
+            Console.WriteLine("Passed 0.3.3 to 0.4.0 snapshots, recent edits, alarm-first launch, retry and reopen.");
         }
         finally
         {
@@ -229,6 +238,7 @@ internal static class IterationThreeTests
             File.Delete(first);
             File.Delete(previous);
             File.Delete(backup);
+            File.Delete(file + ".before-v4.json");
             File.Delete(file);
         }
     }

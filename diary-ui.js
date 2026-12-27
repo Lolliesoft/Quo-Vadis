@@ -161,6 +161,13 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     bell: "M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 3 4 0",
     archive: "M4 8v12h16V8M2 4h20v4H2zM10 12h4",
     backup: "M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5",
+    bin: "M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7",
+    lock: "M7 10V7a5 5 0 0 1 10 0v3M5 10h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1ZM12 14v3",
+    finger: "M2 12a10 10 0 0 1 17-7M5 17c1-2 0-5 1-8a7 7 0 0 1 13 3v3M9 20c1-3 0-7 1-9a2.5 2.5 0 0 1 5 1c0 4-1 8-2 10m5-3 1-2M22 12q0-2-1-4",
+    clock: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2",
+    folder: "M3 5h6l2 2h10v12H3z",
+    undo: "M4 4v6h6M4 10a9 9 0 1 1 2 9",
+    redo: "M20 4v6h-6M20 10a9 9 0 1 0-2 9",
     check: "m5 12 4.5 5L19 7",
     todo: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Z",
     done: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM7.5 12l3 3 6-6",
@@ -291,7 +298,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       year: buildYear,
       version,
       build,
-    } = window.DiaryBuild || { year: 2026, version: "0.3.3", build: "10" };
+    } = window.DiaryBuild || { year: 2026, version: "0.4.0", build: "11" };
     const logo = '<img class="q-studio-logo" alt="Chunky Corduroy Studios" src="studio.webp">';
     return (
       '<div class="q-inner q-about">' +
@@ -932,6 +939,9 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     closeSheet();
     render();
   }
+  const recovery = DiaryRecovery({
+    ...api, menu, settings, recordTitle, icon, btn, book, primary, entryRow, toolButton, toolSwitch,
+  });
   function menu() {
     updatePage();
     const rowsHtml = [
@@ -941,11 +951,14 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       ["cover", "week", "Leather cover", covers[settings.cover][0]],
       ["reminders", "bell", "Reminders", "Dominant and Monday review"],
       ["years", "archive", "Diary years", "Anno-Planning and archives"],
-      ["backup", "backup", "Backup & restore"],
+      ["safe/auto", "backup", "Automatic backups", "Schedule and backup history"],
+      ["safe/bin", "bin", "Recently deleted", "Recover items for 30 days"],
+      ["safe/lock", "finger", "Fingerprint lock"],
+      ["backup", "archive", "Backup & restore", "Manual files and recovery"],
     ]
       .map(([a, i, t, s]) => entryRow(a, i, t, s))
       .join("");
-    const { version, build } = window.DiaryBuild || { version: "0.3.3", build: 10 };
+    const { version, build } = window.DiaryBuild || { version: "0.4.0", build: 11 };
     panel(
       "menu",
       "Quo Vadis",
@@ -953,7 +966,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
         (!state.portrait
           ? entryRow("today", "today", "Today") + entryRow("search", "search", "Search diary")
           : "") +
-        rowsHtml +
+        recovery.menuAction() + rowsHtml +
         toolSwitch("open", "Open on Today", settings.open, "On the first visit each morning") +
         entryRow("about", "info", "About", "Version " + version + " · Build " + build) +
         "</div>",
@@ -1166,7 +1179,11 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   function backupPage() {
     const note = api.verifiedCount();
     return (
-      '<div class="q-inner"><h3>Private diary file</h3>' +
+      '<div class="q-inner">' +
+      entryRow("safe/auto", "lock", "Automatic backups", "Encrypted copies and backup history") +
+      entryRow("safe/open", "folder", "Open encrypted backup", "Restore a .qvb file with your backup password") +
+      entryRow("safe/bin", "bin", "Recently deleted", "Restore individual items") +
+      "<h3>Manual JSON file</h3>" +
       "<p>Includes all years, appointments, lists, reminders, carried items, repeats, imported events, vacations, appearance and widget preferences.</p>" +
       "<p>This JSON file contains readable diary entries. Save it in a private location you trust.</p>" +
       (note != null
@@ -1631,6 +1648,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   });
   sheet.addEventListener("change", (e) => {
     const el = e.target;
+    if (recovery.change(el)) return;
     if (el.hasAttribute("data-section")) {
       const bit = 1 << Number(el.dataset.section);
       const mask = visibleMask(state.start);
@@ -1677,6 +1695,10 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   }
   function handle(cmd, v, w) {
     if ($("#reminders")) return false;
+    if (cmd === "safe") {
+      recovery.dispatch(v, w).catch(() => showError("That action could not be completed. Please try again."));
+      return true;
+    }
     if ((cmd === "tab" && /^[01]$/.test(v)) || (cmd === "monday" && active !== "review") || !actions.has(cmd))
       return false;
     dispatch(cmd, v, w).catch(() => showError("Unable to complete this action. Please try again."));
@@ -1757,6 +1779,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     };
   }
   return {
+    recovery,
     menu,
     handle,
     controls,

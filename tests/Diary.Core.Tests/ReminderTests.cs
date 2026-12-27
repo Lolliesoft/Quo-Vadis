@@ -25,7 +25,7 @@ internal static class ReminderTests
             {
                 File.Delete(path);
                 File.Delete(path + ".before-v3.json");
-                File.Delete(path + ".before-0.3.3.json");
+                File.Delete(path + ".before-0.4.0.json");
             }
         }
     }

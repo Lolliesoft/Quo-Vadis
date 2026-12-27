@@ -567,6 +567,141 @@ h1 span{font:400 .89em var(--body);letter-spacing:-.02em;color:#647483}
 .native .q-diary-menu {
   padding: 4px 16px;
 }
+/* Recovery panels share the diary's ink, cover and paper palette. */
+#sheet.panel .qr-page {
+  min-height: calc(100% - 56px);
+  gap: 14px;
+  padding: 16px 16px 0;
+  --qr-good: light-dark(#006d63,#8be2d6);
+}
+#sheet.panel .qr-page > .q-primary,
+#sheet.panel .qr-page > .q-secondary:first-of-type {
+  margin-top: auto;
+}
+#sheet.panel .qr-page > .q-secondary + .q-primary {
+  margin-top: 0;
+}
+.qr-head, .qr-info, .qr-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.qr-head { padding: 9px 2px; min-height: 84px; }
+.qr-head h3 { margin: 0 0 4px; font-size: 19px; }
+.qr-head > i {
+  width: 60px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--q-ink);
+  background: var(--q-wash);
+  border-radius: 50%;
+}
+.native .qr-head > i svg { width: 34px; height: 34px; }
+#sheet.panel .qr-head .q-book {
+  flex: none;
+  width: 48px;
+  margin: 0 14px 6px 8px;
+  transform: rotate(-8deg);
+}
+#sheet.panel .qr-head .q-book small { display: none; }
+#sheet.panel .qr-head .q-book strong { font: bold 12px Georgia; letter-spacing: 0; }
+#sheet.panel .qr-head .q-book i { bottom: -9px; height: 16px; width: 7px; right: 22px; background: var(--qr-good); }
+.qr-info, .qr-warning {
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.38;
+  gap: 8px;
+  color: var(--q-muted);
+}
+.native .qr-info svg { width: 17px; height: 17px; color: var(--q-ink); }
+.qr-title {
+  justify-content: space-between;
+  color: var(--q-ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.qr-title button { min-height: 44px; }
+.qr-group {
+  border-radius: 17px;
+  border: 1px solid var(--q-line);
+  background: var(--q-card);
+  overflow: hidden;
+}
+#sheet.panel .qr-group .q-row {
+  width: 100%;
+  padding: 12px;
+  gap: 10px;
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 500;
+}
+#sheet.panel .qr-group .q-row:last-child { border: 0; }
+#sheet.panel .qr-group .q-caption { font-size: 14px; font-weight: 400; }
+#sheet.panel .qr-page .q-segments { flex: none; }
+#sheet.panel .qr-page .q-segments button { font-size: 15px; }
+#sheet.panel .qr-page .q-segments button[aria-pressed=true] {
+  background: var(--q-base);
+  color: var(--q-basefg);
+}
+#sheet.panel .qr-page :is(.q-primary,.q-secondary) { gap: 9px; }
+#sheet.panel .qr-group .q-row :is(select,input[type=time]) {
+  border: none;
+  border-radius: 0;
+  padding: 4px 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--q-ink);
+  width: auto;
+  max-width: 52%;
+  text-align: right;
+  text-align-last: right;
+}
+.qr-bin { display: grid; gap: 10px; grid-template-columns: minmax(0,1fr); }
+.qr-group small { display: block; margin-top: 4px; color: var(--qr-good); }
+.qr-group .qr-soon, .qr-warning { color: light-dark(#a83825,#ffb2a9); }
+.qr-item i {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border: 1px solid var(--q-rule);
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+.qr-item[aria-pressed=true] { background: var(--q-wash); }
+.qr-item[aria-pressed=true] i { color: var(--q-paper); background: var(--q-ink); border: none; }
+.qr-bar {
+  background: light-dark(#272231,#ebe4f6);
+  color: light-dark(#fff,#20192a);
+  border-radius: 13px;
+  box-shadow: 0 3px 12px var(--q-drop);
+  display: flex;
+  gap: 6px;
+  font: 15px/1.3 var(--body);
+  padding: 5px 0 5px 14px;
+  align-items: center;
+  margin: 10px auto;
+}
+.qr-float {
+  position: absolute;
+  z-index: 1;
+  bottom: 68px;
+  left: 12px;
+  right: 12px;
+  margin: 0 auto;
+  max-width: 450px;
+}
+.qr-bar > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.qr-bar button { min-width: 44px; min-height: 44px; font-weight: 600; gap: 6px; }
+.qr-bar button:first-of-type { color: light-dark(#8ce8d8,#00645c); }
+.native .qr-bar .q-icon { width: 18px; height: 18px; }
+#sheet.panel > .qr-bar { margin: 10px 16px; }
+@media (orientation: landscape) {
+  .native .qr-float { bottom: 10px; }
+}
 .native #sheet .date-time {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
@@ -2872,6 +3007,321 @@ globalThis.Paper = (() => {
 
 </script>
   <script>
+// Android recovery controls. Only opaque change tokens and display metadata
+// cross this boundary. Passwords, biometric prompts and archives stay native.
+globalThis.DiaryRecovery = function createRecovery(api) {
+  const { sheet, state, items, request, render, closeSheet, openSheet, menu, settings,
+    icon, btn, book, primary, entryRow, toolButton, toolSwitch, recordTitle, showError } = api;
+  const esc = Paper.escape;
+  const overlay = document.getElementById("overlay");
+  const bar = document.createElement("div");
+  bar.className = "qr-bar qr-float";
+  bar.setAttribute("role", "status");
+  bar.hidden = true;
+  overlay.before(bar);
+  let last, timer, backup, privacy, deleted = [];
+  const selected = new Set();
+  const count = (n, word = "entry", plural = "entries") => n + " " + (n === 1 ? word : plural);
+  const dateTime = ms => new Date(ms).toLocaleString("en-CA", {
+    weekday:"short", day:"numeric", month:"short", year:"numeric", hour:"numeric", minute:"2-digit"
+  });
+  const heading = (symbol, label, note) =>
+    '<div class="qr-head">' + (symbol === "book" ? book() : '<i>' + icon(symbol) + '</i>') +
+    '<div><h3>' + esc(label) + '</h3><span class="q-caption">' + esc(note) + '</span></div></div>';
+  const group = content => '<div class="qr-group">' + content + '</div>';
+  const info = (symbol, text) => '<div class="qr-info">' + icon(symbol) + '<span>' + esc(text) + '</span></div>';
+  const link = (action, label) => btn("safe/" + action, label, "q-secondary");
+  function panel(title, content, parent = menu, preserve = false) {
+    const scroll = preserve ? sheet.scrollTop : 0;
+    openSheet(title, '<div class="q-inner qr-page">' + content + '</div>', parent, "panel");
+    sheet.scrollTop = scroll;
+  }
+
+  // Only offer undo after SQLite commits. Changing view or preferences neither
+  // invalidates the last entry change nor turns it into an unrelated undo.
+  function dismissBar() {
+    clearTimeout(timer);
+    bar.hidden = true;
+    bar.replaceChildren();
+  }
+  function actionName() { return last.op === "undo" ? "Undo" : "Redo"; }
+  function menuAction() {
+    if (last?.expires <= Date.now()) last = null;
+    return last ? entryRow("safe/reverse", last.op, actionName() + " last change", last.message) : "";
+  }
+  function barContent() {
+    return '<span>' + esc(last.message) + '</span>' +
+      btn("safe/reverse", icon(last.op) + actionName()) +
+      btn("safe/hide", icon("close"), "", "Dismiss message");
+  }
+  function showBar() {
+    if (!last?.fresh || !overlay.hidden) return;
+    last.fresh = false;
+    dismissBar();
+    bar.innerHTML = barContent();
+    bar.hidden = false;
+    timer = setTimeout(dismissBar, 8500);
+  }
+  function inlineBar() {
+    if (!last?.fresh) return;
+    last.fresh = false;
+    sheet.querySelector("h2").insertAdjacentHTML("afterend",
+      '<div class="qr-bar" role="status">' + barContent() + '</div>');
+  }
+  function slotLabel(key) {
+    const [day, time] = key.split("/");
+    return new Date(day + "T" + time).toLocaleString("en-CA", {
+      weekday:"short", hour:"numeric", minute:+time.slice(3) ? "2-digit" : undefined
+    });
+  }
+  function committed(c, result) {
+    if (c.op === "load") {
+      last = null;
+      deleted = [];
+      selected.clear();
+      dismissBar();
+      return;
+    }
+    if (result.deleted) deleted = result.deleted;
+    const token = result.undoToken || result.redoToken;
+    if (!token) return;
+    const op = result.redoToken ? "redo" : "undo";
+    if (c.op === "undo" || c.op === "redo") {
+      last = { ...last, token, op, fresh:true,
+        message: c.op === "undo" ? last.reversed : last.original };
+    } else {
+      const row = items.get(c.key)?.find(item => item.id === c.id);
+      const title = (c.text || row?.text || "Entry").replace(/\s+/g, " ");
+      const short = title.length > 30 ? title.slice(0, 29) + "…" : title;
+      let message, reversed = "Change undone";
+      const moved = c.dest && c.op === "save" && c.dest !== c.key && c.id;
+      if (c.op === "delete") {
+        message = "“" + short + "” deleted";
+        reversed = "Entry restored";
+      } else if (moved) {
+        message = short + " moved to " + slotLabel(c.dest);
+        reversed = "Back on " + slotLabel(c.key);
+      } else if (c.op === "save") {
+        message = c.done != null && row && row.done !== c.done ? (c.done ? "Marked done" : "Reopened") :
+          (c.id || c.seriesId ? "Entry updated" : "Entry added");
+      } else if (c.op === "import") message = count(result.changed ?? c.items.length) + " imported";
+      else if (c.op === "restoreDeleted") message = count(result.changed ?? c.ids.length) + " restored";
+      else message = count(result.changed ?? 1) + " carried forward";
+      last = { token, op, message, original:message, reversed, fresh:true,
+        from:moved ? c.key : null, to:moved ? c.dest : null };
+    }
+    last.expires = result.undoExpiresAt;
+    showBar();
+  }
+  async function reverse() {
+    if (!last) return;
+    if (last.expires <= Date.now()) {
+      last = null;
+      dismissBar();
+      return showError("This change has expired. Deleted entries are available in Recently deleted for 30 days.");
+    }
+    const { op, token, from, to } = last;
+    const inBin = sheet.querySelector(".qr-bin");
+    const result = await request({ op, token });
+    if (!result) return;
+    if (from) {
+      const [date, slot] = (op === "undo" ? from : to).split("/");
+      const day = new Date(date + "T00:00:00Z");
+      state.annual = false;
+      state.start = DiaryDates.monday(day);
+      state.side = Number([0,5,6].includes(day.getUTCDay()));
+      api.revealTime(slot);
+    }
+    render();
+    if (inBin) {
+      selected.clear();
+      binPage();
+    } else closeSheet();
+  }
+
+  const available = () => deleted.filter(d => !d.conflict);
+  const picked = () => available().filter(d => selected.has(d.id));
+  function deletedRow(d, review) {
+    const row = d.entry;
+    const slot = row.key.split("/")[1];
+    const symbol = slot.startsWith("note") ? (slot === "note2" ? "todo" : "pen")
+      : slot.includes(":") ? "clock" : "today";
+    const detail = recordTitle(row.key) + (d.occurrence ? " · One occurrence" : row.repeat ? " · " + row.repeat + " series" : "");
+    const label = icon(symbol) + '<span><strong>' + esc(row.text) + '</strong>' +
+      '<span class="q-caption">' + esc(detail) + '</span>' +
+      '<small class="' + (d.daysLeft <= 3 || d.conflict ? "qr-soon" : "") + '">' +
+      esc(count(d.daysLeft, "day", "days") + " left" + (d.conflict ? " · " + d.conflict : "")) +
+      '</small></span>';
+    if (review || d.conflict) return '<div class="q-row">' + label + '</div>';
+    const chosen = selected.has(d.id);
+    return btn("safe/pick/" + d.id, label + '<i>' + (chosen ? icon("check") : "") + '</i>',
+      "q-row qr-item", "", chosen);
+  }
+  function binPage(preserve = false) {
+    const total = available().length, n = picked().length;
+    panel("Recently deleted", '<div class="qr-bin">' +
+      heading("bin", "Kept for 30 days", "Restore entries to their original dates or weekly lists.") +
+      (deleted.length ?
+        '<div class="qr-title">' + n + ' selected' +
+        (total ? btn("safe/all", n === total ? "Deselect all" : "Select all") : "") + '</div>' +
+        group(deleted.map(d => deletedRow(d, false)).join("")) :
+        info("done", "Nothing to recover. Deleted diary entries will appear here.")) + '</div>' +
+      (deleted.length ? toolButton("safe/review", "Review & restore (" + n + ")", n > 0) : link("close", "Back to diary")),
+      menu, preserve);
+    inlineBar();
+  }
+  function reviewPage() {
+    const rows = picked();
+    if (!rows.length) return binPage();
+    panel("Restore entries",
+      heading("undo", rows.length === 1 ? "Restore this entry?" : "Restore " + rows.length + " entries?",
+        "Only the selected items will return to your diary.") +
+      group(rows.map(d => deletedRow(d, true)).join("")) +
+      info("done", "Existing entries stay in place. Upcoming reminders will be recalculated.") +
+      primary("safe/confirm", rows.length === 1 ? "Restore entry" : "Restore entries") +
+      link("cancel", "Cancel"), () => binPage());
+  }
+  async function openBin() {
+    if (!await request({ op:"recentlyDeleted" })) return;
+    selected.clear();
+    binPage();
+  }
+  async function restoreSelected() {
+    const ids = picked().map(d => d.id);
+    if (!ids.length || !await request({ op:"restoreDeleted", ids })) return;
+    selected.clear();
+    render();
+    binPage();
+  }
+
+  const days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  const select = (name, symbol, label, order, current) =>
+    '<label class="q-row">' + icon(symbol) + '<span>' + label + '</span><select aria-label="' +
+    label + '" data-safe="' + name + '">' + order.map(([value, text]) =>
+      '<option value="' + value + '"' + (current === value ? " selected" : "") + '>' + text + '</option>'
+    ).join("") + '</select></label>';
+  const timeValue = minutes => String(Math.floor(minutes / 60)).padStart(2,"0") + ":" + String(minutes % 60).padStart(2,"0");
+  const historyLabel = file => dateTime(file.when) + " · " + count(file.count);
+  function autoPage(message = "", preserve = false) {
+    const b = backup, latest = b.history[0];
+    const daily = '<div class="q-segments">' +
+      btn("safe/daily", "Daily", "", "", !b.weekly) + btn("safe/weekly", "Weekly", "", "", b.weekly) + '</div>';
+    const frequency = b.weekly ? select("weekday","today","Day of the week", days.map((d,i)=>[i,d]), b.weekday) : "";
+    const schedule = b.enabled && b.next ? "Next around " + dateTime(b.next)
+      : b.enabled ? "Waiting for the next backup" : "Turn on to schedule encrypted copies";
+    panel("Automatic backups",
+      heading("book", message || (latest ? "Last backup" : "Protect your diary"),
+        latest ? historyLabel(latest) : "Choose a folder and password when you start.") +
+      (b.warning ? '<div class="qr-warning" role="status">' + esc(b.warning) + '</div>' : "") +
+      group(toolSwitch("safe/enabled", "Automatic backups", b.enabled, schedule)) +
+      daily + group(frequency +
+        '<label class="q-row">' + icon("clock") + '<span>Backup time</span>' +
+        '<input aria-label="Backup time" type="time" data-safe="minutes" value="' + timeValue(b.minutes) + '"></label>' +
+        entryRow("safe/folder", "folder", "Backup folder", b.folder || "Choose folder") +
+        select("keep", "undo", "Keep backups", [3,7,14].map(n=>[n,"Last " + n + " copies"]), b.keep) +
+        entryRow("safe/password", "lock", "Backup password", b.password ? "Change password for future copies" : "Set password")) +
+      info("lock", "Includes all diary years, lists and settings. Keep your password to recover these copies.") +
+      link("history", icon("undo") + "Backup history") +
+      primary("safe/now", icon("archive") + "Back up now"), menu, preserve);
+  }
+  function historyPage() {
+    const files = backup.history;
+    panel("Backup history",
+      info("folder", backup.folder || "No backup folder selected") +
+      '<div class="qr-title">Saved copies<span>' + count(files.length, "backup", "backups") + '</span></div>' +
+      (files.length ? group(files.map((x,i) => entryRow("safe/file/" + i, i ? "archive" : "done",
+        dateTime(x.when), count(x.count) + (x.manual ? " · Manual" : " · Automatic") + (i ? "" : " · Latest"))).join(""))
+        : info("archive","No backups yet. Use Back up now to save your first copy.")) +
+      info("lock", "Review a copy before restoring. Your current diary is saved first.") +
+      link("open", "Open encrypted backup") + link("bin", "Recover individual entries"), () => autoPage());
+  }
+  async function backupRequest(action, fields = {}) {
+    const r = await request({ op:"autoBackup", action, ...fields }, false);
+    if (!r) return false;
+    backup = r;
+    if (r.restored) {
+      if (!await request({ op:"load" })) return false;
+      render();
+      panel("Diary restored", heading("done", "Diary restored", "Future reminders have been recalculated.") +
+        primary("safe/close", "Back to diary"), menu);
+    } else autoPage(action === "now" ? "Backup saved" : "", action === "save");
+    return true;
+  }
+  function lockPage(preserve = false) {
+    const p = privacy;
+    panel("Fingerprint lock",
+      heading("finger", p.enabled ? "Diary lock is on" : "Diary lock is off",
+        p.available ? "Unlock with your fingerprint or your phone’s screen lock." :
+        "Set up a secure screen lock on Android 11 or newer to use this feature.") +
+      group(toolSwitch("safe/fingerprint", "Use fingerprint", p.enabled, "Use Android to confirm it’s you", !p.available && !p.enabled) +
+        (p.enabled ? select("delay","clock","Lock after leaving",
+          [[0,"Immediately"],[60,"After 1 minute"],[300,"After 5 minutes"],[900,"After 15 minutes"]], p.delay) : "")) +
+      (p.enabled ? '<div class="qr-title">Outside the diary</div>' +
+        group(toolSwitch("safe/hide", "Hide reminder details", p.hide, "Show a general reminder instead of entry text") +
+          toolSwitch("safe/widget", "Private widget", p.widget || settings.widgetPrivate,
+            settings.widgetPrivate ? "Already hidden in Android widgets" : "Show counts only on the home screen", settings.widgetPrivate))
+        : "") +
+      info("lock", "Android handles authentication. The diary never receives your fingerprint.") +
+      (p.enabled ? primary("safe/lockNow", icon("lock") + "Lock diary now") : link("close","Back to diary")),
+      menu, preserve);
+  }
+  async function lockRequest(patch) {
+    const { enabled, delay, hide, widget } = privacy || {};
+    const r = await request(patch ? { op:"setLock", enabled, delay, hide, widget, ...patch } : { op:"lockSettings" }, false);
+    if (!r) return false;
+    privacy = r;
+    lockPage(!!patch);
+    return true;
+  }
+  function change(el) {
+    const name = el.dataset.safe || (el.dataset.feature?.startsWith("safe/") && el.dataset.feature.slice(5));
+    if (!name) return false;
+    const toggle = el.type === "checkbox";
+    const value = toggle ? el.checked : name === "minutes" ? el.valueAsNumber / 60000 : +el.value;
+    const lock = ["fingerprint","hide","widget","delay"].includes(name);
+    const field = name === "fingerprint" ? "enabled" : name;
+    // Native pickers and authentication may be cancelled. Keep the last
+    // confirmed value visible until the settings have actually been saved.
+    const old = (lock ? privacy : backup)[field];
+    if (toggle) el.checked = old;
+    else el.value = name === "minutes" ? timeValue(old) : old;
+    if (toggle || Number.isInteger(value)) {
+      const save = lock ? lockRequest({ [field]:value }) : backupRequest("save", { [field]:value });
+      save.catch(() => showError("Could not change this setting. Please try again."));
+    }
+    return true;
+  }
+  async function dispatch(action, index) {
+    switch (action) {
+      case "close": return closeSheet();
+      case "hide": dismissBar(); sheet.querySelector(".qr-bar")?.remove(); return;
+      case "reverse": return reverse();
+      case "bin": return openBin();
+      case "pick":
+        if (selected.has(index)) selected.delete(index);
+        else selected.add(index);
+        return binPage(true);
+      case "all":
+        if (selected.size === available().length) selected.clear();
+        else for (const d of available()) selected.add(d.id);
+        return binPage(true);
+      case "review": return reviewPage();
+      case "cancel": return binPage();
+      case "confirm": return restoreSelected();
+      case "auto": return backupRequest("status");
+      case "weekly": case "daily": return backupRequest("save",{weekly:action === "weekly"});
+      case "history": return historyPage();
+      case "file": return backupRequest("restore",{id:backup.history[+index].id});
+      case "now": case "folder": case "password": case "open": return backupRequest(action);
+      case "lock": return lockRequest();
+      case "lockNow": return request({ op:"lockNow" }, false);
+    }
+  }
+  return { dispatch, committed, menuAction, inlineBar, showBar, dismissBar, change };
+};
+
+</script>
+  <script>
 // Mobile controls for the real diary. All persistent changes go through DiaryStore.
 globalThis.DiaryUI = function createDiaryUI(api) {
   const { state, items, request, openSheet, closeSheet, render, sheet, showError, first, last } = api;
@@ -3035,6 +3485,13 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     bell: "M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 3 4 0",
     archive: "M4 8v12h16V8M2 4h20v4H2zM10 12h4",
     backup: "M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5",
+    bin: "M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7",
+    lock: "M7 10V7a5 5 0 0 1 10 0v3M5 10h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1ZM12 14v3",
+    finger: "M2 12a10 10 0 0 1 17-7M5 17c1-2 0-5 1-8a7 7 0 0 1 13 3v3M9 20c1-3 0-7 1-9a2.5 2.5 0 0 1 5 1c0 4-1 8-2 10m5-3 1-2M22 12q0-2-1-4",
+    clock: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2",
+    folder: "M3 5h6l2 2h10v12H3z",
+    undo: "M4 4v6h6M4 10a9 9 0 1 1 2 9",
+    redo: "M20 4v6h-6M20 10a9 9 0 1 0-2 9",
     check: "m5 12 4.5 5L19 7",
     todo: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Z",
     done: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM7.5 12l3 3 6-6",
@@ -3165,7 +3622,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       year: buildYear,
       version,
       build,
-    } = window.DiaryBuild || { year: 2026, version: "0.3.3", build: "10" };
+    } = window.DiaryBuild || { year: 2026, version: "0.4.0", build: "11" };
     const logo = '<img class="q-studio-logo" alt="Chunky Corduroy Studios" src="studio.webp">';
     return (
       '<div class="q-inner q-about">' +
@@ -3806,6 +4263,9 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     closeSheet();
     render();
   }
+  const recovery = DiaryRecovery({
+    ...api, menu, settings, recordTitle, icon, btn, book, primary, entryRow, toolButton, toolSwitch,
+  });
   function menu() {
     updatePage();
     const rowsHtml = [
@@ -3815,11 +4275,14 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       ["cover", "week", "Leather cover", covers[settings.cover][0]],
       ["reminders", "bell", "Reminders", "Dominant and Monday review"],
       ["years", "archive", "Diary years", "Anno-Planning and archives"],
-      ["backup", "backup", "Backup & restore"],
+      ["safe/auto", "backup", "Automatic backups", "Schedule and backup history"],
+      ["safe/bin", "bin", "Recently deleted", "Recover items for 30 days"],
+      ["safe/lock", "finger", "Fingerprint lock"],
+      ["backup", "archive", "Backup & restore", "Manual files and recovery"],
     ]
       .map(([a, i, t, s]) => entryRow(a, i, t, s))
       .join("");
-    const { version, build } = window.DiaryBuild || { version: "0.3.3", build: 10 };
+    const { version, build } = window.DiaryBuild || { version: "0.4.0", build: 11 };
     panel(
       "menu",
       "Quo Vadis",
@@ -3827,7 +4290,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
         (!state.portrait
           ? entryRow("today", "today", "Today") + entryRow("search", "search", "Search diary")
           : "") +
-        rowsHtml +
+        recovery.menuAction() + rowsHtml +
         toolSwitch("open", "Open on Today", settings.open, "On the first visit each morning") +
         entryRow("about", "info", "About", "Version " + version + " · Build " + build) +
         "</div>",
@@ -4040,7 +4503,11 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   function backupPage() {
     const note = api.verifiedCount();
     return (
-      '<div class="q-inner"><h3>Private diary file</h3>' +
+      '<div class="q-inner">' +
+      entryRow("safe/auto", "lock", "Automatic backups", "Encrypted copies and backup history") +
+      entryRow("safe/open", "folder", "Open encrypted backup", "Restore a .qvb file with your backup password") +
+      entryRow("safe/bin", "bin", "Recently deleted", "Restore individual items") +
+      "<h3>Manual JSON file</h3>" +
       "<p>Includes all years, appointments, lists, reminders, carried items, repeats, imported events, vacations, appearance and widget preferences.</p>" +
       "<p>This JSON file contains readable diary entries. Save it in a private location you trust.</p>" +
       (note != null
@@ -4505,6 +4972,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   });
   sheet.addEventListener("change", (e) => {
     const el = e.target;
+    if (recovery.change(el)) return;
     if (el.hasAttribute("data-section")) {
       const bit = 1 << Number(el.dataset.section);
       const mask = visibleMask(state.start);
@@ -4551,6 +5019,10 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   }
   function handle(cmd, v, w) {
     if ($("#reminders")) return false;
+    if (cmd === "safe") {
+      recovery.dispatch(v, w).catch(() => showError("That action could not be completed. Please try again."));
+      return true;
+    }
     if ((cmd === "tab" && /^[01]$/.test(v)) || (cmd === "monday" && active !== "review") || !actions.has(cmd))
       return false;
     dispatch(cmd, v, w).catch(() => showError("Unable to complete this action. Please try again."));
@@ -4631,6 +5103,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     };
   }
   return {
+    recovery,
     menu,
     handle,
     controls,
@@ -4837,6 +5310,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
 
   let lastFocus, onDismiss;
   function openSheet(title, body, back, cls="") {
+    ui?.recovery.dismissBar();
     sheet.className = cls;
     overlay.classList.toggle("drawer",cls.includes("navigation"));
     if (overlay.hidden) lastFocus = document.activeElement;
@@ -4857,6 +5331,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     overlay.classList.remove("drawer");
     document.querySelectorAll("[inert]").forEach(el => el.inert = false);
     if (lastFocus?.isConnected) lastFocus.focus({preventScroll:true});
+    ui?.recovery.showBar();
     if (queuedReminder) queueMicrotask(followReminder);
   }
 
@@ -4900,6 +5375,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       return false;
     }
     if (!storage) return response;
+    ui.recovery.committed(command, response);
     items.clear();
     edits.clear();
     for (const row of response.entries) {
@@ -5114,6 +5590,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       "Tap an item to edit it. Check the circle when it’s done.";
     openSheet(title, '<div class="item-list"></div>' +
       button("addItem", icon("edit") + add, add, 'class="option"') + "<p>" + hint + "</p>");
+    ui.recovery.inlineBar();
     const list = sheet.querySelector(".item-list");
     for (const row of rows) {
       const li = document.createElement("div");

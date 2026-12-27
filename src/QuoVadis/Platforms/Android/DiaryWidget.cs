@@ -98,7 +98,8 @@ public sealed class DiaryWidget : BroadcastReceiver
 
         var style = Option("widget") switch { "Dominant" => "Dominant", "This week" => "This week", _ => "Today" };
         bool weekly = style == "This week";
-        bool hide = p.TryGetProperty("widgetPrivate", out var privacy) && privacy.ValueKind == JsonValueKind.True;
+        bool hide = DiaryProtection.PrivateWidget ||
+            (p.TryGetProperty("widgetPrivate", out var privacy) && privacy.ValueKind == JsonValueKind.True);
         var today = DateOnly.FromDateTime(DateTime.Now);
         var start = weekly ? today.AddDays(-(((int)today.DayOfWeek + 6) % 7)) : today;
         var end = weekly ? start.AddDays(6) : today;

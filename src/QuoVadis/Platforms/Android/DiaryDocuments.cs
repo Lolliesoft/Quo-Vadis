@@ -40,7 +40,9 @@ public partial class MainActivity
                     : new[] { "application/json", "application/octet-stream", "text/plain" });
             }
             StartActivityForResult(request, DocumentPicker);
-            return await pendingDocument.Task;
+            var picked = await pendingDocument.Task;
+            await WaitForDiaryAsync();
+            return picked;
         }
         finally { pendingDocument = null; }
     }
@@ -48,6 +50,7 @@ public partial class MainActivity
     protected override void OnActivityResult(int requestCode, [Android.Runtime.GeneratedEnum] Result resultCode, Intent? data)
     {
         base.OnActivityResult(requestCode, resultCode, data);
+        BackupPickerResult(requestCode, resultCode, data);
         if (requestCode == DocumentPicker)
         {
             var uri = resultCode == Result.Ok && data?.Data?.Scheme == "content" ? data.Data : null;
@@ -70,6 +73,8 @@ public partial class MainActivity
 
     protected override void OnDestroy()
     {
+        ShutdownDiaryLock();
+        pendingBackupFolder?.TrySetResult(null);
         pendingDocument?.TrySetResult(null);
         calendarAccess?.TrySetResult(false);
         base.OnDestroy();
@@ -150,13 +155,13 @@ public sealed partial class DiaryPage
             if (uri == null) return Failed("Restore cancelled.");
             byte[] restore = await Task.Run(() => ReadFile(uri, 16 * 1024 * 1024));
             int count = await Task.Run(() => store.InspectBackup(restore));
-            bool confirmed = await MainThread.InvokeOnMainThreadAsync(() =>
-                DisplayAlertAsync("Restore this diary?", $"This backup contains {count} entries. Restoring replaces the current diary and settings. " +
-                    "Back up your current diary first if you need a separate copy.", "Restore", "Cancel"));
-            if (!confirmed) return Failed("Restore cancelled. Your diary is unchanged.");
+            await MainThread.InvokeOnMainThreadAsync(() =>
+                Current.BackupPromptAsync(confirmation: $"This backup contains {count} entries. Restoring replaces the current diary and settings. " +
+                    "Back up your current diary first if you need a separate copy."));
             await Task.Run(() => AndroidReminders.Current.Restore(restore));
             return Success;
         }
+        catch (System.OperationCanceledException) { return Failed("Cancelled. Your diary is unchanged."); }
         catch (ActivityNotFoundException) { return Failed("Android could not open a document picker."); }
         catch (Exception e)
         {

@@ -2,7 +2,14 @@
 
 An English-language .NET MAUI diary for Android, based on the Business weekly refill. In portrait, **Mon–Thu** and **Fri–Sun** show the same weekly lists underneath the days. Sunday has its own column on Fri–Sun. In landscape and print, Sunday spans the bottom of the two-page spread.
 
-## Android diary · Iteration 3
+## Android diary · Iteration 4.0
+
+- **Automatic backups** lets you choose a folder, backup password, daily or weekly time and the last 3, 7 or 14 encrypted copies. Use **Back up now** to test the folder and check **Backup history**.
+- **Recently deleted** keeps deleted items for 30 days on this device. Review the selected items and restore them to their original places.
+- **Undo** and **Redo** are available after a change. The menu offers the last change for up to ten minutes during the same session.
+- **Fingerprint lock** uses Android 11 or later with a strong biometric or your phone screen lock. Choose the lock delay and whether reminders and widgets can show details.
+
+Find these controls in **☰**. Both automatic backups and fingerprint lock start off. Your phone handles the password and authentication prompts.
 
 Tap **Today** to open the current week with today’s date highlighted. Turn the phone sideways to see both pages. Past weeks have torn corners. Use **☰ → Diary years** to browse Anno-Planning from December 21, 2026 through 2099, or **Search diary** to find an entry, date or holiday.
 
@@ -36,7 +43,7 @@ Open **☰ → Diary tools** for these actions.
 
 ### Keep your entries
 
-**Update in place using the same app ID and signing key.** The diary stores entries in private SQLite storage. On first load, 0.3.3 verifies the entries and preferences and saves a separate private recovery copy. Uninstalling or clearing app data can remove both.
+**Update in place using the same app ID and signing key.** The diary stores entries in private SQLite storage. Version 0.4.0 saves a verified copy before adding recovery tables and checks the original records in the same transaction. Uninstalling or clearing app data can remove both your entries and private copies.
 
 Under **☰ → Backup & restore**, choose **Save backup** to keep a separate copy of all years, lists, appointments, repeat exceptions, reminders and preferences. The JSON contains readable entries, so choose a private location. **Restore from backup** checks the file and asks before replacing your diary. Save a current backup first if you want to keep both versions.
 
@@ -108,10 +115,11 @@ node tests/reminders-ui.cjs
 node tests/iteration3-ui.cjs
 node tests/portrait-ui.cjs
 node tests/midnight-ui.cjs
+node tests/recovery-ui.cjs
 node tests/screens.cjs
 ```
 
-The UI checks use Chrome touch emulation at 390 × 844 and 844 × 390, plus a desktop viewport. The iteration 3 checks simulate the Android bridge and use sample entries. Set `DIARY_CAPTURES` to a local directory to save the sample screens.
+The UI checks use Chrome touch emulation and desktop viewports. The handset checks simulate the Android bridge and use sample entries. Set `DIARY_CAPTURES` to a local directory to save the sample screens.
 
 Font credits and licenses are in [fonts](fonts/NOTICE.txt), [Patrick Hand](fonts/PatrickHand-OFL.txt) and [Dancing Script](fonts/DancingScript-OFL.txt).
 

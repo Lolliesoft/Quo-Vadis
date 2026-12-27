@@ -62,6 +62,16 @@ Request [notification permission](https://developer.android.com/develop/ui/compo
 - [ ] On a test diary, try a Sunday at 5 am and 11:30 pm, edit one repeating occurrence, carry selected items and repeat the same calendar import. Inspect the saved PDF and confirm the widget can hide details.
 - [ ] Use the diary alongside the paper version for one week. Review missed taps, small text, Sunday navigation and any unwanted alerts before adding features.
 
-## 4 · Optional iPhone build
+## 4 · Recovery and privacy
+
+- [x] Save a private snapshot before upgrading and verify every existing record. Exercise rollback and alarm-first upgrades with a populated 0.3.3 database.
+- [x] Add scheduled encrypted copies, manual backup, history and confirmed recovery. Keep previous JSON files readable.
+- [x] Recover single and multiple deleted items for 30 days with conflict detection and support for repeat exceptions.
+- [x] Offer Undo and Redo for the last committed entry change, including moves, imports and carry-forward.
+- [x] Add optional Android fingerprint and device authentication with a lock delay, immediate locking and reminder and widget privacy.
+- [x] Confirm the physical Android update in place, the installed file hash and matching recovery and loaded entry counts.
+- [ ] Test biometric unlock with the owner and check a scheduled backup in their chosen folder.
+
+## Optional iPhone build
 
 Keep the pages, storage and reminder rules shared from the first iteration. When a [Mac with Xcode](https://learn.microsoft.com/en-us/dotnet/maui/ios/pair-to-mac) is available, build and sign the iOS target, connect iOS notification delivery and repeat the same phone checks. Verify the type size, keyboard and page turns on an iPhone. Test importing an Android backup separately from any future decision about synchronization.

@@ -17,6 +17,7 @@ public sealed partial class DiaryPage
 
     private async Task<(string Response, bool Loaded)> AndroidRequestAsync(string json)
     {
+        await MainThread.InvokeOnMainThreadAsync(() => Current.WaitForDiaryAsync());
         using var document = JsonDocument.Parse(json);
         var command = document.RootElement;
         string? op = command.GetProperty("op").GetString();
@@ -24,6 +25,12 @@ public sealed partial class DiaryPage
         var service = AndroidReminders.Current;
         switch (op)
         {
+            case "lockSettings":
+            case "setLock":
+            case "lockNow":
+                return (await MainThread.InvokeOnMainThreadAsync(() => Current.LockRequestAsync(command)), false);
+            case "autoBackup":
+                return (await AutoBackupAsync(command), false);
             case "backup":
             case "restore":
             case "print":

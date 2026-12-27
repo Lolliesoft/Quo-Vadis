@@ -9,8 +9,8 @@
     <Nullable>enable</Nullable>
     <ApplicationTitle>Quo Vadis</ApplicationTitle>
     <ApplicationId>com.lolliesoft.quovadis</ApplicationId>
-    <ApplicationDisplayVersion>0.3.3</ApplicationDisplayVersion>
-    <ApplicationVersion>10</ApplicationVersion>
+    <ApplicationDisplayVersion>0.4.0</ApplicationDisplayVersion>
+    <ApplicationVersion>11</ApplicationVersion>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
   </PropertyGroup>
@@ -28,6 +28,7 @@
     <AssemblyMetadata Include="BuildYear" Value="$([System.DateTime]::UtcNow.Year)" />
     <MauiAsset Include="../../calendar.js;../../moons.js;../../decoration.js;../../paper.js;../../planner.js;../../planner.css;../../paper-extra.css;../../diary-ui.js;../../diary-ui.css" LogicalName="wwwroot/%(Filename)%(Extension)" />
     <MauiAsset Include="../../fonts/*" LogicalName="wwwroot/fonts/%(Filename)%(Extension)" />
+    <MauiAsset Include="../../recovery.js" LogicalName="wwwroot/recovery.js" />
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
     <ProjectReference Include="../Diary.Core/Diary.Core.csproj" />
   </ItemGroup>

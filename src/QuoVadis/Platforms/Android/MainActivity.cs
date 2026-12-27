@@ -22,6 +22,7 @@ public partial class MainActivity : MauiAppCompatActivity
     {
         if (savedInstanceState == null) ReadTarget(Intent);
         base.OnCreate(savedInstanceState);
+        InitializeDiaryLock();
         OnBackPressedDispatcher.AddCallback(this, new DiaryBack(this));
     }
 
@@ -44,7 +45,14 @@ public partial class MainActivity : MauiAppCompatActivity
     protected override void OnResume()
     {
         base.OnResume();
+        ResumeDiaryLock();
         ResumeDiary();
+    }
+
+    protected override void OnPause()
+    {
+        PauseDiaryLock();
+        base.OnPause();
     }
 
     public override void OnRequestPermissionsResult(int requestCode, string[] permissions,
@@ -58,6 +66,7 @@ public partial class MainActivity : MauiAppCompatActivity
 
     internal void DiaryOpened()
     {
+        BackupScheduler.Refresh();
         if (OperatingSystem.IsAndroidVersionAtLeast(33) && !Preferences.Default.Get(Asked, false))
         {
             Preferences.Default.Set(Asked, true);
@@ -69,7 +78,7 @@ public partial class MainActivity : MauiAppCompatActivity
 
     private async void ResumeDiary()
     {
-        if (Page is not { IsDiaryReady: true } page) return;
+        if (diaryGate.Covered || Page is not { IsDiaryReady: true } page) return;
         var key = target;
         target = null;
         try
@@ -89,6 +98,11 @@ public partial class MainActivity : MauiAppCompatActivity
 
         public override async void HandleOnBackPressed()
         {
+            if (activity.diaryGate.Covered)
+            {
+                activity.MoveTaskToBack(true);
+                return;
+            }
             if (busy) return;
             busy = true;
             try

@@ -28,9 +28,8 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
 
             var response = Transact(command =>
             {
-                command.Parameters.AddWithValue("$now", (clock ?? TimeProvider.System).GetUtcNow().ToUnixTimeMilliseconds());
-                int? changed = Apply(command, request);
-                var entries = ReadEntries(command);
+                var change = ApplyWithRecovery(command, request);
+                var entries = change.Entries!;
                 command.CommandText = "SELECT prefs, migrated_count FROM diary_info WHERE id = 1";
                 string prefs;
                 int? migrated;
@@ -41,8 +40,8 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
                     migrated = info.IsDBNull(1) ? null : info.GetInt32(1);
                 }
                 var layout = request.Op == "load" ? CheckLayoutLoad(command, entries, prefs) : null;
-                return new Response(true, entries, Prefs: prefs, Changed: changed,
-                    MigratedCount: migrated, MigrationVerified: migrated.HasValue ? true : null, LayoutCheck: layout);
+                return change with { Prefs = prefs, MigratedCount = migrated,
+                    MigrationVerified = migrated.HasValue ? true : null, LayoutCheck = layout };
             });
             return JsonSerializer.Serialize(response, DiaryJson.Default.Response);
         }
@@ -69,7 +68,7 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
         command.Transaction = transaction;
         command.CommandText = "PRAGMA user_version";
         long version = (long)command.ExecuteScalar()!;
-        if (version > 3) throw new InvalidDataException("This diary needs a newer app.");
+        if (version > 4) throw new InvalidDataException("This diary needs a newer app.");
         var before = version < 3 ? BeforeUpgrade(command, version) : null;
         if (version == 0)
         {
@@ -124,6 +123,15 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
             command.ExecuteNonQuery();
             if (before != null) VerifyUpgrade(before, Capture(command, 3));
         }
+        if (version < 4)
+        {
+            var original = version == 3 ? Capture(command, 3) : null;
+            if (original != null) Snapshot(command, original, "before-v4");
+            CreateRecoveryTables(command);
+            if (original != null) VerifyUpgrade(original, Capture(command, 4));
+        }
+        command.Parameters.AddWithValue("$now", (clock ?? TimeProvider.System).GetUtcNow().ToUnixTimeMilliseconds());
+        ExpireRecovery(command);
         var result = operation(command);
         transaction.Commit();
         return result;
@@ -267,14 +275,16 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
 internal sealed record Request(string? Op, string? Key = null, string? Id = null, string? Text = null,
     bool? Priority = null, bool? Done = null, string? Monday = null, string? Prefs = null,
     string? Dest = null, string? Repeat = null, string? SeriesId = null, string[]? Ids = null,
-    bool ToMonday = false, ImportItem[]? Items = null);
+    bool ToMonday = false, ImportItem[]? Items = null, string? Token = null);
 internal sealed record ImportItem(string Key, string Text, string? CalendarUid = null, bool Priority = false,
     string? Repeat = null, string? Uid = null);
 internal sealed record Entry(string Id, string Key, string Text, bool Priority, bool Done, bool Carried, long Since,
     string? Repeat = null, string[]? Skip = null, string? CarriedTo = null, string? CalendarUid = null);
 internal sealed record LayoutCheck(int Count, bool SnapshotSaved);
 internal sealed record Response(bool Ok, List<Entry>? Entries = null, string? Error = null, string? Prefs = null,
-    int? Changed = null, int? MigratedCount = null, bool? MigrationVerified = null, LayoutCheck? LayoutCheck = null);
+    int? Changed = null, int? MigratedCount = null, bool? MigrationVerified = null, LayoutCheck? LayoutCheck = null,
+    List<DeletedItem>? Deleted = null, string? UndoToken = null, string? RedoToken = null,
+    long? UndoExpiresAt = null);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
@@ -283,4 +293,6 @@ internal sealed record Response(bool Ok, List<Entry>? Entries = null, string? Er
 [JsonSerializable(typeof(string[]))]
 [JsonSerializable(typeof(Archive))]
 [JsonSerializable(typeof(BackupFile))]
+[JsonSerializable(typeof(Entry))]
+[JsonSerializable(typeof(EntryChange))]
 internal partial class DiaryJson : JsonSerializerContext;

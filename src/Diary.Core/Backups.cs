@@ -39,29 +39,11 @@ public sealed partial class DiaryStore
             // A reminder delivered on this phone since export must not play again.
             var delivered = archive.Delivered.Union(current.Delivered, StringComparer.Ordinal)
                 .Order(StringComparer.Ordinal).ToArray();
-            command.CommandText = "DELETE FROM entries; DELETE FROM delivered;";
+            // A full replacement invalidates pending undo tokens. Keep the phone's
+            // 30-day bin local and recheck every restore against the new diary.
+            command.CommandText = "DELETE FROM entries; DELETE FROM delivered; DELETE FROM entry_change;";
             command.ExecuteNonQuery();
-            command.CommandText = """
-                INSERT INTO entries (id,slot,body,priority,done,carried,reminder_since_ms,repeat_rule,skip_json,carried_to,calendar_uid)
-                VALUES ($id,$slot,$text,$priority,$done,$carried,$since,$repeat,$skip,$target,$uid)
-                """;
-            foreach (var row in archive.Entries)
-            {
-                command.Parameters.Clear();
-                command.Parameters.AddWithValue("$id", long.Parse(row.Id, CultureInfo.InvariantCulture));
-                command.Parameters.AddWithValue("$slot", row.Key);
-                command.Parameters.AddWithValue("$text", row.Text);
-                command.Parameters.AddWithValue("$priority", row.Priority);
-                command.Parameters.AddWithValue("$done", row.Done);
-                command.Parameters.AddWithValue("$carried", row.Carried);
-                command.Parameters.AddWithValue("$since", row.Since);
-                command.Parameters.AddWithValue("$repeat", (object?)row.Repeat ?? DBNull.Value);
-                command.Parameters.AddWithValue("$skip", row.Skip is null ? DBNull.Value :
-                    JsonSerializer.Serialize(row.Skip, DiaryJson.Default.StringArray));
-                command.Parameters.AddWithValue("$target", (object?)row.CarriedTo ?? DBNull.Value);
-                command.Parameters.AddWithValue("$uid", (object?)row.CalendarUid ?? DBNull.Value);
-                command.ExecuteNonQuery();
-            }
+            InsertEntries(command, archive.Entries);
             command.Parameters.Clear();
             WritePrefs(command, archive.Prefs);
             WriteSettings(command, archive.Reminders);
@@ -78,6 +60,32 @@ public sealed partial class DiaryStore
         });
     }
 
+    private static void InsertEntries(SqliteCommand parent, IEnumerable<Entry> entries)
+    {
+        using var command = Mutation(parent);
+        command.CommandText = """
+            INSERT INTO entries (id,slot,body,priority,done,carried,reminder_since_ms,repeat_rule,skip_json,carried_to,calendar_uid)
+            VALUES ($id,$slot,$text,$priority,$done,$carried,$since,$repeat,$skip,$target,$uid)
+            """;
+        foreach (var row in entries)
+        {
+            command.Parameters.Clear();
+            command.Parameters.AddWithValue("$id", long.Parse(row.Id, CultureInfo.InvariantCulture));
+            command.Parameters.AddWithValue("$slot", row.Key);
+            command.Parameters.AddWithValue("$text", row.Text);
+            command.Parameters.AddWithValue("$priority", row.Priority);
+            command.Parameters.AddWithValue("$done", row.Done);
+            command.Parameters.AddWithValue("$carried", row.Carried);
+            command.Parameters.AddWithValue("$since", row.Since);
+            command.Parameters.AddWithValue("$repeat", (object?)row.Repeat ?? DBNull.Value);
+            command.Parameters.AddWithValue("$skip", row.Skip is null ? DBNull.Value :
+                JsonSerializer.Serialize(row.Skip, DiaryJson.Default.StringArray));
+            command.Parameters.AddWithValue("$target", (object?)row.CarriedTo ?? DBNull.Value);
+            command.Parameters.AddWithValue("$uid", (object?)row.CalendarUid ?? DBNull.Value);
+            command.ExecuteNonQuery();
+        }
+    }
+
     private static Archive? BeforeUpgrade(SqliteCommand command, long version)
     {
         command.CommandText = "SELECT 1 FROM sqlite_master WHERE type='table' AND name='entries'";
@@ -91,9 +99,9 @@ public sealed partial class DiaryStore
         return original;
     }
 
-    // This release changes no tables. Take a separate recovery copy on the first
-    // UI load so an alarm or widget waking first cannot consume the verification.
-    private const string LayoutLabel = "before-0.3.3";
+    // The recovery tables are additive. Verify the original diary independently
+    // on first UI load, even when an alarm or widget opened the database first.
+    private const string LayoutLabel = "before-0.4.0";
     private static string SnapshotPath(SqliteCommand command, string label) =>
         command.Connection!.DataSource + "." + label + ".json";
 

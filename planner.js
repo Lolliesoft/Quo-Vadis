@@ -186,6 +186,7 @@
 
   let lastFocus, onDismiss;
   function openSheet(title, body, back, cls="") {
+    ui?.recovery.dismissBar();
     sheet.className = cls;
     overlay.classList.toggle("drawer",cls.includes("navigation"));
     if (overlay.hidden) lastFocus = document.activeElement;
@@ -206,6 +207,7 @@
     overlay.classList.remove("drawer");
     document.querySelectorAll("[inert]").forEach(el => el.inert = false);
     if (lastFocus?.isConnected) lastFocus.focus({preventScroll:true});
+    ui?.recovery.showBar();
     if (queuedReminder) queueMicrotask(followReminder);
   }
 
@@ -249,6 +251,7 @@
       return false;
     }
     if (!storage) return response;
+    ui.recovery.committed(command, response);
     items.clear();
     edits.clear();
     for (const row of response.entries) {
@@ -463,6 +466,7 @@
       "Tap an item to edit it. Check the circle when it’s done.";
     openSheet(title, '<div class="item-list"></div>' +
       button("addItem", icon("edit") + add, add, 'class="option"') + "<p>" + hint + "</p>");
+    ui.recovery.inlineBar();
     const list = sheet.querySelector(".item-list");
     for (const row of rows) {
       const li = document.createElement("div");

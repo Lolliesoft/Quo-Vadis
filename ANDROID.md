@@ -15,6 +15,8 @@ The signing script creates `artifacts/QuoVadis-2027.apk` and verifies the signat
 
 ## Install or update over USB
 
+For an existing installation on one phone, use `./tools/Update-Android.ps1` after signing. The updater checks the original install date, verifies the installed APK against the release, opens Quo Vadis and looks for the count-only first-load check in Android’s recent log. Repeating the command on the same build skips installation. The original check may have aged out of the log.
+
 With the phone connected and authorized for USB debugging, the following installs the signed build on the single physical device. Select **Quo Vadis** in the app drawer to launch.
 
 ```powershell
@@ -23,7 +25,7 @@ adb -d install -r artifacts/QuoVadis-2027.apk
 
 Keep the same package ID and signing key for every update. If Android reports an incompatible signature, stop and check the signing identity. **Uninstalling the app or clearing its storage can erase your entries and private snapshots.**
 
-Version 0.3.3 keeps the same SQLite tables and entry keys as 0.3.2. On first load it compares the entries and preferences returned to the screen with a second read in the same transaction. It saves a verified recovery copy inside the app, leaves earlier copies intact and records only counts in the Android log. If the file cannot be saved, the diary remains available and the copy is retried on the next load. Keep an independent backup outside the app as well.
+Version 0.4.0 (build 11) saves and verifies a private copy of the existing 0.3.3 diary before adding two recovery tables. A failed snapshot or mismatch stops the upgrade transaction. The app compares all entries, IDs, preferences, reminders and delivery records before committing. On first screen load, it makes a second private copy and checks the displayed data. The Android upgrade log contains counts only. Keep an independent backup outside the app as well.
 
 In portrait, Sunday appears only on **Fri–Sun**. Both tabs share the same weekly entries and scroll positions. Swipe vertically inside **To do** or **Notes** to scroll just that list. The **+** button adds an item, the checkbox marks it done and the text opens the editor. Tap the list title to see all items. Tap **Weekly lists** to collapse or expand the area. Rotation preserves the position of the shared schedule. Landscape and PDF keep the original Sunday strip.
 
@@ -32,6 +34,28 @@ In portrait, Sunday appears only on **Fri–Sun**. Both tabs share the same week
 Open **☰ → Backup & restore → Save backup** and choose a private location in Android's file picker. The JSON file includes all diary years, entries, repeats, carried items, imported events, reminder settings, vacations and appearance preferences. Anyone with access to the file can read it. There is no automatic cloud sync.
 
 **Restore from backup** checks the file and shows its entry count before asking for confirmation. **Restore replaces the whole diary and its settings.** Save a separate backup of your current diary first if you want to keep both versions. The app takes a private snapshot before replacing data in a transaction and recalculates future reminders. The backup size limit is 16 MiB.
+
+## Encrypted automatic backups
+
+1. Open **☰ → Automatic backups**. Choose **Daily** or **Weekly**, a local time and, for weekly copies, a weekday. The initial schedule is off and set to 9 pm daily.
+2. Turn on **Automatic backups**. Choose a dedicated folder in [Android’s folder picker](https://developer.android.com/training/data-storage/shared/documents-files) and confirm a backup password of 12–256 characters. Keep the password somewhere separate from the phone. Earlier copies still need their original password after a password change.
+3. Tap **Back up now** and check **Backup history** for the new copy. You can also use this button with scheduling off. A folder on the phone protects against accidental changes. Keep an independent copy elsewhere in case the phone is lost.
+
+Each encrypted `.qvb` file contains the same diary data as a manual JSON backup, with the same 16 MiB limit on the underlying archive. The automatic schedule, folder permission, lock settings, undo history and Recently deleted items are excluded. The app encrypts each file with AES-256-GCM and stores a password-derived key in [MAUI SecureStorage](https://learn.microsoft.com/en-us/dotnet/maui/platform-integration/storage/secure-storage). A replacement phone needs the original password.
+
+**Keep backups** applies to the last 3, 7 or 14 verified copies in the current folder, including manual `.qvb` copies. The default is 7. After verifying a new file, the app removes only older files that this installation created and that still match its recorded contents. Changing folders starts a new history and leaves the previous files in place. Manually exported JSON files are separate and remain readable without a password.
+
+**Restore** by selecting a copy in **Backup history** or choosing **☰ → Backup & restore → Open encrypted backup** to browse for a `.qvb` file. Check the entry count before confirming. This replaces the full diary, including diary settings, and recalculates reminders. To recover only a deleted entry, use **Recently deleted** instead.
+
+Android can delay [inexact alarms](https://developer.android.com/develop/background-work/services/alarms) and background work. Reopen the app after a force-stop. A failed scheduled write normally retries in about two hours. If a warning appears, check free space and folder access, reselect the folder if it moved, then try **Back up now**. For a cloud-backed folder, check the provider separately to confirm that the file has synced.
+
+## Undo and Recently deleted
+
+After saving, moving, checking off, deleting, importing, carrying or restoring entries, tap **Undo** in the message. **Redo** reverses that action. The menu keeps the last change available for up to ten minutes in the current session. A new entry change replaces it. Undo leaves reminder delivery records and preferences alone.
+
+Use **☰ → Recently deleted** for items deleted since this update. Select one or more items, review their original destinations and tap **Restore**. A conflicting entry must be moved first. A batch either restores in full or leaves the diary unchanged. Restoring a single occurrence rejoins its original series when possible. If the series is gone or changed, that date returns as a standalone appointment.
+
+Items expire 30 days after deletion. This history stays on the phone. A full backup restore keeps that history and clears the previous undo action.
 
 ## Using the diary
 
@@ -70,11 +94,21 @@ Choose **This week** or **Anno-Planning**, then Letter or A4. Turn off **Include
 
 Choose **Today**, **This week** or **Dominant**. Turn on privacy to show counts and hide entry text. These settings apply to all copies of the Quo Vadis widget. Add the widget from the app on supported launchers, or long-press a blank part of the home screen and select **Widgets → Quo Vadis**. Tap the widget to return to today. The diary refreshes widgets after changes and requests a 30-minute refresh interval from Android. Android can delay background updates.
 
+## Fingerprint lock
+
+The lock starts off. On Android 11 or later, set a PIN, pattern or password in Android settings and enrol a fingerprint if you want to use one. Open **☰ → Fingerprint lock**, enable **Use fingerprint** and confirm in the [Android authentication prompt](https://developer.android.com/identity/sign-in/biometric-auth). Android accepts a strong biometric or the phone’s screen lock. Anyone who can authenticate with those methods can open the diary. Quo Vadis receives the result, never the fingerprint or PIN.
+
+Choose **Immediately**, **After 1 minute** (default), **After 5 minutes** or **After 15 minutes**. Leaving the app covers the page straight away. A quick return within the selected delay reveals the same page and draft. After the delay, a cold start or **Lock diary now**, tap **Unlock diary** or **Use phone screen lock**. A reminder or widget tap waits for authentication before opening the requested page. If you remove the phone’s screen lock, set one up again in Android settings to regain access.
+
+With diary lock enabled, **Hide reminder details** and **Private widget** start on. Alerts say “Diary reminder” and widgets show counts. The separate Android widget privacy switch still hides details when enabled. Android asks you to confirm before you weaken these protections, extend the delay or disable the lock. The app also requests [screenshot and screen-sharing protection](https://developer.android.com/security/fraud-prevention/activities) for its window while diary lock is enabled.
+
+These controls protect access to this app on this phone. Restoring a backup leaves the device’s lock settings in place. Keep exported JSON and PDFs private and retain your separate password for encrypted backups.
+
 ## Local reminders
 
 On Android 13 and later, allow notifications when the diary first opens. If you decline, you can still write in the diary and return to **☰ → Reminders → Notification settings** later. **Send test** checks Android delivery without adding a diary entry.
 
-Android has separate channels for Dominant alerts and the Monday review. Dominant alerts include the entry text, subject to Android’s lock-screen privacy settings. Reviews list only the category names. Tapping an alert opens the entry or weekly page, waiting for any draft to be saved or closed.
+Android has separate channels for Dominant alerts and the Monday review. When details are visible, Dominant alerts include the entry text, subject to Android’s lock-screen privacy settings. Reviews list only the category names. Tapping an alert opens the entry or weekly page, waiting for any draft to be saved or closed.
 
 The shared reminder rules use local time. Android keeps one pending alarm for the next deadline. The receiver reads the latest diary, posts any due alerts, records delivered slots and schedules the next deadline. The app recalculates after writes, launch, reboot, an app update, clock and time-zone changes. After a manual force-stop, reopen the diary. The calendar uses [Android exact alarms](https://developer.android.com/develop/background-work/services/alarms) for appointment timing. If precise scheduling is unavailable, the settings screen warns about possible delays. Delayed morning reminders expire after two hours and appointment alerts expire 15 minutes after the start.
 
@@ -90,6 +124,7 @@ node tests/reminders-ui.cjs
 node tests/iteration3-ui.cjs
 node tests/portrait-ui.cjs
 node tests/midnight-ui.cjs
+node tests/recovery-ui.cjs
 ```
 
 The calendar parser tests run without Android. The reminder UI test uses Chrome and playwright-core with a simulated native bridge. Use a test device or emulator for practice entries and restore checks.
