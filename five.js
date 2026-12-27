@@ -23,19 +23,38 @@ globalThis.DiaryFive = function DiaryFive(api) {
   const categories = ["Dominant", ...P.categories];
   const symbols = ["done","system","carry","todo","pen"];
   let selection, reviewWeek, eventRows, dayRows, currentDay;
+  function reviewItems(week) {
+    const tasks = [], until = key(D.add(week,7));
+    for (const c of [0,3,4]) {
+      for (let i=0; i<(c===0?7:1); i++) {
+        const id=key(D.add(week,i))+(c===0?"/priority":"/note"+(c-1));
+        for (const row of rows(id)) {
+          // A move within this week is counted only at its destination. Each
+          // separate occurrence of a repeating task counts on its own date.
+          if (row.eventKind || (row.carried && row.carriedTo && row.carriedTo<until)) continue;
+          tasks.push({row,c});
+        }
+      }
+    }
+    return tasks;
+  }
   function review(week, keep=false) {
     reviewWeek = week;
+    const tasks=reviewItems(week);
+    let done=0, carried=0, archived=0;
+    for(const {row} of tasks) {
+      if (row.carried) carried++;
+      else if (row.done) done++;
+      else if (DiaryRefill.isArchived(settings,row.key)) archived++;
+    }
+    const open=tasks.length-done-carried;
     if (!keep) {
       selection = [];
-      for(const c of [0,3,4]) {
-        for(let i=0; i<(c===0?7:1); i++) {
-          const id=key(D.add(week,i))+(c===0?"/priority":"/note"+(c-1));
-          for(const row of rows(id)) {
-            if (row.done || row.carried || row.eventKind) continue;
-            const carry = settings.forward && settings.forwardGroups[c] && week<last;
-            selection.push({row,c,action:carry?"carry":"leave"});
-          }
-        }
+      for (const {row,c} of tasks) {
+        if (row.done || row.carried || DiaryRefill.isArchived(settings,row.key)) continue;
+        const allowCarry = week<last && !DiaryRefill.isArchived(settings,key(D.add(date(row.key.slice(0,10)),7)));
+        const carry = settings.forward && settings.forwardGroups[c] && allowCarry;
+        selection.push({row,c,allowCarry,action:carry?"carry":"leave"});
       }
     }
     const counts = () => ["carry","done","leave"].map(a=>selection.filter(r=>r.action===a).length);
@@ -46,13 +65,20 @@ globalThis.DiaryFive = function DiaryFive(api) {
     };
     const n=D.add(week,7);
     panel("Weekly review",`<div class="q5-lead"><div class="q5-date"><b>${P.month(week).slice(0,3)}</b>${week.getUTCDate()}</div>
-      <div><h3>Week ${D.week(week)} · ${ui.range(week)}</h3><small>${selection.length} unfinished · ${week<last?"Next week "+ui.range(n):"Final week"}</small></div></div>
-      ${group(selection.map(({row,c,action},i)=>`<label class="q5-choice">${icon(symbols[c])}<span><b>${esc(row.text)}</b><small>${categories[c]}${c===0?" · "+P.name(date(row.key.slice(0,10))):""}${row.repeat||row.seriesId?" · Repeats":""}</small></span>
-      <select data-review="${i}" aria-label="Action for ${esc(row.text)}">${options([...(week<last?[["carry","Carry"]]:[]),["done","Done"],["leave","Leave"]],action)}</select></label>`).join("") || '<p>No unfinished Dominant or weekly items here.</p>')}
+      <div><h3>Week ${D.week(week)} · ${ui.range(week)}</h3><small>Dominant · To do · Notes</small></div></div>
+      <div class="q66-counts" role="group" aria-label="Weekly completion">
+        <span><b>${done}</b>Completed</span><span><b>${open}</b>Open</span><span><b>${carried}</b>Carried forward</span>
+      </div>
+      ${archived ? '<small>Archived items are read-only. Reopen the year in Year-end refill to make changes.</small>' : ''}
+      ${selection.length ? '<h3>Review open items</h3>' : ''}
+      ${group(selection.map(({row,c,action,allowCarry},i)=>`<label class="q5-choice">${icon(symbols[c])}<span><b>${esc(row.text)}</b><small>${categories[c]}${c===0?" · "+P.name(date(row.key.slice(0,10))):""}${row.repeat||row.seriesId?" · Repeats":""}</small></span>
+      <select data-review="${i}" aria-label="Action for ${esc(row.text)}">${options([...(allowCarry?[["carry","Carry"]]:[]),["done","Done"],["leave","Leave"]],action)}</select></label>`).join("") || '<p>No open items to review for this week.</p>')}
       <label class="q5-choice">${icon("bell")}<span>Review reminder</span>
       <select id="q5-reminder">${options([["off","Off"],["sun18","Sunday at 6 pm"],["sun20","Sunday at 8 pm"],["mon07","Monday at 7 am"]],settings.reviewTime)}</select></label>
-      <small>Carry keeps the original on this page. Repeating items already due next week appear once.</small>
-      <div id="q5-totals" role="status"></div>${primary("q5/confirm","Review changes","q-end")}`);
+      ${selection.length && week<last ? '<small>Carry keeps the original here and moves the task to '+ui.range(n)+'. Repeating items already due next week appear once.</small>' : ''}
+      <div id="q5-totals" role="status"></div>${primary("q5/confirm","Review changes","q-end")}
+      ${entryRow("taskTemplates/review","todo","Task templates","Preview daily and weekly routines")}`);
+    $("#q5-totals").hidden=$("[data-action='q5/confirm']").hidden=!selection.length;
     summary();
     for(const el of sheet.querySelectorAll("[data-review]")) el.onchange=()=>{
       selection[+el.dataset.review].action=el.value;
@@ -77,6 +103,174 @@ globalThis.DiaryFive = function DiaryFive(api) {
     const result=await request({op:"review",start:key(reviewWeek),
       selection:chosen.map(({row,action})=>({...identity(row),action}))});
     if (result) navigate(chosen.some(x=>x.action==="carry") ? D.add(reviewWeek,7) : reviewWeek,0);
+  }
+
+  // Template definitions are portable diary preferences. Applying one writes
+  // normal entries in a single undoable transaction after an explicit preview.
+  const listNames = {priority:"Dominant",note2:"To do",note3:"Notes"};
+  const countTasks = n => n+" "+(n===1?"task":"tasks");
+  const interval = r => r==="Never"?"Once":r;
+  const taskDate = id => P.label(date(id))+" "+id.slice(0,4);
+  const repeatOptions = slot => [
+    ["Never","Once"], ...(slot==="priority"?[["Daily","Daily"]]:[]), ["Weekly","Weekly"]
+  ];
+  const listSymbol = slot => slot==="priority"?"today":slot==="note2"?"todo":"pen";
+  let templateBack, templateIndex, schedule, plannedTasks;
+  function templates() {
+    const saved=settings.taskTemplates;
+    const list=saved.map((t,i)=>entryRow("tpl/open/"+i,listSymbol(t.slot),t.name,
+      interval(t.repeat)+" · "+listNames[t.slot]+" · "+countTasks(t.tasks.length))).join("");
+    panel("Task templates",
+      `<h3>My routines</h3>
+      ${list ? group(list) : '<p>Save tasks you use together, such as a morning checklist or a weekly shopping list.</p>'}
+      ${primary("tpl/new",icon("plus")+"New template")}
+      <small>Choose dates and preview each routine before adding anything to your diary.</small>
+      ${entryRow("routine","archive","Copy weekly routine","Copy existing entries to another week")}`, templateBack);
+  }
+  function editTemplate(index) {
+    templateIndex=index;
+    const original=settings.taskTemplates[index];
+    const t=original || {name:"",slot:"note2",repeat:"Weekly",tasks:[]};
+    panel(original?"Edit template":"New template",`
+      <label class="q66-field">Template name<input id="tpl-name" type="text" maxlength="70" autocomplete="off"
+        placeholder="Weekly errands" value="${esc(t.name)}"></label>
+      ${group(`<label class="q5-choice">Add to<select id="tpl-slot">${options(Object.entries(listNames),t.slot)}</select></label>
+      <label class="q5-choice">Repeat<select id="tpl-repeat">${options(repeatOptions(t.slot),t.repeat)}</select></label>`)}
+      <small id="tpl-hint"></small>
+      <label class="q66-field">Tasks · one per line<textarea id="tpl-lines" rows="6"
+        placeholder="Return library books&#10;Pick up groceries">${esc(t.tasks.join("\n"))}</textarea></label>
+      <small id="tpl-count" role="status"></small>
+      ${primary("tpl/save","Save template")}${original ? btn("tpl/delete","Delete template","q-textact") : ""}`,
+      original ? () => chooseTemplate(index) : templates);
+    const list=$("#tpl-slot"),lines=$("#tpl-lines"),repeat=$("#tpl-repeat");
+    const recount=()=>{
+      const all=readTasks(lines.value);
+      $("#tpl-count").textContent=countTasks(all.length)+" · Up to 100 tasks · "+(list.value==="priority"?80:240)+" characters each";
+      $("#tpl-hint").textContent=list.value==="priority"?"Choose a date for daily or weekly tasks.":"Weekly lists start on Monday. For daily tasks, choose Dominant.";
+    };
+    list.onchange=()=>{
+      const previous=repeat.value;
+      repeat.innerHTML=options(repeatOptions(list.value),previous==="Daily"?"Weekly":previous);
+      recount();
+    };
+    lines.oninput=recount;
+    recount();
+  }
+  function readTasks(text) {
+    const seen=new Set();
+    return text.split(/\r?\n/).map(v=>v.trim()).filter(line=>{
+      const id=line.replace(/\s+/g," ").toLowerCase();
+      if (!id || seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
+  }
+  async function saveTemplate() {
+    const name=$("#tpl-name").value.trim(),slot=$("#tpl-slot").value,repeat=$("#tpl-repeat").value;
+    const tasks=readTasks($("#tpl-lines").value);
+    const index=templateIndex<0?settings.taskTemplates.length:templateIndex;
+    if (!name) return showError("Name the template first.");
+    if (settings.taskTemplates.some((t,i)=>i!==index && t.name.toLowerCase()===name.toLowerCase()))
+      return showError("A template already has this name.");
+    const limit=slot==="priority"?80:240;
+    if (!tasks.length || tasks.length>100 || tasks.some(line=>line.length>limit))
+      return showError("Enter 1 to 100 tasks, each up to "+limit+" characters.");
+    settings.taskTemplates[index]={name,slot,repeat,tasks};
+    if (await persist(null)) chooseTemplate(index);
+  }
+  function removeTemplate() {
+    const t=settings.taskTemplates[templateIndex];
+    panel("Delete template",`<h3>${esc(t.name)}</h3><p>Tasks already added to your diary and their repeats will stay in place.</p>
+      ${primary("tpl/remove","Delete template")}${btn("tpl/edit","Cancel","q-textact")}`,()=>editTemplate(templateIndex));
+  }
+  async function confirmRemoval() {
+    settings.taskTemplates.splice(templateIndex,1);
+    if (await persist(null)) templates();
+  }
+  function chooseTemplate(index, keep=false) {
+    templateIndex=index;
+    const t=settings.taskTemplates[index];
+    const weekly=t.slot!=="priority";
+    if (!keep) schedule={start:key(weekly?state.start:current()),repeat:t.repeat,until:""};
+    const dates=`min="${key(first)}" max="${key(D.add(last,6))}"`;
+    panel("Schedule tasks",`
+      <div class="q-line"><h3>${esc(t.name)}</h3>${btn("tpl/edit","Edit","q-textact")}</div>
+      <small>${listNames[t.slot]} · ${countTasks(t.tasks.length)}</small>
+      ${group(`<label class="q5-choice">${weekly?"Week of":"First day"}<input id="tpl-start" type="date" ${dates} value="${schedule.start}"></label>
+        <label class="q5-choice">Repeat<select id="tpl-repeat">${options(repeatOptions(t.slot),schedule.repeat)}</select></label>
+        <label class="q5-choice" id="tpl-end">Last day<input id="tpl-until" type="date" ${dates} value="${schedule.until}"></label>`)}
+      <small id="tpl-when" aria-live="polite"></small>
+      ${group(t.tasks.map(text=>`<div class="q5-choice">${icon(listSymbol(t.slot))}<span>${esc(text)}</span></div>`).join(""))}
+      ${primary("tpl/preview","Preview tasks")}`,templates);
+    const start=$("#tpl-start"),repeat=$("#tpl-repeat"),until=$("#tpl-until");
+    function updateDates(){
+      if (weekly && start.value && start.validity.valid) start.value=key(D.monday(date(start.value)));
+      const once=repeat.value==="Never";
+      $("#tpl-end").hidden=once;
+      until.min=start.value || key(first);
+      $("#tpl-when").textContent=(weekly?"Each list belongs to the week starting Monday. ":"")+
+        (once?"Each task will be added once.":"Leave the last day blank to keep repeating.");
+    }
+    start.onchange=repeat.onchange=updateDates;
+    updateDates();
+  }
+  async function previewTasks(){
+    const t=settings.taskTemplates[templateIndex];
+    const start=$("#tpl-start"),until=$("#tpl-until"),repeat=$("#tpl-repeat").value;
+    if (!start.value || !start.validity.valid) return showError("Choose a date in your diary.");
+    if(repeat!=="Never" && !until.validity.valid) return showError("Choose a valid last day on or after the first task.");
+    schedule={start:start.value,repeat,until:repeat==="Never"?"":until.value};
+    const plan={key:schedule.start+"/"+t.slot,repeat,tasks:t.tasks,detail:schedule.until?{until:schedule.until}:undefined};
+    const result=await request({op:"previewTasks",...plan},false);
+    if(!result) return;
+    if(!Array.isArray(result.taskPreview))return showError("Couldn’t preview these tasks. Please reopen the diary.");
+    const candidates=result.taskPreview.filter(t=>!t.conflict), skipped=result.taskPreview.length-candidates.length;
+    const entries=result.taskPreview.map(task=> task.conflict?
+      `<div class="q5-choice">${icon("info")}<span>${esc(task.text)}<small>Skipped · Already on ${taskDate(task.conflict)}</small></span></div>`:
+      `<label class="q5-choice"><input type="checkbox" data-planned-task checked><span>${esc(task.text)}</span></label>`).join("");
+    const when=interval(repeat)+" · "+taskDate(schedule.start)+(schedule.until?" – "+taskDate(schedule.until):"");
+    panel("Preview tasks",`<h3>${esc(t.name)}</h3>
+      <small>${listNames[t.slot]} · ${when}</small>
+      ${group(entries)}
+      ${skipped?'<small>'+countTasks(skipped)+' skipped. A matching task on any date prevents a duplicate series.</small>':""}
+      ${candidates.length ? primary("tpl/apply","Add "+countTasks(candidates.length)) : "<p>All these tasks are already scheduled.</p>"}
+      ${btn("tpl/dates","Change dates","q-textact")}`,()=>chooseTemplate(templateIndex,true));
+    plannedTasks=null;
+    if(!candidates.length) return;
+    const checks=[...sheet.querySelectorAll("[data-planned-task]")];
+    const apply=$('[data-action="tpl/apply"]');
+    function selectTasks(){
+      const tasks=candidates.filter((_,i)=>checks[i].checked).map(t=>t.text);
+      plannedTasks={...plan,tasks};
+      apply.disabled=!tasks.length;
+      apply.textContent=tasks.length?"Add "+countTasks(tasks.length):"Choose tasks to add";
+    }
+    for(const check of checks) check.onchange=selectTasks;
+    selectTasks();
+  }
+  async function applyTasks() {
+    if(!plannedTasks?.tasks.length) return;
+    const result=await request({op:"applyTasks",...plannedTasks});
+    if(!result) return;
+    plannedTasks=null;
+    if (settings.taskTemplates[templateIndex].slot!=="priority") {
+      state.reviewWeek=schedule.start;
+      state.listsCollapsed=false;
+      navigate(date(schedule.start),state.side);
+    } else navigate(date(schedule.start));
+  }
+  function templateAction(action,index){
+    switch(action){
+      case "new": return editTemplate(-1);
+      case "open": return chooseTemplate(+index);
+      case "edit": return editTemplate(templateIndex);
+      case "save": return saveTemplate();
+      case "delete": return removeTemplate();
+      case "remove": return confirmRemoval();
+      case "preview": return previewTasks();
+      case "dates": return chooseTemplate(templateIndex,true);
+      case "apply": return applyTasks();
+    }
   }
 
   // Build an event index per rendered week. Long events starting on earlier
@@ -231,6 +425,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
   function dayView(day, position) {
     if (!canVisit(day)) return;
     currentDay = day;
+    state.selectedDate = key(day);
     const id=key(day), today=key(D.localDate())===id;
     const labels=DiaryDecor.holidayLines(day).map(x=>typeof x==="string"?x:x.label).filter(Boolean);
     const top=`<div class="q5-lead"><div class="q5-date ${today?"is-today":""}">${day.getUTCDate()}</div>
@@ -246,17 +441,19 @@ globalThis.DiaryFive = function DiaryFive(api) {
       const k=id+"/"+slot, row=rows(k)[0];
       const when=`<time>${slot}</time>`;
       if(!row) return `<button type="button" data-action="edit/${k}" class="q5-slot" data-slot="${k}">${when}<i></i></button>`;
-      return `<div class="q5-slot" data-slot="${k}">${when}
-       <button type="button" data-action="edit/${k}" class="q5-planned ${row.done?"completed":""}" ${DiaryWriting.attr(row,settings)}>
-        ${row.detail?.category?`<i class="q6-dot" style="background:${Planning6.palette[row.detail.category]}" aria-label="${esc(row.detail.category)}"></i>`:""}
-        <span>${esc(row.text)}</span><small>– ${clock(300+i*15+(row.duration||30))}</small></button>
+      const category=row.detail?.category, colour=Planning6.palette[category];
+      return `<div class="q5-slot" data-slot="${k}" ${colour?'style="--pm-category:'+colour+'"':""}>${when}
+       <button type="button" data-action="edit/${k}" class="q5-planned ${colour?"pm-tagged":""} ${row.done?"completed":""}" ${DiaryWriting.attr(row,settings)}>
+        ${colour?`<span class="pm-cat"><small>${esc(category)}</small><b>${esc(row.text)}</b></span>`:`<span>${esc(row.text)}</span>`}
+        <small>– ${clock(300+i*15+(row.duration||30))}</small></button>
        <button type="button" data-grip="${k}" aria-label="Move ${esc(row.text)}" data-action="edit/${k}" class="q5-grip">⠿</button></div>`;
     }).join("");
     panel("Day view",top+ui.planning.daySummary(day)+dom+`<div class="q5-hours" data-today="${today}">${slots}<div class="q5-midnight">Midnight · 12 am</div>
       <div class="q5-hourline" hidden></div></div><small>Drag the dotted handle to move. Tap an appointment to edit or copy.</small>`+
       `<div class="s6-day">${btn("journal/"+id,icon("pen")+"Journal","q-secondary")}${primary("q5/week","Show in week")}</div>`,closeSheet);
     const hours=$(".q5-hours");
-    hours.scrollTop=position??(today?Math.max(0,Math.floor((minutes()-300)/15))*46:16*46);
+    const initial=today&&settings.followClock!==false ? minutes() : (settings.startHour??5)*60;
+    hours.scrollTop=position??Math.max(0,Math.floor((initial-300)/15))*46;
     for (const el of sheet.querySelectorAll("[data-grip]")) bindGrip(el);
     refresh();
   }
@@ -293,7 +490,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
     move.target?.classList.remove("q5-target");
     move=null;
   }
-  function startMove(el,e,k,ready,selected){
+  function startMove(el,e,k,ready,selected,menuOnly=false){
     cancel();
     const row=selected||rows(k)[0];
     if(!row) return;
@@ -301,6 +498,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
     function start(){
       if(!move || !el.isConnected) return cancel();
       ready();
+      if(menuOnly){move.menuOnly=true;return;}
       const ghost=document.createElement("div");
       ghost.className="q5-float";
       ghost.textContent=row.text;
@@ -325,6 +523,11 @@ globalThis.DiaryFive = function DiaryFive(api) {
     }
     const el=e.target.closest(".hour-slot");
     if(el && e.isPrimary) startMove(el,e,el.dataset.action.slice(5),ready);
+    else if(e.isPrimary){
+      const hit=e.target.closest(".list-text,.hit[data-action^='edit/']");
+      const row=hit && api.pressRow(hit);
+      if(row) startMove(hit,e,row.key,ready,row,true);
+    }
   }
   function hoverPage(at,x){
     const bounds=paper.getBoundingClientRect();
@@ -359,6 +562,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
   }
   function drag(e){
     if(!move||e.pointerId!==move.id) return false;
+    if(move.menuOnly)return true;
     if(!move.ghost){
       if(Math.hypot(e.clientX-move.x,e.clientY-move.y)>8) cancel();
       return false;
@@ -379,6 +583,13 @@ globalThis.DiaryFive = function DiaryFive(api) {
   }
   function drop(e){
     if(!move || e.pointerId!==move.id) return false;
+    if(move.menuOnly || (move.ghost && !move.el.dataset.grip && !move.hover &&
+        Math.hypot(e.clientX-move.x,e.clientY-move.y)<9)){
+      const {el,row}=move;
+      cancel();
+      if (el.isConnected) api.pressMenu(el,row);
+      return true;
+    }
     if(!move.ghost){cancel();return false;}
     drag(e);
     const {row,dest,el}=move, day=!!el.dataset.grip;
@@ -428,7 +639,12 @@ globalThis.DiaryFive = function DiaryFive(api) {
   }
   function handle(kind,arg,n) {
     if(ui.planning.handle(kind,arg,n))return true;
-    if(kind==="weeklyReview") review(state.start);
+    if(kind==="taskTemplates") {
+      templateBack=arg==="review"?()=>review(reviewWeek,true):ui.menu;
+      templates();
+    }
+    else if(kind==="tpl") templateAction(arg,n);
+    else if(kind==="weeklyReview") review(state.start);
     else if(kind==="dayView") dayView(arg ? date(arg) : current());
     else if(kind==="events") events();
     else if(kind==="bookmark") bookmark();
@@ -450,3 +666,12 @@ globalThis.DiaryFive = function DiaryFive(api) {
   }
   return {afterDraw,fields,values,handle,notification,hold,drag,drop,cancel,refresh};
 };
+
+// Reject malformed records before using restored templates in controls.
+globalThis.DiaryFive.templates = value => !Array.isArray(value) ? [] : value.filter(t =>
+  t && typeof t.name==="string" && t.name.trim() && t.name.length<=70 &&
+  ["priority","note2","note3"].includes(t.slot) &&
+  (["Never","Weekly"].includes(t.repeat) || (t.slot==="priority" && t.repeat==="Daily")) &&
+  Array.isArray(t.tasks) && t.tasks.length>0 && t.tasks.length<=100 &&
+  t.tasks.every(s=>typeof s==="string" && s.trim() && !/[\r\n\0]/.test(s) && s.length<=(t.slot==="priority"?80:240))
+);

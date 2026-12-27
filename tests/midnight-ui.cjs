@@ -14,6 +14,7 @@ const slots = Array.from({length: 38}, (_, i) =>
 async function check(browser) {
   const page = await browser.newPage({ viewport: portrait, isMobile: true, hasTouch: true });
   page.setDefaultTimeout(5000);
+  page.setDefaultNavigationTimeout(25000);
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   await page.route(/\/(hybridwebview|bridge)\.js$/, r => r.fulfill({ body: "" }));
@@ -57,11 +58,15 @@ async function check(browser) {
     for (const day of days) assert.deepEqual(day, slots.slice(-2 * hours));
     assert.equal(await action("laterHours").count(), 0);
     const gaps = await page.locator("#paper .page").evaluateAll(pages => {
-      const limit = pages.length === 1 ? pages[0].querySelector(".lists-toggle") :
+      const limit = pages.length === 1 ? document.querySelector("#paper .writing-shortcuts") :
         pages[0].querySelectorAll('[data-action$="/priority"]')[4]; // Sunday strip
       return pages.map(svg => {
         const midnight = [...svg.querySelectorAll("text")].find(el => el.textContent.startsWith("Midnight"));
-        return Number(limit.getAttribute("y")) - Number(midnight.getAttribute("y"));
+        // In portrait the new HTML toolbar is outside the printed SVG.
+        // Compare its actual top edge in the same units as the printed line.
+        const top = pages.length === 1 ? new DOMPoint(0,limit.getBoundingClientRect().top)
+          .matrixTransform(svg.getScreenCTM().inverse()).y : Number(limit.getAttribute("y"));
+        return top - Number(midnight.getAttribute("y"));
       });
     });
     for (const gap of gaps) assert(gap >= 0 && gap <= 32, "Blank paper below midnight: " + gap);

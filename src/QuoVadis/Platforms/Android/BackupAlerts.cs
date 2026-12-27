@@ -18,7 +18,7 @@ internal static class BackupAlerts
             if (!Manager.AreNotificationsEnabled()) return false;
             if (!OperatingSystem.IsAndroidVersionAtLeast(26)) return true;
             using var channel = new NotificationChannel(Channel, "Backup health", NotificationImportance.Default)
-                { Description = "Failed and overdue automatic backups" };
+                { Description = "Failed scheduled backups and overdue backup reminders" };
             Manager.CreateNotificationChannel(channel);
             return Manager.GetNotificationChannel(Channel)?.Importance != NotificationImportance.None;
         }
@@ -48,12 +48,14 @@ internal static class BackupAlerts
                 using var builder = new NotificationCompat.Builder(App, Channel);
                 builder.SetSmallIcon(Resource.Drawable.ic_diary);
                 builder.SetContentTitle(DiaryProtection.HideReminders ? "PlanMyWeek" :
-                    kind == "overdue" ? "Your backup is overdue" : "Backup interrupted");
+                    kind == "overdue" ? plan.LastSaved == 0 ? "Time for your first backup" : "Your backup is overdue"
+                    : "Backup interrupted");
                 builder.SetContentText(DiaryProtection.HideReminders ? "Diary reminder" :
                     "Open Backup health to check your diary and try again.");
                 builder.SetVisibility(NotificationCompat.VisibilityPrivate);
                 builder.SetContentIntent(tap);
                 builder.SetAutoCancel(true);
+                builder.SetOnlyAlertOnce(true);
                 using var notification = builder.Build();
                 Manager.Notify(Id, notification);
                 plan.Health.Alerted = kind;

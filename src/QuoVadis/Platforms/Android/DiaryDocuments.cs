@@ -168,6 +168,7 @@ public sealed partial class DiaryPage
                         Current.PickDocumentAsync(true, false, name, "application/octet-stream"));
                     if (target == null) return Failed("Backup cancelled.");
                     await Task.Run(() => WriteDocument(target, content));
+                    await BackupScheduler.RecordExportAsync();
                     return Success;
                 }
                 finally { if (key != null) CryptographicOperations.ZeroMemory(key); }
@@ -205,6 +206,7 @@ public sealed partial class DiaryPage
                     output.Write(archive);
                     output.Flush();
                 });
+                await BackupScheduler.RecordExportAsync();
                 return Success;
             }
 

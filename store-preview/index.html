@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>PlanMyWeek · Subscription preview</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="access.js"></script>
+  <script defer src="preview.js"></script>
+</head>
+<body>
+  <main>
+    <aside aria-label="Preview controls">
+      <span class="eyebrow">PLANMYWEEK · STORE PREVIEW</span>
+      <h1>Try the subscription</h1>
+      <p>This simulation uses sample entries. No money changes hands. Changes disappear when you reload.</p>
+      <fieldset>
+        <legend>Start a new scenario</legend>
+        <div id="presets">
+          <button data-day="1">Day 1</button>
+          <button data-day="5">Day 5</button>
+          <button data-day="34">Day 34</button>
+          <button data-day="35">Day 35</button>
+        </div>
+        <small>Resets billing only. Your sample entries stay on the page.</small>
+      </fieldset>
+      <label>Test market
+        <select id="market"><option value="CA">Canada · CAD</option><option value="US">United States · USD</option></select>
+      </label>
+      <section class="simstate">
+        <h2 id="status"></h2>
+        <p id="summary"></p>
+        <div class="simactions">
+          <button data-act="advance">Next day</button><button data-act="reopen">Reopen app</button>
+          <button data-act="boundary" hidden></button><button data-act="forget" hidden>Disconnect purchase</button>
+        </div>
+      </section>
+    </aside>
+    <section class="phone" aria-label="Sample PlanMyWeek app">
+      <header>
+        <img src="../mockups/iteration6/weekfold-deep-teal.svg" alt="" width="35" height="35">
+        <strong>PlanMyWeek</strong>
+        <span>Preview</span>
+      </header>
+      <div id="app"></div>
+      <div id="notice" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+</body>
+</html>

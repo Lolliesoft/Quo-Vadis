@@ -66,7 +66,7 @@
   let migratedCount = null;
   const ui = native && DiaryUI({state, items, request, openSheet, closeSheet, render, sheet, showError,
     first, last, button, editor, revealTime, verifiedCount: () => migratedCount});
-  const mobileApi = {state,items,request,openSheet,closeSheet,render,sheet,showError,first,last,ui,editor,revealTime,draw,paper,overlay};
+  const mobileApi = {state,items,request,openSheet,closeSheet,render,sheet,showError,first,last,ui,editor,revealTime,draw,paper,overlay,pressRow,pressMenu};
   const books = native && Notebook6.attach(mobileApi);
   const tools = native && globalThis.AndroidTools?.(mobileApi);
   if (native) ui.planning = Planning6(mobileApi);
@@ -120,6 +120,7 @@
   let revealAddedList;
   function draw() {
     const {width, height} = paper.getBoundingClientRect();
+    state.paperHeight = height;
     const {portrait, annual, side, half} = state;
     state.today = D.localDate();
     state.h = Math.max(portrait ? 925 : 660, Math.min(portrait ? 1750 : 910,
@@ -244,6 +245,9 @@
   }
 
   // Keep the last confirmed snapshot on screen until SQLite acknowledges a write.
+  function haptic(kind) {
+    if (ui?.settings.haptics) native?.request({op:"haptic",kind}).catch(()=>{});
+  }
   async function request(command, storage=true) {
     if (pending) return false;
     pending = true;
@@ -265,6 +269,10 @@
       return false;
     }
     if (!storage) return response;
+    if (command.op === "save" && command.done && (command.id || command.seriesId) &&
+      ui.rows(command.key).some(row=>!row.done && (command.id ? row.id===command.id : row.seriesId===command.seriesId)))
+      haptic("done");
+    if (command.op === "review" && command.selection?.some(item=>item.action === "done")) haptic("done");
     ui.recovery.committed(command, response);
     items.clear();
     edits.clear();
@@ -308,6 +316,7 @@
       return;
     }
     const position = reopenPosition();
+    if (position) coverHandled = true;
     if (!position && !ui.settings.open) {
       try {
         const [id,side] = localStorage.getItem("lastWeek").split("/");
@@ -545,6 +554,7 @@
 
   function editor(id, slot, listRow) {
     const annual = slot === "month", note = slot.startsWith("note");
+    if (native && !annual && !note) state.selectedDate = id;
     let key = id + "/" + slot;
     if (native && DiaryRefill.isArchived(ui.settings, id)) {
       const rows = listRow ? [listRow] : ui.rows(key);
@@ -708,9 +718,54 @@
     }
   }
 
+  function pressRow(el) {
+    const [command,id,slot,ident] = el.dataset.action?.split("/") || [];
+    if (!native || !slot || !["edit","openNote"].includes(command)) return;
+    const list=ui.rows(id+"/"+slot);
+    if (ident) return list.find(r=>String(r.id??"s"+r.seriesId)===ident);
+    return list[0];
+  }
+  function pressMenu(el,row) {
+    if (!row || pending || !overlay.hidden) return;
+    const [day,slot]=row.key.split("/");
+    const group=ui.rows(row.key);
+    if (DiaryRefill.isArchived(ui.settings,day)) return editor(day,slot,row);
+    if (group.length>1 && el.dataset.action.startsWith("edit/") && !el.dataset.task) {
+      openSheet("Choose an item",'<div class="q-inner pm-entry-actions">'+
+        group.map((r,i)=>ui.entryRow("pickPress/"+i,"pen",r.text)).join("")+'</div>',null,"panel");
+      sheet.querySelectorAll('[data-action^="pickPress/"]').forEach((b,i)=>b.onclick=()=>show(group[i]));
+    } else show(row);
+    function show(selected) {
+      row=selected;
+      const category=row.detail?.category;
+      const label=slot==="priority"?"Dominant":slot.startsWith("note")?P.categories[+slot[4]]:slot;
+      const lines=[
+        ["edit","pen",slot.includes(":")?"Edit or reschedule":"Edit entry"],
+        ...(!row.carried?[["done","done",row.done?"Mark unfinished":"Mark complete"]]:[]),
+        ...(!row.seriesId?[["pin","bookmark",row.pinned?"Unpin":"Pin to favourites"]]:[]),
+        ...(slot.startsWith("note")?[["copy","archive","Duplicate"]]:[]),
+        ["day","today","Open Day view"]
+      ];
+      openSheet("Entry actions",'<div class="q-inner pm-entry-actions"><h3 class="pm-entry-title">'+P.escape(row.text)+
+        '</h3><div class="pm-entry-text">'+P.escape([day,label,category].filter(Boolean).join(" · "))+'</div>'+
+        lines.map(([a,g,t])=>ui.entryRow("hold/"+a,g,t)).join("")+'</div>',null,"panel");
+      for(const button of sheet.querySelectorAll('[data-action^="hold/"]'))button.onclick=async()=>{
+        const a=button.dataset.action.slice(5);
+        if(a==="edit")return editor(day,slot,row);
+        if(a==="day")return five.handle("dayView",day);
+        const done=a==="done"?await toggleDone(row):await request({
+          op:a==="pin"?"pin":"duplicate",key:row.key,id:row.id,seriesId:row.seriesId,
+          ...(a==="pin"?{pinned:!row.pinned}:{})
+        });
+        if(done){closeSheet();draw();}
+      };
+    }
+  }
+
   function act(action) {
     if (pending || (!ready && action !== "retry")) return;
     const [kind, arg, slot, rowId] = action.split("/");
+    const oldPage = [+state.start,state.side,state.year,state.half].join("/");
     if (kind === "quickAdd" || kind === "voiceAdd") return tools?.quick(kind === "voiceAdd" ? "voice" : "quick");
     if (books?.handle(kind,arg,slot)) return;
     if (five?.handle(kind,arg,slot)) return;
@@ -729,9 +784,12 @@
       case "reminders": return reminders();
       case "dismiss": return dismiss();
       case "retry": return load();
+      case "now66":
       case "today":
         Object.assign(state, currentPage(), {annual:false,today:D.localDate()});
+        state.selectedDate = D.key(state.today);
         DiaryDecor.resetHours(state);
+        if (kind === "now66") state.hourStart = Math.max(5, new Date().getHours());
         break;
       case "earlierHours": case "laterHours":
         if (DiaryDecor.scrollHours(state,kind === "earlierHours" ? -3 : 3)) draw();
@@ -770,6 +828,7 @@
       case "date": {
         const d = pageDate(arg);
         if (d < first || d > D.date(2099,11,31)) return;
+        state.selectedDate = arg;
         state.start = D.monday(d);
         state.side = Number([0,5,6].includes(d.getUTCDay()));
         state.annual = false;
@@ -779,11 +838,24 @@
     }
     closeSheet();
     render();
-    if (native && ["prev","next","prevWeek","nextWeek","tab"].includes(kind))
+    if (native && ["prev","next","prevWeek","nextWeek","tab"].includes(kind) &&
+        oldPage !== [+state.start,state.side,state.year,state.half].join("/")) {
+      haptic("page");
       DiaryWriting.turn(kind.startsWith("prev") || (kind === "tab" && arg === "0") ? -1 : 1);
+    }
   }
 
   let origin, suppress = 0;
+  paper.addEventListener("contextmenu",e=>{
+    const el=e.target.closest("[data-action]");
+    const row=el && pressRow(el);
+    if (!row) return;
+    e.preventDefault();
+    if (e.pointerType==="touch") return;
+    five.cancel();
+    origin=null;
+    pressMenu(el,row);
+  });
   paper.addEventListener("pointerdown", e => {
     if (e.target.closest(".list-scroll")) {
       origin = null;
@@ -850,6 +922,12 @@
   });
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") return dismiss();
+    if (overlay.hidden && (e.key==="ContextMenu" || (e.shiftKey && e.key==="F10"))) {
+      const el=e.target.closest("[data-action]");
+      const row=el && pressRow(el);
+      if (row) {e.preventDefault();pressMenu(el,row);}
+      return;
+    }
     if (!overlay.hidden || e.ctrlKey || e.altKey || e.metaKey || e.target.closest(".list-scroll")) return;
     if (e.key === "ArrowUp" || e.key === "ArrowDown") {
       if (DiaryDecor.scrollHours(state,e.key === "ArrowUp" ? -1 : 1)) draw();
@@ -862,6 +940,7 @@
   });
   addEventListener("resize", render);
   document.addEventListener("visibilitychange", refreshDate);
+  let coverHandled = false;
   if (native) {
     // A private widget action can finish a To do while the diary is in
     // the background. Refresh the underlying rows without replacing an
@@ -889,12 +968,20 @@
     // handling launch intents. Never replace an open draft or another panel.
     let welcomed = false;
     window.diaryWelcome = () => {
+      coverHandled = true;
       if (welcomed || !ready || pending || queuedReminder || !overlay.hidden || items.size) return false;
       welcomed = true;
       ui.recovery.dispatch("welcome");
       return true;
     };
+    window.diaryCover = () => {
+      if (!ready || coverHandled) return;
+      coverHandled = true;
+      if (!pending && !queuedReminder && overlay.hidden) ui.everyday.opening();
+    };
     window.openReminder = key => {
+      coverHandled = true;
+      if (sheet.querySelector(".pm-opening")) closeSheet();
       if (typeof key !== "string") return;
       queuedReminder = key;
       followReminder();

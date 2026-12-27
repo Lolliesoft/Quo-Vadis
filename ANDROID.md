@@ -35,7 +35,9 @@ Keep the same package ID and signing key for every update. If Android reports an
 
 [Version 0.6.5 (build 13)](ITERATION-6.md) makes a verified private recovery copy before upgrading to schema 6. The transaction validates all records before and after moving old Phone and Email items into Notes. A failed snapshot or mismatch stops the upgrade. First load checks a second copy. Android logs counts only. Keep an independent backup outside the app.
 
-In portrait, Sunday appears only on **Fri–Sun**. Both tabs share the same weekly entries and scroll positions. Swipe vertically inside **To do** or **Notes** to scroll just that list. The **+** button adds an item, the checkbox marks it done and the text opens the editor. Tap the list title to see all items. Tap **Weekly lists** to collapse or expand the area. Rotation preserves the position of the shared schedule. Landscape and PDF keep the original Sunday strip.
+[Version 0.6.6 (build 14)](ITERATION-6.6.md) retains schema 6. First load verifies a fresh private recovery copy for this version. Earlier copies stay in place. The update script checks the installed APK against the signed file, compares the original installation date and looks for a matching row count in the first-load log.
+
+In portrait, Sunday appears only on **Fri–Sun**. Both tabs share the same weekly entries and scroll positions. Swipe vertically inside **To do** or **Notes** to scroll just that list. The **+** button adds an item, the checkbox marks it done and the text opens the editor. Tap the list title to see all items. Use the arrow beside **Journal** to collapse or expand the area. Rotation preserves the position of the shared schedule. Landscape and PDF keep the original Sunday strip.
 
 ## Back up or restore
 

@@ -159,7 +159,7 @@ internal static class IterationThreeTests
         finally
         {
             foreach(var path in new[]{file,other})
-                foreach (var suffix in new[]{"",".before-v3.json",".before-v6.json",".before-restore.json",".before-0.6.5.json"})
+                foreach (var suffix in new[]{"",".before-v3.json",".before-v6.json",".before-restore.json",".before-0.6.6.json"})
                     File.Delete(path+suffix);
         }
     }
@@ -171,7 +171,7 @@ internal static class IterationThreeTests
         string file = source + ".portrait";
         string first = file + ".before-0.3.2.json";
         string previous = file + ".before-0.3.3.json";
-        string backup = file + ".before-0.6.5.json";
+        string backup = file + ".before-0.6.6.json";
         File.Copy(source, file);
         try
         {
@@ -242,7 +242,7 @@ internal static class IterationThreeTests
                 "A later launch replaced the original snapshot or lost a new entry.");
             Check(oldest.SequenceEqual(File.ReadAllBytes(first)) && earlier.SequenceEqual(File.ReadAllBytes(previous)),
                 "A previous release's recovery copy changed.");
-            Console.WriteLine("Passed 0.3.3 to 0.6.5 snapshots, recent edits, alarm-first launch, retry and reopen.");
+            Console.WriteLine("Passed 0.3.3 to 0.6.6 snapshots, recent edits, alarm-first launch, retry and reopen.");
         }
         finally
         {

@@ -30,6 +30,28 @@ internal static class BackupHealthTests
         Check(health.Attempts.Count == 2 && health.Alert(true, false, At(5), At(5)) == "");
         for (int i = 6; i <= 15; i++) health.Record(At(i), true);
         Check(health.Attempts.Count == 7 && health.Attempts[^1].When == At(9));
-        Console.WriteLine("Passed backup alert timing, retries, history and disabled schedules.");
+        var manual = new BackupHealth { RemindAfter = 3 }; // upgrade from a disabled schedule
+        Check(manual.ActiveDelay(false, false) == 0);
+        Check(manual.NextAlarm(false, false, 0, At(1), At(0)) == 0);
+        manual.SetDelay(1, At(0), false);
+        long due = origin.AddHours(26).ToUnixTimeMilliseconds();
+        Check(manual.NextAlarm(false, false, 0, 0, At(0)) == due);
+        Check(manual.Alert(false, false, 0, due - 1) == "");
+        Check(manual.Alert(false, false, 0, due) == "overdue");
+        Check(manual.NextAlarm(false, false, 0, 0, due) == 0); // no repeated wakeup for the same copy
+        manual.Record(At(2), true);
+        manual.Record(At(3), false);
+        Check(manual.LastSuccessful == At(2));
+        Check(manual.Alert(false, false, manual.LastSuccessful, At(3)) == "");
+        Check(manual.NextAlarm(true, false, manual.LastSuccessful, At(3), At(2)) == At(3));
+        Check(manual.NextAlarm(true, false, manual.LastSuccessful, At(5), At(2)) == due + At(2) - At(0));
+        Check(manual.Alert(false, false, manual.LastSuccessful, At(4)) == "overdue");
+        manual.SetDelay(0, At(4), false);
+        Check(manual.Alert(false, false, manual.LastSuccessful, At(4)) == "");
+        Check(manual.NextAlarm(false, false, manual.LastSuccessful, 0, At(4)) == 0);
+        var scheduled = new BackupHealth { Started = At(0) };
+        scheduled.SetDelay(1, At(1), true);
+        Check(scheduled.Deadline(true, 0) == due); // changing interval preserves initial start
+        Console.WriteLine("Passed manual and scheduled backup timing, first-copy reminders, retries, history and disabled schedules.");
     }
 }

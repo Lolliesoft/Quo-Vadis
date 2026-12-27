@@ -32,18 +32,20 @@ globalThis.DiaryHelp = function createHelp(api) {
     return group(toolSwitch("safe/notifyFailure", "Notify on failure", b.notifyFailure) +
       select("remindAfter", "clock", "Remind me after",
         [[1, "1 day"], [3, "3 days"], [7, "7 days"], [0, "Off"]], b.remindAfter)) +
-      (!b.enabled ? info("bell", "Turn on automatic backups to receive these alerts.") : "") +
-      (b.weekly && b.remindAfter && b.remindAfter < 7
+      (!b.enabled ? info("bell", "Overdue reminders work even when automatic backups are off. Failure alerts apply to scheduled copies.") : "") +
+      (b.reminderAt && !b.overdue ? info("clock", "Next reminder around " + dateTime(b.reminderAt) + " unless you save a backup first.") : "") +
+      (b.enabled && b.weekly && b.remindAfter && b.remindAfter < 7
         ? info("clock", "This reminder comes before the next weekly backup.") : "") +
       (b.allowed === false ? group(entryRow("safe/permit", "bell", "Allow Android notifications",
         "Check the Backup health channel in Settings")) : "");
   }
   function healthPage(preserve = false) {
     const b = getBackup(), latest = b.history[0], last = b.attempts?.[0];
-    const failed = last?.saved === false;
-    const title = failed ? "Last backup failed" : b.overdue ? "Backup overdue" :
-      latest ? "Last backup saved" : b.enabled ? "Waiting for first backup" : "No encrypted copies yet";
-    const detail = failed ? dateTime(last.when) : latest ? historyLabel(latest) :
+    const failed = last?.saved === false, saved = b.lastSaved || latest?.when;
+    const title = failed ? "Last backup failed" : b.overdue ? (saved ? "Backup overdue" : "First backup overdue") :
+      saved ? "Last backup saved" : b.enabled ? "Waiting for first backup" : "No saved backups yet";
+    const detail = failed ? dateTime(last.when) : saved && saved !== latest?.when ? dateTime(saved) :
+      latest ? historyLabel(latest) :
       "Set up a backup folder and password to protect your diary.";
     const schedule = b.enabled && b.next ? "Next around " + dateTime(b.next) :
       b.enabled ? "Waiting for the next backup" : "Schedule is off";
@@ -70,10 +72,10 @@ globalThis.DiaryHelp = function createHelp(api) {
       btn("safe/overdue", "Overdue backup", "", "", !failed) + '</div>' +
       '<div class="qr-title">Notification preview</div>' +
       '<div class="qr-group qh-preview"><div>' + icon("week") + ' PlanMyWeek · now</div><strong>' +
-      (failed ? "Backup interrupted" : "Your backup is overdue") +
+      (failed ? "Backup interrupted" : b.lastSaved || b.history.length ? "Your backup is overdue" : "Time for your first backup") +
       '</strong><span>Open Backup health to check your diary and try again.</span></div>' +
       alertFields(b) +
-      info("clock", "Overdue alerts use the time since the last saved copy, with two hours for a delayed backup.") +
+      info("clock", "PlanMyWeek reminds you once after the selected delay, plus two hours for a late backup. The timer starts with your last saved copy or when you turn reminders on. Sharing a file alone does not reset it.") +
       primary("safe/health", "Done"), () => healthPage(), preserve);
   }
   function checked(b, fromHistory) {
@@ -95,20 +97,20 @@ globalThis.DiaryHelp = function createHelp(api) {
   }
 
   const tips = [
-    ["Open a day", "Tap a date for Day view. Add your priorities under Dominant and book times in 15-minute steps. Today takes you back to the current week.", "today"],
-    ["Move an appointment", "Tap an appointment to edit it. To move it, hold it and drag to a free time. Tap Undo to move it back.", "moveNext"],
-    ["Review your lists", "To do and Notes belong to the whole week. Open Weekly review in the menu to finish items, carry them forward or leave them here.", "done"],
-    ["Notebook", "Open Notebook in the menu to write or sketch a page. Star a favourite or save a shopping checklist as a template.", "week",
+    ["Open a day", "Tap a date for Day view. Write priorities under Dominant. Tap the week heading to jump to a date or return to the current time.", "today"],
+    ["Move an appointment", "Hold an entry and release it for quick actions. To move an appointment, hold and drag it to a free time. Tap Undo to move it back.", "moveNext"],
+    ["Review your lists", "To do and Notes belong to the whole week. Use Task templates for routines and Weekly review to see progress and choose what to carry.", "done"],
+    ["Notebook", "Tap Notebook above the weekly lists to resume your last page. Use All pages to find another page, start a sketch or create a checklist.", "week",
       ["Shopping list", "✓  Coffee", "□  Bread"]],
-    ["Weekly scratchpad", "Choose Weekly scratchpad in the menu for a page that stays with this week. Still working on it? Move the page to next week.", "pen",
+    ["Weekly scratchpad", "Tap Scratchpad on either portrait tab. Both open the same Weekly scratchpad. Still working on it? Move it to next week.", "pen",
       ["This week", "Ideas for the garden", "Try herbs by the window"]],
-    ["Daily journal", "Tap a date to open Day view, then choose Journal to write about that day. You can also choose Daily journal in the menu.", "today",
+    ["Daily journal", "Open Journal above the lists or in Day view. Choose a date along the top of Daily journal to write about another day.", "today",
       ["Journal", "First walk by the lake", "Spotted two herons"]],
     ["Follow up", "Open Waiting for in the menu to track a reply or delivery. Check how long you’ve waited and set a reminder to follow up.", "clock",
       ["Waiting for", "Repair estimate", "3 days"]],
     ["Widgets and reminders", "In the menu, open Home screen & alerts to choose a widget and set quiet hours. Open Reminders to set Dominant and Monday alerts.", "widgets",
       ["Today", "9 am    Studio", "1 pm    Lunch"]],
-    ["Make it yours", "Open Themes & writing in the menu to change colours and handwriting. Choose Leather cover to change the cover separately.", "style",
+    ["Make it yours", "Choose colours and handwriting in Themes & writing. In Diary layout, set your starting hour, shade weekends or show your cover on opening.", "style",
       ["Themes & writing", "A fresh page", "A new week"]],
     ["Protect your diary", "Turn on Fingerprint lock in the menu. If you delete an entry by mistake, tap Undo or open Recently deleted to recover it within 30 days.", "finger",
       ["Recently deleted", "Studio appointment", "Restore"]],
@@ -187,9 +189,10 @@ globalThis.DiaryHelp = function createHelp(api) {
     document.querySelector('#sheet [data-action="safe/tip/' + step + '"]').focus();
   }
   function releases(index = 0) {
-    const { version, build } = window.DiaryBuild || { version:"0.6.5", build:13 };
+    const { version, build } = window.DiaryBuild || { version:"0.6.6", build:14 };
     const notes = [
-      [version + " · Build " + build, "PlanMyWeek personal edition. A notebook and daily journal, 15-minute scheduling, follow-ups, custom paper, new widgets and year-end refill. Former Phone and Email entries appear in Notes."],
+      [version + " · Build " + build, "Writing shortcuts, week and time jumps, task templates, weekly totals, layout choices and categories. A refreshed guided tour, themed Recent apps, optional vibration, Dominant badge and overdue backup reminders."],
+      ["0.6.5 · Build 13", "PlanMyWeek personal edition. A notebook and daily journal, 15-minute scheduling, follow-ups, custom paper, new widgets and year-end refill. Former Phone and Email entries appear in Notes."],
       ["0.5.5 · Build 12", "Weekly review, day view, repeating tasks and reminder actions. New writing tools, dates and bookmarks, search, weekly routines, Android shortcuts, backup checks and this tour."],
       ["0.4.0 · Build 11", "Encrypted backups, Recently deleted, Undo and fingerprint lock."],
       ["0.3.3 · Build 10", "The schedule stops at midnight in portrait and landscape."],

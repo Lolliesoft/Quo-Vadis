@@ -63,6 +63,8 @@ public sealed partial class DiaryStore
         }
 
         var before = ReadEntries(command);
+        if (request.Op == "previewTasks")
+            return new Response(true, before, TaskPreview: PlanTasks(command, request, before));
         var added = new List<DeletedItem>();
         var removed = new List<DeletedItem>();
         int? changed;

@@ -50,7 +50,7 @@ internal static class FiveTests
             Directory.Delete(file + ".before-v5.json");
             store.ReadRange(d,d);
             Check(Send(new {op="load"}).GetProperty("layoutCheck").GetProperty("snapshotSaved").GetBoolean(), "Missing verified snapshot");
-            foreach (var label in new[]{"before-v5","before-v6","before-0.4.0","before-0.6.5"})
+            foreach (var label in new[]{"before-v5","before-v6","before-0.4.0","before-0.6.6"})
                 Check(File.ReadAllBytes(file+"."+label+".json").SequenceEqual(original), "Snapshot changed");
             Check(original.SequenceEqual(store.ExportBackup()) && store.InspectBackup(original)==1, "Migration changed archive");
             Check(Send(new {op="recentlyDeleted"}).GetProperty("deleted").GetArrayLength()==1, "Lost deleted entries");
@@ -89,7 +89,7 @@ internal static class FiveTests
         }
         finally
         {
-            foreach (string suffix in new[]{"",".before-v5.json",".before-v6.json",".before-0.4.0.json",".before-0.6.5.json",".before-restore.json"})
+            foreach (string suffix in new[]{"",".before-v5.json",".before-v6.json",".before-0.4.0.json",".before-0.6.6.json",".before-restore.json"})
                 if (File.Exists(file+suffix)) File.Delete(file+suffix);
         }
     }

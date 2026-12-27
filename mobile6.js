@@ -4,9 +4,9 @@ globalThis.Mobile6 = (() => {
   const modes = ["Today", "This week", "Dominant", "To do", "Upcoming"];
   const sounds = [["system","System default"], ["soft_chime","Soft chime"], ["fountain_pen","Fountain pen"],
     ["morning_bells","Morning bells"], ["silent","Silent"]];
-  const flags = ["quietHours", "vibrate", "ongoingAlert", "alertsPrivate"];
+  const flags = ["quietHours", "vibrate", "ongoingAlert", "alertsPrivate", "dominantBadge", "haptics"];
   const defaults = { quietHours:false, vibrate:true, ongoingAlert:false, alertsPrivate:false,
-    quietFrom:1320, quietUntil:420, alertSound:"system" };
+    dominantBadge:false, haptics:false, quietFrom:1320, quietUntil:420, alertSound:"system" };
 
   function load(settings, prefs) {
     for (const name of flags)
@@ -27,7 +27,12 @@ globalThis.Mobile6 = (() => {
       '" value="' + two(Math.floor(settings[name]/60)) + ":" + two(settings[name]%60) + '"></label>';
     return '<section class="q6-alert"><h3>Notifications</h3>' +
       toggle("ongoingAlert","Keep next appointment visible","Silent notification for the next 30 days.") +
+      toggle("dominantBadge","Dominant app badge",settings.alertsPrivate
+        ? "Paused while notification details are hidden."
+        : "A silent notification counts today’s open Dominants. Supported launchers display a count or a dot. Hiding reminder details pauses the badge.") +
       toggle("alertsPrivate","Hide notification details","Show a generic reminder instead of entry text.") +
+      '<h3>Touch feedback</h3>' +
+      toggle("haptics","Haptic feedback","Feel page turns, week swipes and completed items. Uses Android’s touch feedback setting.") +
       '<h3>Sound &amp; vibration</h3><label>Reminder sound<select data-mobile6="alertSound">' +
       sounds.map(([id,label]) => '<option value="' + id + '"' + (settings.alertSound === id ? " selected" : "") +
         ">" + label + "</option>").join("") + "</select></label>" +

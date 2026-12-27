@@ -157,7 +157,8 @@ globalThis.DiaryDecor = (() => {
   function resetHours(st) {
     const today = st.today ?? D.localDate();
     st.hourDate = timeKey(st);
-    st.hourStart = +D.monday(today) === +st.start ? Math.max(5, new Date().getHours()) : 5;
+    st.hourStart = st.settings?.followClock !== false && +D.monday(today) === +st.start ?
+      Math.max(5, new Date().getHours()) : st.settings?.startHour ?? 5;
   }
   function hourOffset(st, hours = visibleHours(st)) {
     if (st.pdf) return 5;
@@ -185,14 +186,17 @@ globalThis.DiaryDecor = (() => {
     const visible = [2, 3].filter(i => (mask & (1 << i)) ||
       (review && st.noteItems?.(st.reviewWeek + "/note" + i)?.length));
     const expanded = visible.length > 0 && !st.listsCollapsed;
-    const bar = 68;
+    // A single row of actual buttons, including when both lists are hidden.
+    // Convert the desired touch height into the drawing's 750-unit coordinates.
+    const bar = st.settings ? Math.min(118,Math.ceil(46*h/(st.paperHeight||h/2))) : 68;
     const rowCount = Math.ceil(visible.length / 2);
     const space = Math.round(Math.min(336, Math.max(260, h * .23)));
     const height = space / Math.max(1, rowCount);
     const bottom = h - 30 - bar - (expanded ? rowCount * height : 0);
     const maxHours = expanded ? 7 : 10;
     // Reserve space for both time arrows on small screens and in split view.
-    const hours = Math.min(maxHours, Math.max(3, Math.floor((bottom - firstHour(st) - 120) / 72)));
+    const hours = Math.min(maxHours, st.settings?.visibleHours || maxHours,
+      Math.max(3, Math.floor((bottom - firstHour(st) - 120) / 72)));
     const blocks = visible.map((i, position) => ({
       i, col:position % 2, span:position === visible.length-1 && !(position % 2) ? 2 : 1,
       y:bottom + bar + Math.floor(position / 2) * height, height

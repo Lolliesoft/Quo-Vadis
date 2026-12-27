@@ -2743,6 +2743,18 @@ h1 span{font:400 .89em var(--body);letter-spacing:-.02em;color:#647483}
 .q5 small,.q5-caption {display:block;font:14px/1.3 var(--body);color:var(--q-muted);margin-top:3px}
 .q5-group {background:var(--q-card);border:1px solid var(--q-line);border-radius:18px;overflow:hidden;padding:0 12px}
 .q5-group .q-row:last-child,.q5-group .q5-choice:last-child {border-bottom:0}
+.q66-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--q-wash);border-radius:14px;padding:13px 0;color:var(--q-ink)}
+.q66-counts span{display:flex;align-items:center;flex-direction:column;text-align:center;gap:5px;font-size:14px;line-height:1.25;padding:0 3px}
+.q66-counts span+span{border-left:1px solid var(--q-line)}
+.q66-counts b{font:bold 26px/1 Figure}
+.native #sheet .q5 .q66-field{display:flex;flex-direction:column;gap:8px;align-items:stretch;color:var(--q-ink);font-weight:600}
+.native #sheet .q5 .q66-field :is(input,textarea){min-width:0;width:100%;margin:0;font:16px/1.5 var(--body);background:var(--q-card);color:var(--q-text);border:1px solid var(--q-line);border-radius:12px;padding:11px}
+.native #sheet .q5 .q66-field textarea{resize:vertical;min-height:120px}
+.native #sheet .q5 .q-line h3{min-width:0;overflow-wrap:anywhere}
+.native #sheet .q5 .q-line .q-textact{flex-shrink:0}
+.native #sheet .q5 .q5-group{flex-shrink:0}
+.native #sheet .q5 h3{overflow-wrap:anywhere}
+.native #sheet .q5 [hidden]{display:none}
 .native #sheet .q5 .q5-choice,.q5-lead {display:flex;justify-content:space-between;line-height:1.2;align-items:center;gap:10px;padding:11px 0;min-height:50px}
 .q5-choice {border-bottom:1px solid var(--q-line);overflow-wrap:anywhere}
 #sheet .q5-choice span,.q5-lead>div:nth-child(2) {flex:1;min-width:0}
@@ -2762,7 +2774,8 @@ h1 span{font:400 .89em var(--body);letter-spacing:-.02em;color:#647483}
 #sheet .q5-choice select {font-weight:600}
 #sheet .q5-group .q5-choice {min-height:66px}
 #sheet .q5-choice b {display:block}
-.native #sheet .q5 .q5-choice input[type=checkbox] {appearance:auto}
+.native #sheet .q5 .q5-choice input[type=checkbox] {appearance:auto;accent-color:var(--q-ink)}
+.native #sheet .q5 .q5-choice input[type=checkbox]::after {display:none}
 #sheet .q5 .q5-dom,#sheet .q5 .q5-planned {justify-content:flex-start}
 .q5-fields {grid-column:1/-1;display:grid;gap:8px}
 #sheet .q5-fields label {display:flex;align-items:center;gap:10px;color:var(--q-ink);font-size:15px;justify-content:space-between}
@@ -2896,6 +2909,21 @@ dialog.q6-dialog button:last-child {background:#116659;color:white}
 .native[data-finish="Recycled"] :is(#paper,.s6-leaf){--s6-grain:repeating-linear-gradient(138deg,#998a6920,transparent 2px,transparent 5px),repeating-linear-gradient(76deg,transparent 4px,#82775216 6px,transparent 8px)}
 .native #paper>.page{background:var(--s6-grain),var(--s6-stock)}
 .native #paper .week-list{background-color:var(--s6-stock)}
+.native #paper .writing-shortcuts {
+  position:absolute;display:grid;grid-template-columns:44px repeat(3,minmax(0,1fr)) 44px;
+  border-radius:7px 7px 0 0;background:var(--q-wash);color:var(--q-ink);
+  font:600 clamp(12px,3.3vw,14px)/1.1 Diary,sans-serif;
+}
+.native #paper .writing-shortcuts button {
+  position:relative;min-width:0;min-height:0;flex-direction:column;gap:2px;font-weight:inherit;
+}
+.native #paper .writing-shortcuts button:active {background:var(--q-line)}
+.native #paper .writing-shortcuts button:is(:first-child,:last-child)::after {
+  content:"";position:absolute;inset-block:9px;border-inline-end:1px solid var(--q-line)
+}
+.native #paper .writing-shortcuts button:first-child::after {right:0}
+.native #paper .writing-shortcuts button:last-child::after {left:0}
+.native #paper .writing-shortcuts svg {width:18px;height:min(44%,18px);flex-shrink:0}
 .native #paper .hand{stroke:currentColor;stroke-width:var(--s6-pen);stroke-linejoin:round}
 .native #paper [data-writing],.native .s6-leaf,.native .s6-leaf textarea{-webkit-text-stroke-width:var(--s6-pen)}
 #sheet.panel .s6-logo{background:none}
@@ -2922,6 +2950,14 @@ dialog.q6-dialog button:last-child {background:#116659;color:white}
 #sheet.panel .s6 details[open]>:not(summary){margin-top:13px}
 #sheet.panel .s6 details>summary{color:var(--q-ink);font-size:16px;font-weight:600;line-height:28px}
 #sheet.panel .s6 .s6-title{display:flex;gap:7px}
+#sheet.panel .s6 .s6-date-selector{display:grid;gap:10px}
+#sheet.panel .s6 .s6-current-date{font-size:16px;line-height:1.3;color:var(--q-ink)}
+#sheet.panel .s6 .s6-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:0 -12px}
+#sheet.panel .s6 .s6-days button{flex-direction:column;min-width:0;min-height:52px;gap:2px;font:500 14px Diary,sans-serif;color:var(--q-muted)}
+#sheet.panel .s6 .s6-days strong{font-size:17px;color:var(--q-text);display:grid;place-items:center;border-radius:50%;width:30px;height:30px}
+#sheet.panel .s6 .s6-days .s6-today strong{color:var(--q-today);box-shadow:inset 0 0 0 1.5px currentColor}
+#sheet.panel .s6 .s6-days button[aria-pressed=true]{color:var(--q-ink);font-weight:700}
+#sheet.panel .s6 .s6-days button[aria-pressed=true] strong{background:var(--q-ink);color:var(--q-paper);box-shadow:none}
 #sheet.panel .s6 #s6-title{font-size:21px;font-weight:bold}
 #sheet.panel .s6 .s6-star{font-size:28px;color:var(--q-ink);width:46px;flex-shrink:0}
 #sheet.panel .s6 .s6-star[aria-pressed=true]{color:light-dark(#925804,#ffcd69)}
@@ -2940,6 +2976,61 @@ dialog.q6-dialog button:last-child {background:#116659;color:white}
 #sheet.panel .s6 #s6-pages .q-row span{white-space:normal;overflow-wrap:anywhere}
 #sheet.panel .s6 .q-primary,#sheet.panel .s6 .q-secondary{width:100%;min-height:46px}
 #sheet.panel .s6 button .q-icon{margin-right:5px}
+
+/* The diary always uses the active scheme, including contrast and handwriting. */
+.native {--pm-weekend:color-mix(in srgb,var(--q-muted) 8%,var(--q-paper))}
+.native #phone-header .heading{min-width:0;width:auto;flex-direction:column;justify-content:center;align-items:center;gap:2px;padding:0}
+.native #phone-header .heading:active{opacity:.77}
+.native #phone-header .heading small{line-height:1.2}
+.native #phone-header .heading strong{line-height:1.15;letter-spacing:.15px}
+.native .q-diary-menu{padding:4px 14px 22px}
+#sheet .pm-group{margin:8px 0 14px}
+#sheet .pm-group summary,#sheet .pm-answer summary{display:flex;align-items:center;justify-content:space-between;min-height:46px;cursor:pointer;list-style:none}
+#sheet .pm-group summary{font-size:14px;font-weight:700;letter-spacing:.25px;background:var(--q-wash);color:var(--q-ink);padding:6px 12px;border-radius:10px}
+#sheet .pm-group summary::-webkit-details-marker,#sheet .pm-answer summary::-webkit-details-marker{display:none}
+#sheet .pm-group summary .q-icon{width:18px;height:18px}
+#sheet .pm-group[open] summary .q-icon{transform:rotate(90deg)}
+#sheet.panel .pm-group .q-row{width:100%;min-height:52px;gap:10px;padding:11px 8px}
+#sheet.panel .pm-group .q-row:last-child{border:0}
+#sheet.panel .pm-group .q-caption{font-size:13px;line-height:1.3;margin-top:3px}
+#sheet.panel .pm-page form{display:grid;gap:16px;min-width:0;width:100%}
+#sheet.panel .pm-page .q-group{display:grid;gap:10px;min-width:0}
+#sheet.panel .pm-page .q-tog{width:100%}
+#sheet.panel .pm-page p{color:var(--q-muted);font-size:14px;line-height:1.5;margin:4px 0;overflow-wrap:anywhere}
+#sheet.panel .pm-page button.q-secondary{display:flex;align-items:center;justify-content:center;gap:9px}
+#sheet.panel .pm-page input[type=date],#sheet.panel .pm-page select{min-height:48px;max-width:100%;width:100%;background:var(--q-paper);color:var(--q-text);font:inherit;border:1px solid var(--q-rule);border-radius:9px;padding:8px 10px;margin-top:6px}
+#sheet .pm-choice{display:grid;grid-template-columns:1fr minmax(120px,45%);align-items:center;gap:9px}
+#sheet .pm-answer{border-bottom:1px solid var(--q-line);padding-bottom:6px}
+#sheet .pm-answer summary{font-size:16px;font-weight:600;gap:16px;line-height:1.35}
+#sheet .pm-answer summary:after{content:"+";font-size:22px;line-height:1;color:var(--q-ink);font-weight:400}
+#sheet .pm-answer[open] summary:after{content:"−"}
+#sheet .pm-answer p{padding:2px 8px 10px 0}
+#sheet .pm-opening{min-height:calc(100% - 60px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:clamp(20px,5vh,52px);background:radial-gradient(ellipse at center,var(--q-paper),var(--q-wash))}
+#sheet.panel .pm-opening .s6-zoom{padding:4px 14px 20px}
+#sheet.panel .pm-opening .q-book{width:min(66vw,35vh,252px);margin:auto;box-shadow:0 15px 32px var(--q-drop),inset 1px 1px 4px #ffffff32}
+#sheet.panel .pm-opening .q-primary{width:min(270px,100%)}
+#sheet .q5-planned .pm-cat{display:flex;flex-direction:column;align-items:flex-start;text-align:left;flex:1;min-width:0;gap:1px}
+#sheet .q5-planned .pm-cat small{font:600 11px/1.2 Arial,sans-serif;color:var(--q-muted);margin:0;letter-spacing:.15px}
+#sheet .q5-planned .pm-cat b{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:inherit}
+#sheet.panel .q5-planned.pm-tagged{border-left:4px solid var(--pm-category);padding:2px 6px;border-radius:5px;background:color-mix(in srgb,var(--pm-category) 10%,var(--q-paper))}
+#sheet .pm-entry-title{overflow-wrap:anywhere;margin:0;font-size:19px;line-height:1.3}
+#sheet .pm-entry-text{color:var(--q-muted);font-size:14px;overflow-wrap:anywhere}
+#sheet .pm-entry-actions .q-row{width:100%}
+@media (prefers-reduced-motion:no-preference) {
+  #sheet .pm-opening .q-book{animation:pm-arrive .34s ease-out both}
+  #sheet .pm-group summary .q-icon{transition:transform .16s}
+  @keyframes pm-arrive{from{opacity:.35;transform:translateY(9px) rotate(-2deg)}to{opacity:1;transform:none}}
+}
+@media (orientation:landscape) and (max-height:540px) {
+  #sheet .pm-opening{flex-direction:row;gap:16px;padding:10px 16px}
+  #sheet.panel .pm-opening .s6-zoom{width:50%;padding:0}
+  #sheet.panel .pm-opening .q-primary{width:46%}
+  #sheet.panel .pm-opening .q-book{width:min(39vh,90%)}
+}
+@media (max-width:360px){
+  .native #phone-header .heading strong{font-size:16px}
+  .native #phone-header .heading small{font-size:11px}
+}
 </style>
 </head>
 <body>
@@ -3209,7 +3300,8 @@ globalThis.DiaryDecor = (() => {
   function resetHours(st) {
     const today = st.today ?? D.localDate();
     st.hourDate = timeKey(st);
-    st.hourStart = +D.monday(today) === +st.start ? Math.max(5, new Date().getHours()) : 5;
+    st.hourStart = st.settings?.followClock !== false && +D.monday(today) === +st.start ?
+      Math.max(5, new Date().getHours()) : st.settings?.startHour ?? 5;
   }
   function hourOffset(st, hours = visibleHours(st)) {
     if (st.pdf) return 5;
@@ -3237,14 +3329,17 @@ globalThis.DiaryDecor = (() => {
     const visible = [2, 3].filter(i => (mask & (1 << i)) ||
       (review && st.noteItems?.(st.reviewWeek + "/note" + i)?.length));
     const expanded = visible.length > 0 && !st.listsCollapsed;
-    const bar = 68;
+    // A single row of actual buttons, including when both lists are hidden.
+    // Convert the desired touch height into the drawing's 750-unit coordinates.
+    const bar = st.settings ? Math.min(118,Math.ceil(46*h/(st.paperHeight||h/2))) : 68;
     const rowCount = Math.ceil(visible.length / 2);
     const space = Math.round(Math.min(336, Math.max(260, h * .23)));
     const height = space / Math.max(1, rowCount);
     const bottom = h - 30 - bar - (expanded ? rowCount * height : 0);
     const maxHours = expanded ? 7 : 10;
     // Reserve space for both time arrows on small screens and in split view.
-    const hours = Math.min(maxHours, Math.max(3, Math.floor((bottom - firstHour(st) - 120) / 72)));
+    const hours = Math.min(maxHours, st.settings?.visibleHours || maxHours,
+      Math.max(3, Math.floor((bottom - firstHour(st) - 120) / 72)));
     const blocks = visible.map((i, position) => ({
       i, col:position % 2, span:position === visible.length-1 && !(position % 2) ? 2 : 1,
       y:bottom + bar + Math.floor(position / 2) * height, height
@@ -3338,6 +3433,12 @@ globalThis.Paper = (() => {
   const isToday = (st, d) => !st.pdf && +d === +st.today;
   const holidayEnabled = st => st.settings?.colorHolidays !== false;
   const todayFill = "var(--q-todaywash,#fff2ec)";
+  const weekendFill = "var(--pm-weekend,#eff0f4)";
+  const shadeWeekend = (st,d) => !st.pdf && st.settings?.weekendShade && [0,6].includes(d.getUTCDay());
+  function appointmentLabel(st,slot,caption) {
+    const row=st.rows?.(slot)?.[0];
+    return row ? [caption,row.detail?.category,row.text].filter(Boolean).join(" · ") : caption;
+  }
   const vacationFill = "var(--qt-vacwash,#dbf1ee)";
   const holidayFill = "var(--qt-holwash,#f8e6d5)";
   const blue = "var(--q-ink,#006494)";
@@ -3363,7 +3464,10 @@ globalThis.Paper = (() => {
       '" d="M6 0 7.6 4.1 12 4.6 8.6 7.5 9.7 12 6 9.4 2.3 12 3.4 7.5 0 4.6 4.4 4.1Z"/>' : "";
     const row = st.rows?.(slot)?.[0] ?? {text:st.read(slot)};
     const color = globalThis.Planning6?.palette[row.detail?.category];
-    const tag = color ? rect(x+(mark?14:0),y-12,5,14,color,2) : "";
+    const height=Math.min(25,size*.9);
+    const tag = color ? '<g class="pm-category"><title>'+escape(row.detail.category)+'</title>'+
+      '<g opacity=".15">'+rect(x,y-height*.82,w,height,color,3)+'</g>'+
+      rect(x+(mark?14:0),y-height*.82,5,height,color,2)+'</g>' : "";
     const quarter = slot.endsWith("15")||slot.endsWith("45");
     const indent=(mark?15:0)+(color?8:0);
     const prefix=quarter?text(x+indent,y,":"+slot.slice(-2),Math.min(size,14),"blue"):"";
@@ -3490,7 +3594,8 @@ globalThis.Paper = (() => {
     const headerY = A.firstHour(st) - 25;
     const labels = A.holidayLines(d);
     const lines = (st.portrait ? 3 : 2) - (labels.length ? 1 : 0);
-    let s = isToday(st,d) ? rect(x+1, 10, col-2, bottom-10, todayFill, 8) : "";
+    const shade = isToday(st,d) ? todayFill : shadeWeekend(st,d) ? weekendFill : null;
+    let s = shade ? rect(x+1, 10, col-2, bottom-10, shade, 8) : "";
     s += heading(st, d, x, 25, col) + dominant(st, x + 6, 95, col - 9) +
       line(x, 27, x, headerY) + line(x, headerY, x + col - 49, headerY) +
       text(x + col - 6, headerY, counter(d), 12, "blue", "end") +
@@ -3505,7 +3610,8 @@ globalThis.Paper = (() => {
         if (!length || length<=30 || h+length/30<=start) continue;
         const y=first+Math.max(h-start,0)*step;
         const height=step*(Math.min(h+length/30,start+count)-Math.max(h,start));
-        s+='<g class="q5-duration" pointer-events="none" opacity=".16">'+rect(x+18,y-step*.52,col-24,height,blue,5)+'</g>';
+        const colour=globalThis.Planning6?.palette[st.rows(key+"/"+time(h))[0]?.detail?.category] || blue;
+        s+='<g class="q5-duration" pointer-events="none" opacity=".13">'+rect(x+18,y-step*.52,col-24,height,colour,5)+'</g>';
       }
     }
     for (let i = 0; i < count; i++) {
@@ -3522,18 +3628,18 @@ globalThis.Paper = (() => {
       }
       const later=key+"/"+time(half+.5), hasLater=!!st.read(later), both=hasLater && !!st.read(slotKey);
       if (st.read(slotKey) || hasLater) {
-        const crowded = (i+1 < count && st.read(key+"/"+time(half+1))) ||
-          (i && st.read(key+"/"+time(half-1)));
+        const crowded = (i+1 < count && (st.read(key+"/"+time(half+1)) || st.read(key+"/"+time(half+1.5)))) ||
+          (i && (st.read(key+"/"+time(half-1)) || st.read(key+"/"+time(half-.5))));
         const left = !i && !full ? 48 : handset ? 24 : 21;
-        const inkSize = Math.min(28, step*(crowded ? 1 : 1.36), i ? 28 : 23);
+        const inkSize = Math.min(28, step*(crowded ? .88 : 1.18), i ? 28 : 23);
         const width=col-left-(endCol && full ? endWidth+1 : 10);
         if (st.read(slotKey)) s += appointment(st,slotKey,x+left,y-(both?step*.25:0),width,
-          both?step*.55:inkSize, full ? -1.1 : .6);
-        if (hasLater) s += appointment(st,later,x+left,y+(both?step*.25:0),width,both?step*.55:inkSize,.6);
+          both?Math.min(24,step*.46):inkSize, both?0:full ? -1.1 : .6);
+        if (hasLater) s += appointment(st,later,x+left,y+(both?step*.25:0),width,both?Math.min(24,step*.46):inkSize,both?0:.6);
       }
       const hitTop=y-Math.min(17,.6*step);
-      if (!hasLater || both) s += hit(x, hitTop, col, both?step/2:step, "edit/"+slotKey, label(d)+" "+slot, true, "hour-slot");
-      if (hasLater) s += hit(x, hitTop+(both?step/2:0), col, both?step/2:step, "edit/"+later, label(d)+" "+time(half+.5), true, "hour-slot");
+      if (!hasLater || both) s += hit(x, hitTop, col, both?step/2:step, "edit/"+slotKey, appointmentLabel(st,slotKey,label(d)+" "+slot), true, "hour-slot");
+      if (hasLater) s += hit(x, hitTop+(both?step/2:0), col, both?step/2:step, "edit/"+later, appointmentLabel(st,later,label(d)+" "+time(half+.5)), true, "hour-slot");
     }
     if (st.settings && st.settings.showNow!==false && isToday(st,d)) {
       s+='<g class="q5-now" data-start="'+start+'" data-count="'+count+'" data-top="'+first+'" data-step="'+step+
@@ -3641,7 +3747,7 @@ globalThis.Paper = (() => {
     const labels = A.holidayLines(key);
     const title = dayLabel(st,d) + " · Dominant or appointment";
     const today = isToday(st,d);
-    let s = today ? rect(left, bottom, col * (side ? 2 : 4) - 4, st.h-bottom-20, todayFill, 8) : "";
+    let s = today || shadeWeekend(st,d) ? rect(left, bottom, col * (side ? 2 : 4) - 4, st.h-bottom-20, today?todayFill:weekendFill, 8) : "";
     if (!side) {
       const limit = st.portrait ? (labels.length ? 2 : 4) : (labels.length ? 1 : 2);
       s += line(left, bottom, left + col * 2 - 6, bottom) +
@@ -3678,44 +3784,58 @@ globalThis.Paper = (() => {
       const font=Math.min(22,step*(both?.55:1.03)), width=col-indent-(full ? 43 : 13);
       if(st.read(slot)) s+=appointment(st,slot,x+indent,y-(both?step*.25:0),width,font,-1);
       if(hasLater) s+=appointment(st,quarter,x+indent,y+(both?step*.25:0),width,font,-1);
-      if(!hasLater||both) s+=hit(x-3, y-step*.7, col, both?step/2:step, "edit/"+slot, label(d)+" "+time(half), true, "hour-slot");
-      if(hasLater) s+=hit(x-3, y-step*.7+(both?step/2:0), col, both?step/2:step, "edit/"+quarter, label(d)+" "+time(half+.5), true, "hour-slot");
+      if(!hasLater||both) s+=hit(x-3, y-step*.7, col, both?step/2:step, "edit/"+slot, appointmentLabel(st,slot,label(d)+" "+time(half)), true, "hour-slot");
+      if(hasLater) s+=hit(x-3, y-step*.7+(both?step/2:0), col, both?step/2:step, "edit/"+quarter, appointmentLabel(st,quarter,label(d)+" "+time(half+.5)), true, "hour-slot");
     }
     return s;
   }
 
   function listBar(st, x, width, layout) {
+    // The app draws the settings, writing shortcuts and chevron as HTML
+    // buttons. The standalone sampler has no notebook, so keep its list bar.
+    if (st.settings) return "";
     const {bottom:y, bar, expanded, blocks} = layout;
     const count = blocks.length;
     const center = y + bar / 2;
-    const control = st.settings ? 76 : 0;
     let s = rect(x, y, width, bar, highlight, 10);
-    if (control) {
-      const sliders = 'M3 6h4m5 0h9M3 12h10m5 0h3M3 18h4m5 0h9M11 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm6 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm-6 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z';
-      s += '<path d="' + sliders + '" transform="translate(' + (x+22) + ' ' + (center-16) +
-        ') scale(1.32)" fill="none" stroke="' + blue + '" stroke-width="1.8" stroke-linecap="round"/>' +
-        line(x+control,y+10,x+control,y+bar-10,"light-rule") +
-        hit(x,y,control,bar,"sections","Choose weekly sections and icons");
-    }
-    s += text(x+control+15,center+8,"Weekly lists",24,"mark") +
+    s += text(x+15,center+8,"Weekly lists",24,"mark") +
       text(x+width-60,center+8,count+"/2",23,"mark","end");
     if (!count) {
-      return s + hit(x+control,y,width-control,bar,"sections","All lists hidden. Choose weekly sections");
+      return s + hit(x,y,width,bar,"sections","All lists hidden. Choose weekly sections");
     }
     s += '<path transform="translate(' + (x+width-30) + ' ' + center + ') scale(1 ' + (expanded?1:-1) +
       ')" d="M-10 -5L0 5 10 -5" fill="none" stroke="' + blue +
       '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>' +
-      hit(x+control,y,width-control,bar,"toggleLists",(expanded?"Collapse":"Expand")+" weekly lists",true,"lists-toggle");
+      hit(x,y,width,bar,"toggleLists",(expanded?"Collapse":"Expand")+" weekly lists",true,"lists-toggle");
     return s;
+  }
+
+  function writingBar(st,{bottom,bar,blocks,expanded}) {
+    if (!st.settings) return "";
+    const icon = path => '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>';
+    const slider = 'M3 6h4m5 0h9M3 12h10m5 0h3M3 18h4m5 0h9M11 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm6 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm-6 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z';
+    const book = 'M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2Zm0 0v15';
+    const pencil = 'M12 4H5a2 2 0 0 0-2 2v13q0 2 2 2h13a2 2 0 0 0 2-2v-8M9 15l1-4 9-9 3 3-9 9-4 1Zm8-11 3 3M7 18h8';
+    const journal = 'M6 2h13v16H7q-4 0-3 3V5q0-3 2-3ZM4 20q0 2 3 2h13M15 2v9l-2-2-2 2V2M17 18v4';
+    const controls = blocks.length
+      ? 'class="lists-toggle" data-action="toggleLists" aria-label="'+(expanded?'Collapse':'Expand')+' weekly lists" aria-expanded="'+expanded+'"'
+      : 'data-action="sections" aria-label="Show weekly lists"';
+    return '<div class="writing-shortcuts" role="group" aria-label="Writing and weekly lists" style="left:'+100*inset/750+'%;width:'+100*portraitWidth/750+'%;top:'+100*bottom/st.h+'%;height:'+100*bar/st.h+'%">'+
+      '<button type="button" data-action="sections" aria-label="Choose weekly sections and icons">'+icon(slider)+'</button>'+
+      '<button type="button" data-action="writeNow/notebook">'+icon(book)+'Notebook</button>'+
+      '<button type="button" data-action="writeNow/scratch" aria-label="Weekly scratchpad">'+icon(pencil)+'Scratchpad</button>'+
+      '<button type="button" data-action="writeNow/journal" aria-label="Daily journal">'+icon(journal)+'Journal</button>'+
+      '<button type="button" '+controls+'>'+icon(expanded?'m6 9 6 6 6-6':'m6 15 6-6 6 6')+'</button></div>';
   }
 
   // An HTML scroll area per section lets Android handle momentum, text
   // scaling and accessibility. The SVG still owns the shared time ruler.
   const inset = 21, portraitWidth = 750 - 2*inset;
   function portraitLists(st) {
-    const {expanded, blocks} = A.portraitLayout(st);
-    if (!expanded) return "";
-    return blocks.map(({i, col, span, y, height}) => {
+    const layout = A.portraitLayout(st);
+    const {expanded, blocks} = layout, shortcuts = writingBar(st,layout);
+    if (!expanded) return shortcuts;
+    return shortcuts + blocks.map(({i, col, span, y, height}) => {
       const key = D.key(st.start) + "/note" + i, rows = noteRows(st,key);
       const name = categories[i], label = "Weekly " + name;
       const left = inset + col*portraitWidth/2, width = span*portraitWidth/2;
@@ -3986,7 +4106,7 @@ globalThis.DiaryWriting = (() => {
       { transform: "perspective(1100px) rotateY(0)", opacity: .94 },
       { transform: "perspective(1100px) rotateY(" + (dir < 0 ? 72 : -72) + "deg)", opacity: .83, offset:.65 },
       { transform: "perspective(1100px) rotateY(" + (dir < 0 ? 90 : -90) + "deg)", opacity: 0 }
-    ], { duration: 275, easing: "cubic-bezier(.36,.28,.33,1)" });
+    ], { duration: 225, easing: "cubic-bezier(.24,.34,.25,1)" });
     anim.onfinish = anim.oncancel = () => leaf.remove();
   }
   function change(el, s, persist) {
@@ -4355,7 +4475,8 @@ globalThis.DiarySearch = function createSearch(api) {
         <label>Copy to the week of<input id="qf-target" type="date" min="${key(first)}" max="${lastDate}" value="${key(target)}"></label>
         ${go(1,"Later destination week")}</div>
       <div id="qf-selection" aria-live="polite"></div>
-      <div id="qf-copy"></div></div>`;
+      <div id="qf-copy"></div>
+      <div class="qf-link">${btn("taskTemplates",icon("todo")+"Task templates","q-textact")}</div></div>`;
     openSheet("Copy weekly routine", body, menu, "panel");
     $("#qf-target").onchange = e => {
       const value = e.target.value;
@@ -4482,18 +4603,20 @@ globalThis.DiaryHelp = function createHelp(api) {
     return group(toolSwitch("safe/notifyFailure", "Notify on failure", b.notifyFailure) +
       select("remindAfter", "clock", "Remind me after",
         [[1, "1 day"], [3, "3 days"], [7, "7 days"], [0, "Off"]], b.remindAfter)) +
-      (!b.enabled ? info("bell", "Turn on automatic backups to receive these alerts.") : "") +
-      (b.weekly && b.remindAfter && b.remindAfter < 7
+      (!b.enabled ? info("bell", "Overdue reminders work even when automatic backups are off. Failure alerts apply to scheduled copies.") : "") +
+      (b.reminderAt && !b.overdue ? info("clock", "Next reminder around " + dateTime(b.reminderAt) + " unless you save a backup first.") : "") +
+      (b.enabled && b.weekly && b.remindAfter && b.remindAfter < 7
         ? info("clock", "This reminder comes before the next weekly backup.") : "") +
       (b.allowed === false ? group(entryRow("safe/permit", "bell", "Allow Android notifications",
         "Check the Backup health channel in Settings")) : "");
   }
   function healthPage(preserve = false) {
     const b = getBackup(), latest = b.history[0], last = b.attempts?.[0];
-    const failed = last?.saved === false;
-    const title = failed ? "Last backup failed" : b.overdue ? "Backup overdue" :
-      latest ? "Last backup saved" : b.enabled ? "Waiting for first backup" : "No encrypted copies yet";
-    const detail = failed ? dateTime(last.when) : latest ? historyLabel(latest) :
+    const failed = last?.saved === false, saved = b.lastSaved || latest?.when;
+    const title = failed ? "Last backup failed" : b.overdue ? (saved ? "Backup overdue" : "First backup overdue") :
+      saved ? "Last backup saved" : b.enabled ? "Waiting for first backup" : "No saved backups yet";
+    const detail = failed ? dateTime(last.when) : saved && saved !== latest?.when ? dateTime(saved) :
+      latest ? historyLabel(latest) :
       "Set up a backup folder and password to protect your diary.";
     const schedule = b.enabled && b.next ? "Next around " + dateTime(b.next) :
       b.enabled ? "Waiting for the next backup" : "Schedule is off";
@@ -4520,10 +4643,10 @@ globalThis.DiaryHelp = function createHelp(api) {
       btn("safe/overdue", "Overdue backup", "", "", !failed) + '</div>' +
       '<div class="qr-title">Notification preview</div>' +
       '<div class="qr-group qh-preview"><div>' + icon("week") + ' PlanMyWeek · now</div><strong>' +
-      (failed ? "Backup interrupted" : "Your backup is overdue") +
+      (failed ? "Backup interrupted" : b.lastSaved || b.history.length ? "Your backup is overdue" : "Time for your first backup") +
       '</strong><span>Open Backup health to check your diary and try again.</span></div>' +
       alertFields(b) +
-      info("clock", "Overdue alerts use the time since the last saved copy, with two hours for a delayed backup.") +
+      info("clock", "PlanMyWeek reminds you once after the selected delay, plus two hours for a late backup. The timer starts with your last saved copy or when you turn reminders on. Sharing a file alone does not reset it.") +
       primary("safe/health", "Done"), () => healthPage(), preserve);
   }
   function checked(b, fromHistory) {
@@ -4545,20 +4668,20 @@ globalThis.DiaryHelp = function createHelp(api) {
   }
 
   const tips = [
-    ["Open a day", "Tap a date for Day view. Add your priorities under Dominant and book times in 15-minute steps. Today takes you back to the current week.", "today"],
-    ["Move an appointment", "Tap an appointment to edit it. To move it, hold it and drag to a free time. Tap Undo to move it back.", "moveNext"],
-    ["Review your lists", "To do and Notes belong to the whole week. Open Weekly review in the menu to finish items, carry them forward or leave them here.", "done"],
-    ["Notebook", "Open Notebook in the menu to write or sketch a page. Star a favourite or save a shopping checklist as a template.", "week",
+    ["Open a day", "Tap a date for Day view. Write priorities under Dominant. Tap the week heading to jump to a date or return to the current time.", "today"],
+    ["Move an appointment", "Hold an entry and release it for quick actions. To move an appointment, hold and drag it to a free time. Tap Undo to move it back.", "moveNext"],
+    ["Review your lists", "To do and Notes belong to the whole week. Use Task templates for routines and Weekly review to see progress and choose what to carry.", "done"],
+    ["Notebook", "Tap Notebook above the weekly lists to resume your last page. Use All pages to find another page, start a sketch or create a checklist.", "week",
       ["Shopping list", "✓  Coffee", "□  Bread"]],
-    ["Weekly scratchpad", "Choose Weekly scratchpad in the menu for a page that stays with this week. Still working on it? Move the page to next week.", "pen",
+    ["Weekly scratchpad", "Tap Scratchpad on either portrait tab. Both open the same Weekly scratchpad. Still working on it? Move it to next week.", "pen",
       ["This week", "Ideas for the garden", "Try herbs by the window"]],
-    ["Daily journal", "Tap a date to open Day view, then choose Journal to write about that day. You can also choose Daily journal in the menu.", "today",
+    ["Daily journal", "Open Journal above the lists or in Day view. Choose a date along the top of Daily journal to write about another day.", "today",
       ["Journal", "First walk by the lake", "Spotted two herons"]],
     ["Follow up", "Open Waiting for in the menu to track a reply or delivery. Check how long you’ve waited and set a reminder to follow up.", "clock",
       ["Waiting for", "Repair estimate", "3 days"]],
     ["Widgets and reminders", "In the menu, open Home screen & alerts to choose a widget and set quiet hours. Open Reminders to set Dominant and Monday alerts.", "widgets",
       ["Today", "9 am    Studio", "1 pm    Lunch"]],
-    ["Make it yours", "Open Themes & writing in the menu to change colours and handwriting. Choose Leather cover to change the cover separately.", "style",
+    ["Make it yours", "Choose colours and handwriting in Themes & writing. In Diary layout, set your starting hour, shade weekends or show your cover on opening.", "style",
       ["Themes & writing", "A fresh page", "A new week"]],
     ["Protect your diary", "Turn on Fingerprint lock in the menu. If you delete an entry by mistake, tap Undo or open Recently deleted to recover it within 30 days.", "finger",
       ["Recently deleted", "Studio appointment", "Restore"]],
@@ -4637,9 +4760,10 @@ globalThis.DiaryHelp = function createHelp(api) {
     document.querySelector('#sheet [data-action="safe/tip/' + step + '"]').focus();
   }
   function releases(index = 0) {
-    const { version, build } = window.DiaryBuild || { version:"0.6.5", build:13 };
+    const { version, build } = window.DiaryBuild || { version:"0.6.6", build:14 };
     const notes = [
-      [version + " · Build " + build, "PlanMyWeek personal edition. A notebook and daily journal, 15-minute scheduling, follow-ups, custom paper, new widgets and year-end refill. Former Phone and Email entries appear in Notes."],
+      [version + " · Build " + build, "Writing shortcuts, week and time jumps, task templates, weekly totals, layout choices and categories. A refreshed guided tour, themed Recent apps, optional vibration, Dominant badge and overdue backup reminders."],
+      ["0.6.5 · Build 13", "PlanMyWeek personal edition. A notebook and daily journal, 15-minute scheduling, follow-ups, custom paper, new widgets and year-end refill. Former Phone and Email entries appear in Notes."],
       ["0.5.5 · Build 12", "Weekly review, day view, repeating tasks and reminder actions. New writing tools, dates and bookmarks, search, weekly routines, Android shortcuts, backup checks and this tour."],
       ["0.4.0 · Build 11", "Encrypted backups, Recently deleted, Undo and fingerprint lock."],
       ["0.3.3 · Build 10", "The schedule stops at midnight in portrait and landscape."],
@@ -4915,7 +5039,8 @@ globalThis.Planning6 = (() => {
     }
     return title+"…";
   }
-  const palette={Personal:"#3583cf",Work:"#8c50ba",Family:"#ca4d78",Health:"#078878",Travel:"#c27126",Other:"#707688"};
+  const palette={Personal:"#3583cf",Work:"#8c50ba",Family:"#ca4d78",Health:"#078878",Travel:"#c27126",
+    Finance:"#3c8631",School:"#485dc1",Home:"#a75332",Social:"#b24199",Fitness:"#168da4",Creative:"#966c04",Other:"#707688"};
   const ordered=items=>items.length>1 && items.some(r=>r.detail?.order!=null)
     ? [...items].sort((a,b)=>(a.detail?.order??Infinity)-(b.detail?.order??Infinity)) : items;
   function occurs(r,id,d=date(id)) {
@@ -5252,9 +5377,9 @@ globalThis.Mobile6 = (() => {
   const modes = ["Today", "This week", "Dominant", "To do", "Upcoming"];
   const sounds = [["system","System default"], ["soft_chime","Soft chime"], ["fountain_pen","Fountain pen"],
     ["morning_bells","Morning bells"], ["silent","Silent"]];
-  const flags = ["quietHours", "vibrate", "ongoingAlert", "alertsPrivate"];
+  const flags = ["quietHours", "vibrate", "ongoingAlert", "alertsPrivate", "dominantBadge", "haptics"];
   const defaults = { quietHours:false, vibrate:true, ongoingAlert:false, alertsPrivate:false,
-    quietFrom:1320, quietUntil:420, alertSound:"system" };
+    dominantBadge:false, haptics:false, quietFrom:1320, quietUntil:420, alertSound:"system" };
 
   function load(settings, prefs) {
     for (const name of flags)
@@ -5275,7 +5400,12 @@ globalThis.Mobile6 = (() => {
       '" value="' + two(Math.floor(settings[name]/60)) + ":" + two(settings[name]%60) + '"></label>';
     return '<section class="q6-alert"><h3>Notifications</h3>' +
       toggle("ongoingAlert","Keep next appointment visible","Silent notification for the next 30 days.") +
+      toggle("dominantBadge","Dominant app badge",settings.alertsPrivate
+        ? "Paused while notification details are hidden."
+        : "A silent notification counts today’s open Dominants. Supported launchers display a count or a dot. Hiding reminder details pauses the badge.") +
       toggle("alertsPrivate","Hide notification details","Show a generic reminder instead of entry text.") +
+      '<h3>Touch feedback</h3>' +
+      toggle("haptics","Haptic feedback","Feel page turns, week swipes and completed items. Uses Android’s touch feedback setting.") +
       '<h3>Sound &amp; vibration</h3><label>Reminder sound<select data-mobile6="alertSound">' +
       sounds.map(([id,label]) => '<option value="' + id + '"' + (settings.alertSound === id ? " selected" : "") +
         ">" + label + "</option>").join("") + "</select></label>" +
@@ -5576,10 +5706,47 @@ globalThis.Notebook6 = (() => {
     const secondary=(action,t)=>btn(action,t,"q-secondary");
     const archive=day=>!!(typeof day==="string" && day && s.archives && Object.hasOwn(s.archives,day.slice(0,4)));
     const week=()=>key(state.start);
-    const current=()=>D.monday(D.localDate()).getTime()===state.start.getTime()?key(D.localDate()):week();
+    function current(){
+      const selected=state.selectedDate;
+      if(validDay(selected)&&+D.monday(date(selected))===+state.start)return selected;
+      const today=D.localDate();
+      if(+D.monday(today)===+state.start)return key(today);
+      return key(D.add(state.start,state.portrait&&state.side===1?4:0));
+    }
     const allPages=()=>s.pages.filter(p=>p&&typeof p.id==="string"&&typeof p.body==="string");
     let currentDraft=null,editorField=null,page=null,dirty=false,editing=false,readonly=false,groupBy="",query="",shown=[];
+    let fromWeek=false,afterLeave=null;
     const storageKey="planmyweek.6.drafts";
+    // A local reading position belongs to this device. Keep it separate from
+    // the synced/exported page data and never store the text here.
+    const readingKey="planmyweek.6.reading";
+    function reading(){
+      try{return JSON.parse(localStorage.getItem(readingKey));}catch{return null;}
+    }
+    function markReading(p,body){
+      if(page!==p||!body.isConnected||(!p.updated&&!dirty)||p.kind==="scratch"||p.kind==="journal")return;
+      try{
+        localStorage.setItem(readingKey,JSON.stringify({id:p.id,scroll:body.scrollTop,position:body.selectionStart,
+          sheet:sheet.scrollTop,sketch:$(".s6-sketch").open,links:$(".s6-links").open}));
+      }catch{} // Reading position is optional even if device storage is full.
+    }
+    function followReading(p,body){
+      const mark=reading();
+      if(mark?.id===p.id){
+        $(".s6-links").open=!!mark.links;
+        $(".s6-sketch").open=!!mark.sketch;
+        if(Number.isInteger(mark.position))body.setSelectionRange(mark.position,mark.position);
+        body.scrollTop=Number(mark.scroll)||0;
+        sheet.scrollTop=Number(mark.sheet)||0;
+      }
+      const update=()=>markReading(p,body);
+      for (const event of ["scroll","select","keyup","pointerup","blur"])body.addEventListener(event,update);
+      update();
+    }
+    sheet.addEventListener("scroll",()=>{
+      const body=$("#s6-body");
+      if(editing&&body)markReading(page,body);
+    },{passive:true});
     function drafts(){
       try{
         const a=JSON.parse(localStorage.getItem(storageKey)||"[]");
@@ -5624,6 +5791,7 @@ globalThis.Notebook6 = (() => {
     function offerDraft(force=false){
       const list=drafts();
       if(!force&&!list.length)return;
+      fromWeek=false;
       shown=list;
       panel("Unfinished drafts",hint("Resume an edit or discard its draft. Your saved entries are unchanged.")+
         (list.length?list.map((d,i)=>group(`<strong>${esc(d.page?.title||d.text?.slice(0,80)||"Untitled")}</strong>`+
@@ -5665,7 +5833,7 @@ globalThis.Notebook6 = (() => {
         `<input type="search" aria-label="Search notebook" id="s6-query" placeholder="Search pages and sketches" value="${esc(query)}">`+
         select("folderFilter","Show",[[ "","All pages"],["fav","Favourites"],["template","Templates"],["list","Checklists"],["journal","Journal"],["scratch","Scratchpads"],
         ...Array.from(new Set(allPages().map(p=>p.folder).filter(Boolean))).sort().map(f=>["f:"+f,f])],groupBy)+
-        '<div id="s6-pages"></div>');
+        '<div id="s6-pages"></div>',fromWeek?closeSheet:menu);
       $("#s6-query").oninput=()=>{query=val("query");renderList();};
       $("#s6-folderFilter").onchange=()=>{groupBy=val("folderFilter");renderList();};
       renderList();
@@ -5684,14 +5852,38 @@ globalThis.Notebook6 = (() => {
       return {id:id(),kind,title,week:kind==="scratch"?day:null,day:kind==="journal"?day:null,body:"",folder:"",link:null,
         paper:papers[0],fav:false,strokes:[],updated:0};
     }
-    function dated(kind,day){
+    function dated(kind,day,selected=false){
       if(!validDay(day)||date(day)<first||D.monday(date(day))>last)return;
       const d=kind==="scratch"?key(D.monday(date(day))):day;
+      if(selected)state.selectedDate=d;
       const saved=allPages().find(p=>p.kind===kind&&(p.day||p.week)===d);
+      const draft=drafts().find(x=>x.type==="page"&&x.page?.kind===kind&&
+        (saved?x.page.id===saved.id:(x.page.day||x.page.week)===d));
+      if(draft&&!archive(d))return resume(draft);
       edit(saved||blank(kind,d));
+    }
+    function openPage(p){
+      const draft=drafts().find(x=>x.type==="page"&&x.page?.id===p.id);
+      if(draft&&!archive(p.day||p.week))return resume(draft);
+      edit(p);
+    }
+    function shortcut(which){
+      fromWeek=true;
+      if(which==="journal")return dated("journal",current());
+      if(which==="scratch")return dated("scratch",week());
+      const mark=reading();
+      if(mark?.id){
+        const saved=allPages().find(p=>p.id===mark.id);
+        if(saved)return openPage(saved);
+        const draft=drafts().find(x=>x.type==="page"&&x.page?.id===mark.id&&!x.base);
+        if(draft)return resume(draft);
+      }
+      query=groupBy="";
+      home();
     }
     let draftKey="";
     function edit(p,resumed=false,originalDraftId=null){
+      afterLeave=null;
       page=JSON.parse(JSON.stringify(p));
       if(!Array.isArray(page.strokes))page.strokes=[];
       if(!Array.isArray(page.checks))page.checks=[];
@@ -5705,11 +5897,32 @@ globalThis.Notebook6 = (() => {
       if(readonly||!editing)return;
       dirty=true;
       remember({id:draftKey,type:"page",page,base:page.updated});
+      markReading(page,$("#s6-body"));
     }
-    function leave(){
-      if(!dirty)return home();
+    function finish(){
+      const next=afterLeave;
+      afterLeave=null;
+      if(next)return next();
+      return fromWeek?closeSheet():home();
+    }
+    function leave(next=null){
+      afterLeave=next;
+      if(!dirty||readonly)return finish();
       panel("Unfinished page",hint("Save now, keep a private draft on this phone, or discard the changes.")+
-        primary("nb/save","Save page")+secondary("nb/keep","Keep as draft")+secondary("nb/discard","Discard changes"),view);
+        primary("nb/save","Save page")+secondary("nb/keep","Keep as draft")+secondary("nb/discard","Discard changes"),
+        ()=>{afterLeave=null;view();});
+    }
+    function journalDays(day){
+      if(!validDay(day))return "";
+      const chosen=date(day), monday=D.monday(chosen), today=key(D.localDate());
+      const buttons=Array.from({length:7},(_,i)=>{
+        const d=D.add(monday,i),v=key(d);
+        return btn("nb/day/"+v,Paper.name(d).slice(0,3)+"<strong>"+d.getUTCDate()+"</strong>",
+          v===today?"s6-today":"",Paper.label(d)+(v===today?" · Today":""),v===day);
+      }).join("");
+      return '<div class="s6-days" role="group" aria-label="Journal dates">'+buttons+
+        '</div><strong class="s6-current-date" aria-live="polite">'+Paper.label(chosen)+' '+chosen.getUTCFullYear()+
+        (day===today?" · Today":"")+'</strong>';
     }
     function view(){
       const p=page,isJournal=p.kind==="journal",isScratch=p.kind==="scratch",isList=["list","template"].includes(p.kind);
@@ -5720,7 +5933,7 @@ globalThis.Notebook6 = (() => {
       const editingTools=`<div class="s6-pair">${select("paper","Page style",papers,p.paper)}
         <label>Folder<input id="s6-folder" list="s6-folders" value="${esc(p.folder||"")}" placeholder="Unfiled" maxlength="80"></label>
         <datalist id="s6-folders">${[...new Set(allPages().map(v=>v.folder).filter(Boolean))].map(f=>`<option value="${esc(f)}"></option>`).join("")}</datalist></div>`;
-      const links=`<details ${p.link||p.week?"open":""}><summary>Links & dates</summary>
+      const links=`<details class="s6-links" ${!fromWeek&&(p.link||p.week)?"open":""}><summary>Links & dates</summary>
         <label>${isJournal?"Journal date":"Week containing"}<input id="s6-day" type="date" min="${key(first)}" max="${key(D.add(last,6))}" value="${esc(p.day||p.week||"")}"></label>
         ${!isJournal&&!isScratch?secondary("nb/this","Link to this week"):""}
         ${select("link","Appointment",[["","No appointment"],...(!linkRow&&p.link?[[p.link,"Previous appointment"]]:[]),
@@ -5733,15 +5946,20 @@ globalThis.Notebook6 = (() => {
           ${select("nib","Stroke",thickness,s.six.weight)}</div>
           <div class="s6-pair">${secondary("nb/undo","Undo stroke")}${secondary("nb/redo","Redo stroke")}</div>`}
        </details>`;
-      panel(readonly?"Archived page":kindLabels[kinds.indexOf(p.kind)]||"Notebook",
+      const shortcutActions=fromWeek?'<div class="s6-pair">'+secondary("nb/index","All pages")+
+        (readonly?primary("nb/done","Back to diary"):primary("nb/save","Save page"))+"</div>":"";
+      panel(readonly?"Archived page":isScratch?"Weekly scratchpad":kindLabels[kinds.indexOf(p.kind)]||"Notebook",
+        (isJournal?'<div class="s6-date-selector">'+journalDays(p.day)+'</div>':"")+
+        (isScratch&&validDay(p.week)?'<strong class="s6-current-date">'+ui.range(date(p.week))+' · Week '+D.week(date(p.week))+'</strong>':"")+
         `<div class="s6-title"><input aria-label="Title" id="s6-title" placeholder="Untitled" maxlength="140" value="${esc(p.title)}">
          ${btn("nb/star",p.fav?"★":"☆","s6-star","Favourite",!!p.fav)}</div>`+
-        (readonly?hint("Archived pages are read-only."):editingTools)+
-        (isJournal?hint("Memories · Accomplishments · Reflections"):"")+
+        (readonly?hint("Archived pages are read-only."):fromWeek?"":editingTools)+
+        (isJournal&&!fromWeek?hint("Memories · Accomplishments · Reflections"):"")+
         `<div class="s6-leaf" data-rules="${p.paper}"><textarea id="s6-body" rows="8" aria-label="Page text" placeholder="${prompt}">${esc(p.body)}</textarea></div>`+
-        (isList?`<div id="s6-checks"></div>`:"")+sketch+links+
-        (readonly?"":primary("nb/save","Save page"))+
-        (isList?secondary("nb/fresh","Start a fresh list")+(p.kind==="list"?secondary("nb/template","Save a copy as a template"):""):"")+
+        (isList?`<div id="s6-checks"></div>`:"")+shortcutActions+
+        (fromWeek&&!readonly?editingTools:"")+sketch+links+
+        (readonly||fromWeek?"":primary("nb/save","Save page"))+
+        (isList&&!readonly?secondary("nb/fresh","Start a fresh list")+(p.kind==="list"?secondary("nb/template","Save a copy as a template"):""):"")+
         (isScratch&&!readonly?secondary("nb/move","Move to next week"):"")+
         (!readonly&&p.updated?secondary("nb/delete",isScratch?"Dismiss scratchpad":"Delete page"):""),leave);
       editing=true;
@@ -5752,7 +5970,10 @@ globalThis.Notebook6 = (() => {
         host.innerHTML=p.body.split("\n").map((item,i)=>item.trim()?`<label><input type="checkbox" data-check="${i}" ${p.checks[i]?"checked":""} ${readonly?"disabled":""}><span>${esc(item)}</span></label>`:"").join("");
       }
       checklist();
-      if(readonly)sheet.querySelectorAll("input,select,textarea,.s6-star").forEach(el=>el.disabled=true);
+      if(readonly){
+        sheet.querySelectorAll("input,select,.s6-star").forEach(el=>el.disabled=true);
+        body.readOnly=true;
+      }
       $(".s6").addEventListener("input",e=>{
         if(readonly)return;
         const el=e.target;
@@ -5766,8 +5987,18 @@ globalThis.Notebook6 = (() => {
         else if(el.id==="s6-paper"){p.paper=el.value;$(".s6-leaf").dataset.rules=el.value;}
         else if(el.id==="s6-day"){
           if(!el.value&&(isJournal||isScratch))return;
-          if(isJournal)p.day=el.value;
-          else p.week=el.value?key(D.monday(date(el.value))):null;
+          if(isJournal){
+            if(p.title==="Journal · "+p.day)p.title=$("#s6-title").value="Journal · "+el.value;
+            p.day=el.value;
+            $(".s6-date-selector").innerHTML=journalDays(p.day);
+          }else{
+            const start=el.value?key(D.monday(date(el.value))):null;
+            if(isScratch&&validDay(start)){
+              if(p.title==="Week of "+p.week)p.title=$("#s6-title").value="Week of "+start;
+              $(".s6-current-date").textContent=ui.range(date(start))+" · Week "+D.week(date(start));
+            }
+            p.week=start;
+          }
         }else if(el.id==="s6-link")p.link=el.value||null;
         else if(el.id==="s6-title")p.title=el.value;
         else if(el.id==="s6-folder")p.folder=el.value;
@@ -5775,6 +6006,7 @@ globalThis.Notebook6 = (() => {
         changed();
       });
       sketchPad(p);
+      followReading(p,body);
     }
     let undoStroke,redoStroke;
     function sketchPad(p){
@@ -5833,8 +6065,11 @@ globalThis.Notebook6 = (() => {
       s.pages=next;
       if(!await persist(null)){s.pages=previous;return;}
       if(!copy)remember({id:draftKey},true);
+      if(remove&&reading()?.id===p.id){
+        try{localStorage.removeItem(readingKey);}catch{}
+      }
       dirty=false;query=groupBy="";
-      home();
+      finish();
     }
     function settingsPage(){
       const x=s.six;
@@ -5866,9 +6101,11 @@ globalThis.Notebook6 = (() => {
       }
       if(k==="apply"){s.six=$(".s6").readOptions();if(await persist(null))menu();return;}
       if(k==="new"||k==="list")return edit(blank(k==="new"?"notebook":"list"));
-      if(k==="page")return edit(shown[i]);
-      if(k==="keep")return home();
-      if(k==="discard"){remember({id:draftKey},true);return home();}
+      if(k==="page")return openPage(shown[i]);
+      if(k==="index")return leave(()=>{query=groupBy="";home();});
+      if(k==="day")return i===page.day?undefined:leave(()=>dated("journal",i,true));
+      if(k==="keep")return finish();
+      if(k==="discard"){remember({id:draftKey},true);return finish();}
       if(k==="fresh"){
         const p={...page,title:page.title.replace(/ · Template$/,""),id:id(),kind:"list",day:null,week:null,updated:0,checks:[]};
         return edit(p,true);
@@ -5916,9 +6153,10 @@ globalThis.Notebook6 = (() => {
     function handle(kind,arg,sub){
       switch(kind){
         case "drafts":offerDraft(true);break;
-        case "notebook":home();break;
-        case "scratch":dated("scratch",week());break;
-        case "journal":dated("journal",arg||current());break;
+        case "writeNow":shortcut(arg);break;
+        case "notebook":fromWeek=false;home();break;
+        case "scratch":fromWeek=!!$("#s6-pages")&&fromWeek;dated("scratch",week());break;
+        case "journal":fromWeek=!!arg||!!$("#s6-pages")&&fromWeek;dated("journal",arg||current(),!!arg);break;
         case "personalInfo":info();break;
         case "previewCover":panel("Diary cover",'<div class="s6-large">'+book(s,state.year)+'</div>'+secondary("nb/about","Back to About"),ui.about);break;
         case "paperOptions":settingsPage();break;
@@ -5965,19 +6203,38 @@ globalThis.DiaryFive = function DiaryFive(api) {
   const categories = ["Dominant", ...P.categories];
   const symbols = ["done","system","carry","todo","pen"];
   let selection, reviewWeek, eventRows, dayRows, currentDay;
+  function reviewItems(week) {
+    const tasks = [], until = key(D.add(week,7));
+    for (const c of [0,3,4]) {
+      for (let i=0; i<(c===0?7:1); i++) {
+        const id=key(D.add(week,i))+(c===0?"/priority":"/note"+(c-1));
+        for (const row of rows(id)) {
+          // A move within this week is counted only at its destination. Each
+          // separate occurrence of a repeating task counts on its own date.
+          if (row.eventKind || (row.carried && row.carriedTo && row.carriedTo<until)) continue;
+          tasks.push({row,c});
+        }
+      }
+    }
+    return tasks;
+  }
   function review(week, keep=false) {
     reviewWeek = week;
+    const tasks=reviewItems(week);
+    let done=0, carried=0, archived=0;
+    for(const {row} of tasks) {
+      if (row.carried) carried++;
+      else if (row.done) done++;
+      else if (DiaryRefill.isArchived(settings,row.key)) archived++;
+    }
+    const open=tasks.length-done-carried;
     if (!keep) {
       selection = [];
-      for(const c of [0,3,4]) {
-        for(let i=0; i<(c===0?7:1); i++) {
-          const id=key(D.add(week,i))+(c===0?"/priority":"/note"+(c-1));
-          for(const row of rows(id)) {
-            if (row.done || row.carried || row.eventKind) continue;
-            const carry = settings.forward && settings.forwardGroups[c] && week<last;
-            selection.push({row,c,action:carry?"carry":"leave"});
-          }
-        }
+      for (const {row,c} of tasks) {
+        if (row.done || row.carried || DiaryRefill.isArchived(settings,row.key)) continue;
+        const allowCarry = week<last && !DiaryRefill.isArchived(settings,key(D.add(date(row.key.slice(0,10)),7)));
+        const carry = settings.forward && settings.forwardGroups[c] && allowCarry;
+        selection.push({row,c,allowCarry,action:carry?"carry":"leave"});
       }
     }
     const counts = () => ["carry","done","leave"].map(a=>selection.filter(r=>r.action===a).length);
@@ -5988,13 +6245,20 @@ globalThis.DiaryFive = function DiaryFive(api) {
     };
     const n=D.add(week,7);
     panel("Weekly review",`<div class="q5-lead"><div class="q5-date"><b>${P.month(week).slice(0,3)}</b>${week.getUTCDate()}</div>
-      <div><h3>Week ${D.week(week)} · ${ui.range(week)}</h3><small>${selection.length} unfinished · ${week<last?"Next week "+ui.range(n):"Final week"}</small></div></div>
-      ${group(selection.map(({row,c,action},i)=>`<label class="q5-choice">${icon(symbols[c])}<span><b>${esc(row.text)}</b><small>${categories[c]}${c===0?" · "+P.name(date(row.key.slice(0,10))):""}${row.repeat||row.seriesId?" · Repeats":""}</small></span>
-      <select data-review="${i}" aria-label="Action for ${esc(row.text)}">${options([...(week<last?[["carry","Carry"]]:[]),["done","Done"],["leave","Leave"]],action)}</select></label>`).join("") || '<p>No unfinished Dominant or weekly items here.</p>')}
+      <div><h3>Week ${D.week(week)} · ${ui.range(week)}</h3><small>Dominant · To do · Notes</small></div></div>
+      <div class="q66-counts" role="group" aria-label="Weekly completion">
+        <span><b>${done}</b>Completed</span><span><b>${open}</b>Open</span><span><b>${carried}</b>Carried forward</span>
+      </div>
+      ${archived ? '<small>Archived items are read-only. Reopen the year in Year-end refill to make changes.</small>' : ''}
+      ${selection.length ? '<h3>Review open items</h3>' : ''}
+      ${group(selection.map(({row,c,action,allowCarry},i)=>`<label class="q5-choice">${icon(symbols[c])}<span><b>${esc(row.text)}</b><small>${categories[c]}${c===0?" · "+P.name(date(row.key.slice(0,10))):""}${row.repeat||row.seriesId?" · Repeats":""}</small></span>
+      <select data-review="${i}" aria-label="Action for ${esc(row.text)}">${options([...(allowCarry?[["carry","Carry"]]:[]),["done","Done"],["leave","Leave"]],action)}</select></label>`).join("") || '<p>No open items to review for this week.</p>')}
       <label class="q5-choice">${icon("bell")}<span>Review reminder</span>
       <select id="q5-reminder">${options([["off","Off"],["sun18","Sunday at 6 pm"],["sun20","Sunday at 8 pm"],["mon07","Monday at 7 am"]],settings.reviewTime)}</select></label>
-      <small>Carry keeps the original on this page. Repeating items already due next week appear once.</small>
-      <div id="q5-totals" role="status"></div>${primary("q5/confirm","Review changes","q-end")}`);
+      ${selection.length && week<last ? '<small>Carry keeps the original here and moves the task to '+ui.range(n)+'. Repeating items already due next week appear once.</small>' : ''}
+      <div id="q5-totals" role="status"></div>${primary("q5/confirm","Review changes","q-end")}
+      ${entryRow("taskTemplates/review","todo","Task templates","Preview daily and weekly routines")}`);
+    $("#q5-totals").hidden=$("[data-action='q5/confirm']").hidden=!selection.length;
     summary();
     for(const el of sheet.querySelectorAll("[data-review]")) el.onchange=()=>{
       selection[+el.dataset.review].action=el.value;
@@ -6019,6 +6283,174 @@ globalThis.DiaryFive = function DiaryFive(api) {
     const result=await request({op:"review",start:key(reviewWeek),
       selection:chosen.map(({row,action})=>({...identity(row),action}))});
     if (result) navigate(chosen.some(x=>x.action==="carry") ? D.add(reviewWeek,7) : reviewWeek,0);
+  }
+
+  // Template definitions are portable diary preferences. Applying one writes
+  // normal entries in a single undoable transaction after an explicit preview.
+  const listNames = {priority:"Dominant",note2:"To do",note3:"Notes"};
+  const countTasks = n => n+" "+(n===1?"task":"tasks");
+  const interval = r => r==="Never"?"Once":r;
+  const taskDate = id => P.label(date(id))+" "+id.slice(0,4);
+  const repeatOptions = slot => [
+    ["Never","Once"], ...(slot==="priority"?[["Daily","Daily"]]:[]), ["Weekly","Weekly"]
+  ];
+  const listSymbol = slot => slot==="priority"?"today":slot==="note2"?"todo":"pen";
+  let templateBack, templateIndex, schedule, plannedTasks;
+  function templates() {
+    const saved=settings.taskTemplates;
+    const list=saved.map((t,i)=>entryRow("tpl/open/"+i,listSymbol(t.slot),t.name,
+      interval(t.repeat)+" · "+listNames[t.slot]+" · "+countTasks(t.tasks.length))).join("");
+    panel("Task templates",
+      `<h3>My routines</h3>
+      ${list ? group(list) : '<p>Save tasks you use together, such as a morning checklist or a weekly shopping list.</p>'}
+      ${primary("tpl/new",icon("plus")+"New template")}
+      <small>Choose dates and preview each routine before adding anything to your diary.</small>
+      ${entryRow("routine","archive","Copy weekly routine","Copy existing entries to another week")}`, templateBack);
+  }
+  function editTemplate(index) {
+    templateIndex=index;
+    const original=settings.taskTemplates[index];
+    const t=original || {name:"",slot:"note2",repeat:"Weekly",tasks:[]};
+    panel(original?"Edit template":"New template",`
+      <label class="q66-field">Template name<input id="tpl-name" type="text" maxlength="70" autocomplete="off"
+        placeholder="Weekly errands" value="${esc(t.name)}"></label>
+      ${group(`<label class="q5-choice">Add to<select id="tpl-slot">${options(Object.entries(listNames),t.slot)}</select></label>
+      <label class="q5-choice">Repeat<select id="tpl-repeat">${options(repeatOptions(t.slot),t.repeat)}</select></label>`)}
+      <small id="tpl-hint"></small>
+      <label class="q66-field">Tasks · one per line<textarea id="tpl-lines" rows="6"
+        placeholder="Return library books&#10;Pick up groceries">${esc(t.tasks.join("\n"))}</textarea></label>
+      <small id="tpl-count" role="status"></small>
+      ${primary("tpl/save","Save template")}${original ? btn("tpl/delete","Delete template","q-textact") : ""}`,
+      original ? () => chooseTemplate(index) : templates);
+    const list=$("#tpl-slot"),lines=$("#tpl-lines"),repeat=$("#tpl-repeat");
+    const recount=()=>{
+      const all=readTasks(lines.value);
+      $("#tpl-count").textContent=countTasks(all.length)+" · Up to 100 tasks · "+(list.value==="priority"?80:240)+" characters each";
+      $("#tpl-hint").textContent=list.value==="priority"?"Choose a date for daily or weekly tasks.":"Weekly lists start on Monday. For daily tasks, choose Dominant.";
+    };
+    list.onchange=()=>{
+      const previous=repeat.value;
+      repeat.innerHTML=options(repeatOptions(list.value),previous==="Daily"?"Weekly":previous);
+      recount();
+    };
+    lines.oninput=recount;
+    recount();
+  }
+  function readTasks(text) {
+    const seen=new Set();
+    return text.split(/\r?\n/).map(v=>v.trim()).filter(line=>{
+      const id=line.replace(/\s+/g," ").toLowerCase();
+      if (!id || seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
+  }
+  async function saveTemplate() {
+    const name=$("#tpl-name").value.trim(),slot=$("#tpl-slot").value,repeat=$("#tpl-repeat").value;
+    const tasks=readTasks($("#tpl-lines").value);
+    const index=templateIndex<0?settings.taskTemplates.length:templateIndex;
+    if (!name) return showError("Name the template first.");
+    if (settings.taskTemplates.some((t,i)=>i!==index && t.name.toLowerCase()===name.toLowerCase()))
+      return showError("A template already has this name.");
+    const limit=slot==="priority"?80:240;
+    if (!tasks.length || tasks.length>100 || tasks.some(line=>line.length>limit))
+      return showError("Enter 1 to 100 tasks, each up to "+limit+" characters.");
+    settings.taskTemplates[index]={name,slot,repeat,tasks};
+    if (await persist(null)) chooseTemplate(index);
+  }
+  function removeTemplate() {
+    const t=settings.taskTemplates[templateIndex];
+    panel("Delete template",`<h3>${esc(t.name)}</h3><p>Tasks already added to your diary and their repeats will stay in place.</p>
+      ${primary("tpl/remove","Delete template")}${btn("tpl/edit","Cancel","q-textact")}`,()=>editTemplate(templateIndex));
+  }
+  async function confirmRemoval() {
+    settings.taskTemplates.splice(templateIndex,1);
+    if (await persist(null)) templates();
+  }
+  function chooseTemplate(index, keep=false) {
+    templateIndex=index;
+    const t=settings.taskTemplates[index];
+    const weekly=t.slot!=="priority";
+    if (!keep) schedule={start:key(weekly?state.start:current()),repeat:t.repeat,until:""};
+    const dates=`min="${key(first)}" max="${key(D.add(last,6))}"`;
+    panel("Schedule tasks",`
+      <div class="q-line"><h3>${esc(t.name)}</h3>${btn("tpl/edit","Edit","q-textact")}</div>
+      <small>${listNames[t.slot]} · ${countTasks(t.tasks.length)}</small>
+      ${group(`<label class="q5-choice">${weekly?"Week of":"First day"}<input id="tpl-start" type="date" ${dates} value="${schedule.start}"></label>
+        <label class="q5-choice">Repeat<select id="tpl-repeat">${options(repeatOptions(t.slot),schedule.repeat)}</select></label>
+        <label class="q5-choice" id="tpl-end">Last day<input id="tpl-until" type="date" ${dates} value="${schedule.until}"></label>`)}
+      <small id="tpl-when" aria-live="polite"></small>
+      ${group(t.tasks.map(text=>`<div class="q5-choice">${icon(listSymbol(t.slot))}<span>${esc(text)}</span></div>`).join(""))}
+      ${primary("tpl/preview","Preview tasks")}`,templates);
+    const start=$("#tpl-start"),repeat=$("#tpl-repeat"),until=$("#tpl-until");
+    function updateDates(){
+      if (weekly && start.value && start.validity.valid) start.value=key(D.monday(date(start.value)));
+      const once=repeat.value==="Never";
+      $("#tpl-end").hidden=once;
+      until.min=start.value || key(first);
+      $("#tpl-when").textContent=(weekly?"Each list belongs to the week starting Monday. ":"")+
+        (once?"Each task will be added once.":"Leave the last day blank to keep repeating.");
+    }
+    start.onchange=repeat.onchange=updateDates;
+    updateDates();
+  }
+  async function previewTasks(){
+    const t=settings.taskTemplates[templateIndex];
+    const start=$("#tpl-start"),until=$("#tpl-until"),repeat=$("#tpl-repeat").value;
+    if (!start.value || !start.validity.valid) return showError("Choose a date in your diary.");
+    if(repeat!=="Never" && !until.validity.valid) return showError("Choose a valid last day on or after the first task.");
+    schedule={start:start.value,repeat,until:repeat==="Never"?"":until.value};
+    const plan={key:schedule.start+"/"+t.slot,repeat,tasks:t.tasks,detail:schedule.until?{until:schedule.until}:undefined};
+    const result=await request({op:"previewTasks",...plan},false);
+    if(!result) return;
+    if(!Array.isArray(result.taskPreview))return showError("Couldn’t preview these tasks. Please reopen the diary.");
+    const candidates=result.taskPreview.filter(t=>!t.conflict), skipped=result.taskPreview.length-candidates.length;
+    const entries=result.taskPreview.map(task=> task.conflict?
+      `<div class="q5-choice">${icon("info")}<span>${esc(task.text)}<small>Skipped · Already on ${taskDate(task.conflict)}</small></span></div>`:
+      `<label class="q5-choice"><input type="checkbox" data-planned-task checked><span>${esc(task.text)}</span></label>`).join("");
+    const when=interval(repeat)+" · "+taskDate(schedule.start)+(schedule.until?" – "+taskDate(schedule.until):"");
+    panel("Preview tasks",`<h3>${esc(t.name)}</h3>
+      <small>${listNames[t.slot]} · ${when}</small>
+      ${group(entries)}
+      ${skipped?'<small>'+countTasks(skipped)+' skipped. A matching task on any date prevents a duplicate series.</small>':""}
+      ${candidates.length ? primary("tpl/apply","Add "+countTasks(candidates.length)) : "<p>All these tasks are already scheduled.</p>"}
+      ${btn("tpl/dates","Change dates","q-textact")}`,()=>chooseTemplate(templateIndex,true));
+    plannedTasks=null;
+    if(!candidates.length) return;
+    const checks=[...sheet.querySelectorAll("[data-planned-task]")];
+    const apply=$('[data-action="tpl/apply"]');
+    function selectTasks(){
+      const tasks=candidates.filter((_,i)=>checks[i].checked).map(t=>t.text);
+      plannedTasks={...plan,tasks};
+      apply.disabled=!tasks.length;
+      apply.textContent=tasks.length?"Add "+countTasks(tasks.length):"Choose tasks to add";
+    }
+    for(const check of checks) check.onchange=selectTasks;
+    selectTasks();
+  }
+  async function applyTasks() {
+    if(!plannedTasks?.tasks.length) return;
+    const result=await request({op:"applyTasks",...plannedTasks});
+    if(!result) return;
+    plannedTasks=null;
+    if (settings.taskTemplates[templateIndex].slot!=="priority") {
+      state.reviewWeek=schedule.start;
+      state.listsCollapsed=false;
+      navigate(date(schedule.start),state.side);
+    } else navigate(date(schedule.start));
+  }
+  function templateAction(action,index){
+    switch(action){
+      case "new": return editTemplate(-1);
+      case "open": return chooseTemplate(+index);
+      case "edit": return editTemplate(templateIndex);
+      case "save": return saveTemplate();
+      case "delete": return removeTemplate();
+      case "remove": return confirmRemoval();
+      case "preview": return previewTasks();
+      case "dates": return chooseTemplate(templateIndex,true);
+      case "apply": return applyTasks();
+    }
   }
 
   // Build an event index per rendered week. Long events starting on earlier
@@ -6173,6 +6605,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
   function dayView(day, position) {
     if (!canVisit(day)) return;
     currentDay = day;
+    state.selectedDate = key(day);
     const id=key(day), today=key(D.localDate())===id;
     const labels=DiaryDecor.holidayLines(day).map(x=>typeof x==="string"?x:x.label).filter(Boolean);
     const top=`<div class="q5-lead"><div class="q5-date ${today?"is-today":""}">${day.getUTCDate()}</div>
@@ -6188,17 +6621,19 @@ globalThis.DiaryFive = function DiaryFive(api) {
       const k=id+"/"+slot, row=rows(k)[0];
       const when=`<time>${slot}</time>`;
       if(!row) return `<button type="button" data-action="edit/${k}" class="q5-slot" data-slot="${k}">${when}<i></i></button>`;
-      return `<div class="q5-slot" data-slot="${k}">${when}
-       <button type="button" data-action="edit/${k}" class="q5-planned ${row.done?"completed":""}" ${DiaryWriting.attr(row,settings)}>
-        ${row.detail?.category?`<i class="q6-dot" style="background:${Planning6.palette[row.detail.category]}" aria-label="${esc(row.detail.category)}"></i>`:""}
-        <span>${esc(row.text)}</span><small>– ${clock(300+i*15+(row.duration||30))}</small></button>
+      const category=row.detail?.category, colour=Planning6.palette[category];
+      return `<div class="q5-slot" data-slot="${k}" ${colour?'style="--pm-category:'+colour+'"':""}>${when}
+       <button type="button" data-action="edit/${k}" class="q5-planned ${colour?"pm-tagged":""} ${row.done?"completed":""}" ${DiaryWriting.attr(row,settings)}>
+        ${colour?`<span class="pm-cat"><small>${esc(category)}</small><b>${esc(row.text)}</b></span>`:`<span>${esc(row.text)}</span>`}
+        <small>– ${clock(300+i*15+(row.duration||30))}</small></button>
        <button type="button" data-grip="${k}" aria-label="Move ${esc(row.text)}" data-action="edit/${k}" class="q5-grip">⠿</button></div>`;
     }).join("");
     panel("Day view",top+ui.planning.daySummary(day)+dom+`<div class="q5-hours" data-today="${today}">${slots}<div class="q5-midnight">Midnight · 12 am</div>
       <div class="q5-hourline" hidden></div></div><small>Drag the dotted handle to move. Tap an appointment to edit or copy.</small>`+
       `<div class="s6-day">${btn("journal/"+id,icon("pen")+"Journal","q-secondary")}${primary("q5/week","Show in week")}</div>`,closeSheet);
     const hours=$(".q5-hours");
-    hours.scrollTop=position??(today?Math.max(0,Math.floor((minutes()-300)/15))*46:16*46);
+    const initial=today&&settings.followClock!==false ? minutes() : (settings.startHour??5)*60;
+    hours.scrollTop=position??Math.max(0,Math.floor((initial-300)/15))*46;
     for (const el of sheet.querySelectorAll("[data-grip]")) bindGrip(el);
     refresh();
   }
@@ -6235,7 +6670,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
     move.target?.classList.remove("q5-target");
     move=null;
   }
-  function startMove(el,e,k,ready,selected){
+  function startMove(el,e,k,ready,selected,menuOnly=false){
     cancel();
     const row=selected||rows(k)[0];
     if(!row) return;
@@ -6243,6 +6678,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
     function start(){
       if(!move || !el.isConnected) return cancel();
       ready();
+      if(menuOnly){move.menuOnly=true;return;}
       const ghost=document.createElement("div");
       ghost.className="q5-float";
       ghost.textContent=row.text;
@@ -6267,6 +6703,11 @@ globalThis.DiaryFive = function DiaryFive(api) {
     }
     const el=e.target.closest(".hour-slot");
     if(el && e.isPrimary) startMove(el,e,el.dataset.action.slice(5),ready);
+    else if(e.isPrimary){
+      const hit=e.target.closest(".list-text,.hit[data-action^='edit/']");
+      const row=hit && api.pressRow(hit);
+      if(row) startMove(hit,e,row.key,ready,row,true);
+    }
   }
   function hoverPage(at,x){
     const bounds=paper.getBoundingClientRect();
@@ -6301,6 +6742,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
   }
   function drag(e){
     if(!move||e.pointerId!==move.id) return false;
+    if(move.menuOnly)return true;
     if(!move.ghost){
       if(Math.hypot(e.clientX-move.x,e.clientY-move.y)>8) cancel();
       return false;
@@ -6321,6 +6763,13 @@ globalThis.DiaryFive = function DiaryFive(api) {
   }
   function drop(e){
     if(!move || e.pointerId!==move.id) return false;
+    if(move.menuOnly || (move.ghost && !move.el.dataset.grip && !move.hover &&
+        Math.hypot(e.clientX-move.x,e.clientY-move.y)<9)){
+      const {el,row}=move;
+      cancel();
+      if (el.isConnected) api.pressMenu(el,row);
+      return true;
+    }
     if(!move.ghost){cancel();return false;}
     drag(e);
     const {row,dest,el}=move, day=!!el.dataset.grip;
@@ -6370,7 +6819,12 @@ globalThis.DiaryFive = function DiaryFive(api) {
   }
   function handle(kind,arg,n) {
     if(ui.planning.handle(kind,arg,n))return true;
-    if(kind==="weeklyReview") review(state.start);
+    if(kind==="taskTemplates") {
+      templateBack=arg==="review"?()=>review(reviewWeek,true):ui.menu;
+      templates();
+    }
+    else if(kind==="tpl") templateAction(arg,n);
+    else if(kind==="weeklyReview") review(state.start);
     else if(kind==="dayView") dayView(arg ? date(arg) : current());
     else if(kind==="events") events();
     else if(kind==="bookmark") bookmark();
@@ -6392,6 +6846,15 @@ globalThis.DiaryFive = function DiaryFive(api) {
   }
   return {afterDraw,fields,values,handle,notification,hold,drag,drop,cancel,refresh};
 };
+
+// Reject malformed records before using restored templates in controls.
+globalThis.DiaryFive.templates = value => !Array.isArray(value) ? [] : value.filter(t =>
+  t && typeof t.name==="string" && t.name.trim() && t.name.length<=70 &&
+  ["priority","note2","note3"].includes(t.slot) &&
+  (["Never","Weekly"].includes(t.repeat) || (t.slot==="priority" && t.repeat==="Daily")) &&
+  Array.isArray(t.tasks) && t.tasks.length>0 && t.tasks.length<=100 &&
+  t.tasks.every(s=>typeof s==="string" && s.trim() && !/[\r\n\0]/.test(s) && s.length<=(t.slot==="priority"?80:240))
+);
 
 </script>
   <script>
@@ -6495,6 +6958,7 @@ globalThis.DiaryRecovery = function createRecovery(api) {
           (c.id || c.seriesId ? "Entry updated" : "Entry added");
       } else if (c.op === "import") message = count(result.changed ?? c.items.length) + " imported";
       else if (c.op === "restoreDeleted") message = count(result.changed ?? c.ids.length) + " restored";
+      else if (c.op === "applyTasks") message = count(result.changed ?? c.tasks.length) + " added from template";
       else if (c.op === "routine") message = count(result.changed ?? c.selection.length) + " copied";
       else if (c.op === "pin") message = c.pinned ? "Pinned to search" : "Unpinned";
       else if (c.op === "review") message = "Weekly review saved";
@@ -6803,6 +7267,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   ];
   const settings = { mode: "System", scheme: 0, pen: 3, cover: 5, open: true, glyphs: [1, 2, 0, 0], weeks: {} };
   Object.assign(settings, {
+    taskTemplates: [], weekendShade: false, openingCover: false, startHour: 5, followClock: true, visibleHours: 0,
     widget: "Today",
     widgetPrivate: false,
     forward: false,
@@ -6823,6 +7288,11 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     DiaryWriting.load(settings, v);
     DiaryRefill.load(settings, v);
     Notebook6.load(settings, v);
+    settings.taskTemplates = DiaryFive.templates?.(v.taskTemplates) ?? [];
+    for (const k of ["weekendShade", "openingCover", "followClock"])
+      if (typeof v[k] === "boolean") settings[k] = v[k];
+    if (Number.isInteger(v.startHour) && v.startHour >= 5 && v.startHour <= 23) settings.startHour = v.startHour;
+    if ([0,3,4,5,6,7,8].includes(v.visibleHours)) settings.visibleHours = v.visibleHours;
     if (["off", "sun18", "sun20", "mon07"].includes(v.reviewTime)) settings.reviewTime = v.reviewTime;
     if (typeof v.showNow === "boolean") settings.showNow = v.showNow;
     if (typeof v.bookmark === "string" && /^\d{4}-\d\d-\d\d\/[01]$/.test(v.bookmark) &&
@@ -6878,7 +7348,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       font: pen[1],
       letter: pen[2],
       leather: covers[settings.cover][1],
-      today: [1, 2, 9].includes(i) ? "light-dark(#006b71,#84e0d9)" : "light-dark(#bc422c,#ffae89)",
+      today: "light-dark(#af3e15,#ffad7b)",
       writing:
         "light-dark(color-mix(in srgb,#143777 82%," + light + "),color-mix(in srgb,#d4dcfc 70%," + dark + "))",
     };
@@ -6891,6 +7361,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     sections:
       "M3 6h3M10 6h11M3 12h11m4 0h3M3 18h3m4 0h11M10 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM18 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM10 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z",
     menu: "M3 6h18M3 12h18M3 18h18",
+    bookmark: "M6 3h12v18l-6-4-6 4z",
     search: "M17 10.5a6.5 6.5 0 1 1-13 0a6.5 6.5 0 1 1 13 0ZM15.3 15.3 21 21",
     prev: "m15 5-7 7 7 7",
     next: "m9 5 7 7-7 7",
@@ -7026,7 +7497,8 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       ["Colours", "Writing", "Cover"].map((n) => btn("tab/" + n, n, "", "", tab === n)).join("") +
       "</div>" +
       (tab === "Colours"
-        ? choices(true) + entryRow("paperOptions", "style", "Paper & sound", "Finish, colour and sound effects")
+        ? choices(true) + entryRow("diaryLayout", "sections", "Diary layout", "Opening cover, hours and weekend shading") +
+          entryRow("paperOptions", "style", "Paper & sound", "Finish, colour and sound effects")
         : tab === "Writing"
         ? DiaryWriting.controls(settings,btn,icon) + '<div class="q-group"><h3>Handwriting</h3>' +
           penRows +
@@ -7042,7 +7514,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       year: buildYear,
       version,
       build,
-    } = window.DiaryBuild || { year: 2026, version: "0.6.5", build: "13" };
+    } = window.DiaryBuild || { year: 2026, version: "0.6.6", build: "14" };
     const studioPath=document.querySelector('script[src="bridge.js"]')?"":"src/QuoVadis/Resources/Raw/wwwroot/";
     const logo = '<img class="q-studio-logo" alt="Chunky Corduroy Studios" src="'+studioPath+'studio.webp">';
     return (
@@ -7056,6 +7528,9 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       btn("previewCover", book(), "s6-zoom", "Enlarge this cover") +
       "</div>" +
       entryRow("personalInfo", "info", "Personal edition", "Permanently unlocked · Privacy & credits") +
+      entryRow("aboutHelp", "info", "Help & support", "Common questions and troubleshooting") +
+      entryRow("aboutPrivacy", "finger", "Privacy", "Storage, permissions and sharing") +
+      entryRow("aboutTerms", "archive", "Terms of use", "Personal edition and important limitations") +
       entryRow("safe/historyAbout", "archive", "Version history", "What’s new") +
       entryRow("safe/replay", "week", "Replay guided tour") +
       '<div class="q-studio">' +
@@ -7703,6 +8178,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   }
   function navigate(d, which) {
     if (!Number.isFinite(+d) || D.monday(d) < first || D.monday(d) > last) return;
+    if (which == null) state.selectedDate = key(d);
     state.start = D.monday(d);
     state.side = which ?? Number([0, 5, 6].includes(d.getUTCDay()));
     // Explicit right-page destinations are weekly list actions, including
@@ -7718,9 +8194,27 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   });
   const find = DiarySearch({...api,settings,recordTitle,rows,icon,btn,navigate,openYear,menu,range,entryRow,primary});
   const refill = DiaryRefill.attach({...api,settings,menu,entryRow,covers,primary,btn,show,persist,hydrate,navigate,openYear});
+  const menuGroups = [
+    ["Plan", ["quickAdd","weeklyReview","dayView","jumpDate","bookmark"]],
+    ["Write", ["notebook","scratch","journal","drafts"]],
+    ["Organise", ["waiting","countdowns","events","taskTemplates","routine","tools","years","refill"]],
+    ["Personalise", ["themes","diaryLayout","paperOptions","cover","sections","reminders","widgets"]],
+    ["Protect & recover", ["safe/lock","safe/bin","safe/auto","safe/health","backup"]],
+    ["Help", ["safe/tour","about"]]
+  ];
+  let collapsed = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem("collapsedGroups") || "[]");
+    if (Array.isArray(saved)) collapsed = saved;
+  } catch {}
   function menu() {
     updatePage();
-    const rowsHtml = [
+    const { version, build } = window.DiaryBuild || { version: "0.6.6", build: "14" };
+    const rowsByName = new Map([
+      ["jumpDate", "year", "Go to date", "Jump to a week or the current time"],
+      ["taskTemplates", "todo", "Task templates", "Preview daily and weekly routines"],
+      ["diaryLayout", "sections", "Diary layout", "Opening cover, hours and weekend shading"],
+      ["about", "info", "About", "Version " + version + " · Build " + build],
       ["quickAdd", "pen", "Quick add", "Type or dictate an entry"],
       ["weeklyReview", "done", "Weekly review", "Carry, complete or leave unfinished items"],
       ["dayView", "today", "Day view", "Appointments and Dominant items"],
@@ -7748,10 +8242,12 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       ["safe/bin", "bin", "Recently deleted", "Recover items for 30 days"],
       ["safe/lock", "finger", "Fingerprint lock"],
       ["backup", "archive", "Backup & restore", "Manual files and recovery"],
-    ]
-      .map(([a, i, t, s]) => entryRow(a, i, t, s))
-      .join("");
-    const { version, build } = window.DiaryBuild || { version: "0.6.5", build: "13" };
+    ].map(([a,i,t,s])=>[a,entryRow(a,i,t,s)]));
+    const rowsHtml = menuGroups.map(([label, names]) =>
+      '<details class="pm-group"'+(collapsed.includes(label)?"":" open")+'><summary>'+label+icon("next")+
+      '</summary>'+names.map(a=>rowsByName.get(a)).join("")+
+      (label==="Personalise"?toolSwitch("open","Open on Today",settings.open,"On the first visit each morning"):"")+
+      '</details>').join("");
     panel(
       "menu",
       "PlanMyWeek",
@@ -7760,11 +8256,15 @@ globalThis.DiaryUI = function createDiaryUI(api) {
           ? entryRow("today", "today", "Today") + entryRow("search", "search", "Search diary")
           : "") +
         recovery.menuAction() + rowsHtml +
-        toolSwitch("open", "Open on Today", settings.open, "On the first visit each morning") +
-        entryRow("about", "info", "About", "Version " + version + " · Build " + build) +
         "</div>",
       null
     );
+    const sections = [...sheet.querySelectorAll(".pm-group")];
+    for (const group of sections) group.ontoggle = () => {
+      if (!group.isConnected) return;
+      collapsed = sections.flatMap((el,i) => el.open ? [] : [menuGroups[i][0]]);
+      try { localStorage.setItem("collapsedGroups", JSON.stringify(collapsed)); } catch {}
+    };
   }
   function panel(name, title, content, parent) {
     active = name;
@@ -8441,11 +8941,11 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     document.querySelector("#phone-header").innerHTML =
       btn("menu", icon("menu"), "", "Diary menu") +
       arrow("prev", true) +
-      '<div class="heading"><small>' +
+      '<button type="button" data-action="jumpDate" class="heading" aria-label="Go to date · '+esc(kicker+" · "+title)+'"><small>' +
       kicker +
       "</small><strong>" +
       title +
-      "</strong></div>" +
+      "</strong></button>" +
       arrow("next", false) +
       btn("search", icon("search"), "", "Search diary");
     const tabs = annual ? ["Jan – Jun", "Jul – Dec"] : ["Mon – Thu", "Fri – Sun"];
@@ -8459,6 +8959,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   Mobile6.listen(sheet, settings, persist, showError);
   function handle(cmd, v, w) {
     if ($("#reminders")) return false;
+    if (everyday.handle(cmd)) return true;
     if (cmd === "refill") {
       refill.dispatch(v,w).catch(() => showError("Couldn’t complete this diary action. Please try again."));
       return true;
@@ -8548,8 +9049,10 @@ globalThis.DiaryUI = function createDiaryUI(api) {
         navigate(date(target), isNote ? 1 : undefined);
     };
   }
+  const everyday = Everyday6.attach({ ...api, settings, menu, btn, icon, primary, toolSwitch, navigate,
+    persist, book, show, entryRow, validDate, panel });
   return {
-    recovery,
+    recovery, everyday,
     about: () => show("about"),
     menu,
     handle,
@@ -8566,6 +9069,128 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     carryOne, navigate, range, recordTitle, btn, icon, entryRow, primary, persist,
   };
 };
+
+</script>
+  <script>
+// Shared portrait and landscape commands for the personal edition.
+globalThis.Everyday6 = (() => {
+  function attach(api) {
+    const {settings:s, state, sheet, openSheet, closeSheet, first, last, showError,
+      menu, btn, icon, primary, toolSwitch, navigate, persist, book, show, entryRow, validDate} = api;
+    const D = DiaryDates;
+    const hours = Array.from({length:19}, (_,i)=>i+5);
+    const clock = h => (h%12||12)+(h<12?" am":" pm");
+    const select = (label,name,values,fmt) => `<label class="pm-choice">${label}
+      <select name="${name}">${values.map(n=>`<option value="${n}" ${s[name]===n?"selected":""}>${fmt(n)}</option>`).join("")}</select></label>`;
+    function pane(title, body, back=menu) {
+      openSheet(title,'<div class="q-inner pm-page">'+body+'</div>',back,"panel");
+    }
+    function layout() {
+      const check = (k,label,desc) => toolSwitch("pref66/"+k,label,s[k],desc).replace("data-feature=", "data-layout=");
+      pane("Diary layout",`<form id="pm-layout">
+        <div class="q-group"><h3>When I open the diary</h3>
+          ${check("openingCover","Show my cover","Show your leather cover and embossing after unlocking.")}
+          ${btn("previewCover",icon("week")+" Preview cover","q-secondary")}
+        </div>
+        <div class="q-group"><h3>Appointments</h3>
+          ${select("Start at","startHour",hours,clock)}
+          ${check("followClock","Start at the current hour","For this week only. Other weeks use the hour above.")}
+          ${select("Hours in portrait","visibleHours",[0,3,4,5,6,7,8],n=>n?n+" hours":"Fit screen")}
+          <p>The week scrolls from 5 am to midnight. The page fits as many hours as space allows, without blank lines after midnight.</p>
+        </div>
+        <div class="q-group"><h3>Weekends</h3>
+          ${check("weekendShade","Shade Saturday and Sunday","Use a subtle paper tint. Today and holidays keep their own colours.")}
+        </div>
+        <button class="q-primary" type="submit">Save layout</button></form>`);
+      sheet.querySelector("#pm-layout").onsubmit = async e => {
+        e.preventDefault();
+        const f = e.target;
+        s.startHour = Number(f.elements.startHour.value);
+        s.visibleHours = Number(f.elements.visibleHours.value);
+        for (const el of f.querySelectorAll("[data-layout]")) s[el.dataset.layout.split("/")[1]] = el.checked;
+        if (await persist(null)) {
+          DiaryDecor.resetHours(state);
+          closeSheet();
+          api.render();
+        }
+      };
+    }
+    function jump() {
+      const max="2099-12-31", min=D.key(first), today=D.key(D.localDate());
+      const inWeek=id=>id && D.key(D.monday(new Date(id+"T00:00:00Z")))===D.key(state.start);
+      const focus = state.annual ? state.year+"-"+(state.half?"07":"01")+"-01" :
+        inWeek(state.selectedDate)?state.selectedDate:inWeek(today)?today:D.key(D.add(state.start,state.side?4:0));
+      pane("Go to date",`<form id="pm-jump">
+        <label>Diary date<input name="date" type="date" required min="${min}" max="${max}" value="${focus<min?min:focus>max?max:focus}"></label>
+        <button type="submit" class="q-primary">Show week</button>
+        ${btn("now66",icon("clock")+" Current time","q-secondary")}
+        ${entryRow("diaryLayout","sections","Diary layout","Choose the starting hour")}
+        </form>`,null);
+      sheet.querySelector("#pm-jump").onsubmit=e=>{
+        e.preventDefault();
+        const id=e.target.elements.date.value;
+        if(!validDate(id)||id<min||id>max) return showError("Choose a date from 21 December 2026 to 31 December 2099.");
+        navigate(new Date(id+"T00:00:00Z"));
+      };
+    }
+    function opening() {
+      if (!s.openingCover) return false;
+      openSheet("PlanMyWeek",`<div class="pm-opening">
+        ${btn("dismiss",book(),"s6-zoom","Open diary")}
+        ${primary("dismiss","Open my diary")}</div>`,null,"panel pm-cover");
+      const screen = sheet.querySelector(".pm-opening");
+      setTimeout(()=>{if(screen.isConnected)closeSheet();},1800);
+      return true;
+    }
+    const privacy = [
+      ["Your diary","PlanMyWeek keeps saved entries, reminders, notebook pages and drafts in the app’s storage on this device. It has no account, advertising or analytics service. The personal edition has no payment service."],
+      ["What others can see","Notifications, widgets and the optional Dominant badge can reveal information on your screen. Review Home screen & alerts and Fingerprint lock before sharing a device."],
+      ["Permissions","Calendar import reads the dates you select with your permission. Notifications are optional. Android handles fingerprint or device authentication. PlanMyWeek does not receive a fingerprint image."],
+      ["Sharing and speech","When you choose voice input, your phone’s speech service may process audio online. Opening maps, email, dialling, printing or sharing sends the selected information to the app or service you choose."],
+      ["Backups and deletion","Manual JSON, PDF and calendar exports can contain readable entries. Use a password-protected backup for sensitive information. Copies in folders or cloud services you choose are managed separately. Drafts stay on this device. Recently deleted entries can be recovered for 30 days. Delete external copies separately."]
+    ];
+    const terms = [
+      ["Personal edition","This copy is permanently unlocked for personal use. It has no trial or subscription. You control what you write, import and share. Only import or share material you are entitled to use."],
+      ["Dates and reminders","Use the diary as a planning aid. Holidays and observances can differ by region. Verify critical dates and times independently. Device permissions, battery settings and time-zone changes may affect alerts."],
+      ["Keeping a copy","Back up regularly and verify a copy before changing phones. Keep the password somewhere safe. A lost password cannot be recovered by the app. Clearing app storage or uninstalling can erase your local diary."],
+      ["Independent project","PlanMyWeek is an independent digital planner. No paper planner manufacturer sponsors or endorses this application."]
+    ];
+    const help = [
+      ["How do I get back to now?","Tap the week heading, then Current time. Today returns to this week. Swipe vertically to see earlier or later hours."],
+      ["Where can I write?","Use Notebook, Scratchpad or Journal above your weekly lists. The scratchpad belongs to one week. Choose a date in Journal to write about that day."],
+      ["How do I repeat a task?","Open Task templates, choose a routine and preview the dates. Weekly review lets you choose which unfinished items to carry."],
+      ["How do I recover a mistake?","Tap Undo just after a change or open Recently deleted. In Backup health, verify a backup before restoring it."],
+      ["Why did I miss an alert?","Open Reminders and send a test alert. Check notification permission, quiet hours and your phone’s battery restrictions."],
+      ["How do I report a problem?","Use Copy support details below and send them to the person who supplied this private build. Describe the steps that caused the problem. Leave out diary entries, backup files and passwords."]
+    ];
+    function information(title,content) {
+      pane(title,content.map(([q,a])=>`<details class="pm-answer" ${q===content[0][0]?"open":""}><summary>${q}</summary><p>${a}</p></details>`).join("")+
+        (content===help?btn("copyInfo66","Copy support details","q-secondary")+'<p id="pm-status" role="status"></p>':"")+
+        primary("about","Back to About"),()=>show("about"));
+    }
+    async function copyInfo() {
+      const b=window.DiaryBuild||{version:"0.6.6",build:14};
+      const details=`PlanMyWeek personal edition · Android · v${b.version} · Build ${b.build} · ${state.portrait?"Portrait":"Landscape"}`;
+      const status=sheet.querySelector("#pm-status");
+      try {
+        await navigator.clipboard.writeText(details);
+        status.textContent="Copied. "+details;
+      } catch { status.textContent=details; }
+    }
+    function handle(action) {
+      if (action==="jumpDate") jump();
+      else if (action==="diaryLayout") layout();
+      else if (action==="aboutHelp") information("Help & support",help);
+      else if (action==="aboutPrivacy") information("Privacy",privacy);
+      else if (action==="aboutTerms") information("Terms of use",terms);
+      else if (action==="copyInfo66") copyInfo();
+      else return false;
+      return true;
+    }
+    return {handle,opening};
+  }
+  return {attach};
+})();
 
 </script>
   <script>
@@ -8637,7 +9262,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   let migratedCount = null;
   const ui = native && DiaryUI({state, items, request, openSheet, closeSheet, render, sheet, showError,
     first, last, button, editor, revealTime, verifiedCount: () => migratedCount});
-  const mobileApi = {state,items,request,openSheet,closeSheet,render,sheet,showError,first,last,ui,editor,revealTime,draw,paper,overlay};
+  const mobileApi = {state,items,request,openSheet,closeSheet,render,sheet,showError,first,last,ui,editor,revealTime,draw,paper,overlay,pressRow,pressMenu};
   const books = native && Notebook6.attach(mobileApi);
   const tools = native && globalThis.AndroidTools?.(mobileApi);
   if (native) ui.planning = Planning6(mobileApi);
@@ -8691,6 +9316,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   let revealAddedList;
   function draw() {
     const {width, height} = paper.getBoundingClientRect();
+    state.paperHeight = height;
     const {portrait, annual, side, half} = state;
     state.today = D.localDate();
     state.h = Math.max(portrait ? 925 : 660, Math.min(portrait ? 1750 : 910,
@@ -8815,6 +9441,9 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   }
 
   // Keep the last confirmed snapshot on screen until SQLite acknowledges a write.
+  function haptic(kind) {
+    if (ui?.settings.haptics) native?.request({op:"haptic",kind}).catch(()=>{});
+  }
   async function request(command, storage=true) {
     if (pending) return false;
     pending = true;
@@ -8836,6 +9465,10 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       return false;
     }
     if (!storage) return response;
+    if (command.op === "save" && command.done && (command.id || command.seriesId) &&
+      ui.rows(command.key).some(row=>!row.done && (command.id ? row.id===command.id : row.seriesId===command.seriesId)))
+      haptic("done");
+    if (command.op === "review" && command.selection?.some(item=>item.action === "done")) haptic("done");
     ui.recovery.committed(command, response);
     items.clear();
     edits.clear();
@@ -8879,6 +9512,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       return;
     }
     const position = reopenPosition();
+    if (position) coverHandled = true;
     if (!position && !ui.settings.open) {
       try {
         const [id,side] = localStorage.getItem("lastWeek").split("/");
@@ -9116,6 +9750,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
 
   function editor(id, slot, listRow) {
     const annual = slot === "month", note = slot.startsWith("note");
+    if (native && !annual && !note) state.selectedDate = id;
     let key = id + "/" + slot;
     if (native && DiaryRefill.isArchived(ui.settings, id)) {
       const rows = listRow ? [listRow] : ui.rows(key);
@@ -9279,9 +9914,54 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     }
   }
 
+  function pressRow(el) {
+    const [command,id,slot,ident] = el.dataset.action?.split("/") || [];
+    if (!native || !slot || !["edit","openNote"].includes(command)) return;
+    const list=ui.rows(id+"/"+slot);
+    if (ident) return list.find(r=>String(r.id??"s"+r.seriesId)===ident);
+    return list[0];
+  }
+  function pressMenu(el,row) {
+    if (!row || pending || !overlay.hidden) return;
+    const [day,slot]=row.key.split("/");
+    const group=ui.rows(row.key);
+    if (DiaryRefill.isArchived(ui.settings,day)) return editor(day,slot,row);
+    if (group.length>1 && el.dataset.action.startsWith("edit/") && !el.dataset.task) {
+      openSheet("Choose an item",'<div class="q-inner pm-entry-actions">'+
+        group.map((r,i)=>ui.entryRow("pickPress/"+i,"pen",r.text)).join("")+'</div>',null,"panel");
+      sheet.querySelectorAll('[data-action^="pickPress/"]').forEach((b,i)=>b.onclick=()=>show(group[i]));
+    } else show(row);
+    function show(selected) {
+      row=selected;
+      const category=row.detail?.category;
+      const label=slot==="priority"?"Dominant":slot.startsWith("note")?P.categories[+slot[4]]:slot;
+      const lines=[
+        ["edit","pen",slot.includes(":")?"Edit or reschedule":"Edit entry"],
+        ...(!row.carried?[["done","done",row.done?"Mark unfinished":"Mark complete"]]:[]),
+        ...(!row.seriesId?[["pin","bookmark",row.pinned?"Unpin":"Pin to favourites"]]:[]),
+        ...(slot.startsWith("note")?[["copy","archive","Duplicate"]]:[]),
+        ["day","today","Open Day view"]
+      ];
+      openSheet("Entry actions",'<div class="q-inner pm-entry-actions"><h3 class="pm-entry-title">'+P.escape(row.text)+
+        '</h3><div class="pm-entry-text">'+P.escape([day,label,category].filter(Boolean).join(" · "))+'</div>'+
+        lines.map(([a,g,t])=>ui.entryRow("hold/"+a,g,t)).join("")+'</div>',null,"panel");
+      for(const button of sheet.querySelectorAll('[data-action^="hold/"]'))button.onclick=async()=>{
+        const a=button.dataset.action.slice(5);
+        if(a==="edit")return editor(day,slot,row);
+        if(a==="day")return five.handle("dayView",day);
+        const done=a==="done"?await toggleDone(row):await request({
+          op:a==="pin"?"pin":"duplicate",key:row.key,id:row.id,seriesId:row.seriesId,
+          ...(a==="pin"?{pinned:!row.pinned}:{})
+        });
+        if(done){closeSheet();draw();}
+      };
+    }
+  }
+
   function act(action) {
     if (pending || (!ready && action !== "retry")) return;
     const [kind, arg, slot, rowId] = action.split("/");
+    const oldPage = [+state.start,state.side,state.year,state.half].join("/");
     if (kind === "quickAdd" || kind === "voiceAdd") return tools?.quick(kind === "voiceAdd" ? "voice" : "quick");
     if (books?.handle(kind,arg,slot)) return;
     if (five?.handle(kind,arg,slot)) return;
@@ -9300,9 +9980,12 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       case "reminders": return reminders();
       case "dismiss": return dismiss();
       case "retry": return load();
+      case "now66":
       case "today":
         Object.assign(state, currentPage(), {annual:false,today:D.localDate()});
+        state.selectedDate = D.key(state.today);
         DiaryDecor.resetHours(state);
+        if (kind === "now66") state.hourStart = Math.max(5, new Date().getHours());
         break;
       case "earlierHours": case "laterHours":
         if (DiaryDecor.scrollHours(state,kind === "earlierHours" ? -3 : 3)) draw();
@@ -9341,6 +10024,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       case "date": {
         const d = pageDate(arg);
         if (d < first || d > D.date(2099,11,31)) return;
+        state.selectedDate = arg;
         state.start = D.monday(d);
         state.side = Number([0,5,6].includes(d.getUTCDay()));
         state.annual = false;
@@ -9350,11 +10034,24 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     }
     closeSheet();
     render();
-    if (native && ["prev","next","prevWeek","nextWeek","tab"].includes(kind))
+    if (native && ["prev","next","prevWeek","nextWeek","tab"].includes(kind) &&
+        oldPage !== [+state.start,state.side,state.year,state.half].join("/")) {
+      haptic("page");
       DiaryWriting.turn(kind.startsWith("prev") || (kind === "tab" && arg === "0") ? -1 : 1);
+    }
   }
 
   let origin, suppress = 0;
+  paper.addEventListener("contextmenu",e=>{
+    const el=e.target.closest("[data-action]");
+    const row=el && pressRow(el);
+    if (!row) return;
+    e.preventDefault();
+    if (e.pointerType==="touch") return;
+    five.cancel();
+    origin=null;
+    pressMenu(el,row);
+  });
   paper.addEventListener("pointerdown", e => {
     if (e.target.closest(".list-scroll")) {
       origin = null;
@@ -9421,6 +10118,12 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   });
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") return dismiss();
+    if (overlay.hidden && (e.key==="ContextMenu" || (e.shiftKey && e.key==="F10"))) {
+      const el=e.target.closest("[data-action]");
+      const row=el && pressRow(el);
+      if (row) {e.preventDefault();pressMenu(el,row);}
+      return;
+    }
     if (!overlay.hidden || e.ctrlKey || e.altKey || e.metaKey || e.target.closest(".list-scroll")) return;
     if (e.key === "ArrowUp" || e.key === "ArrowDown") {
       if (DiaryDecor.scrollHours(state,e.key === "ArrowUp" ? -1 : 1)) draw();
@@ -9433,6 +10136,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   });
   addEventListener("resize", render);
   document.addEventListener("visibilitychange", refreshDate);
+  let coverHandled = false;
   if (native) {
     // A private widget action can finish a To do while the diary is in
     // the background. Refresh the underlying rows without replacing an
@@ -9460,12 +10164,20 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     // handling launch intents. Never replace an open draft or another panel.
     let welcomed = false;
     window.diaryWelcome = () => {
+      coverHandled = true;
       if (welcomed || !ready || pending || queuedReminder || !overlay.hidden || items.size) return false;
       welcomed = true;
       ui.recovery.dispatch("welcome");
       return true;
     };
+    window.diaryCover = () => {
+      if (!ready || coverHandled) return;
+      coverHandled = true;
+      if (!pending && !queuedReminder && overlay.hidden) ui.everyday.opening();
+    };
     window.openReminder = key => {
+      coverHandled = true;
+      if (sheet.querySelector(".pm-opening")) closeSheet();
       if (typeof key !== "string") return;
       queuedReminder = key;
       followReminder();

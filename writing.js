@@ -122,7 +122,7 @@ globalThis.DiaryWriting = (() => {
       { transform: "perspective(1100px) rotateY(0)", opacity: .94 },
       { transform: "perspective(1100px) rotateY(" + (dir < 0 ? 72 : -72) + "deg)", opacity: .83, offset:.65 },
       { transform: "perspective(1100px) rotateY(" + (dir < 0 ? 90 : -90) + "deg)", opacity: 0 }
-    ], { duration: 275, easing: "cubic-bezier(.36,.28,.33,1)" });
+    ], { duration: 225, easing: "cubic-bezier(.24,.34,.25,1)" });
     anim.onfinish = anim.oncancel = () => leaf.remove();
   }
   function change(el, s, persist) {

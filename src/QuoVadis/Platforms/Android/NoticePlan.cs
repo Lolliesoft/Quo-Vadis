@@ -8,6 +8,11 @@ internal static class NoticePlan
 {
     internal static bool IsDominant(string key) => Date(key) is not null;
 
+    // The badge mirrors the daily Dominant box. Marked appointments and
+    // monthly planning entries have their own reminder actions.
+    internal static bool OpenDominant(string key, bool done, bool carried, bool isEvent) =>
+        !done && !carried && !isEvent && key.EndsWith("/priority", StringComparison.Ordinal);
+
     internal static DateOnly? Date(string key)
     {
         if (key.Length == 13 && key.EndsWith("/month", StringComparison.Ordinal))

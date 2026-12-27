@@ -258,7 +258,8 @@ globalThis.DiarySearch = function createSearch(api) {
         <label>Copy to the week of<input id="qf-target" type="date" min="${key(first)}" max="${lastDate}" value="${key(target)}"></label>
         ${go(1,"Later destination week")}</div>
       <div id="qf-selection" aria-live="polite"></div>
-      <div id="qf-copy"></div></div>`;
+      <div id="qf-copy"></div>
+      <div class="qf-link">${btn("taskTemplates",icon("todo")+"Task templates","q-textact")}</div></div>`;
     openSheet("Copy weekly routine", body, menu, "panel");
     $("#qf-target").onchange = e => {
       const value = e.target.value;

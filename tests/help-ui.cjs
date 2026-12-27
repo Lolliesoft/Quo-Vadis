@@ -25,6 +25,8 @@ async function check(browser) {
       if (c.op === "load" && sessionStorage.existing)
         return {ok:true, prefs:"{}", entries:[{id:"1",key:"2027-11-10/10:30",text:"Haircut",done:false}]};
       if (c.op !== "autoBackup") return {ok:true, prefs:"{}", entries:[]};
+      if (c.action === "status" && window.manualOnly)
+        Object.assign(b,{enabled:false,attempts:[],history:[],lastSaved:0,warning:"",overdue:true,remindAfter:1});
       if (c.action === "alerts") Object.assign(b,c);
       if (c.action === "verifyOpen") return {ok:false,error:"Couldn’t verify this copy."};
       if (c.action === "verify") return {...b,ok:true, verification:{id:c.id, count:5, when:now}};
@@ -175,6 +177,15 @@ async function check(browser) {
   await page.reload();
   await closed();
   assert.equal(await welcome(),false);
+  await page.evaluate(() => {window.manualOnly=true; window.openReminder("backupHealth");});
+  await title("Backup health");
+  assert.match(await page.locator("#sheet").innerText(),/First backup overdue/);
+  assert.match(await page.locator("#sheet").innerText(),/automatic backups are off/);
+  await tap("safe/alerts");
+  await tap("safe/overdue");
+  assert.match(await page.locator(".qh-preview").innerText(),/Time for your first backup/);
+  await page.locator('[data-safe="remindAfter"]').selectOption("0");
+  assert.equal((await last()).remindAfter,0);
   assert.deepEqual(errors,[]);
   console.log("Passed backup health, verification, first install, all tour steps from both menus and release history.");
 }

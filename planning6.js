@@ -14,7 +14,8 @@ globalThis.Planning6 = (() => {
     }
     return title+"…";
   }
-  const palette={Personal:"#3583cf",Work:"#8c50ba",Family:"#ca4d78",Health:"#078878",Travel:"#c27126",Other:"#707688"};
+  const palette={Personal:"#3583cf",Work:"#8c50ba",Family:"#ca4d78",Health:"#078878",Travel:"#c27126",
+    Finance:"#3c8631",School:"#485dc1",Home:"#a75332",Social:"#b24199",Fitness:"#168da4",Creative:"#966c04",Other:"#707688"};
   const ordered=items=>items.length>1 && items.some(r=>r.detail?.order!=null)
     ? [...items].sort((a,b)=>(a.detail?.order??Infinity)-(b.detail?.order??Infinity)) : items;
   function occurs(r,id,d=date(id)) {

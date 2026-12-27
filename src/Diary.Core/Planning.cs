@@ -30,7 +30,8 @@ public sealed partial class DiaryStore
         {
             if (d.Notes?.Length > 4000 || d.Location?.Length > 240 || d.Notes?.Contains('\0') == true ||
                 d.Location?.Contains('\0') == true || d.Order < 0 ||
-                d.Category is not (null or "Personal" or "Work" or "Family" or "Health" or "Travel" or "Other"))
+                d.Category is not (null or "Personal" or "Work" or "Family" or "Health" or "Travel" or "Other"
+                    or "Finance" or "School" or "Home" or "Social" or "Fitness" or "Creative"))
                 throw new InputError("Check the entry details.");
             if (d.Until != null && (row.Repeat == null || ParseDay(d.Until) < day))
                 throw new InputError("Choose a repeat end date on or after the first date.");

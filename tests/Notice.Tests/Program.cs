@@ -42,7 +42,13 @@ Check(!NoticePlan.IsQuiet(420, 1320, 420), "Normal sound at the end of a quiet w
 Check(!NoticePlan.IsQuiet(540, 1320, 420), "Normal morning reminder");
 Check(NoticePlan.IsQuiet(730, 720, 780), "Daytime quiet period");
 Check(!NoticePlan.IsQuiet(720, 720, 720), "Equal times leave sound alone");
+Check(NoticePlan.OpenDominant("2027-11-08/priority", false, false, false), "Open Dominant badge");
+Check(!NoticePlan.OpenDominant("2027-11-08/priority", true, false, false), "Completed item excluded");
+Check(!NoticePlan.OpenDominant("2027-11-08/priority", false, true, false), "Carried item excluded");
+Check(!NoticePlan.OpenDominant("2027-11-08/priority", false, false, true), "Event excluded");
+foreach (var other in new[] { "2027-11/month", "2027-11-08/15:30", "2027-11-08/note2", "2027-11-08/note3" })
+    Check(!NoticePlan.OpenDominant(other, false, false, false), "Excluded from the daily badge: " + other);
 foreach (var key in new[] { "test", "2027-11-08/event5", "2027-11-08/note0", "2027-11-08/review",
     "2027-11-08/24:00", "2027-11-08/04:30", "2027-11-08/12:01", "2027-02-29/priority" })
     Check(!NoticePlan.IsDominant(key), "Not eligible for a reminder action: " + key);
-Console.WriteLine("Passed weekly review, local-time snoozes, DST, quiet windows and reminder action targets.");
+Console.WriteLine("Passed weekly review, local-time snoozes, DST, quiet windows, Dominant badge and reminder action targets.");

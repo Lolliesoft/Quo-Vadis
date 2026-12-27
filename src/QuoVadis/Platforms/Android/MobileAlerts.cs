@@ -10,7 +10,7 @@ using NativeUri = Android.Net.Uri;
 namespace QuoVadis;
 
 internal sealed record AlertOptions(int Scheme, string Sound, bool Vibrate, bool Quiet, int From, int Until,
-    bool Ongoing, bool Private, HashSet<int> Archives)
+    bool Ongoing, bool Private, HashSet<int> Archives, bool DominantBadge = false)
 {
     internal bool Hidden => Private || DiaryProtection.HideReminders;
     internal bool SilentNow
@@ -44,7 +44,8 @@ internal sealed record AlertOptions(int Scheme, string Sound, bool Vibrate, bool
             foreach (var year in years.EnumerateObject())
                 if (int.TryParse(year.Name, out int n)) archives.Add(n);
         return new(Number("scheme", 0, 12), sound, Flag("vibrate", true), Flag("quietHours"),
-            Number("quietFrom", 1320), Number("quietUntil", 420), Flag("ongoingAlert"), Flag("alertsPrivate"), archives);
+            Number("quietFrom", 1320), Number("quietUntil", 420), Flag("ongoingAlert"), Flag("alertsPrivate"), archives,
+            Flag("dominantBadge"));
     }
 
     internal bool Archived(string key) => key.Length >= 4 &&
@@ -54,6 +55,7 @@ internal sealed record AlertOptions(int Scheme, string Sound, bool Vibrate, bool
 internal sealed partial class AndroidReminders
 {
     private const string Pinned = "next-appointment";
+    private const string Badge = "open-dominants";
     private AlertOptions options = new(0, "system", true, false, 1320, 420, false, false, []);
 
     // Android owns a channel once created. Reuse bounded, stable IDs for the
@@ -101,6 +103,54 @@ internal sealed partial class AndroidReminders
             if (Sound() is { } uri) builder.SetSound(uri);
             if (options.Vibrate) builder.SetVibrate([0L, 200L, 90L, 160L]);
         }
+    }
+
+    // A dedicated silent channel lets the user manage the badge independently.
+    // Android controls the appearance of the dot or number on each launcher.
+    private DateTimeOffset? RefreshBadge(DateTimeOffset now)
+    {
+        if (!options.DominantBadge || options.Hidden || !Notifications.AreNotificationsEnabled() || Blocked(Badge))
+        {
+            Notifications.Cancel(Badge, 3);
+            return null;
+        }
+        var today = DateOnly.FromDateTime(now.LocalDateTime);
+        var tomorrow = new DateTimeOffset(now.LocalDateTime.Date.AddDays(1));
+        var key = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "/priority";
+        int count = options.Archived(key) ? 0 : store.ReadRange(today, today).Count(e =>
+            NoticePlan.OpenDominant(e.Key, e.Done, e.Carried, e.IsEvent));
+        if (count == 0)
+        {
+            Notifications.Cancel(Badge, 3);
+            return tomorrow;
+        }
+        if (OperatingSystem.IsAndroidVersionAtLeast(26) && Notifications.GetNotificationChannel(Badge) == null)
+        {
+            using var channel = new NotificationChannel(Badge, "Dominant app badge", NotificationImportance.Low);
+            channel.SetShowBadge(true);
+            channel.SetSound(null, null);
+            channel.EnableVibration(false);
+            Notifications.CreateNotificationChannel(channel);
+        }
+        using var launch = new Intent(Context, typeof(DiaryRoute));
+        launch.SetAction(Open + key);
+        launch.SetFlags(ActivityFlags.ClearTop | ActivityFlags.SingleTop);
+        using var tap = PendingIntent.GetActivity(Context, 716, launch, Flags);
+        using var builder = new NotificationCompat.Builder(Context, Badge);
+        builder.SetSmallIcon(Resource.Drawable.ic_diary);
+        builder.SetContentIntent(tap);
+        builder.SetContentTitle("PlanMyWeek");
+        builder.SetContentText(count == 1 ? "1 open Dominant today" : $"{count} open Dominants today");
+        builder.SetNumber(count);
+        builder.SetOngoing(true);
+        builder.SetSilent(true);
+        builder.SetOnlyAlertOnce(true);
+        builder.SetVisibility(NotificationCompat.VisibilitySecret);
+        builder.SetPriority(NotificationCompat.PriorityLow);
+        builder.SetShowWhen(false);
+        using var notification = builder.Build();
+        Notifications.Notify(Badge, 3, notification);
+        return tomorrow;
     }
 
     // A silent, opt-in notification, not a background service. Re-evaluate at

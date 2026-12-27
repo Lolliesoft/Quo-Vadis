@@ -16,7 +16,8 @@ internal sealed record CopySummary(string Id, long When, int Count, bool Manual,
 internal sealed record Verification(string? Id, long When, int Count);
 internal sealed record BackupStatus(bool Ok, bool Enabled, bool Weekly, int Weekday, int Minutes, int Keep,
     string Folder, bool Password, long Next, string Warning, CopySummary[] History, bool Restored,
-    bool NotifyFailure, int RemindAfter, bool Allowed, bool Overdue, BackupAttempt[] Attempts, Verification? Verification);
+    bool NotifyFailure, int RemindAfter, bool Allowed, bool Overdue, BackupAttempt[] Attempts, Verification? Verification,
+    long LastSaved, long ReminderAt);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(BackupStatus))]
@@ -43,7 +44,7 @@ internal sealed class BackupPlan
     public List<SavedCopy> History { get; set; } = [];
     public BackupHealth Health { get; set; } = new();
 
-    internal long LastSaved => History.FirstOrDefault()?.When ?? 0;
+    internal long LastSaved => Math.Max(Health.LastSuccessful, History.FirstOrDefault()?.When ?? 0);
 
     internal static BackupPlan Load() =>
         JsonSerializer.Deserialize(Preferences.Default.Get(PlanKey, "{}"), BackupJson.Default.BackupPlan)
@@ -55,9 +56,10 @@ internal sealed class BackupPlan
     internal string Response(bool password, bool restored, Verification? verification = null) => JsonSerializer.Serialize(
         new BackupStatus(true, Enabled, Weekly, Weekday, Minutes, Keep, Folder, password, Next, Warning,
             History.Select(x => new CopySummary(x.Id, x.When, x.Count, x.Manual, x.Verified)).ToArray(), restored,
-            Health.NotifyFailure, Health.Delay(Weekly), BackupAlerts.Allowed(),
+            Health.NotifyFailure, Health.ActiveDelay(Enabled, Weekly), BackupAlerts.Allowed(),
             Health.Alert(Enabled, Weekly, LastSaved, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()) == "overdue",
-            Health.Attempts.ToArray(), verification),
+            Health.Attempts.ToArray(), verification, LastSaved,
+            Health.ActiveDelay(Enabled, Weekly) == 0 ? 0 : Health.Deadline(Weekly, LastSaved)),
         BackupJson.Default.BackupStatus);
 
     internal void Reschedule()
@@ -70,7 +72,8 @@ internal sealed class BackupPlan
     {
         if (request.TryGetProperty("enabled", out var enabled))
         {
-            if (!Enabled && enabled.GetBoolean()) Health.Started = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            if (!Enabled && enabled.GetBoolean() && !Health.RemindWithoutSchedule)
+                Health.Started = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             Enabled = enabled.GetBoolean();
         }
         if (request.TryGetProperty("weekly", out var weekly)) Weekly = weekly.GetBoolean();
@@ -88,11 +91,7 @@ internal sealed class BackupPlan
     {
         if (request.TryGetProperty("notifyFailure", out var notify)) Health.NotifyFailure = notify.GetBoolean();
         if (request.TryGetProperty("remindAfter", out var delay))
-        {
-            int days = delay.GetInt32();
-            if (days is not (0 or 1 or 3 or 7)) throw new ArgumentException();
-            Health.RemindAfter = days;
-        }
+            Health.SetDelay(delay.GetInt32(), DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Enabled);
     }
 
     internal static async Task<byte[]?> ReadKeyAsync()
@@ -125,9 +124,10 @@ internal sealed class BackupPlan
             var previous = Tree;
             Tree = tree.ToString()!;
             // Keep every previous file. Another folder gets its own retention window.
+            Health.LastSuccessful = LastSaved;
             History.Clear();
             Health.Attempts.Clear();
-            Health.Started = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            if (!Health.RemindWithoutSchedule) Health.Started = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             if (previous.Length != 0)
             {
                 try

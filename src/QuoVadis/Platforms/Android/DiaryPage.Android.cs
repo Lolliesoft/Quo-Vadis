@@ -35,6 +35,21 @@ public sealed partial class DiaryPage
         var service = AndroidReminders.Current;
         switch (op)
         {
+            case "haptic":
+                // A view-level response honours Android's touch feedback setting
+                // and is independent of vibration for scheduled notifications.
+                string? kind = command.GetProperty("kind").GetString();
+                if (kind is "page" or "done")
+                    await MainThread.InvokeOnMainThreadAsync(() =>
+                    {
+                        if (Window?.Handler?.PlatformView is not MainActivity owner ||
+                            owner != Platform.CurrentActivity || !owner.HasWindowFocus) return;
+                        var feedback = kind == "page" ? Android.Views.FeedbackConstants.ClockTick :
+                            OperatingSystem.IsAndroidVersionAtLeast(30) ? Android.Views.FeedbackConstants.Confirm :
+                            Android.Views.FeedbackConstants.VirtualKey;
+                        owner.Window?.DecorView.PerformHapticFeedback(feedback);
+                    });
+                return (ok, false);
             case "refreshRecents":
                 var view = command.GetProperty("view").GetString();
                 await MainThread.InvokeOnMainThreadAsync(() =>
@@ -102,6 +117,8 @@ public sealed partial class DiaryPage
             callback += $";window.openReminder?.(\"{JsonEncodedText.Encode(key)}\")";
         else if (welcome)
             callback += ";window.diaryWelcome?.() === true";
+        else
+            callback += ";window.diaryCover?.()";
         var result = await MainThread.InvokeOnMainThreadAsync(() => paper.EvaluateJavaScriptAsync(callback));
         // Ignore interrupted loads and open editors. Once displayed, skipping
         // or finishing the guide both leave replay under About available.

@@ -114,7 +114,7 @@ try
 finally
 {
     File.Delete(path);
-    File.Delete(path + ".before-0.6.5.json");
+    File.Delete(path + ".before-0.6.6.json");
 }
 
 ReminderTests.Run();
@@ -126,3 +126,5 @@ BackupHealthTests.Run();
 FiveTests.Run();
 SixTests.Run();
 RefillTests.Run();
+TaskTemplateTests.Run();
+Build14Tests.Run();

@@ -98,6 +98,7 @@ globalThis.DiaryRecovery = function createRecovery(api) {
           (c.id || c.seriesId ? "Entry updated" : "Entry added");
       } else if (c.op === "import") message = count(result.changed ?? c.items.length) + " imported";
       else if (c.op === "restoreDeleted") message = count(result.changed ?? c.ids.length) + " restored";
+      else if (c.op === "applyTasks") message = count(result.changed ?? c.tasks.length) + " added from template";
       else if (c.op === "routine") message = count(result.changed ?? c.selection.length) + " copied";
       else if (c.op === "pin") message = c.pinned ? "Pinned to search" : "Unpinned";
       else if (c.op === "review") message = "Weekly review saved";

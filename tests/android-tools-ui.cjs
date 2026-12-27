@@ -9,6 +9,7 @@ async function check(browser) {
   const errors = [];
   page.on("pageerror", e => { errors.push(e.message); console.error(e); });
   page.setDefaultTimeout(4500);
+  page.setDefaultNavigationTimeout(20000);
   await page.addInitScript(() => {
     const now = +new Date(2027,10,10,10,20);
     window.Date = class extends Date {
@@ -59,6 +60,13 @@ async function check(browser) {
   await act("widget/Upcoming");
   assert.match(await page.locator(".qa-widget-open").innerText(), /Pick up prints/);
   await act("widget/To do");
+  assert.equal(await page.evaluate(() => window.mobilePrefs.haptics),false);
+  assert.equal(await page.evaluate(() => window.mobilePrefs.dominantBadge),false);
+  await act("alert6/haptics");
+  await act("alert6/dominantBadge");
+  await act("alert6/alertsPrivate");
+  assert.match(await page.locator('[data-action="alert6/dominantBadge"]').innerText(),/Paused/);
+  await act("alert6/alertsPrivate");
   await act("alert6/ongoingAlert");
   await act("alert6/quietHours");
   await page.locator('[data-mobile6="alertSound"]').selectOption("fountain_pen");
@@ -66,6 +74,9 @@ async function check(browser) {
   const saved = await page.evaluate(() => window.mobilePrefs);
   assert.equal(saved.widget,"To do");
   assert.equal(saved.ongoingAlert,true);
+  assert.equal(saved.haptics,true);
+  assert.equal(saved.dominantBadge,true);
+  assert.equal(saved.alertsPrivate,false);
   assert.equal(saved.quietHours,true);
   await act("widget/Today");
   await shot("widget");

@@ -1,0 +1,54 @@
+/* The diary always uses the active scheme, including contrast and handwriting. */
+.native {--pm-weekend:color-mix(in srgb,var(--q-muted) 8%,var(--q-paper))}
+.native #phone-header .heading{min-width:0;width:auto;flex-direction:column;justify-content:center;align-items:center;gap:2px;padding:0}
+.native #phone-header .heading:active{opacity:.77}
+.native #phone-header .heading small{line-height:1.2}
+.native #phone-header .heading strong{line-height:1.15;letter-spacing:.15px}
+.native .q-diary-menu{padding:4px 14px 22px}
+#sheet .pm-group{margin:8px 0 14px}
+#sheet .pm-group summary,#sheet .pm-answer summary{display:flex;align-items:center;justify-content:space-between;min-height:46px;cursor:pointer;list-style:none}
+#sheet .pm-group summary{font-size:14px;font-weight:700;letter-spacing:.25px;background:var(--q-wash);color:var(--q-ink);padding:6px 12px;border-radius:10px}
+#sheet .pm-group summary::-webkit-details-marker,#sheet .pm-answer summary::-webkit-details-marker{display:none}
+#sheet .pm-group summary .q-icon{width:18px;height:18px}
+#sheet .pm-group[open] summary .q-icon{transform:rotate(90deg)}
+#sheet.panel .pm-group .q-row{width:100%;min-height:52px;gap:10px;padding:11px 8px}
+#sheet.panel .pm-group .q-row:last-child{border:0}
+#sheet.panel .pm-group .q-caption{font-size:13px;line-height:1.3;margin-top:3px}
+#sheet.panel .pm-page form{display:grid;gap:16px;min-width:0;width:100%}
+#sheet.panel .pm-page .q-group{display:grid;gap:10px;min-width:0}
+#sheet.panel .pm-page .q-tog{width:100%}
+#sheet.panel .pm-page p{color:var(--q-muted);font-size:14px;line-height:1.5;margin:4px 0;overflow-wrap:anywhere}
+#sheet.panel .pm-page button.q-secondary{display:flex;align-items:center;justify-content:center;gap:9px}
+#sheet.panel .pm-page input[type=date],#sheet.panel .pm-page select{min-height:48px;max-width:100%;width:100%;background:var(--q-paper);color:var(--q-text);font:inherit;border:1px solid var(--q-rule);border-radius:9px;padding:8px 10px;margin-top:6px}
+#sheet .pm-choice{display:grid;grid-template-columns:1fr minmax(120px,45%);align-items:center;gap:9px}
+#sheet .pm-answer{border-bottom:1px solid var(--q-line);padding-bottom:6px}
+#sheet .pm-answer summary{font-size:16px;font-weight:600;gap:16px;line-height:1.35}
+#sheet .pm-answer summary:after{content:"+";font-size:22px;line-height:1;color:var(--q-ink);font-weight:400}
+#sheet .pm-answer[open] summary:after{content:"−"}
+#sheet .pm-answer p{padding:2px 8px 10px 0}
+#sheet .pm-opening{min-height:calc(100% - 60px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:clamp(20px,5vh,52px);background:radial-gradient(ellipse at center,var(--q-paper),var(--q-wash))}
+#sheet.panel .pm-opening .s6-zoom{padding:4px 14px 20px}
+#sheet.panel .pm-opening .q-book{width:min(66vw,35vh,252px);margin:auto;box-shadow:0 15px 32px var(--q-drop),inset 1px 1px 4px #ffffff32}
+#sheet.panel .pm-opening .q-primary{width:min(270px,100%)}
+#sheet .q5-planned .pm-cat{display:flex;flex-direction:column;align-items:flex-start;text-align:left;flex:1;min-width:0;gap:1px}
+#sheet .q5-planned .pm-cat small{font:600 11px/1.2 Arial,sans-serif;color:var(--q-muted);margin:0;letter-spacing:.15px}
+#sheet .q5-planned .pm-cat b{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:inherit}
+#sheet.panel .q5-planned.pm-tagged{border-left:4px solid var(--pm-category);padding:2px 6px;border-radius:5px;background:color-mix(in srgb,var(--pm-category) 10%,var(--q-paper))}
+#sheet .pm-entry-title{overflow-wrap:anywhere;margin:0;font-size:19px;line-height:1.3}
+#sheet .pm-entry-text{color:var(--q-muted);font-size:14px;overflow-wrap:anywhere}
+#sheet .pm-entry-actions .q-row{width:100%}
+@media (prefers-reduced-motion:no-preference) {
+  #sheet .pm-opening .q-book{animation:pm-arrive .34s ease-out both}
+  #sheet .pm-group summary .q-icon{transition:transform .16s}
+  @keyframes pm-arrive{from{opacity:.35;transform:translateY(9px) rotate(-2deg)}to{opacity:1;transform:none}}
+}
+@media (orientation:landscape) and (max-height:540px) {
+  #sheet .pm-opening{flex-direction:row;gap:16px;padding:10px 16px}
+  #sheet.panel .pm-opening .s6-zoom{width:50%;padding:0}
+  #sheet.panel .pm-opening .q-primary{width:46%}
+  #sheet.panel .pm-opening .q-book{width:min(39vh,90%)}
+}
+@media (max-width:360px){
+  .native #phone-header .heading strong{font-size:16px}
+  .native #phone-header .heading small{font-size:11px}
+}

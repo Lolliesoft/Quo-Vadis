@@ -2,7 +2,15 @@
 
 An English-language .NET MAUI diary for Android, based on the Business weekly refill. In portrait, **Mon–Thu** and **Fri–Sun** show the same weekly lists underneath the days. Sunday has its own column on Fri–Sun. In landscape and print, Sunday spans the bottom of the two-page spread.
 
-## [Iteration 6.0–6.5 on Android](ITERATION-6.md)
+## [Iteration 6.6 on Android](ITERATION-6.6.md)
+
+**0.6.6 · Build 14** is permanently unlocked. In portrait, tap **Notebook**, **Scratchpad** or **Journal** above To do and Notes. The shortcuts stay within reach on either half of the week, even with both lists hidden.
+
+Tap the week heading for a date or **Current time**. Try **Diary layout** for your opening cover, visible hours and weekend shading. Use **Task templates** to preview a routine and **Weekly review** to see how the week went.
+
+[Week](release/art/01-week.png) · [Daily journal](release/art/02-journal.png) · [Friday–Sunday](release/art/03-weekend.png) · [Weekly review](release/art/04-review.png) · [Year planner](release/art/05-year.png)
+
+## [Previous release · 6.0–6.5](ITERATION-6.md)
 
 **0.6.5 · Build 13** is permanently unlocked. The Weekfold icon follows your colour scheme. The notebook, scratchpad, journal, quarter-hour appointments, countdowns, new widgets, backup comparison and year-end refill are available from the diary menu.
 
@@ -31,7 +39,7 @@ The current week opens with the current hour in view. Other weeks and early morn
 
 **To do** and **Notes** sit side by side. Swipe inside either list to scroll it independently. Tap **+** to add an item, tap its text to edit it, or check the box to finish a task. Tap the list title for the full list and carry-forward actions.
 
-Tap **Weekly lists** to make more room for appointments. The sliders control To do and Notes. The upgrade keeps any former Phone and Email entries in Notes. A Monday review can temporarily reveal hidden lists with entries.
+Tap the arrow to the right of **Journal** to make more room for appointments. The sliders to the left of **Notebook** control To do and Notes. The upgrade keeps any former Phone and Email entries in Notes. A Monday review can temporarily reveal hidden lists with entries.
 
 [Mon–Thu](mockups/iteration3/diary.png) · [Fri–Sun](mockups/iteration3/weekend.png) · [Lists collapsed](mockups/iteration3/collapsed.png) · [Landscape spread](mockups/iteration3/spread.png) · [Nine leather covers](mockups/iteration3/covers.png) · [Weekly sections](mockups/iteration3/sections.png) · [Diary tools](mockups/iteration3/tools.png)
 
@@ -57,7 +65,7 @@ Open **☰ → Diary tools** for these actions.
 
 ### Keep your entries
 
-**Update in place using the same app ID and signing key.** The diary stores entries in private SQLite storage. Version 0.6.5 saves a verified copy before adding new optional planning fields and checks the original records in the same transaction. Uninstalling or clearing app data can remove both your entries and private copies.
+**Update in place using the same app ID and signing key.** The diary stores entries in private SQLite storage. Version 0.6.6 verifies a new private recovery copy on first load and keeps earlier copies. Uninstalling or clearing app data can remove both your entries and private copies.
 
 Under **☰ → Backup & restore**, choose **Save backup** to keep a separate copy of all years, lists, appointments, repeat exceptions, reminders and preferences. The JSON contains readable entries, so choose a private location. **Restore from backup** checks the file and asks before replacing your diary. Save a current backup first if you want to keep both versions.
 

@@ -222,6 +222,7 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
             WritePrefs(command, request.Prefs);
             return null;
         }
+        if (request.Op == "applyTasks") return ApplyTasks(command, request);
         if (request.Op is "routine" or "review") return Batch(command, request);
         if (request.Op == "carryBatch" && request.Selection != null)
             return Batch(command, request with { Op = "review" });
@@ -311,7 +312,7 @@ internal sealed record Request(string? Op, string? Key = null, string? Id = null
     bool? Pinned = null, int? Ink = null, int? Highlight = null, int? Duration = null,
     string? EventKind = null, int? Span = null, int? AlertDays = null, string? Start = null,
     Selection[]? Selection = null, bool CreateOnly = false, EntryDetail? Detail = null, bool AllowOverlap = false,
-    int? Year = null, int? Cover = null);
+    int? Year = null, int? Cover = null, string[]? Tasks = null);
 internal sealed record Selection(string Key, string? Id = null, string? SeriesId = null, string? Action = null);
 internal sealed record ImportItem(string Key, string Text, string? CalendarUid = null, bool Priority = false,
     string? Repeat = null, string? Uid = null);
@@ -328,7 +329,7 @@ internal sealed record LayoutCheck(int Count, bool SnapshotSaved);
 internal sealed record Response(bool Ok, List<Entry>? Entries = null, string? Error = null, string? Prefs = null,
     int? Changed = null, int? MigratedCount = null, bool? MigrationVerified = null, LayoutCheck? LayoutCheck = null,
     List<DeletedItem>? Deleted = null, string? UndoToken = null, string? RedoToken = null,
-    long? UndoExpiresAt = null);
+    long? UndoExpiresAt = null, List<PlannedTask>? TaskPreview = null);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]

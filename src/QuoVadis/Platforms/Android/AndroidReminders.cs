@@ -93,8 +93,15 @@ internal sealed partial class AndroidReminders(DiaryStore store)
         {
             // Redact reminders already in the shade, preserving their original tap targets.
             options = AlertOptions.Read(store);
+            if (!options.Hidden && options.DominantBadge)
+            {
+                // Unhiding the badge also needs to re-arm its midnight rollover.
+                Refresh();
+                return;
+            }
             if (options.Hidden)
             {
+                Notifications.Cancel(Badge, 3);
                 try
                 {
                     foreach (var alert in Notifications.GetActiveNotifications() ?? [])
@@ -160,12 +167,23 @@ internal sealed partial class AndroidReminders(DiaryStore store)
         if (!Notifications.AreNotificationsEnabled())
         {
             Notifications.Cancel(Pinned, 2);
+            Notifications.Cancel(Badge, 3);
             Arm(null);
             return;
         }
         var now = DateTimeOffset.UtcNow;
         bool mondayBlocked = Blocked(Monday), priorityBlocked = Blocked(Priority);
         var next = ReviewAndSnoozes(now, priorityBlocked);
+        try
+        {
+            var midnight = RefreshBadge(now);
+            if (midnight.HasValue && (!next.HasValue || midnight < next)) next = midnight;
+        }
+        catch (Exception ex)
+        {
+            Notifications.Cancel(Badge, 3);
+            Log.Warn("PlanMyWeek", "Unable to update app badge: " + ex.GetType().Name);
+        }
         try
         {
             var rollover = ShowNext(now);

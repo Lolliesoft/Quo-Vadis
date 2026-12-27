@@ -30,6 +30,12 @@ globalThis.Paper = (() => {
   const isToday = (st, d) => !st.pdf && +d === +st.today;
   const holidayEnabled = st => st.settings?.colorHolidays !== false;
   const todayFill = "var(--q-todaywash,#fff2ec)";
+  const weekendFill = "var(--pm-weekend,#eff0f4)";
+  const shadeWeekend = (st,d) => !st.pdf && st.settings?.weekendShade && [0,6].includes(d.getUTCDay());
+  function appointmentLabel(st,slot,caption) {
+    const row=st.rows?.(slot)?.[0];
+    return row ? [caption,row.detail?.category,row.text].filter(Boolean).join(" · ") : caption;
+  }
   const vacationFill = "var(--qt-vacwash,#dbf1ee)";
   const holidayFill = "var(--qt-holwash,#f8e6d5)";
   const blue = "var(--q-ink,#006494)";
@@ -55,7 +61,10 @@ globalThis.Paper = (() => {
       '" d="M6 0 7.6 4.1 12 4.6 8.6 7.5 9.7 12 6 9.4 2.3 12 3.4 7.5 0 4.6 4.4 4.1Z"/>' : "";
     const row = st.rows?.(slot)?.[0] ?? {text:st.read(slot)};
     const color = globalThis.Planning6?.palette[row.detail?.category];
-    const tag = color ? rect(x+(mark?14:0),y-12,5,14,color,2) : "";
+    const height=Math.min(25,size*.9);
+    const tag = color ? '<g class="pm-category"><title>'+escape(row.detail.category)+'</title>'+
+      '<g opacity=".15">'+rect(x,y-height*.82,w,height,color,3)+'</g>'+
+      rect(x+(mark?14:0),y-height*.82,5,height,color,2)+'</g>' : "";
     const quarter = slot.endsWith("15")||slot.endsWith("45");
     const indent=(mark?15:0)+(color?8:0);
     const prefix=quarter?text(x+indent,y,":"+slot.slice(-2),Math.min(size,14),"blue"):"";
@@ -182,7 +191,8 @@ globalThis.Paper = (() => {
     const headerY = A.firstHour(st) - 25;
     const labels = A.holidayLines(d);
     const lines = (st.portrait ? 3 : 2) - (labels.length ? 1 : 0);
-    let s = isToday(st,d) ? rect(x+1, 10, col-2, bottom-10, todayFill, 8) : "";
+    const shade = isToday(st,d) ? todayFill : shadeWeekend(st,d) ? weekendFill : null;
+    let s = shade ? rect(x+1, 10, col-2, bottom-10, shade, 8) : "";
     s += heading(st, d, x, 25, col) + dominant(st, x + 6, 95, col - 9) +
       line(x, 27, x, headerY) + line(x, headerY, x + col - 49, headerY) +
       text(x + col - 6, headerY, counter(d), 12, "blue", "end") +
@@ -197,7 +207,8 @@ globalThis.Paper = (() => {
         if (!length || length<=30 || h+length/30<=start) continue;
         const y=first+Math.max(h-start,0)*step;
         const height=step*(Math.min(h+length/30,start+count)-Math.max(h,start));
-        s+='<g class="q5-duration" pointer-events="none" opacity=".16">'+rect(x+18,y-step*.52,col-24,height,blue,5)+'</g>';
+        const colour=globalThis.Planning6?.palette[st.rows(key+"/"+time(h))[0]?.detail?.category] || blue;
+        s+='<g class="q5-duration" pointer-events="none" opacity=".13">'+rect(x+18,y-step*.52,col-24,height,colour,5)+'</g>';
       }
     }
     for (let i = 0; i < count; i++) {
@@ -214,18 +225,18 @@ globalThis.Paper = (() => {
       }
       const later=key+"/"+time(half+.5), hasLater=!!st.read(later), both=hasLater && !!st.read(slotKey);
       if (st.read(slotKey) || hasLater) {
-        const crowded = (i+1 < count && st.read(key+"/"+time(half+1))) ||
-          (i && st.read(key+"/"+time(half-1)));
+        const crowded = (i+1 < count && (st.read(key+"/"+time(half+1)) || st.read(key+"/"+time(half+1.5)))) ||
+          (i && (st.read(key+"/"+time(half-1)) || st.read(key+"/"+time(half-.5))));
         const left = !i && !full ? 48 : handset ? 24 : 21;
-        const inkSize = Math.min(28, step*(crowded ? 1 : 1.36), i ? 28 : 23);
+        const inkSize = Math.min(28, step*(crowded ? .88 : 1.18), i ? 28 : 23);
         const width=col-left-(endCol && full ? endWidth+1 : 10);
         if (st.read(slotKey)) s += appointment(st,slotKey,x+left,y-(both?step*.25:0),width,
-          both?step*.55:inkSize, full ? -1.1 : .6);
-        if (hasLater) s += appointment(st,later,x+left,y+(both?step*.25:0),width,both?step*.55:inkSize,.6);
+          both?Math.min(24,step*.46):inkSize, both?0:full ? -1.1 : .6);
+        if (hasLater) s += appointment(st,later,x+left,y+(both?step*.25:0),width,both?Math.min(24,step*.46):inkSize,both?0:.6);
       }
       const hitTop=y-Math.min(17,.6*step);
-      if (!hasLater || both) s += hit(x, hitTop, col, both?step/2:step, "edit/"+slotKey, label(d)+" "+slot, true, "hour-slot");
-      if (hasLater) s += hit(x, hitTop+(both?step/2:0), col, both?step/2:step, "edit/"+later, label(d)+" "+time(half+.5), true, "hour-slot");
+      if (!hasLater || both) s += hit(x, hitTop, col, both?step/2:step, "edit/"+slotKey, appointmentLabel(st,slotKey,label(d)+" "+slot), true, "hour-slot");
+      if (hasLater) s += hit(x, hitTop+(both?step/2:0), col, both?step/2:step, "edit/"+later, appointmentLabel(st,later,label(d)+" "+time(half+.5)), true, "hour-slot");
     }
     if (st.settings && st.settings.showNow!==false && isToday(st,d)) {
       s+='<g class="q5-now" data-start="'+start+'" data-count="'+count+'" data-top="'+first+'" data-step="'+step+
@@ -333,7 +344,7 @@ globalThis.Paper = (() => {
     const labels = A.holidayLines(key);
     const title = dayLabel(st,d) + " · Dominant or appointment";
     const today = isToday(st,d);
-    let s = today ? rect(left, bottom, col * (side ? 2 : 4) - 4, st.h-bottom-20, todayFill, 8) : "";
+    let s = today || shadeWeekend(st,d) ? rect(left, bottom, col * (side ? 2 : 4) - 4, st.h-bottom-20, today?todayFill:weekendFill, 8) : "";
     if (!side) {
       const limit = st.portrait ? (labels.length ? 2 : 4) : (labels.length ? 1 : 2);
       s += line(left, bottom, left + col * 2 - 6, bottom) +
@@ -370,44 +381,58 @@ globalThis.Paper = (() => {
       const font=Math.min(22,step*(both?.55:1.03)), width=col-indent-(full ? 43 : 13);
       if(st.read(slot)) s+=appointment(st,slot,x+indent,y-(both?step*.25:0),width,font,-1);
       if(hasLater) s+=appointment(st,quarter,x+indent,y+(both?step*.25:0),width,font,-1);
-      if(!hasLater||both) s+=hit(x-3, y-step*.7, col, both?step/2:step, "edit/"+slot, label(d)+" "+time(half), true, "hour-slot");
-      if(hasLater) s+=hit(x-3, y-step*.7+(both?step/2:0), col, both?step/2:step, "edit/"+quarter, label(d)+" "+time(half+.5), true, "hour-slot");
+      if(!hasLater||both) s+=hit(x-3, y-step*.7, col, both?step/2:step, "edit/"+slot, appointmentLabel(st,slot,label(d)+" "+time(half)), true, "hour-slot");
+      if(hasLater) s+=hit(x-3, y-step*.7+(both?step/2:0), col, both?step/2:step, "edit/"+quarter, appointmentLabel(st,quarter,label(d)+" "+time(half+.5)), true, "hour-slot");
     }
     return s;
   }
 
   function listBar(st, x, width, layout) {
+    // The app draws the settings, writing shortcuts and chevron as HTML
+    // buttons. The standalone sampler has no notebook, so keep its list bar.
+    if (st.settings) return "";
     const {bottom:y, bar, expanded, blocks} = layout;
     const count = blocks.length;
     const center = y + bar / 2;
-    const control = st.settings ? 76 : 0;
     let s = rect(x, y, width, bar, highlight, 10);
-    if (control) {
-      const sliders = 'M3 6h4m5 0h9M3 12h10m5 0h3M3 18h4m5 0h9M11 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm6 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm-6 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z';
-      s += '<path d="' + sliders + '" transform="translate(' + (x+22) + ' ' + (center-16) +
-        ') scale(1.32)" fill="none" stroke="' + blue + '" stroke-width="1.8" stroke-linecap="round"/>' +
-        line(x+control,y+10,x+control,y+bar-10,"light-rule") +
-        hit(x,y,control,bar,"sections","Choose weekly sections and icons");
-    }
-    s += text(x+control+15,center+8,"Weekly lists",24,"mark") +
+    s += text(x+15,center+8,"Weekly lists",24,"mark") +
       text(x+width-60,center+8,count+"/2",23,"mark","end");
     if (!count) {
-      return s + hit(x+control,y,width-control,bar,"sections","All lists hidden. Choose weekly sections");
+      return s + hit(x,y,width,bar,"sections","All lists hidden. Choose weekly sections");
     }
     s += '<path transform="translate(' + (x+width-30) + ' ' + center + ') scale(1 ' + (expanded?1:-1) +
       ')" d="M-10 -5L0 5 10 -5" fill="none" stroke="' + blue +
       '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>' +
-      hit(x+control,y,width-control,bar,"toggleLists",(expanded?"Collapse":"Expand")+" weekly lists",true,"lists-toggle");
+      hit(x,y,width,bar,"toggleLists",(expanded?"Collapse":"Expand")+" weekly lists",true,"lists-toggle");
     return s;
+  }
+
+  function writingBar(st,{bottom,bar,blocks,expanded}) {
+    if (!st.settings) return "";
+    const icon = path => '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>';
+    const slider = 'M3 6h4m5 0h9M3 12h10m5 0h3M3 18h4m5 0h9M11 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm6 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm-6 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z';
+    const book = 'M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2Zm0 0v15';
+    const pencil = 'M12 4H5a2 2 0 0 0-2 2v13q0 2 2 2h13a2 2 0 0 0 2-2v-8M9 15l1-4 9-9 3 3-9 9-4 1Zm8-11 3 3M7 18h8';
+    const journal = 'M6 2h13v16H7q-4 0-3 3V5q0-3 2-3ZM4 20q0 2 3 2h13M15 2v9l-2-2-2 2V2M17 18v4';
+    const controls = blocks.length
+      ? 'class="lists-toggle" data-action="toggleLists" aria-label="'+(expanded?'Collapse':'Expand')+' weekly lists" aria-expanded="'+expanded+'"'
+      : 'data-action="sections" aria-label="Show weekly lists"';
+    return '<div class="writing-shortcuts" role="group" aria-label="Writing and weekly lists" style="left:'+100*inset/750+'%;width:'+100*portraitWidth/750+'%;top:'+100*bottom/st.h+'%;height:'+100*bar/st.h+'%">'+
+      '<button type="button" data-action="sections" aria-label="Choose weekly sections and icons">'+icon(slider)+'</button>'+
+      '<button type="button" data-action="writeNow/notebook">'+icon(book)+'Notebook</button>'+
+      '<button type="button" data-action="writeNow/scratch" aria-label="Weekly scratchpad">'+icon(pencil)+'Scratchpad</button>'+
+      '<button type="button" data-action="writeNow/journal" aria-label="Daily journal">'+icon(journal)+'Journal</button>'+
+      '<button type="button" '+controls+'>'+icon(expanded?'m6 9 6 6 6-6':'m6 15 6-6 6 6')+'</button></div>';
   }
 
   // An HTML scroll area per section lets Android handle momentum, text
   // scaling and accessibility. The SVG still owns the shared time ruler.
   const inset = 21, portraitWidth = 750 - 2*inset;
   function portraitLists(st) {
-    const {expanded, blocks} = A.portraitLayout(st);
-    if (!expanded) return "";
-    return blocks.map(({i, col, span, y, height}) => {
+    const layout = A.portraitLayout(st);
+    const {expanded, blocks} = layout, shortcuts = writingBar(st,layout);
+    if (!expanded) return shortcuts;
+    return shortcuts + blocks.map(({i, col, span, y, height}) => {
       const key = D.key(st.start) + "/note" + i, rows = noteRows(st,key);
       const name = categories[i], label = "Weekly " + name;
       const left = inset + col*portraitWidth/2, width = span*portraitWidth/2;

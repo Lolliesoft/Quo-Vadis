@@ -3,6 +3,18 @@
 .q5 small,.q5-caption {display:block;font:14px/1.3 var(--body);color:var(--q-muted);margin-top:3px}
 .q5-group {background:var(--q-card);border:1px solid var(--q-line);border-radius:18px;overflow:hidden;padding:0 12px}
 .q5-group .q-row:last-child,.q5-group .q5-choice:last-child {border-bottom:0}
+.q66-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--q-wash);border-radius:14px;padding:13px 0;color:var(--q-ink)}
+.q66-counts span{display:flex;align-items:center;flex-direction:column;text-align:center;gap:5px;font-size:14px;line-height:1.25;padding:0 3px}
+.q66-counts span+span{border-left:1px solid var(--q-line)}
+.q66-counts b{font:bold 26px/1 Figure}
+.native #sheet .q5 .q66-field{display:flex;flex-direction:column;gap:8px;align-items:stretch;color:var(--q-ink);font-weight:600}
+.native #sheet .q5 .q66-field :is(input,textarea){min-width:0;width:100%;margin:0;font:16px/1.5 var(--body);background:var(--q-card);color:var(--q-text);border:1px solid var(--q-line);border-radius:12px;padding:11px}
+.native #sheet .q5 .q66-field textarea{resize:vertical;min-height:120px}
+.native #sheet .q5 .q-line h3{min-width:0;overflow-wrap:anywhere}
+.native #sheet .q5 .q-line .q-textact{flex-shrink:0}
+.native #sheet .q5 .q5-group{flex-shrink:0}
+.native #sheet .q5 h3{overflow-wrap:anywhere}
+.native #sheet .q5 [hidden]{display:none}
 .native #sheet .q5 .q5-choice,.q5-lead {display:flex;justify-content:space-between;line-height:1.2;align-items:center;gap:10px;padding:11px 0;min-height:50px}
 .q5-choice {border-bottom:1px solid var(--q-line);overflow-wrap:anywhere}
 #sheet .q5-choice span,.q5-lead>div:nth-child(2) {flex:1;min-width:0}
@@ -22,7 +34,8 @@
 #sheet .q5-choice select {font-weight:600}
 #sheet .q5-group .q5-choice {min-height:66px}
 #sheet .q5-choice b {display:block}
-.native #sheet .q5 .q5-choice input[type=checkbox] {appearance:auto}
+.native #sheet .q5 .q5-choice input[type=checkbox] {appearance:auto;accent-color:var(--q-ink)}
+.native #sheet .q5 .q5-choice input[type=checkbox]::after {display:none}
 #sheet .q5 .q5-dom,#sheet .q5 .q5-planned {justify-content:flex-start}
 .q5-fields {grid-column:1/-1;display:grid;gap:8px}
 #sheet .q5-fields label {display:flex;align-items:center;gap:10px;color:var(--q-ink);font-size:15px;justify-content:space-between}

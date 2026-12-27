@@ -73,6 +73,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   ];
   const settings = { mode: "System", scheme: 0, pen: 3, cover: 5, open: true, glyphs: [1, 2, 0, 0], weeks: {} };
   Object.assign(settings, {
+    taskTemplates: [], weekendShade: false, openingCover: false, startHour: 5, followClock: true, visibleHours: 0,
     widget: "Today",
     widgetPrivate: false,
     forward: false,
@@ -93,6 +94,11 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     DiaryWriting.load(settings, v);
     DiaryRefill.load(settings, v);
     Notebook6.load(settings, v);
+    settings.taskTemplates = DiaryFive.templates?.(v.taskTemplates) ?? [];
+    for (const k of ["weekendShade", "openingCover", "followClock"])
+      if (typeof v[k] === "boolean") settings[k] = v[k];
+    if (Number.isInteger(v.startHour) && v.startHour >= 5 && v.startHour <= 23) settings.startHour = v.startHour;
+    if ([0,3,4,5,6,7,8].includes(v.visibleHours)) settings.visibleHours = v.visibleHours;
     if (["off", "sun18", "sun20", "mon07"].includes(v.reviewTime)) settings.reviewTime = v.reviewTime;
     if (typeof v.showNow === "boolean") settings.showNow = v.showNow;
     if (typeof v.bookmark === "string" && /^\d{4}-\d\d-\d\d\/[01]$/.test(v.bookmark) &&
@@ -148,7 +154,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       font: pen[1],
       letter: pen[2],
       leather: covers[settings.cover][1],
-      today: [1, 2, 9].includes(i) ? "light-dark(#006b71,#84e0d9)" : "light-dark(#bc422c,#ffae89)",
+      today: "light-dark(#af3e15,#ffad7b)",
       writing:
         "light-dark(color-mix(in srgb,#143777 82%," + light + "),color-mix(in srgb,#d4dcfc 70%," + dark + "))",
     };
@@ -161,6 +167,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     sections:
       "M3 6h3M10 6h11M3 12h11m4 0h3M3 18h3m4 0h11M10 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM18 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM10 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z",
     menu: "M3 6h18M3 12h18M3 18h18",
+    bookmark: "M6 3h12v18l-6-4-6 4z",
     search: "M17 10.5a6.5 6.5 0 1 1-13 0a6.5 6.5 0 1 1 13 0ZM15.3 15.3 21 21",
     prev: "m15 5-7 7 7 7",
     next: "m9 5 7 7-7 7",
@@ -296,7 +303,8 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       ["Colours", "Writing", "Cover"].map((n) => btn("tab/" + n, n, "", "", tab === n)).join("") +
       "</div>" +
       (tab === "Colours"
-        ? choices(true) + entryRow("paperOptions", "style", "Paper & sound", "Finish, colour and sound effects")
+        ? choices(true) + entryRow("diaryLayout", "sections", "Diary layout", "Opening cover, hours and weekend shading") +
+          entryRow("paperOptions", "style", "Paper & sound", "Finish, colour and sound effects")
         : tab === "Writing"
         ? DiaryWriting.controls(settings,btn,icon) + '<div class="q-group"><h3>Handwriting</h3>' +
           penRows +
@@ -312,7 +320,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       year: buildYear,
       version,
       build,
-    } = window.DiaryBuild || { year: 2026, version: "0.6.5", build: "13" };
+    } = window.DiaryBuild || { year: 2026, version: "0.6.6", build: "14" };
     const studioPath=document.querySelector('script[src="bridge.js"]')?"":"src/QuoVadis/Resources/Raw/wwwroot/";
     const logo = '<img class="q-studio-logo" alt="Chunky Corduroy Studios" src="'+studioPath+'studio.webp">';
     return (
@@ -326,6 +334,9 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       btn("previewCover", book(), "s6-zoom", "Enlarge this cover") +
       "</div>" +
       entryRow("personalInfo", "info", "Personal edition", "Permanently unlocked · Privacy & credits") +
+      entryRow("aboutHelp", "info", "Help & support", "Common questions and troubleshooting") +
+      entryRow("aboutPrivacy", "finger", "Privacy", "Storage, permissions and sharing") +
+      entryRow("aboutTerms", "archive", "Terms of use", "Personal edition and important limitations") +
       entryRow("safe/historyAbout", "archive", "Version history", "What’s new") +
       entryRow("safe/replay", "week", "Replay guided tour") +
       '<div class="q-studio">' +
@@ -973,6 +984,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   }
   function navigate(d, which) {
     if (!Number.isFinite(+d) || D.monday(d) < first || D.monday(d) > last) return;
+    if (which == null) state.selectedDate = key(d);
     state.start = D.monday(d);
     state.side = which ?? Number([0, 5, 6].includes(d.getUTCDay()));
     // Explicit right-page destinations are weekly list actions, including
@@ -988,9 +1000,27 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   });
   const find = DiarySearch({...api,settings,recordTitle,rows,icon,btn,navigate,openYear,menu,range,entryRow,primary});
   const refill = DiaryRefill.attach({...api,settings,menu,entryRow,covers,primary,btn,show,persist,hydrate,navigate,openYear});
+  const menuGroups = [
+    ["Plan", ["quickAdd","weeklyReview","dayView","jumpDate","bookmark"]],
+    ["Write", ["notebook","scratch","journal","drafts"]],
+    ["Organise", ["waiting","countdowns","events","taskTemplates","routine","tools","years","refill"]],
+    ["Personalise", ["themes","diaryLayout","paperOptions","cover","sections","reminders","widgets"]],
+    ["Protect & recover", ["safe/lock","safe/bin","safe/auto","safe/health","backup"]],
+    ["Help", ["safe/tour","about"]]
+  ];
+  let collapsed = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem("collapsedGroups") || "[]");
+    if (Array.isArray(saved)) collapsed = saved;
+  } catch {}
   function menu() {
     updatePage();
-    const rowsHtml = [
+    const { version, build } = window.DiaryBuild || { version: "0.6.6", build: "14" };
+    const rowsByName = new Map([
+      ["jumpDate", "year", "Go to date", "Jump to a week or the current time"],
+      ["taskTemplates", "todo", "Task templates", "Preview daily and weekly routines"],
+      ["diaryLayout", "sections", "Diary layout", "Opening cover, hours and weekend shading"],
+      ["about", "info", "About", "Version " + version + " · Build " + build],
       ["quickAdd", "pen", "Quick add", "Type or dictate an entry"],
       ["weeklyReview", "done", "Weekly review", "Carry, complete or leave unfinished items"],
       ["dayView", "today", "Day view", "Appointments and Dominant items"],
@@ -1018,10 +1048,12 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       ["safe/bin", "bin", "Recently deleted", "Recover items for 30 days"],
       ["safe/lock", "finger", "Fingerprint lock"],
       ["backup", "archive", "Backup & restore", "Manual files and recovery"],
-    ]
-      .map(([a, i, t, s]) => entryRow(a, i, t, s))
-      .join("");
-    const { version, build } = window.DiaryBuild || { version: "0.6.5", build: "13" };
+    ].map(([a,i,t,s])=>[a,entryRow(a,i,t,s)]));
+    const rowsHtml = menuGroups.map(([label, names]) =>
+      '<details class="pm-group"'+(collapsed.includes(label)?"":" open")+'><summary>'+label+icon("next")+
+      '</summary>'+names.map(a=>rowsByName.get(a)).join("")+
+      (label==="Personalise"?toolSwitch("open","Open on Today",settings.open,"On the first visit each morning"):"")+
+      '</details>').join("");
     panel(
       "menu",
       "PlanMyWeek",
@@ -1030,11 +1062,15 @@ globalThis.DiaryUI = function createDiaryUI(api) {
           ? entryRow("today", "today", "Today") + entryRow("search", "search", "Search diary")
           : "") +
         recovery.menuAction() + rowsHtml +
-        toolSwitch("open", "Open on Today", settings.open, "On the first visit each morning") +
-        entryRow("about", "info", "About", "Version " + version + " · Build " + build) +
         "</div>",
       null
     );
+    const sections = [...sheet.querySelectorAll(".pm-group")];
+    for (const group of sections) group.ontoggle = () => {
+      if (!group.isConnected) return;
+      collapsed = sections.flatMap((el,i) => el.open ? [] : [menuGroups[i][0]]);
+      try { localStorage.setItem("collapsedGroups", JSON.stringify(collapsed)); } catch {}
+    };
   }
   function panel(name, title, content, parent) {
     active = name;
@@ -1711,11 +1747,11 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     document.querySelector("#phone-header").innerHTML =
       btn("menu", icon("menu"), "", "Diary menu") +
       arrow("prev", true) +
-      '<div class="heading"><small>' +
+      '<button type="button" data-action="jumpDate" class="heading" aria-label="Go to date · '+esc(kicker+" · "+title)+'"><small>' +
       kicker +
       "</small><strong>" +
       title +
-      "</strong></div>" +
+      "</strong></button>" +
       arrow("next", false) +
       btn("search", icon("search"), "", "Search diary");
     const tabs = annual ? ["Jan – Jun", "Jul – Dec"] : ["Mon – Thu", "Fri – Sun"];
@@ -1729,6 +1765,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   Mobile6.listen(sheet, settings, persist, showError);
   function handle(cmd, v, w) {
     if ($("#reminders")) return false;
+    if (everyday.handle(cmd)) return true;
     if (cmd === "refill") {
       refill.dispatch(v,w).catch(() => showError("Couldn’t complete this diary action. Please try again."));
       return true;
@@ -1818,8 +1855,10 @@ globalThis.DiaryUI = function createDiaryUI(api) {
         navigate(date(target), isNote ? 1 : undefined);
     };
   }
+  const everyday = Everyday6.attach({ ...api, settings, menu, btn, icon, primary, toolSwitch, navigate,
+    persist, book, show, entryRow, validDate, panel });
   return {
-    recovery,
+    recovery, everyday,
     about: () => show("about"),
     menu,
     handle,

@@ -18,12 +18,11 @@ internal static class BackupScheduler
     internal static void Arm(BackupPlan plan, long? fallback = null)
     {
         long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        if (plan.Enabled && plan.Health.Started == 0) plan.Health.Started = now;
+        if ((plan.Enabled || plan.Health.RemindWithoutSchedule) && plan.Health.Started == 0)
+            plan.Health.Started = now;
         BackupAlerts.Update(plan, now);
         plan.Save();
-        long next = plan.Enabled ? fallback ?? plan.Next : 0;
-        long deadline = plan.Health.Deadline(plan.Weekly, plan.LastSaved);
-        if (deadline > now && deadline < next) next = deadline;
+        long next = plan.Health.NextAlarm(plan.Enabled, plan.Weekly, plan.LastSaved, fallback ?? plan.Next, now);
         var alarms = (AlarmManager)AppContext.GetSystemService(Context.AlarmService)!;
         using var intent = new Intent(AppContext, typeof(BackupReceiver));
         intent.SetAction(Tick);
@@ -35,13 +34,32 @@ internal static class BackupScheduler
 
     internal static void Refresh() => _ = Task.Run(() => RefreshAsync(null));
 
+    // Only file saves confirmed by a document provider qualify. Invoking the
+    // share sheet cannot tell us whether a receiving app actually saved a file.
+    internal static async Task RecordExportAsync()
+    {
+        await Gate.WaitAsync();
+        try
+        {
+            var plan = BackupPlan.Load();
+            plan.Health.Record(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), true);
+            Arm(plan);
+        }
+        catch (Exception ex) { Android.Util.Log.Warn("PlanMyWeek", "Backup timing unavailable: " + ex.GetType().Name); }
+        finally { Gate.Release(); }
+    }
+
     internal static async Task RefreshAsync(string? action)
     {
         await Gate.WaitAsync();
         try
         {
             var plan = BackupPlan.Load();
-            if (!plan.Enabled) return;
+            if (!plan.Enabled)
+            {
+                if (plan.Health.RemindWithoutSchedule || plan.Health.Alerted.Length != 0) Arm(plan);
+                return;
+            }
             if (action is Intent.ActionTimeChanged or Intent.ActionTimezoneChanged)
             {
                 TimeZoneInfo.ClearCachedData();
@@ -99,7 +117,8 @@ internal static class BackupScheduler
 
 [BroadcastReceiver(Enabled = true, Exported = false)]
 [IntentFilter(new[] { Intent.ActionBootCompleted, Intent.ActionMyPackageReplaced,
-    Intent.ActionTimeChanged, Intent.ActionTimezoneChanged })]
+    Intent.ActionTimeChanged, Intent.ActionTimezoneChanged, "android.app.action.APP_BLOCK_STATE_CHANGED",
+    "android.app.action.NOTIFICATION_CHANNEL_BLOCK_STATE_CHANGED" })]
 public sealed class BackupReceiver : BroadcastReceiver
 {
     public override void OnReceive(Context? context, Intent? intent)
