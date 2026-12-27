@@ -1,0 +1,350 @@
+// Search and weekly reuse share the same occurrence resolver as the printed week.
+// The UI proposes a selection. The store checks it again in the copy transaction.
+globalThis.DiarySearch = function createSearch(api) {
+  const { state, items, rows, settings, recordTitle, icon, btn, openYear, navigate, range,
+    menu, openSheet, render, request, sheet, editor, revealTime, first, last, showError } = api;
+  const D = DiaryDates, P = Paper, A = DiaryDecor;
+  const { add, key, monday } = D;
+  const date = day => new Date(day + "T00:00:00Z");
+  const lastDate = key(add(last, 6));
+  const valid = day => day >= key(first) && day <= lastDate && Number.isFinite(+date(day)) && key(date(day)) === day;
+  const byDate = (a, b) => a.key.localeCompare(b.key);
+  const $ = selector => sheet.querySelector(selector);
+  const esc = P.escape;
+  const plural = n => n === 1 ? "1 entry" : n + " entries";
+  const identity = ({ id, key, seriesId }) => seriesId ? { key, seriesId } : { key, id };
+  const slot = row => row.key.split("/")[1];
+  const day = row => row.key.split("/")[0];
+  const source = row => row.seriesId || row.id;
+  const timed = row => slot(row).includes(":");
+  const note = row => slot(row).startsWith("note");
+  const repeating = row => !!row.seriesId || !!(row.repeat && row.repeat !== "Never");
+  const dayLabel = d => P.name(d).slice(0, 3) + " " + d.getUTCDate() + " " + P.month(d).slice(0, 3);
+  const slug = text => text.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const section = row => row.holiday ? "Holiday" : row.eventKind ||
+    (note(row) ? P.categories[Number(slot(row).at(-1))] : timed(row) ? "Appointment" : "Dominant");
+  const stamp = row => {
+    if (note(row)) {
+      const i = Number(slot(row).at(-1));
+      return A.glyph(i, settings.glyphs[i]);
+    }
+    if (section(row) === "Dominant") {
+      return '<svg class="q-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3.1 6.6 7 1-5.1 5 1.2 7-6.2-3.4-6.2 3.4 1.2-7-5.1-5 7-1Z"/></svg>';
+    }
+    return icon(timed(row) ? "clock" : "today");
+  };
+  const pageSize = 18;
+  let query, matches, candidates, target, planned, chosen;
+
+  function options(values, selected) {
+    return values.map(([value, title]) => `<option value="${esc(value)}" ${value === selected ? "selected" : ""}>${esc(title)}</option>`).join("");
+  }
+  function interval() {
+    const start = state.start;
+    switch (query.range) {
+      case "week": return [key(start), key(add(start, 6))];
+      case "last": return [key(add(start, -7)), key(add(start, -1))];
+      case "next": return [key(add(start, 7)), key(add(start, 13))];
+      case "custom": return [query.from, query.to];
+      case "year": return [state.year === 2026 ? key(first) : state.year + "-01-01", state.year + "-12-31"];
+      default: return null;
+    }
+  }
+  function search() {
+    query = { text: "", range: "", type: "", status: "all", from: key(state.start), to: key(add(state.start, 6)), page: 0 };
+    const dates = [["", "All dates"], ["week", range(state.start)], ["last", "Previous week"],
+      ["next", "Next week"], ["year", String(state.year)], ["custom", "Date range…"]];
+    const types = ["Dominant", "Appointment", ...P.categories, "Birthday", "Anniversary", "Event", "Holiday"];
+    openSheet("Search diary", `<div class="q-inner qf-search">
+      <label class="qf-bar">${icon("search")}<input id="find-entry" type="search" aria-label="Search diary"
+        autocomplete="off" placeholder="Text, date or holiday"></label>
+      <div class="qf-filters">
+        <select id="qf-range" aria-label="Dates">${options(dates, "")}</select>
+        <select id="qf-type" aria-label="Entry type">${options([["", "All types"], ...types.map(t=>[t,t])], "")}</select>
+      </div>
+      <div class="qf-filters" id="qf-custom" hidden>
+        ${["from", "to"].map((k,i) => `<label>${i ? "To" : "From"}
+          <input type="date" min="${key(first)}" max="${lastDate}" id="qf-${k}" value="${query[k]}"></label>`).join("")}
+      </div>
+      <div id="qf-tabs" class="q-segments" role="group" aria-label="Entry status"></div>
+      <div id="hits" aria-live="polite"></div>
+      <div class="qf-link">${btn("routine", icon("week") + "Copy weekly routine", "q-textact")}</div>
+      </div>`, null, "panel");
+    $("#find-entry").oninput = e => { query.text = e.target.value; refresh(); };
+    for (const field of ["range", "type", "from", "to"]) {
+      $("#qf-" + field).onchange = e => {
+        query[field] = e.target.value;
+        $("#qf-custom").hidden = query.range !== "custom";
+        candidates = null;
+        refresh();
+      };
+    }
+    candidates = null;
+    refresh();
+    $("#find-entry").focus();
+  }
+
+  function collect(bounds) {
+    const flat = Array.from(items.values()).flat();
+    if (!bounds) return flat;
+    const [from, to] = bounds;
+    const result = flat.filter(row => {
+      const start = day(row);
+      if (slot(row) === "month") return start >= from.slice(0,7) && start <= to.slice(0,7);
+      if (start > to) return false;
+      const length = note(row) ? 7 : row.span || 1;
+      return start >= from || (length > 1 && key(add(date(start), length - 1)) >= from);
+    });
+    // A short range lists every occurrence. Over longer ranges, show one
+    // representative per series so daily appointments do not bury the diary.
+    const sample = date(to) - date(from) > 31 * 86400000;
+    const found = new Set(result.map(source));
+    const series = new Map();
+    for (const row of flat) {
+      if (!repeating(row) || day(row) >= to || (sample && found.has(source(row)))) continue;
+      const k = slot(row);
+      if (!series.has(k)) series.set(k, []);
+      series.get(k).push(row);
+    }
+    const end = date(to);
+    for (const [k, roots] of series) {
+      const lookback = roots.reduce((days,r) => Math.max(days, note(r) ? 7 : r.span || 1), 1);
+      const start = new Date(Math.max(+first, +add(date(from), 1-lookback)));
+      for (let d = start; d <= end; d = add(d, 1)) {
+        if (sample && roots.every(r=>found.has(source(r)))) break;
+        if (k.startsWith("note") && d.getUTCDay() !== 1) continue;
+        if (!roots.some(r => day(r) < key(d) && (!sample || !found.has(source(r))))) continue;
+        for (const row of rows(key(d) + "/" + k)) {
+          if (!row.seriesId || (sample && found.has(source(row)))) continue;
+          if (key(add(d, note(row) ? 6 : (row.span || 1)-1)) < from) continue;
+          result.push(row);
+          found.add(source(row));
+        }
+      }
+    }
+    return result;
+  }
+  function holidays(bounds) {
+    const years = new Set([state.year, 2027, D.localDate().getUTCFullYear()]);
+    if (bounds) {
+      years.clear();
+      for (let y = +bounds[0].slice(0,4); y <= +bounds[1].slice(0,4); y++) years.add(y);
+    }
+    const list = [];
+    for (const y of years) for (const id of A.holidayKeys(y)) {
+      if (id < key(first) || id > lastDate || (bounds && (id < bounds[0] || id > bounds[1]))) continue;
+      list.push({ key: id + "/priority", text: A.holidayLabel(id), holiday: true });
+    }
+    return list;
+  }
+  function description(row) {
+    const flags = [recordTitle(row.key)];
+    if (row.holiday || row.eventKind) flags[0] = flags[0].replace(/Dominant$/, section(row));
+    if (row.done) flags.push("Done");
+    if (row.carried) flags.push("Carried");
+    if (repeating(row)) flags.push(row.seriesId ? "Repeats" : row.repeat);
+    return flags.join(" · ");
+  }
+  function refresh(keepPage = false) {
+    if (!keepPage) query.page = 0;
+    const bounds = interval();
+    $("#qf-tabs").innerHTML = [["all", "All"], ["open", "Unfinished"], ["pins", "Pinned"]]
+      .map(([k,t]) => btn("find/status/" + k, t, "", "", k === query.status)).join("");
+    if (bounds && (bounds[0] > bounds[1] || !bounds.every(valid))) {
+      matches = [];
+      $("#hits").innerHTML = '<p role="status">Choose dates within the diary, with the start before or on the end date.</p>';
+      return;
+    }
+    const text = slug(query.text.trim()), terms = text.split(/\s+/);
+    candidates ??= collect(bounds);
+    const includeHolidays = query.status === "all" && (query.type === "Holiday" || (!query.type && text.length > 1));
+    const list = includeHolidays ? candidates.concat(holidays(bounds)) : candidates;
+    matches = list.filter(row => {
+      if (query.status === "open" && (row.done || row.carried)) return false;
+      if (query.status === "pins" && !row.pinned) return false;
+      if (query.type && section(row) !== query.type &&
+          !(query.type === "Dominant" && row.priority && !row.eventKind)) return false;
+      if (!text) return true;
+      const words = slug([row.text, row.key, description(row), section(row),
+        slot(row) === "month" ? "" : P.label(date(day(row)))].join(" "));
+      return terms.every(term => words.includes(term));
+    });
+    matches.sort((a,b) => Number(!!b.pinned) - Number(!!a.pinned) || byDate(b, a));
+    const pages = Math.max(1, Math.ceil(matches.length / pageSize));
+    query.page = Math.min(query.page, pages - 1);
+    const start = query.page * pageSize;
+    const result = matches.slice(start, start + pageSize).map((row,i) => {
+      const label = (row.pinned ? "Unpin " : "Pin ") + (repeating(row) ? "series " : "") + row.text;
+      const title = `<span><strong ${DiaryWriting.attr(row,settings)}>${esc(row.text)}</strong>
+        <span class="q-caption">${esc(description(row))}</span></span>`;
+      return `<div class="qf-row${row.pinned ? " qf-pinned" : ""}${row.done ? " qf-done" : ""}">
+        ${btn("found/" + (start+i), stamp(row) + title, "q-row")}
+        ${row.holiday ? "" : btn("find/pin/" + (start+i), DiaryWriting.pin, "qf-pin", label, !!row.pinned)}</div>`;
+    }).join("");
+    const nav = pages <= 1 ? "" : `<div class="qf-nav">${query.page ? btn("find/page/-1", icon("prev"), "", "Previous results") : "<i></i>"}
+      <span>${query.page+1} of ${pages}</span>${query.page+1 < pages ? btn("find/page/1", icon("next"), "", "Next results") : "<i></i>"}</div>`;
+    $("#hits").innerHTML = `<div class="q-line"><strong>${plural(matches.length)}</strong>
+      ${btn("find/reset", "Clear filters", "q-textact")}</div>
+      ${result ? '<div class="qf-results">' + result + '</div>' : '<p role="status">No entries match these filters.</p>'}${nav}`;
+  }
+  function open(row) {
+    if (!row) return;
+    const id = day(row), type = slot(row);
+    if (type === "month") {
+      openYear(+id.slice(0, 4));
+      state.half = Number(+id.slice(5) > 6);
+      render();
+    } else {
+      if (note(row)) state.reviewWeek = id;
+      navigate(date(id), note(row) ? 1 : undefined);
+      if (timed(row)) { revealTime(type); render(); }
+    }
+    if (!row.holiday) editor(id, type, timed(row) ? undefined : row);
+  }
+  async function pin(row) {
+    if (!row || row.holiday) return;
+    if (!await request({ op: "pin", ...identity(row), pinned: !row.pinned })) return;
+    render();
+    candidates = null;
+    refresh(true);
+  }
+
+  // Include virtual repeats only for this week, without expanding them into
+  // stored entries. Duplicating never deletes or checks off a source entry.
+  function weekly(start) {
+    const output = [];
+    for (let i = 0; i < 7; i++) {
+      const dayKey = key(add(start,i));
+      output.push(...rows(dayKey + "/priority"));
+      for (let j = 10; j < 48; j++) output.push(...rows(dayKey + "/" + P.time(j)));
+      if (!i) for (let j = 0; j < 4; j++) output.push(...rows(dayKey + "/note" + j));
+    }
+    return output;
+  }
+  const minutes = row => Number(slot(row).slice(0,2)) * 60 + Number(slot(row).slice(3));
+  function conflict(row, dest, existing) {
+    if (row.span && key(add(date(dest), row.span - 1)) > lastDate) return "Outside diary";
+    for (const other of existing) {
+      if (dest !== day(other)) continue;
+      if (source(row) === source(other)) return "Already repeats";
+      if (timed(row) && timed(other)) {
+        if (minutes(row) < minutes(other) + (other.duration || 30) &&
+            minutes(other) < minutes(row) + (row.duration || 30)) return "Booked";
+      } else if (slot(row) === slot(other) && row.text.toLowerCase() === other.text.toLowerCase()) return "Already there";
+    }
+    return "";
+  }
+  function routine() {
+    const week = state.start;
+    const diff = (target - week) / 86400000;
+    const existing = weekly(target);
+    planned = weekly(week).map(row => {
+      const dest = key(add(date(day(row)), diff));
+      const reason = conflict(row, dest, existing);
+      if (!reason) existing.push({ ...row, key: dest + "/" + slot(row) });
+      return { row, dest, reason };
+    });
+    chosen = new Set(planned.filter(p => !p.reason));
+    const go = (dir,text) => {
+      let d = add(target, dir*7);
+      if (+d === +week) d = add(d, dir*7);
+      if (d < first || d > last) return "<i></i>";
+      return btn("find/week/" + dir, icon(dir < 0 ? "prev" : "next"), "", text);
+    };
+    const body = `<div class="q-inner qf-routine">
+      <div class="qf-weeks"><div>From week ${D.week(week)}<strong>${range(week)}</strong></div>
+        ${icon("next")}<div>To week ${D.week(target)}<strong>${range(target)}</strong></div></div>
+      <div class="qf-nav">${go(-1,"Earlier destination week")}
+        <label>Copy to the week of<input id="qf-target" type="date" min="${key(first)}" max="${lastDate}" value="${key(target)}"></label>
+        ${go(1,"Later destination week")}</div>
+      <div id="qf-selection" aria-live="polite"></div>
+      <div id="qf-copy"></div></div>`;
+    openSheet("Copy weekly routine", body, menu, "panel");
+    $("#qf-target").onchange = e => {
+      const value = e.target.value;
+      if (!valid(value) || +monday(date(value)) === +week) {
+        e.target.value = key(target);
+        showError("Choose a different week within the diary.");
+        return;
+      }
+      target = monday(date(value));
+      routine();
+    };
+    selection();
+  }
+  function selection() {
+    const choices = planned.filter(entry => !entry.reason);
+    const list = planned.map(({row,dest,reason},i) => {
+      const picked = chosen.has(planned[i]);
+      const label = timed(row) ? slot(row) : section(row);
+      const when = (note(row) ? "Week " + D.week(target) : dayLabel(date(dest))) + " · " + label;
+      const meta = `<span><strong>${esc(row.text)}</strong><span class="q-caption">${esc(when + (reason ? " · " + reason : ""))}</span></span>`;
+      if (reason) return `<div class="q-row qf-blocked">${stamp(row)}${meta}${icon("info")}</div>`;
+      return btn("find/pick/"+i, stamp(row) + meta + '<i>' + (picked ? icon("check") : "") + "</i>", "q-row qf-pick", "", picked);
+    }).join("");
+    const all = choices.length === chosen.size;
+    const skipped = planned.length - choices.length;
+    $("#qf-selection").innerHTML = list ? `<div class="q-line"><strong>${chosen.size} selected</strong>
+      ${choices.length ? btn("find/select", all ? "Clear all" : "Select all", "q-textact") : ""}</div>
+      <div class="qf-results">${list}</div>
+      ${skipped ? "<p>" + plural(skipped) + " will be skipped. Existing entries stay in place.</p>" : ""}
+      <p>Copies are independent and start unfinished.</p>` : "<p>This week has no entries to copy.</p>";
+    $("#qf-copy").innerHTML = `<button type="button" class="q-primary" data-action="find/copy" ${chosen.size ? "" : "disabled"}>
+      Copy ${plural(chosen.size)}</button>`;
+  }
+  async function copy() {
+    if (!chosen.size) return;
+    const result = await request({ op: "routine", start: key(state.start), dest: key(target),
+      selection: [...chosen].map(({row}) => identity(row)) });
+    if (!result) return;
+    if (result.changed === 0) {
+      routine();
+      return showError("The selected entries are already present or the times are booked.");
+    }
+    const firstPicked = [...chosen].find(({row}) => timed(row)) || [...chosen][0];
+    if (note(firstPicked.row)) state.reviewWeek = key(target);
+    navigate(date(firstPicked.dest), note(firstPicked.row) ? 1 : undefined);
+    if (timed(firstPicked.row)) { revealTime(slot(firstPicked.row)); render(); }
+  }
+  async function run(cmd, action, value) {
+    if (cmd === "search" || action === "reset") return search();
+    if (cmd === "found") return open(matches[+action]);
+    if (cmd === "routine") {
+      target = add(state.start, state.start < last ? 7 : -7);
+      return routine();
+    }
+    switch (action) {
+      case "status": query.status = value; refresh(); break;
+      case "pin": await pin(matches[+value]); break;
+      case "page": query.page += Number(value); refresh(true); sheet.scrollTop = 0; break;
+      case "week": {
+        let dest = add(target, Number(value)*7);
+        if (+dest === +state.start) dest = add(dest, Number(value)*7);
+        if (dest < first || dest > last) return;
+        target = dest;
+        routine();
+        break;
+      }
+      case "select": {
+        const all = planned.filter(entry => !entry.reason);
+        chosen = all.length === chosen.size ? new Set() : new Set(all);
+        selection();
+        break;
+      }
+      case "pick": {
+        const entry = planned[+value];
+        if (!entry || entry.reason) return;
+        if (chosen.has(entry)) chosen.delete(entry); else chosen.add(entry);
+        selection();
+        break;
+      }
+      case "copy": await copy(); break;
+    }
+  }
+  return {
+    dispatch(cmd, v, w) {
+      run(cmd, v, w).catch(() => showError("Reopen the diary and try again."));
+      return true;
+    }
+  };
+};

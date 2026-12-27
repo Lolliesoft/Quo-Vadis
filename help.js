@@ -1,0 +1,197 @@
+// The diary never receives the backup bytes, folder URI or password. Results
+// on these pages are drawn only from the native backup plan and inspected file.
+globalThis.DiaryHelp = function createHelp(api) {
+  const { panel, group, info, heading, link, count, dateTime, select, historyLabel,
+    backupRequest, historyPage, getBackup, menu, about, btn, primary, toolSwitch,
+    entryRow, icon, request, showError } = api;
+  const esc = Paper.escape;
+  let preview = "failed", guideBack = menu, releaseBack = about;
+
+  function activity(b) {
+    const records = [
+      ...(b.attempts || []),
+      ...b.history.map(file => ({when:file.when, saved:true}))
+    ].sort((a, z) => z.when - a.when);
+    const seen = new Set(), cells = [];
+    for (const item of records) {
+      const date = new Date(item.when);
+      if (seen.has(date.toDateString())) continue;
+      seen.add(date.toDateString());
+      const day = date.toLocaleDateString("en-CA", {day:"numeric", month:"short"});
+      cells.unshift('<span role="listitem" aria-label="' + esc(dateTime(item.when)) +
+        (item.saved ? ' saved' : ' failed') + '">' + esc(day) +
+        '<i class="' + (item.saved ? "" : "qh-missed") + '">' +
+        icon(item.saved ? "check" : "close") + '</i></span>');
+      if (cells.length === 7) break;
+    }
+    if (!cells.length) return "";
+    return '<div class="qh-dates" role="list" aria-label="Last result on each recent backup day">' +
+      cells.join("") + '</div>';
+  }
+  function alertFields(b) {
+    return group(toolSwitch("safe/notifyFailure", "Notify on failure", b.notifyFailure) +
+      select("remindAfter", "clock", "Remind me after",
+        [[1, "1 day"], [3, "3 days"], [7, "7 days"], [0, "Off"]], b.remindAfter)) +
+      (!b.enabled ? info("bell", "Turn on automatic backups to receive these alerts.") : "") +
+      (b.weekly && b.remindAfter && b.remindAfter < 7
+        ? info("clock", "This reminder comes before the next weekly backup.") : "") +
+      (b.allowed === false ? group(entryRow("safe/permit", "bell", "Allow Android notifications",
+        "Check the Backup health channel in Settings")) : "");
+  }
+  function healthPage(preserve = false) {
+    const b = getBackup(), latest = b.history[0], last = b.attempts?.[0];
+    const failed = last?.saved === false;
+    const title = failed ? "Last backup failed" : b.overdue ? "Backup overdue" :
+      latest ? "Last backup saved" : b.enabled ? "Waiting for first backup" : "No encrypted copies yet";
+    const detail = failed ? dateTime(last.when) : latest ? historyLabel(latest) :
+      "Set up a backup folder and password to protect your diary.";
+    const schedule = b.enabled && b.next ? "Next around " + dateTime(b.next) :
+      b.enabled ? "Waiting for the next backup" : "Schedule is off";
+    panel("Backup health",
+      '<div class="' + (failed || b.overdue ? "qh-attention" : "qh-status") + '">' +
+      heading(failed ? "close" : b.overdue ? "clock" : latest ? "done" : "backup", title, detail) + '</div>' +
+      (b.warning ? '<div class="qr-warning" role="status">' + esc(b.warning) + '</div>' : "") +
+      activity(b) +
+      group((latest ? entryRow("safe/history", "lock", "Saved copies", latest.verified
+        ? "Last checked " + dateTime(latest.verified) : "See backup history") : "") +
+        entryRow("safe/alerts", "bell", "Backup alerts", "Preview notifications") +
+        entryRow("safe/auto", "clock", "Automatic backups", schedule)) +
+      alertFields(b) + (latest ? link("verify", icon("done") + "Verify saved copy")
+        : link("verifyOpen", "Verify an encrypted file")) +
+      primary("safe/retry", icon("backup") + (failed ? "Retry backup" : "Back up now")),
+      menu, preserve);
+  }
+  function alertsPage(preserve = false) {
+    const b = getBackup();
+    const failed = preview === "failed";
+    panel("Backup alerts",
+      '<div class="q-segments">' +
+      btn("safe/failed", "Failed backup", "", "", failed) +
+      btn("safe/overdue", "Overdue backup", "", "", !failed) + '</div>' +
+      '<div class="qr-title">Notification preview</div>' +
+      '<div class="qr-group qh-preview"><div>' + icon("week") + ' Quo Vadis · now</div><strong>' +
+      (failed ? "Backup interrupted" : "Your backup is overdue") +
+      '</strong><span>Open Backup health to check your diary and try again.</span></div>' +
+      alertFields(b) +
+      info("clock", "Overdue alerts use the time since the last saved copy, with two hours for a delayed backup.") +
+      primary("safe/health", "Done"), () => healthPage(), preserve);
+  }
+  function checked(b, fromHistory) {
+    const result = b.verification;
+    if (!result) return showError("No verification result was returned. Try again.");
+    const source = b.history.find(x => x.id === result.id);
+    const line = (symbol, title, description) => '<div class="q-row">' + icon(symbol) +
+      '<span>' + title + '<span class="q-caption">' + esc(description) + '</span></span>' +
+      icon("check") + '</div>';
+    panel("Verification result",
+      '<div class="qh-status">' + heading("done", "Backup verified", dateTime(result.when)) + '</div>' +
+      '<div class="qr-title">' + (source ? "Saved " + esc(dateTime(source.when)) : "Selected encrypted copy") + '</div>' +
+      group(line("lock", "Encryption", "Copy opened successfully") +
+        line("done", "File integrity", "All checks passed") +
+        line("week", "Diary data", count(result.count) + " and settings readable")) +
+      info("info", "Verification leaves your diary unchanged.") +
+      primary(fromHistory ? "safe/history" : "safe/health", "Done"),
+      fromHistory ? historyPage : () => healthPage());
+  }
+
+  const tips = [
+    ["Open a day", "Tap the date to see the whole day. Go back to return to the same week."],
+    ["Move an appointment", "Hold an appointment and drag it to a free time. Tap Undo to move it back."],
+    ["Review your lists", "Open Weekly review to choose which items to carry forward, mark done or leave behind."]
+  ];
+  function sketch(step) {
+    const marks = [
+      "M135 44C127 20 202 14 206 37S148 68 135 47C127 30 171 23 195 27",
+      "M80 97C73 81 133 77 145 91S94 115 81 103Q73 95 89 89",
+      "M21 161C36 143 177 144 220 156S180 190 110 191S7 181 24 160"
+    ];
+    return `<svg viewBox="0 0 300 215" aria-hidden="true">
+      <g transform="rotate(-3 150 105)" stroke-linejoin="round" stroke-linecap="round">
+        <rect x="10" y="13" width="278" height="187" rx="12" fill="var(--q-base)"/>
+        <rect x="14" y="17" width="270" height="179" rx="9" fill="none" stroke="var(--q-basefg)" opacity=".55" stroke-dasharray="2 4"/>
+        <path d="M20 21Q87 17 149 23Q220 16 278 21L278 186Q210 181 149 190Q78 183 20 188Z" fill="var(--q-card)" stroke="var(--q-line)"/>
+        <path d="M149 23V190" stroke="var(--q-line)"/>
+        <path d="M143 21L152 22V58L147 53L143 58Z" fill="var(--qr-good)"/>
+        <g transform="translate(26 28)">
+        ${["Mon","Tue","Wed","Thu"].map((name,n)=>`<g transform="translate(${n*62+(n>1?6:0)} 0)">
+          <text y="14">${name}</text>
+          <text class="qh-num" x="31" y="15" fill="${n===2?'var(--q-today)':'var(--q-ink)'}">${8+n}</text>
+          ${[26,49,72,95,118].map(y=>`<path d="M0 ${y}h52" stroke="var(--q-line)"/>`).join('')}
+        </g>`).join('')}
+        <text x="1" y="47" class="qh-pen">Swim</text><text x="62" y="70" class="qh-pen">Lunch</text>
+        <text x="132" y="92" class="qh-pen">Studio</text>
+        <path d="M1 128H242" stroke="var(--q-ink)" opacity=".4"/>
+        <path d="M1 138h11v11H1z" fill="none" stroke="var(--q-ink)"/>
+        <text x="18" y="148" class="qh-pen">Post cards</text>
+        <path d="M131 140l4 5 9-12" fill="none" stroke="var(--qr-good)" stroke-width="2"/>
+        <text x="147" y="148" class="qh-pen">Buy ink</text>
+        </g>
+        <path d="${marks[step]}" fill="none" stroke="var(--q-today)" stroke-width="2.4"/>
+        ${step===1?'<path d="M143 94q28-5 36 23m-12-6 12 6 3-13" stroke="var(--q-today)" fill="none" stroke-width="2"/>':""}
+      </g>
+      <g transform="translate(260 83) rotate(20)">
+        <path d="M0 0Q7-8 14 0V84L7 102L0 84Z" fill="var(--q-ink)" stroke="var(--q-paper)" stroke-width="2"/>
+        <path d="M1 85H13L7 100Z" fill="#edc791"/><path d="M4 95H10L7 101Z" fill="var(--q-ink)"/>
+        <path d="M1 10H13M1 14H13M5 18V80" stroke="var(--q-paper)" opacity=".65" stroke-width="2"/>
+      </g></svg>`;
+  }
+  function guide(step) {
+    const [title, text] = tips[step], last = step === tips.length - 1;
+    const advance = last ? "safe/close" : "safe/tip/" + (step+1);
+    const label = last ? "Finish tour" : "Next tip";
+    panel("Guided tour",
+      '<div class="qh-guide"><div class="qr-title">QUO VADIS &nbsp; · &nbsp; STEP ' + (step+1) +
+      ' OF ' + tips.length + '</div>' + btn(advance, sketch(step), "qh-sketch", label) +
+      '<h3>' + title + '</h3><p>' + text + '</p><div class="qh-steps">' +
+      tips.map(([name], j) => btn("safe/tip/" + j, "<span></span>", "", name, step === j)).join("") +
+      '</div></div><div class="qh-nav">' + (step ? link("tip/" + (step-1), "Previous") : "") +
+      primary(advance, label + (last ? "" : icon("next"))) + '</div>' +
+      btn("safe/releases/" + step, icon("info") + "Version history", "q-textact"),
+      step ? () => guide(step-1) : guideBack);
+  }
+  function releases(index = 0) {
+    const { version, build } = window.DiaryBuild || { version:"0.5.5", build:12 };
+    const notes = [
+      [version + " · Build " + build, "Weekly review, day view, repeating tasks and reminder actions. New writing tools, dates and bookmarks, search, weekly routines, Android shortcuts, backup checks and this tour."],
+      ["0.4.0 · Build 11", "Encrypted backups, Recently deleted, Undo and fingerprint lock."],
+      ["0.3.3 · Build 10", "The schedule stops at midnight in portrait and landscape."],
+      ["0.3.2 · Build 9", "Shared weekly lists, side by side in portrait, with a separate colour for holidays."],
+      ["0.3.1 · Build 8", "Sunday has its own column on the Fri–Sun page."],
+      ["0.3.0 · Build 7", "Themes, handwriting, calendar import, PDF export and widgets."],
+      ["0.2.3 · Build 6", "Multiple items in daily and monthly priority boxes."],
+      ["0.2.2 · Build 5", "Priority reminders, Monday notifications and torn corners on past weeks."],
+      ["0.1.1 · Build 2", "Weekly diary, Anno-Planning, appointments and lists."]
+    ];
+    panel("Version history", group(notes.map(([title, body], i) =>
+      btn("safe/edition/" + (i === index ? -1 : i), icon("archive") + "<span>" + esc(title) +
+        (i === index ? '<span class="q-caption">' + esc(body) + '</span>' : "") +
+        '</span>' + icon(i === index ? "check" : "next"), "q-row", "", i === index)).join("")) +
+      link("replay", icon("week") + "Replay guided tour") + primary("safe/close", "Back to diary"),
+      releaseBack, index !== 0);
+  }
+
+  function result(target, b, action) {
+    if (target === "health") return healthPage(action === "alerts");
+    if (target === "alerts") return alertsPage(true);
+    checked(b, target === "historyChecked");
+  }
+  function dispatch(action, index) {
+    switch (action) {
+      case "tour": guideBack = menu; return guide(0);
+      case "replay": guideBack = about; return guide(0);
+      case "tip": return guide(+index);
+      case "historyAbout": releaseBack = about; return releases();
+      case "releases": releaseBack = () => guide(+index); return releases();
+      case "edition": return releases(+index);
+      case "health": return backupRequest("status", {}, "health");
+      case "retry": return backupRequest("now", {}, "health");
+      case "verify": return backupRequest("verify", {id:getBackup().history[0].id}, "checked");
+      case "verifyOpen": return backupRequest("verifyOpen", {}, "checked");
+      case "checkFile": return backupRequest("verify", {id:getBackup().history[+index].id}, "historyChecked");
+      case "alerts": preview = "failed"; return alertsPage();
+      case "failed": case "overdue": preview = action; return alertsPage();
+      case "permit": return request({op:"notifications"}, false);
+    }
+  }
+  return { dispatch, result };
+};

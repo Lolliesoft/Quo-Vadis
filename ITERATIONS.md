@@ -72,6 +72,18 @@ Request [notification permission](https://developer.android.com/develop/ui/compo
 - [x] Confirm the physical Android update in place, the installed file hash and matching recovery and loaded entry counts.
 - [ ] Test biometric unlock with the owner and check a scheduled backup in their chosen folder.
 
+## 5 · [Weekly planning and Android tools](ITERATION-5.md)
+
+- [x] 5.0 · Weekly review with a separate optional reminder, appointment drag and copy, Day view, recurring lists and Dominant items, and actionable reminders.
+- [x] 5.1 · Per-entry ink and highlights, writing size, completion style, leather textures and page turn.
+- [x] 5.2 · Birthdays, anniversaries, multi-day events, durations, live time marker and bookmark ribbon.
+- [x] 5.3 · Search filters, unfinished entries, pins and conflict-aware weekly copies.
+- [x] 5.4 · Widget quick add, speech input, Android text sharing, phone, email and directions.
+- [x] 5.5 · Backup health alerts, verification without restoration, guided tour and version history.
+- [x] Test the build 11 database upgrade with prior snapshots, reminder deliveries, deleted entries and a blocked snapshot path. Compare the archive before and after migration.
+- [x] Verify the in-place Android upgrade to build 12, the original installation date, signed APK match and the first-load record comparison.
+- [ ] Check real notification timing, speech service availability and a scheduled backup in the owner's chosen folder.
+
 ## Optional iPhone build
 
 Keep the pages, storage and reminder rules shared from the first iteration. When a [Mac with Xcode](https://learn.microsoft.com/en-us/dotnet/maui/ios/pair-to-mac) is available, build and sign the iOS target, connect iOS notification delivery and repeat the same phone checks. Verify the type size, keyboard and page turns on an iPhone. Test importing an Android backup separately from any future decision about synchronization.

@@ -68,7 +68,7 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
         command.Transaction = transaction;
         command.CommandText = "PRAGMA user_version";
         long version = (long)command.ExecuteScalar()!;
-        if (version > 4) throw new InvalidDataException("This diary needs a newer app.");
+        if (version > 5) throw new InvalidDataException("This diary needs a newer app.");
         var before = version < 3 ? BeforeUpgrade(command, version) : null;
         if (version == 0)
         {
@@ -130,6 +130,24 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
             CreateRecoveryTables(command);
             if (original != null) VerifyUpgrade(original, Capture(command, 4));
         }
+        if (version < 5)
+        {
+            // Snapshot under the write lock even if a scheduled alarm beats the first UI load.
+            var original = Capture(command, 4);
+            if (version >= 3) Snapshot(command, original, "before-v5");
+            command.CommandText = """
+                ALTER TABLE entries ADD COLUMN pinned INTEGER;
+                ALTER TABLE entries ADD COLUMN ink INTEGER;
+                ALTER TABLE entries ADD COLUMN highlight INTEGER;
+                ALTER TABLE entries ADD COLUMN duration INTEGER;
+                ALTER TABLE entries ADD COLUMN event_kind TEXT;
+                ALTER TABLE entries ADD COLUMN span_days INTEGER;
+                ALTER TABLE entries ADD COLUMN alert_days INTEGER;
+                PRAGMA user_version = 5;
+                """;
+            command.ExecuteNonQuery();
+            VerifyUpgrade(original, Capture(command, 5));
+        }
         command.Parameters.AddWithValue("$now", (clock ?? TimeProvider.System).GetUtcNow().ToUnixTimeMilliseconds());
         ExpireRecovery(command);
         var result = operation(command);
@@ -140,11 +158,12 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
     private static string Error(string error) =>
         JsonSerializer.Serialize(new Response(false, Error: error), DiaryJson.Default.Response);
 
-    private static List<Entry> ReadEntries(SqliteCommand command, long version = 3)
+    private static List<Entry> ReadEntries(SqliteCommand command, long version = 5)
     {
         command.CommandText = "SELECT id, slot, body, priority, done, carried, " +
             (version == 0 ? "0" : "reminder_since_ms") +
             (version < 3 ? "" : ", repeat_rule, skip_json, carried_to, calendar_uid") +
+            (version < 5 ? "" : ", pinned, ink, highlight, duration, event_kind, span_days, alert_days") +
             " FROM entries ORDER BY id";
         using var reader = command.ExecuteReader();
         var entries = new List<Entry>();
@@ -155,7 +174,12 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
                 version < 3 || reader.IsDBNull(7) ? null : reader.GetString(7),
                 version < 3 || reader.IsDBNull(8) ? null : JsonSerializer.Deserialize(reader.GetString(8), DiaryJson.Default.StringArray),
                 version < 3 || reader.IsDBNull(9) ? null : reader.GetString(9),
-                version < 3 || reader.IsDBNull(10) ? null : reader.GetString(10)));
+                version < 3 || reader.IsDBNull(10) ? null : reader.GetString(10),
+                version < 5 || reader.IsDBNull(11) ? null : reader.GetBoolean(11),
+                Number(12), Number(13), Number(14),
+                version < 5 || reader.IsDBNull(15) ? null : reader.GetString(15),
+                Number(16), Number(17)));
+        int? Number(int index) => version < 5 || reader.IsDBNull(index) ? null : reader.GetInt32(index);
         return entries;
     }
 
@@ -167,6 +191,11 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
             WritePrefs(command, request.Prefs);
             return null;
         }
+        if (request.Op is "routine" or "review") return Batch(command, request);
+        if (request.Op == "carryBatch" && request.Selection != null)
+            return Batch(command, request with { Op = "review" });
+        if (request.Op == "pin") return Pin(command, request);
+        if (request.Op == "copy") return Copy(command, request);
         if (request.Op == "import") return Import(command, request.Items);
         if (request.Op is "carryWeek" or "carryBatch")
         {
@@ -180,10 +209,9 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
         var (kind, date) = ParseKey(key);
         if (request.SeriesId != null)
             return ChangeOccurrence(command, request, kind);
-        if (kind == Slot.Appointment && request.Op == "save")
-            return SaveAppointment(command, request);
-        if (request.Dest != null && request.Op != "carry" || request.Repeat is not (null or "" or "Never"))
-            throw new InputError("Only appointments can be rescheduled or repeated.");
+        if (request.Op == "save") return SaveEntry(command, request, kind);
+        if (request.Dest != null && request.Op != "carry")
+            throw new InputError("Choose a valid diary action.");
         command.Parameters.AddWithValue("$slot", key);
         if (request.Id != null)
         {
@@ -195,9 +223,6 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
 
         switch (request.Op)
         {
-            case "save":
-                Save(command, request, kind);
-                break;
             case "delete" when request.Id != null:
                 command.CommandText = "DELETE FROM entries WHERE slot = $slot AND id = $id";
                 command.ExecuteNonQuery();
@@ -211,32 +236,6 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
                 throw new InputError("Invalid diary action.");
         }
         return null;
-    }
-
-    private static void Save(SqliteCommand command, Request request, Slot kind)
-    {
-        string body = CheckBody(request.Text, kind);
-
-        command.Parameters.AddWithValue("$body", body);
-        command.Parameters.AddWithValue("$priority", (object?)(kind == Slot.Priority ? true : request.Priority) ?? DBNull.Value);
-        command.Parameters.AddWithValue("$done", (object?)request.Done ?? DBNull.Value);
-        // Notes and daily or monthly Dominant items append unless an ID is supplied.
-        if (request.Id != null)
-        {
-            command.CommandText = """
-                UPDATE entries SET body = $body, priority = coalesce($priority, priority),
-                    reminder_since_ms = CASE WHEN slot NOT GLOB '*/note[0-3]'
-                        AND ((priority = 0 AND $priority = 1) OR (done = 1 AND $done = 0))
-                        THEN $now ELSE reminder_since_ms END,
-                    done = coalesce($done, done) WHERE slot = $slot AND id = $id
-                """;
-            if (command.ExecuteNonQuery() > 0) return;
-        }
-        command.CommandText = """
-            INSERT INTO entries(slot, body, priority, done, reminder_since_ms)
-            VALUES ($slot, $body, coalesce($priority, 0), coalesce($done, 0), $now)
-            """;
-        command.ExecuteNonQuery();
     }
 
     private static DateOnly ParseDay(string? value)
@@ -275,11 +274,17 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
 internal sealed record Request(string? Op, string? Key = null, string? Id = null, string? Text = null,
     bool? Priority = null, bool? Done = null, string? Monday = null, string? Prefs = null,
     string? Dest = null, string? Repeat = null, string? SeriesId = null, string[]? Ids = null,
-    bool ToMonday = false, ImportItem[]? Items = null, string? Token = null);
+    bool ToMonday = false, ImportItem[]? Items = null, string? Token = null,
+    bool? Pinned = null, int? Ink = null, int? Highlight = null, int? Duration = null,
+    string? EventKind = null, int? Span = null, int? AlertDays = null, string? Start = null,
+    Selection[]? Selection = null, bool CreateOnly = false);
+internal sealed record Selection(string Key, string? Id = null, string? SeriesId = null, string? Action = null);
 internal sealed record ImportItem(string Key, string Text, string? CalendarUid = null, bool Priority = false,
     string? Repeat = null, string? Uid = null);
 internal sealed record Entry(string Id, string Key, string Text, bool Priority, bool Done, bool Carried, long Since,
-    string? Repeat = null, string[]? Skip = null, string? CarriedTo = null, string? CalendarUid = null);
+    string? Repeat = null, string[]? Skip = null, string? CarriedTo = null, string? CalendarUid = null,
+    bool? Pinned = null, int? Ink = null, int? Highlight = null, int? Duration = null,
+    string? EventKind = null, int? Span = null, int? AlertDays = null);
 internal sealed record LayoutCheck(int Count, bool SnapshotSaved);
 internal sealed record Response(bool Ok, List<Entry>? Entries = null, string? Error = null, string? Prefs = null,
     int? Changed = null, int? MigratedCount = null, bool? MigrationVerified = null, LayoutCheck? LayoutCheck = null,

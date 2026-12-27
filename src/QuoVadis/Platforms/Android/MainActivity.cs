@@ -7,6 +7,8 @@ using AndroidX.Activity;
 
 namespace QuoVadis;
 
+[IntentFilter(new[] { Android.Content.Intent.ActionSend },
+    Categories = new[] { Android.Content.Intent.CategoryDefault }, DataMimeType = "text/plain")]
 [Activity(Theme = "@style/Maui.SplashTheme", MainLauncher = true, LaunchMode = LaunchMode.SingleTop,
     WindowSoftInputMode = SoftInput.AdjustResize,
     ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode |
@@ -28,10 +30,24 @@ public partial class MainActivity : MauiAppCompatActivity
 
     private void ReadTarget(Intent? intent)
     {
-        var action = intent?.Action;
-        if (action is not { Length: < 80 } || !action.StartsWith(AndroidReminders.Open, StringComparison.Ordinal) ||
-            intent!.Flags.HasFlag(Android.Content.ActivityFlags.LaunchedFromHistory)) return;
+        if (intent is null || intent.Flags.HasFlag(Android.Content.ActivityFlags.LaunchedFromHistory)) return;
+        if (intent.Action == Android.Content.Intent.ActionSend && intent.Type == "text/plain")
+        {
+            // Treat a share as an unsaved draft only. Never use incoming text
+            // as a route or pass it through the JS evaluation callback.
+            try
+            {
+                sharedText = intent.GetCharSequenceExtra(Android.Content.Intent.ExtraText);
+                target = "shared";
+            }
+            catch (Exception) { sharedText = null; }
+            return;
+        }
+        var action = intent.Action;
+        if (action is not { Length: < 80 } || !action.StartsWith(AndroidReminders.Open, StringComparison.Ordinal)) return;
         var key = action[AndroidReminders.Open.Length..];
+        // Only the widget's immutable intent may launch the microphone directly.
+        if (key == "voice" && !DiaryWidget.IsVoiceTap(intent)) key = "quick";
         if (key != "test") target = key;
     }
 
@@ -78,7 +94,7 @@ public partial class MainActivity : MauiAppCompatActivity
 
     private async void ResumeDiary()
     {
-        if (diaryGate.Covered || Page is not { IsDiaryReady: true } page) return;
+        if (!diaryGate.Foreground || diaryGate.Covered || Page is not { IsDiaryReady: true } page) return;
         var key = target;
         target = null;
         try

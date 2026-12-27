@@ -1,0 +1,107 @@
+using System.Globalization;
+using System.Text.Json;
+using Android.Content;
+using Diary.Core;
+
+namespace QuoVadis;
+
+internal sealed partial class AndroidReminders
+{
+    private const string Reviewed = "lastReview";
+    private const string Wait = "wait.";
+    private static ISharedPreferences AlertState =>
+        Context.GetSharedPreferences("diary_alerts", FileCreationMode.Private)!;
+
+    internal static void Dismiss(string key)
+    {
+        if (NoticePlan.IsDominant(key)) Notifications.Cancel(key, 1);
+    }
+
+    private List<DiaryItem> OpenItems(string key)
+    {
+        if (NoticePlan.Date(key) is not { } day) return [];
+        return store.ReadRange(day, day)
+            .Where(e => e.Key == key && e.Priority && !e.Carried && !e.Done && !e.IsEvent).ToList();
+    }
+
+    internal bool Postpone(string key, int minutes)
+    {
+        lock (gate)
+        {
+            var settings = store.GetReminderSettings();
+            if (!settings.Priorities || !Notifications.AreNotificationsEnabled() || Blocked(Priority)) return false;
+            var due = NoticePlan.Delay(DateTimeOffset.UtcNow, TimeZoneInfo.Local, minutes, settings.MorningMinutes);
+            if (due == null) return false;
+            var items = OpenItems(key);
+            if (items.Count == 0) return false;
+            // Keep only a deadline and the IDs. The original text and date
+            // remain untouched, even when Tomorrow crosses a week boundary.
+            string value = due.Value.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture) +
+                "|" + string.Join(",", items.Select(e => e.Id));
+            using var edit = AlertState.Edit()!;
+            edit.PutString(Wait + key, value);
+            if (!edit.Commit()) return false;
+            Dismiss(key);
+            Refresh();
+            return true;
+        }
+    }
+
+    private DateTimeOffset? ReviewAndSnoozes(DateTimeOffset now, bool blocked)
+    {
+        var state = AlertState;
+        DateTimeOffset? next = null;
+        if (!Blocked(Review))
+        {
+            using var prefs = JsonDocument.Parse(store.GetPreferences());
+            string? option = prefs.RootElement.TryGetProperty("reviewTime", out var field) &&
+                field.ValueKind == JsonValueKind.String ? field.GetString() : null;
+            var review = NoticePlan.Review(now, TimeZoneInfo.Local, option, state.GetInt(Reviewed, -1));
+            if (review is { } cycle && cycle.When <= now)
+            {
+                var monday = cycle.Monday;
+                int count = store.ReadRange(monday, monday.AddDays(6)).Count(item =>
+                    !item.Carried && !item.Done && !item.IsEvent && (item.Key.EndsWith("/priority", StringComparison.Ordinal) ||
+                        item.Key.Contains("/note", StringComparison.Ordinal)));
+                if (count > 0)
+                {
+                    string key = monday.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "/weeklyReview";
+                    Show(key, "Weekly review", count == 1 ? "1 unfinished item" : $"{count} unfinished items", Review);
+                }
+                using var edit = state.Edit()!;
+                edit.PutInt(Reviewed, monday.DayNumber);
+                edit.Commit();
+                review = NoticePlan.Review(now, TimeZoneInfo.Local, option, monday.DayNumber);
+            }
+            next = review?.When;
+        }
+
+        var waiting = state.All?.Keys.Where(k => k.StartsWith(Wait, StringComparison.Ordinal)).ToArray() ?? [];
+        if (waiting.Length == 0) return next;
+        bool enabled = store.GetReminderSettings().Priorities;
+        using var changes = state.Edit()!;
+        bool dirty = false;
+        foreach (var name in waiting)
+        {
+            string key = name[Wait.Length..];
+            string[] parts = (state.GetString(name, "") ?? "").Split('|');
+            if (enabled && parts.Length == 2 && long.TryParse(parts[0], CultureInfo.InvariantCulture, out long at))
+            {
+                var due = DateTimeOffset.FromUnixTimeMilliseconds(at);
+                var ids = parts[1].Split(',').ToHashSet(StringComparer.Ordinal);
+                var items = OpenItems(key).Where(e => ids.Contains(e.Id)).ToList();
+                if (items.Count > 0 && due > now)
+                {
+                    if (!blocked && (next == null || next > due)) next = due;
+                    continue;
+                }
+                if (!blocked && items.Count > 0 && due.AddHours(4) >= now)
+                    Show(key, "Dominant · Reminder", string.Join("\n", items.Select(i => i.Text)), Priority);
+            }
+            changes.Remove(name);
+            dirty = true;
+        }
+        if (dirty) changes.Commit();
+        return next;
+    }
+}

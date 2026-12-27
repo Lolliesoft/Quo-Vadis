@@ -51,6 +51,7 @@ public partial class MainActivity
     {
         base.OnActivityResult(requestCode, resultCode, data);
         BackupPickerResult(requestCode, resultCode, data);
+        VoiceResult(requestCode, resultCode, data);
         if (requestCode == DocumentPicker)
         {
             var uri = resultCode == Result.Ok && data?.Data?.Scheme == "content" ? data.Data : null;
@@ -74,6 +75,7 @@ public partial class MainActivity
     protected override void OnDestroy()
     {
         ShutdownDiaryLock();
+        pendingSpeech?.TrySetResult(null);
         pendingBackupFolder?.TrySetResult(null);
         pendingDocument?.TrySetResult(null);
         calendarAccess?.TrySetResult(false);

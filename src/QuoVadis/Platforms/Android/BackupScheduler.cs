@@ -13,8 +13,17 @@ internal static class BackupScheduler
     private static Context AppContext => Android.App.Application.Context;
     internal const string Tick = "com.lolliesoft.quovadis.BACKUP";
 
-    internal static void Arm(long next)
+    // Both the age check and the writer share one inexact alarm. An age check
+    // alone must never advance the backup schedule or create an extra copy.
+    internal static void Arm(BackupPlan plan, long? fallback = null)
     {
+        long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        if (plan.Enabled && plan.Health.Started == 0) plan.Health.Started = now;
+        BackupAlerts.Update(plan, now);
+        plan.Save();
+        long next = plan.Enabled ? fallback ?? plan.Next : 0;
+        long deadline = plan.Health.Deadline(plan.Weekly, plan.LastSaved);
+        if (deadline > now && deadline < next) next = deadline;
         var alarms = (AlarmManager)AppContext.GetSystemService(Context.AlarmService)!;
         using var intent = new Intent(AppContext, typeof(BackupReceiver));
         intent.SetAction(Tick);
@@ -37,17 +46,16 @@ internal static class BackupScheduler
             {
                 TimeZoneInfo.ClearCachedData();
                 plan.Reschedule();
-                plan.Save();
             }
             if (plan.Next > DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())
             {
-                Arm(plan.Next);
+                Arm(plan);
                 return;
             }
 
             // The receiver must return quickly even with a slow cloud provider.
             // Queue the file work and leave a fallback alarm if the job is stopped.
-            Arm(DateTimeOffset.UtcNow.AddHours(2).ToUnixTimeMilliseconds());
+            Arm(plan, DateTimeOffset.UtcNow.AddHours(2).ToUnixTimeMilliseconds());
             var jobs = (JobScheduler)AppContext.GetSystemService(Context.JobSchedulerService)!;
             using var component = new ComponentName(AppContext, Java.Lang.Class.FromType(typeof(BackupJob)));
             using var builder = new JobInfo.Builder(4027, component);
@@ -77,13 +85,13 @@ internal static class BackupScheduler
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
+                plan.Health.Record(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), false);
                 plan.Warning = key == null ? "Set a backup password again to resume automatic copies." :
                     "Automatic backup failed. Check the folder and available space. The diary will retry.";
                 plan.Next = DateTimeOffset.UtcNow.AddHours(2).ToUnixTimeMilliseconds();
             }
             finally { if (key != null) CryptographicOperations.ZeroMemory(key); }
-            plan.Save();
-            Arm(plan.Next);
+            Arm(plan);
         }
         finally { Gate.Release(); }
     }

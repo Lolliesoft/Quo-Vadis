@@ -25,7 +25,7 @@ adb -d install -r artifacts/QuoVadis-2027.apk
 
 Keep the same package ID and signing key for every update. If Android reports an incompatible signature, stop and check the signing identity. **Uninstalling the app or clearing its storage can erase your entries and private snapshots.**
 
-Version 0.4.0 (build 11) saves and verifies a private copy of the existing 0.3.3 diary before adding two recovery tables. A failed snapshot or mismatch stops the upgrade transaction. The app compares all entries, IDs, preferences, reminders and delivery records before committing. On first screen load, it makes a second private copy and checks the displayed data. The Android upgrade log contains counts only. Keep an independent backup outside the app as well.
+[Version 0.5.5 (build 12)](ITERATION-5.md) saves and verifies a private copy of the existing 0.4.0 diary before adding seven optional columns. Schema 5 retains the earlier recovery tables and keeps the previous safety copies. The new backup reader accepts earlier archives. A failed snapshot or mismatch stops the upgrade transaction. The app compares all entries, IDs, preferences, reminders and delivery records before committing. On first screen load, it makes a second private copy and checks the displayed data. The Android upgrade log contains counts only. Keep an independent backup outside the app as well.
 
 In portrait, Sunday appears only on **Fri–Sun**. Both tabs share the same weekly entries and scroll positions. Swipe vertically inside **To do** or **Notes** to scroll just that list. The **+** button adds an item, the checkbox marks it done and the text opens the editor. Tap the list title to see all items. Tap **Weekly lists** to collapse or expand the area. Rotation preserves the position of the shared schedule. Landscape and PDF keep the original Sunday strip.
 
@@ -125,6 +125,11 @@ node tests/iteration3-ui.cjs
 node tests/portrait-ui.cjs
 node tests/midnight-ui.cjs
 node tests/recovery-ui.cjs
+dotnet run --project tests/Notice.Tests
+node tests/planning-ui.cjs
+node tests/search-writing-ui.cjs
+node tests/android-tools-ui.cjs
+node tests/help-ui.cjs
 ```
 
 The calendar parser tests run without Android. The reminder UI test uses Chrome and playwright-core with a simulated native bridge. Use a test device or emulator for practice entries and restore checks.

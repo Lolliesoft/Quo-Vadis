@@ -1,0 +1,99 @@
+/* Android actions live alongside the entry they concern. */
+.native #sheet.panel .q-aw-large {
+  height: auto;
+  min-height: 220px;
+  padding-block: 18px;
+}
+.native #sheet.panel .q-aw-large .q-aw-sheet { height: auto; min-height: 184px; }
+.native #sheet .qa-widget-open {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  text-align: left;
+  gap: 14px;
+  min-height: 92px;
+  padding-bottom: 8px;
+}
+.native #sheet .q-aw-large .q-aw-foot { gap: 4px; }
+.native #sheet .q-aw-large .q-aw-foot > span { flex: 1; }
+.native #sheet .q-aw-large .q-aw-foot button {
+  background: var(--q-wash);
+  color: var(--q-ink);
+  font-size: 14px;
+  font-weight: 600;
+  height: 44px;
+  min-width: 44px;
+  border-radius: 22px;
+  padding: 0 10px;
+  flex: none;
+}
+.native #sheet :is(.qa-tools, .qa-contacts, .qa-delays) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+  grid-column: 1 / -1;
+}
+.native #sheet .qa-contacts { flex-basis: 100%; }
+.native #sheet .qa-contacts:empty { display: none; }
+.native #sheet :is(.qa-tools, .qa-delays) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 18px;
+  font-size: 15px;
+  background: var(--q-wash);
+  color: var(--q-ink);
+  padding: 5px 13px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.native #sheet .qa-contacts button {
+  justify-content: flex-start;
+  border: 1px solid var(--q-line);
+  background: var(--q-card);
+  text-align: left;
+}
+.native #sheet .qa-tools .q-icon { width: 19px; height: 19px; }
+.native #sheet #qa-add .date-time {
+  grid-template-columns: minmax(0, 1fr) minmax(142px, 1.1fr);
+  margin: 0;
+  align-items: end;
+}
+.native #sheet #qa-add #qa-timed[hidden] { display: none; }
+.native #sheet #qa-add #qa-timed label:last-child {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+}
+.native #sheet #qa-urgent { width: 20px; height: 20px; }
+.native #sheet #qa-add [role="status"] { margin: 0; }
+.native #sheet .qa-reminders {
+  background: var(--q-card);
+  border-radius: 16px;
+  border: 1px solid var(--q-line);
+}
+.native #sheet .qa-reminders > * {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 14px;
+  min-height: 50px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  gap: 12px;
+}
+.native #sheet .qa-reminders > * + * { border-top: 1px solid var(--q-line); }
+.native #sheet .qa-reminders b { color: var(--q-ink); flex: none; }
+.native #sheet .qa-delays button { flex: 1 0 40%; }
+@media (max-width: 340px) {
+  .native #sheet #qa-add .date-time { grid-template-columns: minmax(0, 1fr); }
+}

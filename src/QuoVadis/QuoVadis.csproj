@@ -9,8 +9,8 @@
     <Nullable>enable</Nullable>
     <ApplicationTitle>Quo Vadis</ApplicationTitle>
     <ApplicationId>com.lolliesoft.quovadis</ApplicationId>
-    <ApplicationDisplayVersion>0.4.0</ApplicationDisplayVersion>
-    <ApplicationVersion>11</ApplicationVersion>
+    <ApplicationDisplayVersion>0.5.5</ApplicationDisplayVersion>
+    <ApplicationVersion>12</ApplicationVersion>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
   </PropertyGroup>
@@ -26,7 +26,7 @@
     <MauiSplashScreen Include="Resources/AppIcon/book.svg" Color="#005C86" BaseSize="148,148" />
     <MauiAsset Include="Resources/Raw/**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
     <AssemblyMetadata Include="BuildYear" Value="$([System.DateTime]::UtcNow.Year)" />
-    <MauiAsset Include="../../calendar.js;../../moons.js;../../decoration.js;../../paper.js;../../planner.js;../../planner.css;../../paper-extra.css;../../diary-ui.js;../../diary-ui.css" LogicalName="wwwroot/%(Filename)%(Extension)" />
+    <MauiAsset Include="../../calendar.js;../../moons.js;../../decoration.js;../../paper.js;../../planner.js;../../planner.css;../../paper-extra.css;../../diary-ui.js;../../diary-ui.css;../../five.js;../../five.css;../../android-tools.js;../../android-tools.css;../../help.js;../../help.css;../../writing.js;../../writing.css;../../search.js;../../search.css" LogicalName="wwwroot/%(Filename)%(Extension)" />
     <MauiAsset Include="../../fonts/*" LogicalName="wwwroot/fonts/%(Filename)%(Extension)" />
     <MauiAsset Include="../../recovery.js" LogicalName="wwwroot/recovery.js" />
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />

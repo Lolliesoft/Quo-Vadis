@@ -1,0 +1,380 @@
+// Planning controls use the same records, SQLite commands and undo journal as the spread.
+globalThis.DiaryFive = function DiaryFive(api) {
+  const {state, items, request, openSheet, closeSheet, render, sheet, showError, first, last,
+    ui, editor, revealTime, draw, paper, overlay} = api;
+  const {settings, btn, icon, entryRow, primary, rows, navigate, persist} = ui;
+  const D = DiaryDates, P = Paper, esc = P.escape, key = D.key;
+  const date = s => new Date(s+"T00:00:00Z");
+  const $ = s => sheet.querySelector(s);
+  const canVisit = d => Number.isFinite(+d) && d >= first && d <= D.add(last,6);
+  const group = contents => '<div class="q5-group">'+contents+'</div>';
+  const panel = (title,html,back = ui.menu) => openSheet(title,'<div class="q-inner q5">'+html+'</div>',back,"panel");
+  const options = (pairs,selected) => pairs.map(pair=>{
+    const [value,label] = Array.isArray(pair) ? pair : [pair,pair];
+    return `<option value="${value}"${String(selected)===String(value)?" selected":""}>${esc(label)}</option>`;
+  }).join("");
+  const identity = r => ({key:r.key,id:r.id,seriesId:r.seriesId});
+  const current = () => {
+    const d = D.localDate();
+    if (key(D.monday(d)) === key(state.start) && (!state.portrait || state.side===Number([0,5,6].includes(d.getUTCDay())))) return d;
+    return D.add(state.start, state.side && state.portrait ? 4 : 0);
+  };
+  const typeLabel = type => type==="Event" ? "All-day event" : type;
+  const categories = ["Dominant", ...P.categories];
+  const symbols = ["done","system","carry","todo","pen"];
+  let selection, reviewWeek, eventRows, dayRows, currentDay;
+  function review(week, keep=false) {
+    reviewWeek = week;
+    if (!keep) {
+      selection = [];
+      for(let c=0;c<5;c++) {
+        for(let i=0; i<(c===0?7:1); i++) {
+          const id=key(D.add(week,i))+(c===0?"/priority":"/note"+(c-1));
+          for(const row of rows(id)) {
+            if (row.done || row.carried || row.eventKind) continue;
+            const carry = settings.forward && settings.forwardGroups[c] && week<last;
+            selection.push({row,c,action:carry?"carry":"leave"});
+          }
+        }
+      }
+    }
+    const counts = () => ["carry","done","leave"].map(a=>selection.filter(r=>r.action===a).length);
+    const summary = () => {
+      const [carry,done,leave]=counts();
+      $("#q5-totals").textContent = carry+" to carry · "+done+" to complete · "+leave+" to leave";
+      $("[data-action='q5/confirm']").disabled = !carry && !done;
+    };
+    const n=D.add(week,7);
+    panel("Weekly review",`<div class="q5-lead"><div class="q5-date"><b>${P.month(week).slice(0,3)}</b>${week.getUTCDate()}</div>
+      <div><h3>Week ${D.week(week)} · ${ui.range(week)}</h3><small>${selection.length} unfinished · ${week<last?"Next week "+ui.range(n):"Final week"}</small></div></div>
+      ${group(selection.map(({row,c,action},i)=>`<label class="q5-choice">${icon(symbols[c])}<span><b>${esc(row.text)}</b><small>${categories[c]}${c===0?" · "+P.name(date(row.key.slice(0,10))):""}${row.repeat||row.seriesId?" · Repeats":""}</small></span>
+      <select data-review="${i}" aria-label="Action for ${esc(row.text)}">${options([...(week<last?[["carry","Carry"]]:[]),["done","Done"],["leave","Leave"]],action)}</select></label>`).join("") || '<p>No unfinished Dominant or weekly items here.</p>')}
+      <label class="q5-choice">${icon("bell")}<span>Review reminder</span>
+      <select id="q5-reminder">${options([["off","Off"],["sun18","Sunday at 6 pm"],["sun20","Sunday at 8 pm"],["mon07","Monday at 7 am"]],settings.reviewTime)}</select></label>
+      <small>Carry keeps the original on this page. Repeating items already due next week appear once.</small>
+      <div id="q5-totals" role="status"></div>${primary("q5/confirm","Review changes","q-end")}`);
+    summary();
+    for(const el of sheet.querySelectorAll("[data-review]")) el.onchange=()=>{
+      selection[+el.dataset.review].action=el.value;
+      summary();
+    };
+    $("#q5-reminder").onchange=async e=>{
+      settings.reviewTime=e.target.value;
+      await persist(null);
+      if ($("#q5-reminder")) $("#q5-reminder").value=settings.reviewTime;
+    };
+  }
+  function confirmReview() {
+    const changes = selection.filter(x=>x.action!=="leave");
+    if (!changes.length) return;
+    panel("Review changes",group(changes.map(({row,action})=>`<div class="q5-choice">${icon(action==="carry"?"carry":"done")}<span>${esc(row.text)}
+      <small>${action==="carry"?"Carry to "+P.label(D.add(date(row.key.split("/")[0]),7)):"Mark done"}</small></span></div>`).join(""))+
+      primary("q5/apply","Apply "+changes.length+(changes.length===1?" change":" changes"),"q-end"),()=>review(reviewWeek,true));
+  }
+  async function apply() {
+    const chosen = selection.filter(x=>x.action!=="leave");
+    if(!chosen.length) return;
+    const result=await request({op:"review",start:key(reviewWeek),
+      selection:chosen.map(({row,action})=>({...identity(row),action}))});
+    if (result) navigate(chosen.some(x=>x.action==="carry") ? D.add(reviewWeek,7) : reviewWeek,0);
+  }
+
+  // Build an event index per rendered week. Long events starting on earlier
+  // pages only have one editable record. Additional dates link to that record.
+  let spans = new Map();
+  function indexEvents() {
+    spans = new Map();
+    const all = [...items.values()].flat().filter(r=>r.eventKind);
+    if (!all.length) return;
+    const longest = Math.max(...all.map(r=>r.span||1));
+    for(let i=1-longest;i<7;i++){
+      const d=D.add(state.start,i);
+      for(const row of rows(key(d)+"/priority")) {
+        if(!row.eventKind) continue;
+        for(let j=Math.max(0,-i);j<(row.span||1)&&i+j<7;j++){
+          const k=key(D.add(d,j));
+          if(!spans.has(k)) spans.set(k,[]);
+          spans.get(k).push(row);
+        }
+      }
+    }
+  }
+  state.indexEvents=indexEvents;
+  state.eventsFor=id=>spans.get(id)||[];
+  const eventInfo = row => {
+    const start=date(row.key.slice(0,10)), end=D.add(start,(row.span||1)-1);
+    return typeLabel(row.eventKind)+" · "+P.label(start)+((row.span||1)>1?" – "+P.label(end):"");
+  };
+  function events() {
+    eventRows=[...new Set([...spans.values()].flat())];
+    const display=eventRows.map((row,i)=>entryRow("q5/event/"+i, "year",row.text,eventInfo(row))).join("");
+    panel("Dates & events",`<h3>Week ${D.week(state.start)} · ${ui.range(state.start)}</h3>
+      ${group(display || "<p>No special dates this week.</p>")}
+      <h3>Add to the diary</h3>
+      <label class="q5-choice">Starts<input type="date" id="q5-start" min="${key(first)}" max="2099-12-31" value="${key(current())}"></label>
+      ${group(["Birthday","Anniversary","Event"].map(type=>entryRow("q5/new/"+type,"plus",typeLabel(type),type==="Event"?"One day or several days":"Repeats every year")).join(""))}
+      <label class="q5-choice"><span>Show current time</span><input type="checkbox" id="q5-now" ${settings.showNow?"checked":""}></label>`);
+    $("#q5-now").onchange=async e=>{
+      settings.showNow=e.target.checked;
+      await persist(null);
+      if ($("#q5-now")) $("#q5-now").checked=settings.showNow;
+    };
+  }
+  function eventEdit(row) {
+    if (!row) return;
+    const id=row.key.slice(0,10);
+    navigate(date(id));
+    editor(id,"priority",row);
+  }
+  function addEvent(type){
+    const id=$("#q5-start").value;
+    if (!canVisit(date(id))) return showError("Choose a date on the diary pages.");
+    navigate(date(id));
+    editor(id,"priority",null);
+    $("#q5-kind").value=type;
+    $("#q5-kind").onchange();
+  }
+  function bookmark(){
+    const [id,side]=settings.bookmark.split("/");
+    const label=(d,s)=>ui.range(d)+" "+D.add(d,3).getUTCFullYear()+" · "+(+s?"Fri–Sun":"Mon–Thu");
+    panel("Bookmark ribbon",group(
+      (id ? entryRow("q5/jump","week","Open bookmarked week",label(date(id),side)):"")+
+      entryRow("q5/mark","plus",id?"Move ribbon here":"Mark this page",label(state.start,state.side))+
+      (id ? entryRow("q5/remove","close","Remove ribbon"):"")));
+  }
+  async function mark(remove){
+    settings.bookmark=remove?"":key(state.start)+"/"+state.side;
+    if(await persist(null)) closeSheet();
+  }
+  // Add fields inside the existing editor. An occurrence is independent of the template.
+  function fields(row,k) {
+    const form=$("form"), slot=k.split("/")[1];
+    form.querySelector(".q5-fields")?.remove();
+    if (slot==="month") return;
+    const box=document.createElement("div");
+    box.className="q5-fields";
+    const timed=slot.includes(":"), daily=slot==="priority";
+    if(timed) {
+      const mins=Array.from({length:38},(_,i)=>(i+1)*30);
+      box.innerHTML=`<label>Duration<select id="q5-duration">${options(mins.map(m=>[m,m<60?"30 minutes":Math.floor(m/60)+" h"+(m%60?" 30 min":"")]),row?.duration||30)}</select></label>`+
+      (row?`<label class="q5-check"><input type="checkbox" id="q5-complete" ${row.done?"checked":""}>Completed</label>
+       <button type="button" id="q5-copy">Copy to selected date and time</button>`:"");
+    } else {
+      const rules=daily?["Never","Daily","Weekly","Fortnightly","Monthly","Yearly"]:["Never","Weekly","Fortnightly"];
+      const type=row?.eventKind||"";
+      const start=date(k.slice(0,10));
+      box.innerHTML=(daily?`<label>Entry type<select id="q5-kind">${options([["","Dominant"],"Birthday","Anniversary",["Event","All-day event"]],type)}</select></label>
+        <div id="q5-eventopts" ${type?"":"hidden"}><label>Through<input type="date" id="q5-end" min="${key(start)}" max="${key(D.add(start,365))}" value="${key(D.add(start,(row?.span||1)-1))}"></label>
+        <label>Remind me<select id="q5-alert">${options([[0,"On the day"],[1,"1 day before"],[7,"1 week before"],[-1,"Never"]],row?.alertDays??0)}</select></label></div>`:"")+
+        (row?.seriesId ? '<small>Changes apply to this occurrence only.</small>':
+        `<label>Repeat<select id="q5-repeat">${options(rules,row?.repeat||"Never")}</select></label>`);
+    }
+    form.querySelector(".actions").before(box);
+    const copy=$("#q5-copy");
+    if (copy) copy.onclick=()=>{
+      // Keep the keyboard's default form action as Save, even when Copy is visible.
+      copy.type="submit";
+      try { form.requestSubmit(copy); } finally { copy.type="button"; }
+    };
+    if (daily) $("#q5-kind").onchange=()=>{
+      const value=$("#q5-kind").value;
+      $("#q5-eventopts").hidden=!value;
+      if ($("#q5-repeat")) $("#q5-repeat").value=["Birthday","Anniversary"].includes(value)?"Yearly":"Never";
+      if (value) $("#q5-alert").value=value==="Event"?"0":"1";
+    };
+  }
+  function values(cmd,row,submitter) {
+    if ($("#q5-repeat")) cmd.repeat=$("#q5-repeat").value;
+    if ($("#q5-kind")) {
+      cmd.eventKind=$("#q5-kind").value;
+      if (cmd.eventKind) {
+        const days=1+(date($("#q5-end").value)-date(cmd.key.slice(0,10)))/86400000;
+        if (!(days>=1 && days<=366)) return showError("Choose an end date within a year of the start.");
+        cmd.span=days;
+        cmd.alertDays=+$("#q5-alert").value;
+      }
+    }
+    if ($("#q5-duration")) {
+      cmd.duration=+$("#q5-duration").value;
+      cmd.createOnly=!row;
+      cmd.done=!!$("#q5-complete")?.checked;
+      if (submitter?.id==="q5-copy") {
+        if (!cmd.dest || cmd.dest===cmd.key) return showError("Choose a different date or time for the copy.");
+        cmd.op="copy";
+      }
+    }
+    return cmd;
+  }
+
+  const clock = m => String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+  const minutes = () => { const now=new Date(); return now.getHours()*60+now.getMinutes(); };
+  function dayView(day, position) {
+    if (!canVisit(day)) return;
+    currentDay = day;
+    const id=key(day), today=key(D.localDate())===id;
+    const labels=DiaryDecor.holidayLines(day).map(x=>typeof x==="string"?x:x.label).filter(Boolean);
+    const top=`<div class="q5-lead"><div class="q5-date ${today?"is-today":""}">${day.getUTCDate()}</div>
+      <div><h3>${P.name(day)}</h3><small>${P.month(day)} ${day.getUTCFullYear()} · Week ${D.week(day)}</small></div>
+      ${btn("q5/dayPrev",icon("prev"),"q5-arrow","Previous day")}${btn("q5/dayNext",icon("next"),"q5-arrow","Next day")}</div>`;
+    const list=rows(id+"/priority");
+    dayRows=[...list,...state.eventsFor(id).filter(r=>!list.includes(r))];
+    const entries=dayRows.map((r,i)=>`<button type="button" data-action="q5/item/${i}" class="q5-dom ${r.done?"completed":""}">
+      ${icon(r.done?"done":r.eventKind?"year":"todo")}<span ${DiaryWriting.attr(r,settings)}>${esc(r.text)}</span>${r.repeat||r.seriesId?icon("redo"):""}</button>`).join("");
+    const dom=`<div class="q5-dominant">${btn("addNote/"+id+"/priority","Dominant"+icon("plus"),"q5-head","Add Dominant")}${entries}
+      <small>${esc(labels.join(" · "))}</small></div>`;
+    const slots=Array.from({length:38},(_,i)=>{
+      const slot=P.time(i+10), k=id+"/"+slot, row=rows(k)[0];
+      const when=`<time>${slot}</time>`;
+      if(!row) return `<button type="button" data-action="edit/${k}" class="q5-slot" data-slot="${k}">${when}<i></i></button>`;
+      return `<div class="q5-slot" data-slot="${k}">${when}
+       <button type="button" data-action="edit/${k}" class="q5-planned ${row.done?"completed":""}" ${DiaryWriting.attr(row,settings)}>
+        <span>${esc(row.text)}</span>${row.duration>30?"<small>– "+clock((10+i)*30+row.duration)+"</small>":""}</button>
+       <button type="button" data-grip="${k}" aria-label="Move ${esc(row.text)}" data-action="edit/${k}" class="q5-grip">⠿</button></div>`;
+    }).join("");
+    panel("Day view",top+dom+`<div class="q5-hours" data-today="${today}">${slots}<div class="q5-midnight">Midnight · 12 am</div>
+      <div class="q5-hourline" hidden></div></div><small>Drag the dotted handle to move. Tap an appointment to edit or copy.</small>`+
+      primary("q5/week","Show in week"),closeSheet);
+    const hours=$(".q5-hours");
+    hours.scrollTop=position??(today?Math.max(0,Math.floor((minutes()-300)/30))*46:8*46);
+    for (const el of sheet.querySelectorAll("[data-grip]")) bindGrip(el);
+    refresh();
+  }
+  function refresh(){
+    const mins=minutes(), marker=$(".q5-hourline");
+    if(marker){
+      marker.hidden=!settings.showNow||key(currentDay)!==key(D.localDate())||mins<300;
+      marker.style.top=(mins-300)/30*46+23+"px";
+    }
+    for(const mark of paper.querySelectorAll(".q5-now")) {
+      const fraction=(mins/30-Number(mark.dataset.start));
+      mark.style.display=(fraction>=0 && fraction<+mark.dataset.count)?"":"none";
+      mark.setAttribute("transform","translate(0 "+(+mark.dataset.top+fraction*Number(mark.dataset.step))+")");
+    }
+  }
+  function afterDraw(){
+    if (state.annual) return;
+    refresh();
+    if (settings.bookmark && key(state.start)===settings.bookmark.slice(0,10) &&
+        (!state.portrait||state.side===Number(settings.bookmark.at(-1)))) {
+      paper.insertAdjacentHTML("beforeend",btn("bookmark",icon("week"),"q5-ribbon","Bookmark ribbon"));
+    }
+  }
+  setInterval(()=>{ if(!document.hidden) refresh(); },30000);
+
+  // Capture the grip immediately in day view. On paper, leave ordinary swipes
+  // untouched unless the user holds a booked line still for a moment.
+  let move;
+  function cancel(){
+    if(!move) return;
+    clearTimeout(move.timer);
+    move.ghost?.remove();
+    move.target?.classList.remove("q5-target");
+    move=null;
+  }
+  function startMove(el,e,k,ready){
+    cancel();
+    const row=rows(k)[0];
+    if(!row) return;
+    move={el,row,x:e.clientX,y:e.clientY,id:e.pointerId};
+    function start(){
+      if(!move || !el.isConnected) return cancel();
+      ready();
+      const ghost=document.createElement("div");
+      ghost.className="q5-float";
+      ghost.textContent=row.text;
+      ghost.style.left=move.x+"px";
+      ghost.style.top=move.y+"px";
+      document.body.append(ghost);
+      move.ghost=ghost;
+      try { el.setPointerCapture(e.pointerId); } catch {cancel();}
+    }
+    if (el.dataset.grip) start();
+    else move.timer=setTimeout(start,370);
+  }
+  function hold(e,ready) {
+    const el=e.target.closest(".hour-slot");
+    if(el && e.isPrimary) startMove(el,e,el.dataset.action.slice(5),ready);
+  }
+  function drag(e){
+    if(!move||e.pointerId!==move.id) return false;
+    if(!move.ghost){
+      if(Math.hypot(e.clientX-move.x,e.clientY-move.y)>8) cancel();
+      return false;
+    }
+    const inDay=!!move.el.dataset.grip;
+    const at=document.elementFromPoint(e.clientX,e.clientY);
+    const target=at?.closest(inDay?"[data-slot]":".hour-slot");
+    move.target?.classList.remove("q5-target");
+    move.target=target;
+    target?.classList.add("q5-target");
+    move.dest=target && (inDay?target.dataset.slot:target.dataset.action.slice(5));
+    const ghost=move.ghost;
+    ghost.style.left=Math.max(65,Math.min(innerWidth-65,e.clientX))+"px";
+    ghost.style.top=Math.max(65,e.clientY)+"px";
+    ghost.textContent=(move.dest?move.dest.slice(11)+" · ":"")+move.row.text;
+    return true;
+  }
+  function drop(e){
+    if(!move || e.pointerId!==move.id) return false;
+    if(!move.ghost){cancel();return false;}
+    drag(e);
+    const {row,dest,el}=move, day=!!el.dataset.grip;
+    cancel();
+    if(dest && dest!==row.key) {
+      const pos=$(".q5-hours")?.scrollTop;
+      const run=async()=>{
+        const response=await request({op:"save",...identity(row),dest,text:row.text});
+        if (!response) return;
+        draw();
+        if(day){dayView(currentDay,pos);ui.recovery.inlineBar();}
+        else ui.recovery.showBar();
+      };
+      run();
+    }
+    return true;
+  }
+  function bindGrip(el){
+    el.onpointerdown=e=>startMove(el,e,el.dataset.grip,()=>{});
+    el.onpointermove=e=>{if(drag(e))e.stopPropagation();};
+    el.onpointerup=e=>{
+      const changed=move?.dest && move.dest!==move.row.key;
+      if(drop(e) && changed){
+        e.stopPropagation();
+        el.addEventListener("click",evt=>{evt.preventDefault();evt.stopPropagation();},{once:true});
+      }
+    };
+  }
+  function notification(k) {
+    const match=/^(\d{4}-\d\d-\d\d)\/(weeklyReview|event\d+)$/.exec(k);
+    if (!match) return false;
+    const d=date(match[1]);
+    if(canVisit(d)){
+      navigate(d);
+      if(match[2]==="weeklyReview") review(D.monday(d));
+      else dayView(d);
+    }
+    return true;
+  }
+  function handle(kind,arg,n) {
+    if(kind==="weeklyReview") review(state.start);
+    else if(kind==="dayView") dayView(arg ? date(arg) : current());
+    else if(kind==="events") events();
+    else if(kind==="bookmark") bookmark();
+    else if(kind==="q5") {
+      if(arg==="mark"||arg==="remove") mark(arg==="remove");
+      if(arg==="jump") navigate(date(settings.bookmark.slice(0,10)),Number(settings.bookmark.at(-1)));
+      if(arg==="confirm") confirmReview();
+      if(arg==="apply") apply();
+      if(arg==="new") addEvent(n);
+      if(arg==="event") eventEdit(eventRows[n]);
+      if(arg==="item") eventEdit(dayRows[n]);
+      if(arg==="dayNext"||arg==="dayPrev"){
+        const d=D.add(currentDay,arg==="dayNext"?1:-1);
+        if(canVisit(d)) { navigate(d); dayView(d); }
+      }
+      if(arg==="week") navigate(currentDay);
+    } else return false;
+    return true;
+  }
+  return {afterDraw,fields,values,handle,notification,hold,drag,drop,cancel,refresh};
+};

@@ -2134,6 +2134,630 @@ h1 span{font:400 .89em var(--body);letter-spacing:-.02em;color:#647483}
     .page { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .page .hit { display: none; }
 }
+
+/* The paper remains an SVG, including in printed or exported spreads. */
+.page .qw-mark { fill: var(--qw-marker); }
+.page .qw-text .hand { fill: var(--qw-ink); }
+.page :is(.crossed,.carried) .qw-text .hand { fill: var(--q-muted); }
+.list-text[data-writing] span:first-child,
+.native #sheet .edit-item[data-writing],
+.native #sheet .q5-dom span[data-writing],
+.native #sheet .q5-planned[data-writing] > span,
+.qw-picked {
+  color: var(--qw-ink);
+  background: linear-gradient(transparent 15%, var(--qw-marker) 15% 93%, transparent 93%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.native #sheet :is(input,textarea)[data-writing] {
+  color: var(--qw-ink);
+  background: color-mix(in srgb, var(--qw-marker) 70%, var(--q-card));
+}
+.native #sheet .edit-item[data-writing] {
+  font: 400 calc(20px * var(--q-letter))/1.3 var(--q-font);
+}
+.native #sheet .completed .edit-item[data-writing],
+.completed .list-text[data-writing] span:first-child {
+  color: var(--q-muted);
+}
+.qw-complete { text-decoration: line-through; opacity: .8; }
+:root[data-strike=true] #sheet :is(.q5-dom,.q5-planned).completed > span { text-decoration: line-through; }
+:root[data-strike=false] #sheet :is(.q5-dom,.q5-planned).completed > span { text-decoration: none; }
+:root[data-strike=false] :is(.page .crossed .hand,.completed .list-text span:first-child,.qw-complete),
+:root[data-strike=false] #sheet .completed .edit-item {
+  text-decoration: none;
+}
+
+/* Textured leather in the cover preview and around the planner's pages. */
+:root[data-texture="1"] {
+  --qw-grain:
+    repeating-linear-gradient(38deg, #100d152c 0 .8px, transparent 1px 3px),
+    repeating-linear-gradient(142deg, #ffffff29 0 .7px, transparent 1px 3px);
+}
+:root[data-texture="2"] {
+  --qw-grain:
+    radial-gradient(ellipse 2.5px 2px at 2.5px 2px, #fff1 28%, transparent 54%, #09071342 78%, transparent 90%),
+    radial-gradient(ellipse 2.6px 2.2px at 5.6px 5.6px, #fff2, transparent 48%, #09071333 66%, transparent 87%);
+  --qw-tile: 8px 7px;
+}
+:root[data-texture] .screen { background-image: var(--qw-grain, none); background-size: var(--qw-tile, auto); }
+:root[data-texture="0"] #sheet.panel .q-book::before { opacity: .14; }
+:root:is([data-texture="1"],[data-texture="2"]) #sheet.panel .q-book::before {
+  background-image: var(--qw-grain);
+  background-size: var(--qw-tile, auto);
+  opacity: 1;
+  z-index: -1;
+}
+#sheet.panel .q-inner > .q-book[hidden] { display: none; }
+#sheet.panel .q-inner > .q-book { transform: rotate(-4deg); }
+#sheet.panel .q-grid:has([data-action="leather/9"]) {
+  grid-template-columns: repeat(5, minmax(0,1fr));
+  gap: 6px;
+}
+#sheet.panel .q-grid:has([data-action="leather/9"]) button {
+  font-size: clamp(10.5px,3vw,13px);
+  text-align: center;
+}
+.qw-preview {
+  width: min(100%, 254px);
+  padding: 7px 8px 8px;
+  margin: auto;
+  border-radius: 5px 14px 14px 5px;
+  background: var(--q-leather);
+  background-image: var(--qw-grain, none);
+  background-size: var(--qw-tile, auto);
+  box-shadow: 0 7px 13px var(--q-drop);
+}
+.qw-preview .qw-specimen { position: relative; overflow: hidden; }
+.qw-preview h3 { display: flex; align-items: center; justify-content: space-between; padding-block: 8px; }
+.qw-preview h3 small { color: var(--q-muted); font-weight: 400; }
+.qw-preview button:last-of-type { float: right; }
+.qw-leaf {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+  inset: 0;
+  transform-origin: left center;
+  border-radius: 1px 12px 12px 1px;
+  background:
+    linear-gradient(90deg, #291b1524, transparent 8%, transparent 62%, #28191423 88%, #ffffff2e 96%, #2f211a26),
+    repeating-linear-gradient(180deg, transparent 0 30px, var(--q-line) 30px 31px),
+    var(--q-paper);
+  box-shadow: 0 0 20px var(--q-drop);
+}
+.qw-leaf.qw-reverse {
+  transform-origin: right center;
+  border-radius: 12px 1px 1px 12px;
+}
+
+#sheet .qw-controls { gap: 12px; }
+#sheet .qw-controls .q-secondary { gap: 8px; }
+#sheet .qw-controls .q-line,
+#sheet .qw-palette .q-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 14px;
+}
+#sheet .qw-palette .q-line span,
+#sheet .qw-controls output { font-size: 13px; color: var(--q-ink); }
+.qw-specimen {
+  padding: 6px 12px;
+  border: 1px solid var(--q-line);
+  border-radius: 8px 12px 12px 8px;
+  box-shadow: 0 3px var(--q-line);
+  background: var(--q-card);
+}
+.qw-specimen > div {
+  display: grid;
+  grid-template-columns: 39px 1fr;
+  align-items: center;
+  min-height: 35px;
+  border-bottom: 1px dotted var(--q-line);
+  color: var(--q-ink);
+}
+.qw-specimen > div:last-child { border: 0; }
+.qw-specimen .q-icon { width: 16px; height: 16px; }
+.qw-specimen small { font-size: 12px; }
+.qw-specimen span {
+  justify-self: start;
+  font: 400 var(--qw-size, calc(19px * var(--q-letter)))/1.1 var(--q-font);
+  padding-inline: 3px;
+  color: var(--qw-ink);
+}
+#sheet .qw-size {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  gap: 10px;
+  align-items: center;
+}
+#sheet #qw-size { height: 44px; padding: 0; margin: 0; background: none; border: 0; }
+#sheet .qw-size button, #sheet .qw-default {
+  height: 44px;
+  background: var(--q-wash);
+  color: var(--q-ink);
+  border-radius: 11px;
+}
+#sheet .qw-default { width: 100%; margin-top: 7px; }
+.qw-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border: 1px solid var(--q-line);
+  border-radius: 12px;
+  min-height: 48px;
+  text-align: left;
+  font-size: 14px;
+}
+.qw-toggle i {
+  border-radius: 14px;
+  background: var(--q-muted);
+  width: 41px;
+  flex: none;
+  padding: 3px;
+}
+.qw-toggle i::after {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 100%;
+  background: var(--q-card);
+}
+.qw-toggle[aria-checked=true] i { background: var(--q-ink); }
+.qw-toggle[aria-checked=true] i::after { margin-left: auto; }
+.qw-colours {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  align-items: center;
+  margin-top: 3px;
+}
+.qw-colours button { min-height: 44px; min-width: 0; }
+.qw-swatch {
+  width: min(74%, 35px);
+  aspect-ratio: 1;
+  background: var(--qw-paint);
+  color: var(--q-paper);
+  display: grid;
+  place-items: center;
+  border-radius: 100%;
+  border: 1px solid var(--q-line);
+}
+.qw-markers .qw-swatch { border-radius: 9px; color: var(--q-text); }
+.qw-colours [aria-pressed=true] .qw-swatch {
+  outline: 2px solid var(--q-ink);
+  outline-offset: 2px;
+}
+.qw-colours .qw-none {
+  background: linear-gradient(135deg, transparent 46%, var(--q-muted) 47% 53%, transparent 54%);
+}
+.qw-none .q-icon { display: none; }
+.qw-swatch .q-icon { width: 18px; height: 18px; stroke-width: 2.4; }
+.qw-edit { grid-column: 1/-1; min-width: 0; }
+.qw-edit .qw-palette { margin-top: 12px; }
+.qw-tools {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr;
+  gap: 3px;
+  color: var(--q-ink);
+}
+.qw-tools button {
+  min-height: 43px;
+  gap: 5px;
+  border: 1px solid var(--q-line);
+  border-radius: 10px;
+  font-size: 14px;
+}
+.qw-tools button:is([aria-pressed=true],[aria-expanded=true]) {
+  background: var(--q-wash);
+  border-color: var(--q-ink);
+  font-weight: 600;
+}
+.qw-tools .q-icon { width: 17px; height: 17px; }
+.qw-tools [aria-pressed=true] .qw-pin { fill: currentColor; }
+.qw-dot, .qw-sample { width: 14px; height: 14px; border-radius: 50%; }
+.qw-sample { width: 17px; border-radius: 3px; border: 1px solid var(--q-line); transform: skew(-8deg); }
+@media (max-width: 360px) {
+  .qw-tools button { font-size: 13px; gap: 3px; }
+  .qw-swatch { width: 70%; }
+}
+
+#sheet.panel .qf-search, #sheet.panel .qf-routine {
+  gap: 12px;
+  min-width: 0;
+}
+#sheet.panel .qf-bar { position: relative; display: flex; align-items: center; }
+#sheet.panel .qf-bar .q-icon {
+  position: absolute;
+  left: 11px;
+  color: var(--q-ink);
+  pointer-events: none;
+}
+#sheet.panel .qf-bar input { padding-left: 40px; min-height: 47px; }
+.qf-filters {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 8px;
+}
+.qf-filters[hidden] { display: none; }
+#sheet.panel .qf-filters :is(input,select), #sheet.panel #qf-target {
+  min-height: 44px;
+  padding: 6px 7px;
+  font-size: 14px;
+  color: var(--q-ink);
+  border-radius: 12px;
+}
+#sheet.panel #qf-tabs { flex: none; }
+#sheet.panel #qf-tabs button { height: 42px; font-size: 14px; }
+#sheet.panel #qf-tabs button[aria-pressed=true] { background: var(--q-ink); color: var(--q-paper); }
+#sheet.panel :is(#hits,#qf-selection) > .q-line { min-height: 44px; font-size: 15px; }
+.qf-results {
+  overflow: hidden;
+  background: var(--q-card);
+  border: 1px solid var(--q-line);
+  border-radius: 15px;
+}
+.qf-row { display: flex; border-bottom: 1px solid var(--q-line); }
+.qf-row:last-child { border-bottom: none; }
+#sheet.panel .qf-results .q-row {
+  min-width: 0;
+  width: 100%;
+  padding: 10px;
+  gap: 9px;
+  line-height: 1.25;
+  font-size: 15px;
+}
+#sheet.panel .qf-results .qf-row .q-row {
+  flex: 1;
+  padding-right: 0;
+  border: none;
+}
+#sheet.panel .qf-results .q-row:last-child { border: none; }
+.qf-pin {
+  width: 45px;
+  min-height: 46px;
+  color: var(--q-muted);
+}
+.qf-pin .q-icon { width: 18px; height: 18px; transform: rotate(38deg); }
+.qf-pin[aria-pressed=true] { color: var(--q-ink); }
+.qf-pin[aria-pressed=true] .q-icon { fill: currentColor; transform: rotate(63deg); }
+.qf-pinned { background: var(--q-wash); }
+.qf-results strong[data-writing] {
+  color: var(--qw-ink);
+  background: var(--qw-marker);
+}
+:root[data-strike=true] .qf-done strong { text-decoration: line-through; }
+.qf-link { margin-top: auto; display: flex; justify-content: center; }
+#sheet.panel .qf-link .q-textact { gap: 8px; font-size: 14px; }
+.qf-nav {
+  display: grid;
+  grid-template-columns: 45px minmax(0,1fr) 45px;
+  align-items: center;
+  gap: 8px;
+  max-width: 310px;
+  margin: 12px auto 0;
+  width: 100%;
+  text-align: center;
+  font-size: 14px;
+  color: var(--q-ink);
+}
+.qf-nav button { min-height: 45px; border-radius: 50%; }
+.qf-weeks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 12px;
+  gap: 7px;
+  border-radius: 14px;
+  background: var(--q-wash);
+  color: var(--q-muted);
+  font-size: 13px;
+}
+.qf-weeks > div { flex: 1; }
+.qf-weeks > div:last-child { text-align: right; }
+.qf-weeks strong {
+  display: block;
+  margin-top: 5px;
+  font-size: 15px;
+  color: var(--q-ink);
+}
+.qf-routine .qf-nav { margin-top: 0; }
+#sheet.panel .qf-blocked {
+  background: color-mix(in srgb, var(--q-today) 8%, var(--q-card));
+  color: var(--q-muted);
+}
+#sheet.panel .qf-blocked > svg:last-child, #sheet.panel .qf-blocked .q-caption {
+  color: var(--q-today);
+}
+.qf-pick i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 21px;
+  height: 21px;
+  border-radius: 6px;
+  border: 1px solid var(--q-line);
+}
+.qf-pick i .q-icon { width: 17px; height: 17px; }
+.qf-pick[aria-pressed=true] i {
+  color: var(--q-paper);
+  background: var(--q-ink);
+  border-color: var(--q-ink);
+}
+#qf-copy { margin-top: auto; }
+#qf-copy .q-primary { width: 100%; }
+#qf-copy .q-primary:disabled { opacity: .6; }
+@media (max-width: 360px) {
+  #sheet.panel .qf-search, #sheet.panel .qf-routine { padding-inline: 11px; }
+  #sheet.panel .qf-results .q-row { padding-left: 8px; gap: 7px; font-size: 14px; }
+  #sheet.panel #qf-tabs button { font-size: 13px; }
+}
+
+/* Backup health and the replayable tour use the current diary palette. */
+#sheet.panel .qh-status .qr-head i {
+  color: var(--qr-good);
+  background: color-mix(in srgb, var(--qr-good) 11%, var(--q-paper));
+}
+#sheet.panel .qh-attention .qr-head i {
+  color: var(--q-today);
+  background: var(--q-todaywash);
+}
+.qh-dates {
+  display: flex;
+  justify-content: space-evenly;
+  border-block: 1px solid var(--q-line);
+  padding: 12px 0;
+}
+.qh-dates > span {
+  display: grid;
+  gap: 7px;
+  justify-items: center;
+  text-align: center;
+  font-size: clamp(11px, 3.1vw, 14px);
+  color: var(--q-muted);
+}
+.qh-dates i {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--qr-good) 12%, var(--q-paper));
+  color: var(--qr-good);
+}
+.qh-dates .qh-missed {
+  color: var(--q-today);
+  background: var(--q-todaywash);
+}
+.native .qh-dates .q-icon { width: 16px; height: 16px; }
+.qh-preview {
+  display: grid;
+  gap: 7px;
+  padding: 16px;
+  line-height: 1.4;
+  box-shadow: 0 6px 14px var(--q-drop);
+}
+.qh-preview > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--q-ink);
+  font-size: 14px;
+}
+.qh-file {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--q-line);
+}
+.qh-file:last-child { border-bottom: 0; }
+#sheet.panel .qr-group .qh-file .q-row {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  padding-right: 3px;
+}
+#sheet.panel .qh-file .q-textact { min-height: 46px; min-width: 60px; }
+.qh-guide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+  flex: 1 0 auto;
+}
+#sheet.panel .qh-guide h3 { margin: 0; font-size: 22px; line-height: 1.25; }
+#sheet.panel .qh-guide p {
+  margin: 0;
+  max-width: 32ch;
+  color: var(--q-muted);
+  font-size: 16px;
+  line-height: 1.4;
+}
+#sheet.panel .qh-sketch { width: 100%; max-width: 350px; padding: 0; }
+#sheet.panel .qh-sketch svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  stroke: none;
+  fill: var(--q-text);
+}
+.qh-sketch text { font: 14px Diary, sans-serif; }
+.qh-sketch .qh-pen { font: 17px QVPatrick, cursive; fill: var(--q-writing); }
+.qh-sketch .qh-num { font: 700 20px Figure, sans-serif; }
+.qh-steps { display: flex; gap: 4px; }
+#sheet.panel .qh-steps button { width: 44px; height: 44px; }
+.qh-steps span {
+  width: 9px;
+  height: 9px;
+  border-radius: 10px;
+  background: var(--q-rule);
+}
+.qh-steps [aria-pressed=true] span { width: 26px; background: var(--q-ink); }
+.qh-nav { display: flex; gap: 10px; }
+.qh-nav button { flex: 1; }
+#sheet.panel .qh-nav button.q-secondary { flex: .66; }
+
+/* Android actions live alongside the entry they concern. */
+.native #sheet.panel .q-aw-large {
+  height: auto;
+  min-height: 220px;
+  padding-block: 18px;
+}
+.native #sheet.panel .q-aw-large .q-aw-sheet { height: auto; min-height: 184px; }
+.native #sheet .qa-widget-open {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  text-align: left;
+  gap: 14px;
+  min-height: 92px;
+  padding-bottom: 8px;
+}
+.native #sheet .q-aw-large .q-aw-foot { gap: 4px; }
+.native #sheet .q-aw-large .q-aw-foot > span { flex: 1; }
+.native #sheet .q-aw-large .q-aw-foot button {
+  background: var(--q-wash);
+  color: var(--q-ink);
+  font-size: 14px;
+  font-weight: 600;
+  height: 44px;
+  min-width: 44px;
+  border-radius: 22px;
+  padding: 0 10px;
+  flex: none;
+}
+.native #sheet :is(.qa-tools, .qa-contacts, .qa-delays) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+  grid-column: 1 / -1;
+}
+.native #sheet .qa-contacts { flex-basis: 100%; }
+.native #sheet .qa-contacts:empty { display: none; }
+.native #sheet :is(.qa-tools, .qa-delays) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 18px;
+  font-size: 15px;
+  background: var(--q-wash);
+  color: var(--q-ink);
+  padding: 5px 13px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.native #sheet .qa-contacts button {
+  justify-content: flex-start;
+  border: 1px solid var(--q-line);
+  background: var(--q-card);
+  text-align: left;
+}
+.native #sheet .qa-tools .q-icon { width: 19px; height: 19px; }
+.native #sheet #qa-add .date-time {
+  grid-template-columns: minmax(0, 1fr) minmax(142px, 1.1fr);
+  margin: 0;
+  align-items: end;
+}
+.native #sheet #qa-add #qa-timed[hidden] { display: none; }
+.native #sheet #qa-add #qa-timed label:last-child {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+}
+.native #sheet #qa-urgent { width: 20px; height: 20px; }
+.native #sheet #qa-add [role="status"] { margin: 0; }
+.native #sheet .qa-reminders {
+  background: var(--q-card);
+  border-radius: 16px;
+  border: 1px solid var(--q-line);
+}
+.native #sheet .qa-reminders > * {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 14px;
+  min-height: 50px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  gap: 12px;
+}
+.native #sheet .qa-reminders > * + * { border-top: 1px solid var(--q-line); }
+.native #sheet .qa-reminders b { color: var(--q-ink); flex: none; }
+.native #sheet .qa-delays button { flex: 1 0 40%; }
+@media (max-width: 340px) {
+  .native #sheet #qa-add .date-time { grid-template-columns: minmax(0, 1fr); }
+}
+
+.native #sheet .q5 {display:flex; flex-direction:column; gap:15px; min-height:calc(100% - 56px); font-size:16px}
+#sheet .q5 h3 {color:var(--q-ink);font-size:19px;margin:0}
+.q5 small,.q5-caption {display:block;font:14px/1.3 var(--body);color:var(--q-muted);margin-top:3px}
+.q5-group {background:var(--q-card);border:1px solid var(--q-line);border-radius:18px;overflow:hidden;padding:0 12px}
+.q5-group .q-row:last-child,.q5-group .q5-choice:last-child {border-bottom:0}
+.native #sheet .q5 .q5-choice,.q5-lead {display:flex;justify-content:space-between;line-height:1.2;align-items:center;gap:10px;padding:11px 0;min-height:50px}
+.q5-choice {border-bottom:1px solid var(--q-line);overflow-wrap:anywhere}
+#sheet .q5-choice span,.q5-lead>div:nth-child(2) {flex:1;min-width:0}
+.q5-choice svg,.q5-arrow svg,.q5-dom svg,.q5-head svg {color:var(--q-ink);width:21px;height:21px;flex:none}
+.native #sheet .q5-choice :is(select,input[type=date]) {width:auto;max-width:58%;padding:8px 5px;min-height:40px;border:0;background:var(--q-wash);color:var(--q-ink)}
+.native #sheet .q5 input[type=checkbox],.native #sheet .q5-fields input[type=checkbox] {width:21px;min-height:21px;height:21px}
+.q5-date {width:52px;height:55px;border:1px solid var(--q-line);border-radius:8px;background:var(--q-card);color:var(--q-ink);display:grid;place-items:center;font:bold 26px Figure;overflow:hidden}
+.q5-date b {background:var(--q-base);color:var(--q-basefg);width:100%;font:13px/18px var(--body);text-align:center;text-transform:uppercase}
+.q5-date.is-today {background:var(--q-today);color:var(--q-paper);border:0;border-radius:50%;height:52px}
+.q5-arrow {min-width:38px;height:44px;display:grid;place-items:center}
+#q5-totals {color:var(--q-ink);font-size:15px;font-weight:600}
+#sheet .q5 .q-primary {margin-top:auto;flex-shrink:0}
+#sheet .q5 button:disabled {opacity:.55}
+#sheet .q5-fields .q5-check {justify-content:flex-start}
+#sheet .q5-choice span b {color:var(--q-text);font-size:16px}
+#sheet .q5-choice>svg {padding:6px;background:var(--q-wash);border-radius:10px;box-sizing:content-box}
+#sheet .q5-choice select {font-weight:600}
+#sheet .q5-group .q5-choice {min-height:66px}
+#sheet .q5-choice b {display:block}
+.native #sheet .q5 .q5-choice input[type=checkbox] {appearance:auto}
+#sheet .q5 .q5-dom,#sheet .q5 .q5-planned {justify-content:flex-start}
+.q5-fields {grid-column:1/-1;display:grid;gap:8px}
+#sheet .q5-fields label {display:flex;align-items:center;gap:10px;color:var(--q-ink);font-size:15px;justify-content:space-between}
+#sheet .q5-fields label :is(select,input[type=date]) {width:65%;min-height:40px}
+#q5-eventopts:not([hidden]) {display:grid;gap:8px}
+#q5-copy {width:100%;background:var(--q-wash);color:var(--q-ink);border-radius:12px;text-align:center;min-height:44px}
+#sheet .q5-dominant {background:var(--q-card);border:solid var(--q-line);border-width:0 0 1px 1px;padding:4px 10px}
+.q5-head,.q5-dom {width:100%;display:flex;align-items:center;min-height:38px;gap:9px;text-align:left}
+.q5-head {justify-content:space-between;color:var(--q-ink)}
+.q5-dom span {min-width:0;flex:1;overflow-wrap:anywhere;font:calc(20px * var(--q-letter)) var(--q-font);color:var(--qw-ink);background:var(--qw-marker)}
+.q5-dominant small {text-align:right;color:var(--qt-hol)}
+.q5-hours {position:relative;height:clamp(205px,48dvh,570px);overflow-y:auto;overscroll-behavior:contain;background:var(--q-card);border-top:1px solid var(--q-line);border-bottom:1px solid var(--q-line)}
+.q5-slot {display:flex;align-items:center;width:100%;gap:5px;height:46px;color:var(--q-muted);padding:0 3px}
+.q5-slot time {font-size:14px;min-width:43px;text-align:right;padding-right:3px}
+.q5-slot i {flex:1;border-bottom:1px dotted var(--q-line)}
+.q5-slot:nth-child(odd) i {border-bottom-style:solid}
+.q5-planned {text-align:left;display:flex;align-items:center;gap:4px;min-width:0;flex:1;border-radius:8px 0 0 8px;border-left:4px solid var(--qw-ink);height:42px;background:var(--q-wash);padding:0 7px}
+.q5-planned span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--qw-ink);background:var(--qw-marker);font:calc(18px * var(--q-letter)) var(--q-font)}
+.q5-planned small {margin-left:auto;white-space:nowrap;font-size:12px}
+[data-strike=true] .q5 .completed span {text-decoration:line-through}
+.q5-grip {font-size:24px;color:var(--q-ink);min-width:42px;height:42px;background:var(--q-wash);border-radius:0 8px 8px 0;touch-action:none;user-select:none}
+.q5-midnight {text-align:right;color:var(--q-muted);font-size:13px;padding:6px 10px}
+.q5-float {position:fixed;z-index:1500;max-width:min(220px,70vw);pointer-events:none;padding:8px 14px;border-radius:14px;transform:translate(-50%,-120%);box-shadow:0 5px 20px #0003;background:var(--q-base);color:var(--q-basefg);text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.q5-now,.q5-hourline {pointer-events:none;color:var(--q-today)}
+.q5-hourline {position:absolute;left:48px;right:0;height:2px;background:currentColor}
+#paper .q5-target,.q5-hours .q5-target {fill:var(--q-ink);fill-opacity:.2;background:var(--q-wash)}
+#paper .q5-ribbon {position:absolute;right:5px;top:0;background:light-dark(#086965,#82e2d3);color:var(--q-paper);width:33px;height:40px;clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%);display:grid;place-items:center;padding-bottom:5px}
+.q5-ribbon svg {width:19px;height:19px}
+.native.portrait #paper .q5-ribbon {right:auto;top:auto;bottom:0;left:calc(50% - 16px);transform:rotate(180deg);height:22px}
+.native.portrait .q5-ribbon svg {height:14px}
+.native #sheet form:has(.q5-fields) .actions {grid-column:1/-1;position:sticky;bottom:0;z-index:1;background:var(--q-paper);padding:4px 0}
+@media(max-width:360px){.q5-lead,.q5-choice{gap:6px}.q5-choice svg{width:16px}.native #sheet .q5-choice select{font-size:14px}}
 </style>
 </head>
 <body>
@@ -2475,7 +3099,7 @@ globalThis.DiaryDecor = (() => {
     // Batch writes around the measurements so a full diary or a long PDF
     // does not trigger one layout pass for every appointment.
     let ctx;
-    const constrained = [];
+    const constrained = [], markers = [];
     for (const el of entries) el.removeAttribute("textLength");
     for (const el of entries) {
       if (!el.isConnected) continue;
@@ -2486,8 +3110,11 @@ globalThis.DiaryDecor = (() => {
         ctx.font = css.fontSize + " " + css.fontFamily;
         measured = ctx.measureText(el.textContent).width;
       }
+      if (el.previousElementSibling?.classList.contains("qw-mark"))
+        markers.push([el.previousElementSibling, Math.min(measured, +el.dataset.width) + 2]);
       if (measured > Number(el.dataset.width)) constrained.push(el);
     }
+    for (const [bar,w] of markers) bar.setAttribute("width",w);
     for (const el of constrained) el.setAttribute("textLength", el.dataset.width);
   }
   return { holidayKeys, holidayLabel, holidayLines, isPublic, isVacation,
@@ -2553,7 +3180,11 @@ globalThis.Paper = (() => {
     const star = mark ? '<path transform="translate(' + x + " " + (y-12) + ')" fill="' + todayInk +
       '" d="M6 0 7.6 4.1 12 4.6 8.6 7.5 9.7 12 6 9.4 2.3 12 3.4 7.5 0 4.6 4.4 4.1Z"/>' : "";
     const gap = mark ? 15 : 0;
-    return star + writing(st, x + gap, y, st.read(slot), w - gap, size, tilt);
+    const row = st.rows?.(slot)?.[0] ?? {text:st.read(slot)};
+    let ink = globalThis.DiaryWriting ? DiaryWriting.svg(st,row,x+gap,y,w-gap,size,tilt,writing)
+      : writing(st, x + gap, y, row.text, w - gap, size, tilt);
+    if (row.done) ink = '<g class="crossed">'+ink+'</g>';
+    return star + ink;
   }
 
   function dominant(st, x, y, w) {
@@ -2566,7 +3197,8 @@ globalThis.Paper = (() => {
     const countWidth = more ? 7 + 10 * more.length : 0;
     const carried = row.carried && !row.done;
     const width = w - countWidth - (carried ? 22 : 0);
-    let ink = writing(st, x, y, row.text.replace(/\s+/g, " "), width, size, tilt);
+    let ink = globalThis.DiaryWriting ? DiaryWriting.svg(st,row,x,y,width,size,tilt,writing) :
+      writing(st, x, y, row.text.replace(/\s+/g, " "), width, size, tilt);
     if (row.done || carried) ink = '<g class="' + (row.done ? "crossed" : "carried") + '">' + ink + "</g>";
     if (carried) {
       ink += '<path d="M' + (x + w - countWidth - 18) + ' ' + (y - size*.3) +
@@ -2579,7 +3211,12 @@ globalThis.Paper = (() => {
 
   // Keep the original /priority key so existing diary entries stay attached to their dates.
   function priorityLines(st, key, x, y, w, size, capacity, firstY = y) {
-    const rows = st.priorityItems?.(key);
+    let rows = st.priorityItems?.(key);
+    if (rows && st.eventsFor && key.endsWith("/priority")) {
+      const events = st.eventsFor(key.slice(0,10)).map(r=>({...r,
+        text:(r.key===key ? r.eventKind==="Birthday"?"☆ ":r.eventKind==="Anniversary"?"♡ ":"◆ ":"↳ ")+r.text}));
+      rows = [...events,...rows.filter(r=>!r.eventKind)];
+    }
     if (!rows) return writing(st, x, y, st.read(key), w, size);
     const top = rows.length > 1 ? firstY : y;
     return rows.slice(0, capacity).map((row, i) =>
@@ -2672,7 +3309,18 @@ globalThis.Paper = (() => {
       text(x + col - 6, headerY, counter(d), 12, "blue", "end") +
       annotation(st, labels, x+col-6, headerY-(st.portrait?15:11), !st.portrait) +
       priorityLines(st, key + "/priority", x + 9, st.portrait ? 119 : 116, col - 17, st.portrait ? 26 : 21, lines);
-    s += hit(x, 9, col, A.firstHour(st)-15, "edit/" + key + "/priority", dayLabel(st,d) + " · Dominant or appointment");
+    const top = st.settings && !st.pdf ? 79 : 9;
+    if (top>9) s += hit(x,9,col,top-9,"dayView/"+key,"Open "+label(d));
+    s += hit(x, top, col, A.firstHour(st)-6-top, "edit/" + key + "/priority", dayLabel(st,d) + " · Dominant or appointment");
+    if (st.rows) {
+      for (let h=10;h<start+count;h++) {
+        const length=st.rows(key+"/"+time(h))[0]?.duration;
+        if (!length || length<=30 || h+length/30<=start) continue;
+        const y=first+Math.max(h-start,0)*step;
+        const height=step*(Math.min(h+length/30,start+count)-Math.max(h,start));
+        s+='<g class="q5-duration" pointer-events="none" opacity=".16">'+rect(x+18,y-step*.52,col-24,height,blue,5)+'</g>';
+      }
+    }
     for (let i = 0; i < count; i++) {
       const half = start+i, slot = time(half), slotKey = key+"/"+slot;
       const hour = Math.floor(half/2), full = half%2 === 0;
@@ -2694,6 +3342,11 @@ globalThis.Paper = (() => {
           inkSize, full ? -1.1 : .6);
       }
       s += hit(x, y-Math.min(17,.6*step), col, step, "edit/"+slotKey, label(d)+" "+slot, true, "hour-slot");
+    }
+    if (st.settings && st.settings.showNow!==false && isToday(st,d)) {
+      s+='<g class="q5-now" data-start="'+start+'" data-count="'+count+'" data-top="'+first+'" data-step="'+step+
+         '" style="display:none"><path d="M'+x+' 0h'+(col-3)+'" stroke="currentColor" stroke-width="2"/>'+
+         '<circle cx="'+(x+4)+'" cy="0" r="5" fill="currentColor"/></g>';
     }
     if (start + count === 48) {
       s += text(x+6, end+3, "24", st.portrait ? 17 : 13, "blue", "middle");
@@ -2804,6 +3457,7 @@ globalThis.Paper = (() => {
         line(left + col + 4, st.h - 25, left + col*2 - 53, st.h - 25, "light-rule") +
         text(left + col*2 - 9, st.h - 23, counter(d), 12, "blue", "end") +
         hit(left, bottom, col*2 - 8, st.h-bottom-18, "edit/" + key + "/priority", title);
+      if(st.settings && !st.pdf) s+=hit(left,bottom,col,st.h-bottom-18,"dayView/"+key,"Open "+label(d));
     }
     const perColumn = Math.ceil(count/4);
     const step = (st.h - bottom - 26) / Math.max(perColumn, st.pdf ? 10 : 5);
@@ -2868,12 +3522,12 @@ globalThis.Paper = (() => {
       const left = inset + col*portraitWidth/2, width = span*portraitWidth/2;
       const placement = `left:${100*left/750}%;width:${100*width/750}%;top:${100*y/st.h}%;height:${100*height/st.h}%`;
       const contents = rows.map(row => {
-        const id = escape(row.id ?? "");
+        const id = escape(row.id ?? (row.seriesId?"s"+row.seriesId:""));
         const check = i === 2 && id ? `<button class="list-check" role="checkbox" aria-checked="${!!row.done}" ` +
           `aria-label="${row.done ? "Reopen" : "Complete"} ${escape(row.text)}" data-action="checkNote/${key}/${id}"><span></span></button>` : "";
         const carried = row.carried ? '<span class="list-carried" aria-label="Carried forward">↗</span>' : "";
         return `<div class="list-row${row.done ? " completed" : ""}">${check}` +
-          `<button class="list-text" data-action="openNote/${key}/${id}"><span>${escape(row.text)}</span>${carried}</button></div>`;
+          `<button class="list-text" ${globalThis.DiaryWriting?.attr(row,st.settings)??""} data-action="openNote/${key}/${id}"><span>${escape(row.text)}</span>${carried}</button></div>`;
       }).join("");
       return `<section class="week-list${col ? " split" : ""}${blocks.length > 2 ? " compact" : ""}" ` +
         `data-list="${i}" aria-label="${label}" style="${placement}">` +
@@ -3007,6 +3661,1379 @@ globalThis.Paper = (() => {
 
 </script>
   <script>
+// Palette indices are stable in both SQLite entries and portable archives.
+// Zero on an entry means inherited ink / no marker. A favourite marker is
+// only applied when the writer asks for it, never to the whole diary.
+globalThis.DiaryWriting = (() => {
+  const inks = [null,
+    ["Fountain blue", "#133e83", "#b6d3ff"], ["Black", "#262934", "#faf8ed"],
+    ["Burgundy", "#832245", "#ffbed3"], ["Forest", "#12583f", "#96f0cb"],
+    ["Violet", "#69398c", "#ddc3ff"], ["Copper", "#923908", "#ffc59e"]
+  ];
+  const markers = [null,
+    ["None", "transparent", "transparent"], ["Yellow", "#fff095", "#524310"],
+    ["Green", "#b4efc5", "#174531"], ["Pink", "#ffc9de", "#532b41"],
+    ["Blue", "#c2e2ff", "#1c3a54"], ["Lilac", "#e3c9ff", "#3e2d5b"]
+  ];
+  const defaults = { letterSize: 19, ink: 1, highlight: 2, strikethrough: true };
+  const bounded = (n, min, max, fallback) => Number.isInteger(n) && n >= min && n <= max ? n : fallback;
+  const colour = ([, day, night]) => "light-dark(" + day + "," + night + ")";
+  const pin = '<svg class="q-icon qw-pin" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M7 3h10v2l-2 1v5l3 3v2H6v-2l3-3V6L7 5ZM12 16v6"/></svg>';
+  function load(s, value) {
+    s.letterSize = bounded(value.letterSize, 15, 23, defaults.letterSize);
+    s.ink = bounded(value.ink, 1, 6, defaults.ink);
+    s.highlight = bounded(value.highlight, 1, 6, defaults.highlight);
+    s.strikethrough = value.strikethrough !== false;
+    s.texture = bounded(value.texture, 0, 2, 0);
+    s.pageTurn = value.pageTurn !== false;
+  }
+  function apply(s, faceScale) {
+    const root = document.documentElement;
+    root.dataset.texture = bounded(s.texture, 0, 2, 0);
+    root.dataset.strike = s.strikethrough !== false;
+    root.dataset.pageTurn = s.pageTurn !== false;
+    root.style.setProperty("--qw-scale", faceScale);
+    root.style.setProperty("--q-letter", faceScale * (s.letterSize || 19) / 19);
+    root.style.setProperty("--q-writing", colour(inks[s.ink] || inks[1]));
+  }
+  function colours(row, s) {
+    return "--qw-ink:" + colour(inks[row?.ink] || inks[s?.ink] || inks[1]) +
+      ";--qw-marker:" + colour(markers[row?.highlight] || markers[1]);
+  }
+  function attr(row, s) {
+    return 'data-writing style="' + colours(row, s) + '"';
+  }
+  function decorate(el, row, s) {
+    el.setAttribute("data-writing", "");
+    for (const style of colours(row, s).split(";")) {
+      const [name, value] = style.split(":");
+      el.style.setProperty(name, value);
+    }
+  }
+
+  // Retain the original paper's fitting, truncation and font metrics.
+  // The marker is refined to the actual glyph width by DiaryDecor.fit.
+  function svg(st, row, x, y, width, size = 24, tilt = -2, writing) {
+    if (!row?.text || width <= 0) return "";
+    const text = row.text.replace(/\s+/g, " ");
+    if (!st.settings) return writing(st, x, y, text, width, size, tilt);
+    // Leave space between baselines when a box has several lines.
+    const actual = size * (1 + ((st.settings.letterSize || 19) - 19) * .035);
+    const ink = writing(st, x, y, text, width, actual, tilt);
+    const marker = row.highlight > 1 ?
+      `<rect class="qw-mark" x="${x - 1}" y="${y - actual * .74}" width="${Math.min(width, actual * .45 * text.length)}" height="${actual * .85}" rx="2"/>` : "";
+    return '<g class="qw-text" ' + attr(row, st.settings) + '>' + marker + ink + "</g>";
+  }
+
+  function palette(field, index, icon, editing = false) {
+    const pen = field === "ink", choices = pen ? inks : markers;
+    const caption = pen ? "Ink colour" : "Highlighter";
+    const swatches = choices.slice(1).map((entry, n) => {
+      const i = n + 1, selected = i === index;
+      const action = editing ? 'data-paint="' + field + '" data-index="' + i + '"' :
+        'data-action="ink/' + field + '/' + i + '"';
+      return `<button type="button" aria-label="${caption} · ${entry[0]}" ${action} aria-pressed="${selected}">
+        <span class="qw-swatch${!pen && i === 1 ? " qw-none" : ""}" style="--qw-paint:${colour(entry)}">${selected ? icon : ""}</span></button>`;
+    }).join("");
+    return `<div class="qw-palette ${pen ? "qw-pens" : "qw-markers"}">
+      <div class="q-line"><strong>${caption}</strong><span>${choices[index]?.[0] || "Diary default"}</span></div>
+      <div class="qw-colours" role="group" aria-label="${caption}">${swatches}</div></div>`;
+  }
+  function toggle(command, label, checked) {
+    return `<button type="button" class="qw-toggle" data-action="ink/${command}" role="switch"
+      aria-checked="${checked}">${label}<i></i></button>`;
+  }
+  function controls(s, btn, icon) {
+    const n = s.letterSize;
+    return `<div class="q-group qw-controls">
+      <div class="qw-specimen" style="${colours(s, s)}">
+        <div><small>9:00</small><span>Studio meeting</span></div>
+        <div><small>10:30</small><span class="qw-picked">Pick up prints</span></div>
+        <div>${icon("done")}<span class="qw-complete">Return books</span></div>
+      </div>
+      <div class="q-line"><label for="qw-size"><strong>Writing size</strong></label><output for="qw-size">${n} pt</output></div>
+      <div class="qw-size">${btn("ink/size/-1", "A−", "", "Smaller writing")}
+      <input id="qw-size" type="range" min="15" max="23" step="1" value="${n}">
+      ${btn("ink/size/1", "A+", "", "Larger writing")}</div>
+      ${palette("ink", s.ink, icon("check"))}
+      ${palette("highlight", s.highlight, icon("check"))}
+      <span class="q-caption">Choose a favourite highlighter, then tap Highlight when writing an entry.</span>
+      ${toggle("strike", "Cross out completed items", s.strikethrough)}
+      ${btn("ink/reset", icon("undo") + "Restore writing defaults", "q-secondary")}</div>`;
+  }
+  function cover(s, btn) {
+    return `<div class="q-group qw-controls"><h3>Leather texture</h3>
+      <div class="q-segments">${["Smooth", "Crosshatch", "Pebbled"].map((name, i) =>
+        btn("ink/texture/" + i, name, "", "", s.texture === i)).join("")}</div>
+      ${toggle("turn", "Page turn animation", s.pageTurn)}
+      ${s.pageTurn ? btn("ink/preview", "Preview page turn", "q-secondary") : ""}
+      </div>`;
+  }
+  function turn(dir, el = document.getElementById("paper")) {
+    if (!el?.animate || document.documentElement.dataset.pageTurn !== "true" ||
+        matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Turn a lightweight paper leaf above the already positioned page.
+    // The writing, scroll offsets and hit boxes stay stationary underneath.
+    el.querySelector(".qw-leaf")?.remove();
+    const leaf = document.createElement("i");
+    leaf.className = "qw-leaf" + (dir < 0 ? " qw-reverse" : "");
+    leaf.setAttribute("aria-hidden", "true");
+    el.append(leaf);
+    const anim = leaf.animate([
+      { transform: "perspective(1100px) rotateY(0)", opacity: .94 },
+      { transform: "perspective(1100px) rotateY(" + (dir < 0 ? 72 : -72) + "deg)", opacity: .83, offset:.65 },
+      { transform: "perspective(1100px) rotateY(" + (dir < 0 ? 90 : -90) + "deg)", opacity: 0 }
+    ], { duration: 275, easing: "cubic-bezier(.36,.28,.33,1)" });
+    anim.onfinish = anim.oncancel = () => leaf.remove();
+  }
+  function change(el, s, persist) {
+    if (el.id !== "qw-size") return false;
+    s.letterSize = bounded(el.valueAsNumber, 15, 23, 19);
+    persist();
+    return true;
+  }
+  globalThis.document?.addEventListener("input", e => {
+    if (e.target.id !== "qw-size") return;
+    const box = e.target.closest(".qw-controls");
+    box.querySelector("output").textContent = e.target.value + " pt";
+    box.style.setProperty("--qw-size", "calc(" + e.target.value + "px * var(--qw-scale))");
+  });
+  function preview(dir, settings) {
+    const book = document.querySelector("#sheet .q-book");
+    const button = document.querySelector('#sheet [data-action="ink/preview"]');
+    if (!book || !button) return;
+    let stage = document.querySelector(".qw-preview");
+    if (!dir && stage) {
+      stage.remove();
+      book.hidden = false;
+      button.textContent = "Preview page turn";
+      book.scrollIntoView({ block: "center" });
+      return;
+    }
+    if (!stage) {
+      stage = document.createElement("div");
+      stage.className = "qw-preview";
+      book.after(stage);
+      book.hidden = true;
+      button.textContent = "Close preview";
+    }
+    const second = dir === "next";
+    stage.innerHTML = `<div class="qw-specimen" style="${colours(settings, settings)}">
+      <h3>${second ? "Thursday 11" : "Wednesday 10"} <small>November 2027</small></h3>
+      <div><small>9:00</small><span>${second ? "Collect tickets" : "Studio meeting"}</span></div>
+      <div><small>10:30</small><span class="qw-picked">${second ? "Call Anna" : "Pick up prints"}</span></div>
+      <div><small>✓</small><span class="qw-complete">${second ? "Buy stamps" : "Return books"}</span></div>
+      <button type="button" class="q-textact" data-action="ink/preview/${second ? "prev" : "next"}">${second ? "Previous page" : "Next page"}</button>
+      <button type="button" class="q-textact" data-action="ink/preview">Close</button></div>`;
+    stage.scrollIntoView({ block:"center" });
+    turn(second ? 1 : -1, stage.firstElementChild);
+  }
+  function dispatch(cmd, value, s, persist) {
+    if (cmd === "preview") return preview(value, s);
+    switch (cmd) {
+      case "size": s.letterSize = Math.max(15, Math.min(23, s.letterSize + Number(value))); break;
+      case "turn": s.pageTurn = !s.pageTurn; break;
+      case "strike": s.strikethrough = !s.strikethrough; break;
+      case "texture": s.texture = bounded(+value, 0, 2, 0); break;
+      case "ink": case "highlight": s[cmd] = bounded(+value, 1, 6, 1); break;
+      case "reset": Object.assign(s, defaults, { pen: 3 }); break;
+      default: return;
+    }
+    return persist();
+  }
+
+  function edit(sheet, row, s) {
+    const previous = sheet.querySelector(".qw-edit");
+    const pending = previous?.dataset.fresh && !row ? previous.writing : null;
+    previous?.remove();
+    const actions = sheet.querySelector("form .actions");
+    if (!actions) return;
+    const el = document.createElement("div");
+    el.className = "qw-edit";
+    actions.before(el);
+    const entryField = sheet.querySelector('input[type="text"], textarea');
+    if (!row) el.dataset.fresh = "true";
+    const values = pending || { ink: row?.ink || 0, highlight: row?.highlight || 0, pinned: !!row?.pinned };
+    let open = false;
+    const draw = () => {
+      const high = values.highlight > 1, favourite = s.highlight > 1 ? s.highlight : 2;
+      const marker = markers[high ? values.highlight : favourite];
+      const check = '<svg class="q-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 5L19 7"/></svg>';
+      el.innerHTML = `<div class="qw-tools">
+        <button type="button" data-paint="more" aria-expanded="${open}">
+        <i class="qw-dot" style="background:${colour(inks[values.ink || s.ink])}"></i>Ink</button>
+        <button type="button" data-paint="mark" aria-pressed="${high}">
+        <i class="qw-sample" style="background:${colour(marker)}"></i>Highlight</button>
+        <button type="button" data-paint="pinned" aria-pressed="${values.pinned}">${pin}${values.pinned ? "Pinned" : "Pin"}</button>
+      </div>` + (open ? palette("ink", values.ink, check, true) +
+        palette("highlight", high ? values.highlight : 1, check, true) +
+        '<button type="button" data-paint="default" class="qw-default">Use diary ink</button>' : "");
+      if (entryField) decorate(entryField, values, s);
+    };
+    el.onclick = e => {
+      const target = e.target.closest("[data-paint]");
+      if (!target) return;
+      const { paint, index } = target.dataset;
+      if (paint === "more") open = !open;
+      if (paint === "default") values.ink = 0;
+      if (paint === "pinned") values.pinned = !values.pinned;
+      if (paint === "mark") values.highlight = values.highlight > 1 ? 0 : (s.highlight > 1 ? s.highlight : 2);
+      if (paint === "ink" || paint === "highlight") values[paint] = Number(index);
+      draw();
+      const key = '[data-paint="' + paint + '"]' + (index ? '[data-index="' + index + '"]' : "");
+      el.querySelector(key)?.focus({ preventScroll: true });
+    };
+    el.writing = values;
+    draw();
+  }
+  const values = sheet => ({ ...sheet.querySelector(".qw-edit")?.writing });
+  return { load, apply, attr, decorate, controls, cover, dispatch, change, turn, edit, values, svg, pin };
+})();
+
+</script>
+  <script>
+// Search and weekly reuse share the same occurrence resolver as the printed week.
+// The UI proposes a selection. The store checks it again in the copy transaction.
+globalThis.DiarySearch = function createSearch(api) {
+  const { state, items, rows, settings, recordTitle, icon, btn, openYear, navigate, range,
+    menu, openSheet, render, request, sheet, editor, revealTime, first, last, showError } = api;
+  const D = DiaryDates, P = Paper, A = DiaryDecor;
+  const { add, key, monday } = D;
+  const date = day => new Date(day + "T00:00:00Z");
+  const lastDate = key(add(last, 6));
+  const valid = day => day >= key(first) && day <= lastDate && Number.isFinite(+date(day)) && key(date(day)) === day;
+  const byDate = (a, b) => a.key.localeCompare(b.key);
+  const $ = selector => sheet.querySelector(selector);
+  const esc = P.escape;
+  const plural = n => n === 1 ? "1 entry" : n + " entries";
+  const identity = ({ id, key, seriesId }) => seriesId ? { key, seriesId } : { key, id };
+  const slot = row => row.key.split("/")[1];
+  const day = row => row.key.split("/")[0];
+  const source = row => row.seriesId || row.id;
+  const timed = row => slot(row).includes(":");
+  const note = row => slot(row).startsWith("note");
+  const repeating = row => !!row.seriesId || !!(row.repeat && row.repeat !== "Never");
+  const dayLabel = d => P.name(d).slice(0, 3) + " " + d.getUTCDate() + " " + P.month(d).slice(0, 3);
+  const slug = text => text.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const section = row => row.holiday ? "Holiday" : row.eventKind ||
+    (note(row) ? P.categories[Number(slot(row).at(-1))] : timed(row) ? "Appointment" : "Dominant");
+  const stamp = row => {
+    if (note(row)) {
+      const i = Number(slot(row).at(-1));
+      return A.glyph(i, settings.glyphs[i]);
+    }
+    if (section(row) === "Dominant") {
+      return '<svg class="q-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3.1 6.6 7 1-5.1 5 1.2 7-6.2-3.4-6.2 3.4 1.2-7-5.1-5 7-1Z"/></svg>';
+    }
+    return icon(timed(row) ? "clock" : "today");
+  };
+  const pageSize = 18;
+  let query, matches, candidates, target, planned, chosen;
+
+  function options(values, selected) {
+    return values.map(([value, title]) => `<option value="${esc(value)}" ${value === selected ? "selected" : ""}>${esc(title)}</option>`).join("");
+  }
+  function interval() {
+    const start = state.start;
+    switch (query.range) {
+      case "week": return [key(start), key(add(start, 6))];
+      case "last": return [key(add(start, -7)), key(add(start, -1))];
+      case "next": return [key(add(start, 7)), key(add(start, 13))];
+      case "custom": return [query.from, query.to];
+      case "year": return [state.year === 2026 ? key(first) : state.year + "-01-01", state.year + "-12-31"];
+      default: return null;
+    }
+  }
+  function search() {
+    query = { text: "", range: "", type: "", status: "all", from: key(state.start), to: key(add(state.start, 6)), page: 0 };
+    const dates = [["", "All dates"], ["week", range(state.start)], ["last", "Previous week"],
+      ["next", "Next week"], ["year", String(state.year)], ["custom", "Date range…"]];
+    const types = ["Dominant", "Appointment", ...P.categories, "Birthday", "Anniversary", "Event", "Holiday"];
+    openSheet("Search diary", `<div class="q-inner qf-search">
+      <label class="qf-bar">${icon("search")}<input id="find-entry" type="search" aria-label="Search diary"
+        autocomplete="off" placeholder="Text, date or holiday"></label>
+      <div class="qf-filters">
+        <select id="qf-range" aria-label="Dates">${options(dates, "")}</select>
+        <select id="qf-type" aria-label="Entry type">${options([["", "All types"], ...types.map(t=>[t,t])], "")}</select>
+      </div>
+      <div class="qf-filters" id="qf-custom" hidden>
+        ${["from", "to"].map((k,i) => `<label>${i ? "To" : "From"}
+          <input type="date" min="${key(first)}" max="${lastDate}" id="qf-${k}" value="${query[k]}"></label>`).join("")}
+      </div>
+      <div id="qf-tabs" class="q-segments" role="group" aria-label="Entry status"></div>
+      <div id="hits" aria-live="polite"></div>
+      <div class="qf-link">${btn("routine", icon("week") + "Copy weekly routine", "q-textact")}</div>
+      </div>`, null, "panel");
+    $("#find-entry").oninput = e => { query.text = e.target.value; refresh(); };
+    for (const field of ["range", "type", "from", "to"]) {
+      $("#qf-" + field).onchange = e => {
+        query[field] = e.target.value;
+        $("#qf-custom").hidden = query.range !== "custom";
+        candidates = null;
+        refresh();
+      };
+    }
+    candidates = null;
+    refresh();
+    $("#find-entry").focus();
+  }
+
+  function collect(bounds) {
+    const flat = Array.from(items.values()).flat();
+    if (!bounds) return flat;
+    const [from, to] = bounds;
+    const result = flat.filter(row => {
+      const start = day(row);
+      if (slot(row) === "month") return start >= from.slice(0,7) && start <= to.slice(0,7);
+      if (start > to) return false;
+      const length = note(row) ? 7 : row.span || 1;
+      return start >= from || (length > 1 && key(add(date(start), length - 1)) >= from);
+    });
+    // A short range lists every occurrence. Over longer ranges, show one
+    // representative per series so daily appointments do not bury the diary.
+    const sample = date(to) - date(from) > 31 * 86400000;
+    const found = new Set(result.map(source));
+    const series = new Map();
+    for (const row of flat) {
+      if (!repeating(row) || day(row) >= to || (sample && found.has(source(row)))) continue;
+      const k = slot(row);
+      if (!series.has(k)) series.set(k, []);
+      series.get(k).push(row);
+    }
+    const end = date(to);
+    for (const [k, roots] of series) {
+      const lookback = roots.reduce((days,r) => Math.max(days, note(r) ? 7 : r.span || 1), 1);
+      const start = new Date(Math.max(+first, +add(date(from), 1-lookback)));
+      for (let d = start; d <= end; d = add(d, 1)) {
+        if (sample && roots.every(r=>found.has(source(r)))) break;
+        if (k.startsWith("note") && d.getUTCDay() !== 1) continue;
+        if (!roots.some(r => day(r) < key(d) && (!sample || !found.has(source(r))))) continue;
+        for (const row of rows(key(d) + "/" + k)) {
+          if (!row.seriesId || (sample && found.has(source(row)))) continue;
+          if (key(add(d, note(row) ? 6 : (row.span || 1)-1)) < from) continue;
+          result.push(row);
+          found.add(source(row));
+        }
+      }
+    }
+    return result;
+  }
+  function holidays(bounds) {
+    const years = new Set([state.year, 2027, D.localDate().getUTCFullYear()]);
+    if (bounds) {
+      years.clear();
+      for (let y = +bounds[0].slice(0,4); y <= +bounds[1].slice(0,4); y++) years.add(y);
+    }
+    const list = [];
+    for (const y of years) for (const id of A.holidayKeys(y)) {
+      if (id < key(first) || id > lastDate || (bounds && (id < bounds[0] || id > bounds[1]))) continue;
+      list.push({ key: id + "/priority", text: A.holidayLabel(id), holiday: true });
+    }
+    return list;
+  }
+  function description(row) {
+    const flags = [recordTitle(row.key)];
+    if (row.holiday || row.eventKind) flags[0] = flags[0].replace(/Dominant$/, section(row));
+    if (row.done) flags.push("Done");
+    if (row.carried) flags.push("Carried");
+    if (repeating(row)) flags.push(row.seriesId ? "Repeats" : row.repeat);
+    return flags.join(" · ");
+  }
+  function refresh(keepPage = false) {
+    if (!keepPage) query.page = 0;
+    const bounds = interval();
+    $("#qf-tabs").innerHTML = [["all", "All"], ["open", "Unfinished"], ["pins", "Pinned"]]
+      .map(([k,t]) => btn("find/status/" + k, t, "", "", k === query.status)).join("");
+    if (bounds && (bounds[0] > bounds[1] || !bounds.every(valid))) {
+      matches = [];
+      $("#hits").innerHTML = '<p role="status">Choose dates within the diary, with the start before or on the end date.</p>';
+      return;
+    }
+    const text = slug(query.text.trim()), terms = text.split(/\s+/);
+    candidates ??= collect(bounds);
+    const includeHolidays = query.status === "all" && (query.type === "Holiday" || (!query.type && text.length > 1));
+    const list = includeHolidays ? candidates.concat(holidays(bounds)) : candidates;
+    matches = list.filter(row => {
+      if (query.status === "open" && (row.done || row.carried)) return false;
+      if (query.status === "pins" && !row.pinned) return false;
+      if (query.type && section(row) !== query.type &&
+          !(query.type === "Dominant" && row.priority && !row.eventKind)) return false;
+      if (!text) return true;
+      const words = slug([row.text, row.key, description(row), section(row),
+        slot(row) === "month" ? "" : P.label(date(day(row)))].join(" "));
+      return terms.every(term => words.includes(term));
+    });
+    matches.sort((a,b) => Number(!!b.pinned) - Number(!!a.pinned) || byDate(b, a));
+    const pages = Math.max(1, Math.ceil(matches.length / pageSize));
+    query.page = Math.min(query.page, pages - 1);
+    const start = query.page * pageSize;
+    const result = matches.slice(start, start + pageSize).map((row,i) => {
+      const label = (row.pinned ? "Unpin " : "Pin ") + (repeating(row) ? "series " : "") + row.text;
+      const title = `<span><strong ${DiaryWriting.attr(row,settings)}>${esc(row.text)}</strong>
+        <span class="q-caption">${esc(description(row))}</span></span>`;
+      return `<div class="qf-row${row.pinned ? " qf-pinned" : ""}${row.done ? " qf-done" : ""}">
+        ${btn("found/" + (start+i), stamp(row) + title, "q-row")}
+        ${row.holiday ? "" : btn("find/pin/" + (start+i), DiaryWriting.pin, "qf-pin", label, !!row.pinned)}</div>`;
+    }).join("");
+    const nav = pages <= 1 ? "" : `<div class="qf-nav">${query.page ? btn("find/page/-1", icon("prev"), "", "Previous results") : "<i></i>"}
+      <span>${query.page+1} of ${pages}</span>${query.page+1 < pages ? btn("find/page/1", icon("next"), "", "Next results") : "<i></i>"}</div>`;
+    $("#hits").innerHTML = `<div class="q-line"><strong>${plural(matches.length)}</strong>
+      ${btn("find/reset", "Clear filters", "q-textact")}</div>
+      ${result ? '<div class="qf-results">' + result + '</div>' : '<p role="status">No entries match these filters.</p>'}${nav}`;
+  }
+  function open(row) {
+    if (!row) return;
+    const id = day(row), type = slot(row);
+    if (type === "month") {
+      openYear(+id.slice(0, 4));
+      state.half = Number(+id.slice(5) > 6);
+      render();
+    } else {
+      if (note(row)) state.reviewWeek = id;
+      navigate(date(id), note(row) ? 1 : undefined);
+      if (timed(row)) { revealTime(type); render(); }
+    }
+    if (!row.holiday) editor(id, type, timed(row) ? undefined : row);
+  }
+  async function pin(row) {
+    if (!row || row.holiday) return;
+    if (!await request({ op: "pin", ...identity(row), pinned: !row.pinned })) return;
+    render();
+    candidates = null;
+    refresh(true);
+  }
+
+  // Include virtual repeats only for this week, without expanding them into
+  // stored entries. Duplicating never deletes or checks off a source entry.
+  function weekly(start) {
+    const output = [];
+    for (let i = 0; i < 7; i++) {
+      const dayKey = key(add(start,i));
+      output.push(...rows(dayKey + "/priority"));
+      for (let j = 10; j < 48; j++) output.push(...rows(dayKey + "/" + P.time(j)));
+      if (!i) for (let j = 0; j < 4; j++) output.push(...rows(dayKey + "/note" + j));
+    }
+    return output;
+  }
+  const minutes = row => Number(slot(row).slice(0,2)) * 60 + Number(slot(row).slice(3));
+  function conflict(row, dest, existing) {
+    if (row.span && key(add(date(dest), row.span - 1)) > lastDate) return "Outside diary";
+    for (const other of existing) {
+      if (dest !== day(other)) continue;
+      if (source(row) === source(other)) return "Already repeats";
+      if (timed(row) && timed(other)) {
+        if (minutes(row) < minutes(other) + (other.duration || 30) &&
+            minutes(other) < minutes(row) + (row.duration || 30)) return "Booked";
+      } else if (slot(row) === slot(other) && row.text.toLowerCase() === other.text.toLowerCase()) return "Already there";
+    }
+    return "";
+  }
+  function routine() {
+    const week = state.start;
+    const diff = (target - week) / 86400000;
+    const existing = weekly(target);
+    planned = weekly(week).map(row => {
+      const dest = key(add(date(day(row)), diff));
+      const reason = conflict(row, dest, existing);
+      if (!reason) existing.push({ ...row, key: dest + "/" + slot(row) });
+      return { row, dest, reason };
+    });
+    chosen = new Set(planned.filter(p => !p.reason));
+    const go = (dir,text) => {
+      let d = add(target, dir*7);
+      if (+d === +week) d = add(d, dir*7);
+      if (d < first || d > last) return "<i></i>";
+      return btn("find/week/" + dir, icon(dir < 0 ? "prev" : "next"), "", text);
+    };
+    const body = `<div class="q-inner qf-routine">
+      <div class="qf-weeks"><div>From week ${D.week(week)}<strong>${range(week)}</strong></div>
+        ${icon("next")}<div>To week ${D.week(target)}<strong>${range(target)}</strong></div></div>
+      <div class="qf-nav">${go(-1,"Earlier destination week")}
+        <label>Copy to the week of<input id="qf-target" type="date" min="${key(first)}" max="${lastDate}" value="${key(target)}"></label>
+        ${go(1,"Later destination week")}</div>
+      <div id="qf-selection" aria-live="polite"></div>
+      <div id="qf-copy"></div></div>`;
+    openSheet("Copy weekly routine", body, menu, "panel");
+    $("#qf-target").onchange = e => {
+      const value = e.target.value;
+      if (!valid(value) || +monday(date(value)) === +week) {
+        e.target.value = key(target);
+        showError("Choose a different week within the diary.");
+        return;
+      }
+      target = monday(date(value));
+      routine();
+    };
+    selection();
+  }
+  function selection() {
+    const choices = planned.filter(entry => !entry.reason);
+    const list = planned.map(({row,dest,reason},i) => {
+      const picked = chosen.has(planned[i]);
+      const label = timed(row) ? slot(row) : section(row);
+      const when = (note(row) ? "Week " + D.week(target) : dayLabel(date(dest))) + " · " + label;
+      const meta = `<span><strong>${esc(row.text)}</strong><span class="q-caption">${esc(when + (reason ? " · " + reason : ""))}</span></span>`;
+      if (reason) return `<div class="q-row qf-blocked">${stamp(row)}${meta}${icon("info")}</div>`;
+      return btn("find/pick/"+i, stamp(row) + meta + '<i>' + (picked ? icon("check") : "") + "</i>", "q-row qf-pick", "", picked);
+    }).join("");
+    const all = choices.length === chosen.size;
+    const skipped = planned.length - choices.length;
+    $("#qf-selection").innerHTML = list ? `<div class="q-line"><strong>${chosen.size} selected</strong>
+      ${choices.length ? btn("find/select", all ? "Clear all" : "Select all", "q-textact") : ""}</div>
+      <div class="qf-results">${list}</div>
+      ${skipped ? "<p>" + plural(skipped) + " will be skipped. Existing entries stay in place.</p>" : ""}
+      <p>Copies are independent and start unfinished.</p>` : "<p>This week has no entries to copy.</p>";
+    $("#qf-copy").innerHTML = `<button type="button" class="q-primary" data-action="find/copy" ${chosen.size ? "" : "disabled"}>
+      Copy ${plural(chosen.size)}</button>`;
+  }
+  async function copy() {
+    if (!chosen.size) return;
+    const result = await request({ op: "routine", start: key(state.start), dest: key(target),
+      selection: [...chosen].map(({row}) => identity(row)) });
+    if (!result) return;
+    if (result.changed === 0) {
+      routine();
+      return showError("The selected entries are already present or the times are booked.");
+    }
+    const firstPicked = [...chosen].find(({row}) => timed(row)) || [...chosen][0];
+    if (note(firstPicked.row)) state.reviewWeek = key(target);
+    navigate(date(firstPicked.dest), note(firstPicked.row) ? 1 : undefined);
+    if (timed(firstPicked.row)) { revealTime(slot(firstPicked.row)); render(); }
+  }
+  async function run(cmd, action, value) {
+    if (cmd === "search" || action === "reset") return search();
+    if (cmd === "found") return open(matches[+action]);
+    if (cmd === "routine") {
+      target = add(state.start, state.start < last ? 7 : -7);
+      return routine();
+    }
+    switch (action) {
+      case "status": query.status = value; refresh(); break;
+      case "pin": await pin(matches[+value]); break;
+      case "page": query.page += Number(value); refresh(true); sheet.scrollTop = 0; break;
+      case "week": {
+        let dest = add(target, Number(value)*7);
+        if (+dest === +state.start) dest = add(dest, Number(value)*7);
+        if (dest < first || dest > last) return;
+        target = dest;
+        routine();
+        break;
+      }
+      case "select": {
+        const all = planned.filter(entry => !entry.reason);
+        chosen = all.length === chosen.size ? new Set() : new Set(all);
+        selection();
+        break;
+      }
+      case "pick": {
+        const entry = planned[+value];
+        if (!entry || entry.reason) return;
+        if (chosen.has(entry)) chosen.delete(entry); else chosen.add(entry);
+        selection();
+        break;
+      }
+      case "copy": await copy(); break;
+    }
+  }
+  return {
+    dispatch(cmd, v, w) {
+      run(cmd, v, w).catch(() => showError("Reopen the diary and try again."));
+      return true;
+    }
+  };
+};
+
+</script>
+  <script>
+// The diary never receives the backup bytes, folder URI or password. Results
+// on these pages are drawn only from the native backup plan and inspected file.
+globalThis.DiaryHelp = function createHelp(api) {
+  const { panel, group, info, heading, link, count, dateTime, select, historyLabel,
+    backupRequest, historyPage, getBackup, menu, about, btn, primary, toolSwitch,
+    entryRow, icon, request, showError } = api;
+  const esc = Paper.escape;
+  let preview = "failed", guideBack = menu, releaseBack = about;
+
+  function activity(b) {
+    const records = [
+      ...(b.attempts || []),
+      ...b.history.map(file => ({when:file.when, saved:true}))
+    ].sort((a, z) => z.when - a.when);
+    const seen = new Set(), cells = [];
+    for (const item of records) {
+      const date = new Date(item.when);
+      if (seen.has(date.toDateString())) continue;
+      seen.add(date.toDateString());
+      const day = date.toLocaleDateString("en-CA", {day:"numeric", month:"short"});
+      cells.unshift('<span role="listitem" aria-label="' + esc(dateTime(item.when)) +
+        (item.saved ? ' saved' : ' failed') + '">' + esc(day) +
+        '<i class="' + (item.saved ? "" : "qh-missed") + '">' +
+        icon(item.saved ? "check" : "close") + '</i></span>');
+      if (cells.length === 7) break;
+    }
+    if (!cells.length) return "";
+    return '<div class="qh-dates" role="list" aria-label="Last result on each recent backup day">' +
+      cells.join("") + '</div>';
+  }
+  function alertFields(b) {
+    return group(toolSwitch("safe/notifyFailure", "Notify on failure", b.notifyFailure) +
+      select("remindAfter", "clock", "Remind me after",
+        [[1, "1 day"], [3, "3 days"], [7, "7 days"], [0, "Off"]], b.remindAfter)) +
+      (!b.enabled ? info("bell", "Turn on automatic backups to receive these alerts.") : "") +
+      (b.weekly && b.remindAfter && b.remindAfter < 7
+        ? info("clock", "This reminder comes before the next weekly backup.") : "") +
+      (b.allowed === false ? group(entryRow("safe/permit", "bell", "Allow Android notifications",
+        "Check the Backup health channel in Settings")) : "");
+  }
+  function healthPage(preserve = false) {
+    const b = getBackup(), latest = b.history[0], last = b.attempts?.[0];
+    const failed = last?.saved === false;
+    const title = failed ? "Last backup failed" : b.overdue ? "Backup overdue" :
+      latest ? "Last backup saved" : b.enabled ? "Waiting for first backup" : "No encrypted copies yet";
+    const detail = failed ? dateTime(last.when) : latest ? historyLabel(latest) :
+      "Set up a backup folder and password to protect your diary.";
+    const schedule = b.enabled && b.next ? "Next around " + dateTime(b.next) :
+      b.enabled ? "Waiting for the next backup" : "Schedule is off";
+    panel("Backup health",
+      '<div class="' + (failed || b.overdue ? "qh-attention" : "qh-status") + '">' +
+      heading(failed ? "close" : b.overdue ? "clock" : latest ? "done" : "backup", title, detail) + '</div>' +
+      (b.warning ? '<div class="qr-warning" role="status">' + esc(b.warning) + '</div>' : "") +
+      activity(b) +
+      group((latest ? entryRow("safe/history", "lock", "Saved copies", latest.verified
+        ? "Last checked " + dateTime(latest.verified) : "See backup history") : "") +
+        entryRow("safe/alerts", "bell", "Backup alerts", "Preview notifications") +
+        entryRow("safe/auto", "clock", "Automatic backups", schedule)) +
+      alertFields(b) + (latest ? link("verify", icon("done") + "Verify saved copy")
+        : link("verifyOpen", "Verify an encrypted file")) +
+      primary("safe/retry", icon("backup") + (failed ? "Retry backup" : "Back up now")),
+      menu, preserve);
+  }
+  function alertsPage(preserve = false) {
+    const b = getBackup();
+    const failed = preview === "failed";
+    panel("Backup alerts",
+      '<div class="q-segments">' +
+      btn("safe/failed", "Failed backup", "", "", failed) +
+      btn("safe/overdue", "Overdue backup", "", "", !failed) + '</div>' +
+      '<div class="qr-title">Notification preview</div>' +
+      '<div class="qr-group qh-preview"><div>' + icon("week") + ' Quo Vadis · now</div><strong>' +
+      (failed ? "Backup interrupted" : "Your backup is overdue") +
+      '</strong><span>Open Backup health to check your diary and try again.</span></div>' +
+      alertFields(b) +
+      info("clock", "Overdue alerts use the time since the last saved copy, with two hours for a delayed backup.") +
+      primary("safe/health", "Done"), () => healthPage(), preserve);
+  }
+  function checked(b, fromHistory) {
+    const result = b.verification;
+    if (!result) return showError("No verification result was returned. Try again.");
+    const source = b.history.find(x => x.id === result.id);
+    const line = (symbol, title, description) => '<div class="q-row">' + icon(symbol) +
+      '<span>' + title + '<span class="q-caption">' + esc(description) + '</span></span>' +
+      icon("check") + '</div>';
+    panel("Verification result",
+      '<div class="qh-status">' + heading("done", "Backup verified", dateTime(result.when)) + '</div>' +
+      '<div class="qr-title">' + (source ? "Saved " + esc(dateTime(source.when)) : "Selected encrypted copy") + '</div>' +
+      group(line("lock", "Encryption", "Copy opened successfully") +
+        line("done", "File integrity", "All checks passed") +
+        line("week", "Diary data", count(result.count) + " and settings readable")) +
+      info("info", "Verification leaves your diary unchanged.") +
+      primary(fromHistory ? "safe/history" : "safe/health", "Done"),
+      fromHistory ? historyPage : () => healthPage());
+  }
+
+  const tips = [
+    ["Open a day", "Tap the date to see the whole day. Go back to return to the same week."],
+    ["Move an appointment", "Hold an appointment and drag it to a free time. Tap Undo to move it back."],
+    ["Review your lists", "Open Weekly review to choose which items to carry forward, mark done or leave behind."]
+  ];
+  function sketch(step) {
+    const marks = [
+      "M135 44C127 20 202 14 206 37S148 68 135 47C127 30 171 23 195 27",
+      "M80 97C73 81 133 77 145 91S94 115 81 103Q73 95 89 89",
+      "M21 161C36 143 177 144 220 156S180 190 110 191S7 181 24 160"
+    ];
+    return `<svg viewBox="0 0 300 215" aria-hidden="true">
+      <g transform="rotate(-3 150 105)" stroke-linejoin="round" stroke-linecap="round">
+        <rect x="10" y="13" width="278" height="187" rx="12" fill="var(--q-base)"/>
+        <rect x="14" y="17" width="270" height="179" rx="9" fill="none" stroke="var(--q-basefg)" opacity=".55" stroke-dasharray="2 4"/>
+        <path d="M20 21Q87 17 149 23Q220 16 278 21L278 186Q210 181 149 190Q78 183 20 188Z" fill="var(--q-card)" stroke="var(--q-line)"/>
+        <path d="M149 23V190" stroke="var(--q-line)"/>
+        <path d="M143 21L152 22V58L147 53L143 58Z" fill="var(--qr-good)"/>
+        <g transform="translate(26 28)">
+        ${["Mon","Tue","Wed","Thu"].map((name,n)=>`<g transform="translate(${n*62+(n>1?6:0)} 0)">
+          <text y="14">${name}</text>
+          <text class="qh-num" x="31" y="15" fill="${n===2?'var(--q-today)':'var(--q-ink)'}">${8+n}</text>
+          ${[26,49,72,95,118].map(y=>`<path d="M0 ${y}h52" stroke="var(--q-line)"/>`).join('')}
+        </g>`).join('')}
+        <text x="1" y="47" class="qh-pen">Swim</text><text x="62" y="70" class="qh-pen">Lunch</text>
+        <text x="132" y="92" class="qh-pen">Studio</text>
+        <path d="M1 128H242" stroke="var(--q-ink)" opacity=".4"/>
+        <path d="M1 138h11v11H1z" fill="none" stroke="var(--q-ink)"/>
+        <text x="18" y="148" class="qh-pen">Post cards</text>
+        <path d="M131 140l4 5 9-12" fill="none" stroke="var(--qr-good)" stroke-width="2"/>
+        <text x="147" y="148" class="qh-pen">Buy ink</text>
+        </g>
+        <path d="${marks[step]}" fill="none" stroke="var(--q-today)" stroke-width="2.4"/>
+        ${step===1?'<path d="M143 94q28-5 36 23m-12-6 12 6 3-13" stroke="var(--q-today)" fill="none" stroke-width="2"/>':""}
+      </g>
+      <g transform="translate(260 83) rotate(20)">
+        <path d="M0 0Q7-8 14 0V84L7 102L0 84Z" fill="var(--q-ink)" stroke="var(--q-paper)" stroke-width="2"/>
+        <path d="M1 85H13L7 100Z" fill="#edc791"/><path d="M4 95H10L7 101Z" fill="var(--q-ink)"/>
+        <path d="M1 10H13M1 14H13M5 18V80" stroke="var(--q-paper)" opacity=".65" stroke-width="2"/>
+      </g></svg>`;
+  }
+  function guide(step) {
+    const [title, text] = tips[step], last = step === tips.length - 1;
+    const advance = last ? "safe/close" : "safe/tip/" + (step+1);
+    const label = last ? "Finish tour" : "Next tip";
+    panel("Guided tour",
+      '<div class="qh-guide"><div class="qr-title">QUO VADIS &nbsp; · &nbsp; STEP ' + (step+1) +
+      ' OF ' + tips.length + '</div>' + btn(advance, sketch(step), "qh-sketch", label) +
+      '<h3>' + title + '</h3><p>' + text + '</p><div class="qh-steps">' +
+      tips.map(([name], j) => btn("safe/tip/" + j, "<span></span>", "", name, step === j)).join("") +
+      '</div></div><div class="qh-nav">' + (step ? link("tip/" + (step-1), "Previous") : "") +
+      primary(advance, label + (last ? "" : icon("next"))) + '</div>' +
+      btn("safe/releases/" + step, icon("info") + "Version history", "q-textact"),
+      step ? () => guide(step-1) : guideBack);
+  }
+  function releases(index = 0) {
+    const { version, build } = window.DiaryBuild || { version:"0.5.5", build:12 };
+    const notes = [
+      [version + " · Build " + build, "Weekly review, day view, repeating tasks and reminder actions. New writing tools, dates and bookmarks, search, weekly routines, Android shortcuts, backup checks and this tour."],
+      ["0.4.0 · Build 11", "Encrypted backups, Recently deleted, Undo and fingerprint lock."],
+      ["0.3.3 · Build 10", "The schedule stops at midnight in portrait and landscape."],
+      ["0.3.2 · Build 9", "Shared weekly lists, side by side in portrait, with a separate colour for holidays."],
+      ["0.3.1 · Build 8", "Sunday has its own column on the Fri–Sun page."],
+      ["0.3.0 · Build 7", "Themes, handwriting, calendar import, PDF export and widgets."],
+      ["0.2.3 · Build 6", "Multiple items in daily and monthly priority boxes."],
+      ["0.2.2 · Build 5", "Priority reminders, Monday notifications and torn corners on past weeks."],
+      ["0.1.1 · Build 2", "Weekly diary, Anno-Planning, appointments and lists."]
+    ];
+    panel("Version history", group(notes.map(([title, body], i) =>
+      btn("safe/edition/" + (i === index ? -1 : i), icon("archive") + "<span>" + esc(title) +
+        (i === index ? '<span class="q-caption">' + esc(body) + '</span>' : "") +
+        '</span>' + icon(i === index ? "check" : "next"), "q-row", "", i === index)).join("")) +
+      link("replay", icon("week") + "Replay guided tour") + primary("safe/close", "Back to diary"),
+      releaseBack, index !== 0);
+  }
+
+  function result(target, b, action) {
+    if (target === "health") return healthPage(action === "alerts");
+    if (target === "alerts") return alertsPage(true);
+    checked(b, target === "historyChecked");
+  }
+  function dispatch(action, index) {
+    switch (action) {
+      case "tour": guideBack = menu; return guide(0);
+      case "replay": guideBack = about; return guide(0);
+      case "tip": return guide(+index);
+      case "historyAbout": releaseBack = about; return releases();
+      case "releases": releaseBack = () => guide(+index); return releases();
+      case "edition": return releases(+index);
+      case "health": return backupRequest("status", {}, "health");
+      case "retry": return backupRequest("now", {}, "health");
+      case "verify": return backupRequest("verify", {id:getBackup().history[0].id}, "checked");
+      case "verifyOpen": return backupRequest("verifyOpen", {}, "checked");
+      case "checkFile": return backupRequest("verify", {id:getBackup().history[+index].id}, "historyChecked");
+      case "alerts": preview = "failed"; return alertsPage();
+      case "failed": case "overdue": preview = action; return alertsPage();
+      case "permit": return request({op:"notifications"}, false);
+    }
+  }
+  return { dispatch, result };
+};
+
+</script>
+  <script>
+// Android sends routes only. Typed, shared and dictated text all use the
+// ordinary save flow so a draft is never applied until the user taps Save.
+globalThis.AndroidTools = function AndroidTools(api) {
+  const { state, request, openSheet, closeSheet, render, sheet, showError, first, last, ui, revealTime } = api;
+  const D = DiaryDates, P = Paper;
+  const $ = selector => sheet.querySelector(selector);
+  const send = (tool, value, minutes) => request({op:"androidTool", tool, value, minutes}, false);
+  const action = (tool, label) => '<button type="button" data-tool="' + tool + '">' + label + '</button>';
+  const icon = path => '<svg class="q-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg>';
+  const microphone = icon("M9 5a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 10a7 7 0 0 0 14 0M12 17v5M9 22h6");
+  const share = icon("M9 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0M8.5 10.5l7-4M8.5 13.5l7 4");
+  const map = icon("M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0");
+
+  // Link specific contact details, never a protocol supplied by a third party.
+  function contacts(text) {
+    const result = new Map();
+    const add = (tool, label, value) => result.set(tool + value, {tool, label, value});
+    for (const [address] of text.matchAll(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g))
+      add("email", address, address);
+    for (const [number] of text.matchAll(/(?:\+?\d[\d. ()-]{5,23}\d)/g)) {
+      const clean = number.replace(/[^+\d]/g, "");
+      if (/^\+?\d{7,15}$/.test(clean) && !/^\d{4}-\d\d-\d\d$/.test(number)) add("phone", number, clean);
+    }
+    for (const [address] of text.matchAll(/\b\d{1,6}[A-Za-z]?(?:[- ]\d+)?\s+(?:[\p{L}0-9'’.-]+[ \t]+){1,7}(?:street|st|road|rd|avenue|ave|boulevard|blvd|drive|dr|lane|ln|way|court|ct|place|pl|terrace|terr|parkway|pkwy|circle|cir|crescent|cres|trail|trl|highway|hwy|route|square|sq)\b\.?(?:[ \t]+[NSEW]{1,2}\b)?(?:,\s*[\p{L} .'-]+){0,2}/giu))
+      add("map", address, address);
+    return [...result.values()];
+  }
+
+  async function dictate(field) {
+    const answer = await send("voice");
+    if (!field.isConnected || !answer?.text) return;
+    const value = [field.value.trimEnd(), answer.text].filter(Boolean).join(" ");
+    if (field.maxLength > 0 && value.length > field.maxLength)
+      return showError("That phrase won’t fit. Dictate a shorter phrase or add a note.");
+    field.value = value;
+    field.dispatchEvent(new Event("input", {bubbles:true}));
+  }
+
+  function enhance(field) {
+    if (!field || field.nextElementSibling?.classList.contains("qa-tools")) return;
+    const bar = document.createElement("div");
+    bar.className = "qa-tools";
+    bar.innerHTML = action("voice", microphone + "Dictate") + action("share", share + "Share") +
+      '<div class="qa-contacts"></div>';
+    field.after(bar);
+    const links = bar.lastElementChild, shareButton = bar.querySelector("[data-tool=share]");
+    bar.querySelector("[data-tool=voice]").onclick = () => dictate(field);
+    shareButton.onclick = () => {
+      const date = $("#appointment-date")?.value, time = $("#appointment-time")?.value;
+      const context = date && time && !$("#appointment-dest")?.hidden ? date + " · " + time + "\n" : "";
+      send("share", context + field.value.trim());
+    };
+    const update = () => {
+      const text = field.value.trim();
+      shareButton.disabled = !text;
+      links.replaceChildren();
+      for (const {tool, value, label} of contacts(text.slice(0, 480))) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.tool = tool;
+        button.innerHTML = tool === "map" ? map : DiaryDecor.glyph(tool === "phone" ? 0 : 1, 0);
+        button.append(document.createTextNode(label));
+        button.setAttribute("aria-label", ({map:"Directions to ",phone:"Dial ",email:"Email "})[tool] + label);
+        button.onclick = () => send(tool, value);
+        links.append(button);
+      }
+    };
+    field.addEventListener("input", update);
+    field.form?.addEventListener("change", update);
+    update();
+  }
+
+  function visit(key) {
+    const [id, slot] = key.split("/");
+    const day = new Date((slot === "month" ? id + "-01" : id) + "T00:00:00Z");
+    if (!Number.isFinite(+day) || D.monday(day) < first || D.monday(day) > last) return;
+    state.start = D.monday(day);
+    state.side = Number([0,5,6].includes(day.getUTCDay()));
+    state.annual = slot === "month";
+    state.year = day.getUTCFullYear();
+    state.half = Number(day.getUTCMonth() >= 6);
+    if (slot.startsWith("note")) {
+      state.listsCollapsed = false;
+      if (!state.portrait) state.side = 1;
+      // Temporarily reveal a hidden destination without changing its switch.
+      const mask = DiaryDecor.visibleMask(state.start, ui.settings, state.portrait);
+      if (!(mask & (1 << Number(slot[4])))) state.reviewWeek = D.key(state.start);
+    }
+    if (slot.includes(":")) revealTime(slot);
+    render();
+  }
+
+  async function quick(from = "quick") {
+    const today = D.localDate(), date = today < first || D.monday(today) > last ? state.start : today;
+    const shared = from === "shared";
+    const choices = [["note2","To do"],["note3","Notes"],["priority","Dominant"],["time","Appointment"],
+      ["note0","Phone"],["note1","Email"]];
+    const times = Array.from({length:38}, (_,i) => "<option>" + P.time(10+i) + "</option>").join("");
+    openSheet(shared ? "Add from Android" : "Quick add",
+      '<form id="qa-add"><textarea aria-label="Entry" placeholder="Write an entry" rows="3"></textarea>' +
+      '<div class="date-time"><label>Save to<select id="qa-type">' +
+      choices.map(([key,label]) => '<option value="' + key + '">' + label + '</option>').join("") +
+      '</select></label><label><span id="qa-when"></span><input id="qa-date" type="date" min="' +
+      D.key(first) + '" max="2099-12-31" value="' + D.key(date) + '" required></label></div>' +
+      '<div id="qa-timed" class="date-time" hidden><label>Time<select id="qa-time">' + times +
+      '</select></label><label><input id="qa-urgent" type="checkbox">Dominant</label></div>' +
+      '<p role="status"></p><div class="actions"><button type="button" data-action="dismiss">Cancel</button>' +
+      '<button class="save" type="submit">Save</button></div></form>');
+    const form = $("#qa-add"), field = $("textarea"), day = $("#qa-date"),
+      type = $("#qa-type"), time = $("#qa-time"), save = $(".save");
+    type.value = shared ? "note3" : "note2";
+    const now = new Date();
+    time.selectedIndex = Math.min(37, Math.max(0, Math.ceil((now.getHours()*60 + now.getMinutes())/30)-10));
+    const note = () => type.value.startsWith("note");
+    const picked = () => new Date(day.value + "T00:00:00Z");
+    const update = () => {
+      const limit = note() ? 240 : 80;
+      const size = field.value.trim().length;
+      $("#qa-timed").hidden = type.value !== "time";
+      $("#qa-when").textContent = note() ? "Week containing" : "Date";
+      const detail = note() && day.value ? "Week of " + P.label(D.monday(picked())) + " · " : "";
+      form.querySelector("[role=status]").textContent = detail + size + " / " + limit +
+        (size > limit ? " · Shorten this entry to save it." : "");
+      save.disabled = !day.value || !size || size > limit;
+    };
+    form.oninput = form.onchange = update;
+    enhance(field);
+    update();
+    form.onsubmit = async e => {
+      e.preventDefault();
+      if (save.disabled || !day.value) return;
+      const timed = type.value === "time", slot = timed ? time.value : type.value;
+      const key = D.key(note() ? D.monday(picked()) : picked()) + "/" + slot;
+      if (timed && ui.rows(key).length) return showError("That time is occupied. Choose another slot.");
+      const text = field.value.trim();
+      if (!await request({op:"save", key, text, createOnly:true,
+          priority:slot === "priority" || (timed && $("#qa-urgent").checked)})) return;
+      closeSheet();
+      visit(key);
+    };
+    if (shared) {
+      const answer = await send("shared");
+      if (!field.isConnected || !answer) return;
+      field.value = answer.text || "";
+      field.dispatchEvent(new Event("input", {bubbles:true}));
+      if (!field.value) showError("No text was shared. Type an entry or share text from another app.");
+    } else if (from === "voice") {
+      await dictate(field);
+    } else field.focus({preventScroll:true});
+  }
+
+  function reminder(mode, key) {
+    const rows = ui.rows(key).filter(r => r.priority && !r.done && !r.carried && !r.eventKind);
+    if (!rows.length) {
+      openSheet("Dominant", "<p>No unfinished items remain here.</p>");
+      return;
+    }
+    const done = mode === "done";
+    const choices = mode === "tomorrow" ? [[-1,"Tomorrow at the morning reminder time"]] :
+      [[10,"10 minutes"],[15,"15 minutes"],[30,"30 minutes"],[60,"1 hour"]];
+    openSheet(done ? "Mark done" : "Remind me later",
+      '<form id="qa-alert"><p>' + P.escape(key.replace("/", " · ").replace("priority", "Dominant").replace("month","Monthly Dominant")) +
+      '</p><div class="qa-reminders">' + rows.map((r,i) =>
+        done ? action(i, '<span>' + P.escape(r.text) + '</span><b>Done</b>') :
+          '<div>' + P.escape(r.text) + '</div>').join("") + '</div>' +
+      (done ? "" : '<div class="qa-delays">' + choices.map(([m,t]) => action(m,t)).join("") + '</div>') +
+      '<div class="actions"><button type="button" data-action="dismiss">Cancel</button>' +
+      action("open", "Open entry") + '</div></form>');
+    $("#qa-alert").onclick = async event => {
+      const button = event.target.closest("[data-tool]");
+      if (!button) return;
+      const id = button.dataset.tool;
+      if (id === "open") {
+        closeSheet();
+        window.openReminder(key);
+      } else if (done) {
+        const row = rows[Number(id)];
+        if (!await request({op:"save",key,id:row.id,seriesId:row.seriesId,text:row.text,priority:true,done:true})) return;
+        visit(key);
+        if (rows.length > 1) return reminder(mode, key);
+        await send("dismissReminder", key);
+        closeSheet();
+      } else if (await send("delay", key, Number(id))) {
+        const text = id === "-1" ? "tomorrow morning" : "in " + id + " minutes";
+        openSheet("Reminder set", '<p role="status">You’ll be reminded ' + text +
+          '.</p><div class="actions"><button type="button" class="save" data-action="dismiss">Done</button></div>');
+      }
+    };
+  }
+
+  function handle(key) {
+    if (["quick","voice","shared"].includes(key)) {
+      quick(key);
+      return true;
+    }
+    const match = /^(done|snooze|tomorrow)\.(\d{4}-\d\d(?:\/month|-\d\d\/(?:priority|\d\d:\d\d)))$/.exec(key);
+    if (!match) return false;
+    reminder(match[1], match[2]);
+    return true;
+  }
+  return {quick, enhance, handle};
+};
+
+</script>
+  <script>
+// Planning controls use the same records, SQLite commands and undo journal as the spread.
+globalThis.DiaryFive = function DiaryFive(api) {
+  const {state, items, request, openSheet, closeSheet, render, sheet, showError, first, last,
+    ui, editor, revealTime, draw, paper, overlay} = api;
+  const {settings, btn, icon, entryRow, primary, rows, navigate, persist} = ui;
+  const D = DiaryDates, P = Paper, esc = P.escape, key = D.key;
+  const date = s => new Date(s+"T00:00:00Z");
+  const $ = s => sheet.querySelector(s);
+  const canVisit = d => Number.isFinite(+d) && d >= first && d <= D.add(last,6);
+  const group = contents => '<div class="q5-group">'+contents+'</div>';
+  const panel = (title,html,back = ui.menu) => openSheet(title,'<div class="q-inner q5">'+html+'</div>',back,"panel");
+  const options = (pairs,selected) => pairs.map(pair=>{
+    const [value,label] = Array.isArray(pair) ? pair : [pair,pair];
+    return `<option value="${value}"${String(selected)===String(value)?" selected":""}>${esc(label)}</option>`;
+  }).join("");
+  const identity = r => ({key:r.key,id:r.id,seriesId:r.seriesId});
+  const current = () => {
+    const d = D.localDate();
+    if (key(D.monday(d)) === key(state.start) && (!state.portrait || state.side===Number([0,5,6].includes(d.getUTCDay())))) return d;
+    return D.add(state.start, state.side && state.portrait ? 4 : 0);
+  };
+  const typeLabel = type => type==="Event" ? "All-day event" : type;
+  const categories = ["Dominant", ...P.categories];
+  const symbols = ["done","system","carry","todo","pen"];
+  let selection, reviewWeek, eventRows, dayRows, currentDay;
+  function review(week, keep=false) {
+    reviewWeek = week;
+    if (!keep) {
+      selection = [];
+      for(let c=0;c<5;c++) {
+        for(let i=0; i<(c===0?7:1); i++) {
+          const id=key(D.add(week,i))+(c===0?"/priority":"/note"+(c-1));
+          for(const row of rows(id)) {
+            if (row.done || row.carried || row.eventKind) continue;
+            const carry = settings.forward && settings.forwardGroups[c] && week<last;
+            selection.push({row,c,action:carry?"carry":"leave"});
+          }
+        }
+      }
+    }
+    const counts = () => ["carry","done","leave"].map(a=>selection.filter(r=>r.action===a).length);
+    const summary = () => {
+      const [carry,done,leave]=counts();
+      $("#q5-totals").textContent = carry+" to carry · "+done+" to complete · "+leave+" to leave";
+      $("[data-action='q5/confirm']").disabled = !carry && !done;
+    };
+    const n=D.add(week,7);
+    panel("Weekly review",`<div class="q5-lead"><div class="q5-date"><b>${P.month(week).slice(0,3)}</b>${week.getUTCDate()}</div>
+      <div><h3>Week ${D.week(week)} · ${ui.range(week)}</h3><small>${selection.length} unfinished · ${week<last?"Next week "+ui.range(n):"Final week"}</small></div></div>
+      ${group(selection.map(({row,c,action},i)=>`<label class="q5-choice">${icon(symbols[c])}<span><b>${esc(row.text)}</b><small>${categories[c]}${c===0?" · "+P.name(date(row.key.slice(0,10))):""}${row.repeat||row.seriesId?" · Repeats":""}</small></span>
+      <select data-review="${i}" aria-label="Action for ${esc(row.text)}">${options([...(week<last?[["carry","Carry"]]:[]),["done","Done"],["leave","Leave"]],action)}</select></label>`).join("") || '<p>No unfinished Dominant or weekly items here.</p>')}
+      <label class="q5-choice">${icon("bell")}<span>Review reminder</span>
+      <select id="q5-reminder">${options([["off","Off"],["sun18","Sunday at 6 pm"],["sun20","Sunday at 8 pm"],["mon07","Monday at 7 am"]],settings.reviewTime)}</select></label>
+      <small>Carry keeps the original on this page. Repeating items already due next week appear once.</small>
+      <div id="q5-totals" role="status"></div>${primary("q5/confirm","Review changes","q-end")}`);
+    summary();
+    for(const el of sheet.querySelectorAll("[data-review]")) el.onchange=()=>{
+      selection[+el.dataset.review].action=el.value;
+      summary();
+    };
+    $("#q5-reminder").onchange=async e=>{
+      settings.reviewTime=e.target.value;
+      await persist(null);
+      if ($("#q5-reminder")) $("#q5-reminder").value=settings.reviewTime;
+    };
+  }
+  function confirmReview() {
+    const changes = selection.filter(x=>x.action!=="leave");
+    if (!changes.length) return;
+    panel("Review changes",group(changes.map(({row,action})=>`<div class="q5-choice">${icon(action==="carry"?"carry":"done")}<span>${esc(row.text)}
+      <small>${action==="carry"?"Carry to "+P.label(D.add(date(row.key.split("/")[0]),7)):"Mark done"}</small></span></div>`).join(""))+
+      primary("q5/apply","Apply "+changes.length+(changes.length===1?" change":" changes"),"q-end"),()=>review(reviewWeek,true));
+  }
+  async function apply() {
+    const chosen = selection.filter(x=>x.action!=="leave");
+    if(!chosen.length) return;
+    const result=await request({op:"review",start:key(reviewWeek),
+      selection:chosen.map(({row,action})=>({...identity(row),action}))});
+    if (result) navigate(chosen.some(x=>x.action==="carry") ? D.add(reviewWeek,7) : reviewWeek,0);
+  }
+
+  // Build an event index per rendered week. Long events starting on earlier
+  // pages only have one editable record. Additional dates link to that record.
+  let spans = new Map();
+  function indexEvents() {
+    spans = new Map();
+    const all = [...items.values()].flat().filter(r=>r.eventKind);
+    if (!all.length) return;
+    const longest = Math.max(...all.map(r=>r.span||1));
+    for(let i=1-longest;i<7;i++){
+      const d=D.add(state.start,i);
+      for(const row of rows(key(d)+"/priority")) {
+        if(!row.eventKind) continue;
+        for(let j=Math.max(0,-i);j<(row.span||1)&&i+j<7;j++){
+          const k=key(D.add(d,j));
+          if(!spans.has(k)) spans.set(k,[]);
+          spans.get(k).push(row);
+        }
+      }
+    }
+  }
+  state.indexEvents=indexEvents;
+  state.eventsFor=id=>spans.get(id)||[];
+  const eventInfo = row => {
+    const start=date(row.key.slice(0,10)), end=D.add(start,(row.span||1)-1);
+    return typeLabel(row.eventKind)+" · "+P.label(start)+((row.span||1)>1?" – "+P.label(end):"");
+  };
+  function events() {
+    eventRows=[...new Set([...spans.values()].flat())];
+    const display=eventRows.map((row,i)=>entryRow("q5/event/"+i, "year",row.text,eventInfo(row))).join("");
+    panel("Dates & events",`<h3>Week ${D.week(state.start)} · ${ui.range(state.start)}</h3>
+      ${group(display || "<p>No special dates this week.</p>")}
+      <h3>Add to the diary</h3>
+      <label class="q5-choice">Starts<input type="date" id="q5-start" min="${key(first)}" max="2099-12-31" value="${key(current())}"></label>
+      ${group(["Birthday","Anniversary","Event"].map(type=>entryRow("q5/new/"+type,"plus",typeLabel(type),type==="Event"?"One day or several days":"Repeats every year")).join(""))}
+      <label class="q5-choice"><span>Show current time</span><input type="checkbox" id="q5-now" ${settings.showNow?"checked":""}></label>`);
+    $("#q5-now").onchange=async e=>{
+      settings.showNow=e.target.checked;
+      await persist(null);
+      if ($("#q5-now")) $("#q5-now").checked=settings.showNow;
+    };
+  }
+  function eventEdit(row) {
+    if (!row) return;
+    const id=row.key.slice(0,10);
+    navigate(date(id));
+    editor(id,"priority",row);
+  }
+  function addEvent(type){
+    const id=$("#q5-start").value;
+    if (!canVisit(date(id))) return showError("Choose a date on the diary pages.");
+    navigate(date(id));
+    editor(id,"priority",null);
+    $("#q5-kind").value=type;
+    $("#q5-kind").onchange();
+  }
+  function bookmark(){
+    const [id,side]=settings.bookmark.split("/");
+    const label=(d,s)=>ui.range(d)+" "+D.add(d,3).getUTCFullYear()+" · "+(+s?"Fri–Sun":"Mon–Thu");
+    panel("Bookmark ribbon",group(
+      (id ? entryRow("q5/jump","week","Open bookmarked week",label(date(id),side)):"")+
+      entryRow("q5/mark","plus",id?"Move ribbon here":"Mark this page",label(state.start,state.side))+
+      (id ? entryRow("q5/remove","close","Remove ribbon"):"")));
+  }
+  async function mark(remove){
+    settings.bookmark=remove?"":key(state.start)+"/"+state.side;
+    if(await persist(null)) closeSheet();
+  }
+  // Add fields inside the existing editor. An occurrence is independent of the template.
+  function fields(row,k) {
+    const form=$("form"), slot=k.split("/")[1];
+    form.querySelector(".q5-fields")?.remove();
+    if (slot==="month") return;
+    const box=document.createElement("div");
+    box.className="q5-fields";
+    const timed=slot.includes(":"), daily=slot==="priority";
+    if(timed) {
+      const mins=Array.from({length:38},(_,i)=>(i+1)*30);
+      box.innerHTML=`<label>Duration<select id="q5-duration">${options(mins.map(m=>[m,m<60?"30 minutes":Math.floor(m/60)+" h"+(m%60?" 30 min":"")]),row?.duration||30)}</select></label>`+
+      (row?`<label class="q5-check"><input type="checkbox" id="q5-complete" ${row.done?"checked":""}>Completed</label>
+       <button type="button" id="q5-copy">Copy to selected date and time</button>`:"");
+    } else {
+      const rules=daily?["Never","Daily","Weekly","Fortnightly","Monthly","Yearly"]:["Never","Weekly","Fortnightly"];
+      const type=row?.eventKind||"";
+      const start=date(k.slice(0,10));
+      box.innerHTML=(daily?`<label>Entry type<select id="q5-kind">${options([["","Dominant"],"Birthday","Anniversary",["Event","All-day event"]],type)}</select></label>
+        <div id="q5-eventopts" ${type?"":"hidden"}><label>Through<input type="date" id="q5-end" min="${key(start)}" max="${key(D.add(start,365))}" value="${key(D.add(start,(row?.span||1)-1))}"></label>
+        <label>Remind me<select id="q5-alert">${options([[0,"On the day"],[1,"1 day before"],[7,"1 week before"],[-1,"Never"]],row?.alertDays??0)}</select></label></div>`:"")+
+        (row?.seriesId ? '<small>Changes apply to this occurrence only.</small>':
+        `<label>Repeat<select id="q5-repeat">${options(rules,row?.repeat||"Never")}</select></label>`);
+    }
+    form.querySelector(".actions").before(box);
+    const copy=$("#q5-copy");
+    if (copy) copy.onclick=()=>{
+      // Keep the keyboard's default form action as Save, even when Copy is visible.
+      copy.type="submit";
+      try { form.requestSubmit(copy); } finally { copy.type="button"; }
+    };
+    if (daily) $("#q5-kind").onchange=()=>{
+      const value=$("#q5-kind").value;
+      $("#q5-eventopts").hidden=!value;
+      if ($("#q5-repeat")) $("#q5-repeat").value=["Birthday","Anniversary"].includes(value)?"Yearly":"Never";
+      if (value) $("#q5-alert").value=value==="Event"?"0":"1";
+    };
+  }
+  function values(cmd,row,submitter) {
+    if ($("#q5-repeat")) cmd.repeat=$("#q5-repeat").value;
+    if ($("#q5-kind")) {
+      cmd.eventKind=$("#q5-kind").value;
+      if (cmd.eventKind) {
+        const days=1+(date($("#q5-end").value)-date(cmd.key.slice(0,10)))/86400000;
+        if (!(days>=1 && days<=366)) return showError("Choose an end date within a year of the start.");
+        cmd.span=days;
+        cmd.alertDays=+$("#q5-alert").value;
+      }
+    }
+    if ($("#q5-duration")) {
+      cmd.duration=+$("#q5-duration").value;
+      cmd.createOnly=!row;
+      cmd.done=!!$("#q5-complete")?.checked;
+      if (submitter?.id==="q5-copy") {
+        if (!cmd.dest || cmd.dest===cmd.key) return showError("Choose a different date or time for the copy.");
+        cmd.op="copy";
+      }
+    }
+    return cmd;
+  }
+
+  const clock = m => String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+  const minutes = () => { const now=new Date(); return now.getHours()*60+now.getMinutes(); };
+  function dayView(day, position) {
+    if (!canVisit(day)) return;
+    currentDay = day;
+    const id=key(day), today=key(D.localDate())===id;
+    const labels=DiaryDecor.holidayLines(day).map(x=>typeof x==="string"?x:x.label).filter(Boolean);
+    const top=`<div class="q5-lead"><div class="q5-date ${today?"is-today":""}">${day.getUTCDate()}</div>
+      <div><h3>${P.name(day)}</h3><small>${P.month(day)} ${day.getUTCFullYear()} · Week ${D.week(day)}</small></div>
+      ${btn("q5/dayPrev",icon("prev"),"q5-arrow","Previous day")}${btn("q5/dayNext",icon("next"),"q5-arrow","Next day")}</div>`;
+    const list=rows(id+"/priority");
+    dayRows=[...list,...state.eventsFor(id).filter(r=>!list.includes(r))];
+    const entries=dayRows.map((r,i)=>`<button type="button" data-action="q5/item/${i}" class="q5-dom ${r.done?"completed":""}">
+      ${icon(r.done?"done":r.eventKind?"year":"todo")}<span ${DiaryWriting.attr(r,settings)}>${esc(r.text)}</span>${r.repeat||r.seriesId?icon("redo"):""}</button>`).join("");
+    const dom=`<div class="q5-dominant">${btn("addNote/"+id+"/priority","Dominant"+icon("plus"),"q5-head","Add Dominant")}${entries}
+      <small>${esc(labels.join(" · "))}</small></div>`;
+    const slots=Array.from({length:38},(_,i)=>{
+      const slot=P.time(i+10), k=id+"/"+slot, row=rows(k)[0];
+      const when=`<time>${slot}</time>`;
+      if(!row) return `<button type="button" data-action="edit/${k}" class="q5-slot" data-slot="${k}">${when}<i></i></button>`;
+      return `<div class="q5-slot" data-slot="${k}">${when}
+       <button type="button" data-action="edit/${k}" class="q5-planned ${row.done?"completed":""}" ${DiaryWriting.attr(row,settings)}>
+        <span>${esc(row.text)}</span>${row.duration>30?"<small>– "+clock((10+i)*30+row.duration)+"</small>":""}</button>
+       <button type="button" data-grip="${k}" aria-label="Move ${esc(row.text)}" data-action="edit/${k}" class="q5-grip">⠿</button></div>`;
+    }).join("");
+    panel("Day view",top+dom+`<div class="q5-hours" data-today="${today}">${slots}<div class="q5-midnight">Midnight · 12 am</div>
+      <div class="q5-hourline" hidden></div></div><small>Drag the dotted handle to move. Tap an appointment to edit or copy.</small>`+
+      primary("q5/week","Show in week"),closeSheet);
+    const hours=$(".q5-hours");
+    hours.scrollTop=position??(today?Math.max(0,Math.floor((minutes()-300)/30))*46:8*46);
+    for (const el of sheet.querySelectorAll("[data-grip]")) bindGrip(el);
+    refresh();
+  }
+  function refresh(){
+    const mins=minutes(), marker=$(".q5-hourline");
+    if(marker){
+      marker.hidden=!settings.showNow||key(currentDay)!==key(D.localDate())||mins<300;
+      marker.style.top=(mins-300)/30*46+23+"px";
+    }
+    for(const mark of paper.querySelectorAll(".q5-now")) {
+      const fraction=(mins/30-Number(mark.dataset.start));
+      mark.style.display=(fraction>=0 && fraction<+mark.dataset.count)?"":"none";
+      mark.setAttribute("transform","translate(0 "+(+mark.dataset.top+fraction*Number(mark.dataset.step))+")");
+    }
+  }
+  function afterDraw(){
+    if (state.annual) return;
+    refresh();
+    if (settings.bookmark && key(state.start)===settings.bookmark.slice(0,10) &&
+        (!state.portrait||state.side===Number(settings.bookmark.at(-1)))) {
+      paper.insertAdjacentHTML("beforeend",btn("bookmark",icon("week"),"q5-ribbon","Bookmark ribbon"));
+    }
+  }
+  setInterval(()=>{ if(!document.hidden) refresh(); },30000);
+
+  // Capture the grip immediately in day view. On paper, leave ordinary swipes
+  // untouched unless the user holds a booked line still for a moment.
+  let move;
+  function cancel(){
+    if(!move) return;
+    clearTimeout(move.timer);
+    move.ghost?.remove();
+    move.target?.classList.remove("q5-target");
+    move=null;
+  }
+  function startMove(el,e,k,ready){
+    cancel();
+    const row=rows(k)[0];
+    if(!row) return;
+    move={el,row,x:e.clientX,y:e.clientY,id:e.pointerId};
+    function start(){
+      if(!move || !el.isConnected) return cancel();
+      ready();
+      const ghost=document.createElement("div");
+      ghost.className="q5-float";
+      ghost.textContent=row.text;
+      ghost.style.left=move.x+"px";
+      ghost.style.top=move.y+"px";
+      document.body.append(ghost);
+      move.ghost=ghost;
+      try { el.setPointerCapture(e.pointerId); } catch {cancel();}
+    }
+    if (el.dataset.grip) start();
+    else move.timer=setTimeout(start,370);
+  }
+  function hold(e,ready) {
+    const el=e.target.closest(".hour-slot");
+    if(el && e.isPrimary) startMove(el,e,el.dataset.action.slice(5),ready);
+  }
+  function drag(e){
+    if(!move||e.pointerId!==move.id) return false;
+    if(!move.ghost){
+      if(Math.hypot(e.clientX-move.x,e.clientY-move.y)>8) cancel();
+      return false;
+    }
+    const inDay=!!move.el.dataset.grip;
+    const at=document.elementFromPoint(e.clientX,e.clientY);
+    const target=at?.closest(inDay?"[data-slot]":".hour-slot");
+    move.target?.classList.remove("q5-target");
+    move.target=target;
+    target?.classList.add("q5-target");
+    move.dest=target && (inDay?target.dataset.slot:target.dataset.action.slice(5));
+    const ghost=move.ghost;
+    ghost.style.left=Math.max(65,Math.min(innerWidth-65,e.clientX))+"px";
+    ghost.style.top=Math.max(65,e.clientY)+"px";
+    ghost.textContent=(move.dest?move.dest.slice(11)+" · ":"")+move.row.text;
+    return true;
+  }
+  function drop(e){
+    if(!move || e.pointerId!==move.id) return false;
+    if(!move.ghost){cancel();return false;}
+    drag(e);
+    const {row,dest,el}=move, day=!!el.dataset.grip;
+    cancel();
+    if(dest && dest!==row.key) {
+      const pos=$(".q5-hours")?.scrollTop;
+      const run=async()=>{
+        const response=await request({op:"save",...identity(row),dest,text:row.text});
+        if (!response) return;
+        draw();
+        if(day){dayView(currentDay,pos);ui.recovery.inlineBar();}
+        else ui.recovery.showBar();
+      };
+      run();
+    }
+    return true;
+  }
+  function bindGrip(el){
+    el.onpointerdown=e=>startMove(el,e,el.dataset.grip,()=>{});
+    el.onpointermove=e=>{if(drag(e))e.stopPropagation();};
+    el.onpointerup=e=>{
+      const changed=move?.dest && move.dest!==move.row.key;
+      if(drop(e) && changed){
+        e.stopPropagation();
+        el.addEventListener("click",evt=>{evt.preventDefault();evt.stopPropagation();},{once:true});
+      }
+    };
+  }
+  function notification(k) {
+    const match=/^(\d{4}-\d\d-\d\d)\/(weeklyReview|event\d+)$/.exec(k);
+    if (!match) return false;
+    const d=date(match[1]);
+    if(canVisit(d)){
+      navigate(d);
+      if(match[2]==="weeklyReview") review(D.monday(d));
+      else dayView(d);
+    }
+    return true;
+  }
+  function handle(kind,arg,n) {
+    if(kind==="weeklyReview") review(state.start);
+    else if(kind==="dayView") dayView(arg ? date(arg) : current());
+    else if(kind==="events") events();
+    else if(kind==="bookmark") bookmark();
+    else if(kind==="q5") {
+      if(arg==="mark"||arg==="remove") mark(arg==="remove");
+      if(arg==="jump") navigate(date(settings.bookmark.slice(0,10)),Number(settings.bookmark.at(-1)));
+      if(arg==="confirm") confirmReview();
+      if(arg==="apply") apply();
+      if(arg==="new") addEvent(n);
+      if(arg==="event") eventEdit(eventRows[n]);
+      if(arg==="item") eventEdit(dayRows[n]);
+      if(arg==="dayNext"||arg==="dayPrev"){
+        const d=D.add(currentDay,arg==="dayNext"?1:-1);
+        if(canVisit(d)) { navigate(d); dayView(d); }
+      }
+      if(arg==="week") navigate(currentDay);
+    } else return false;
+    return true;
+  }
+  return {afterDraw,fields,values,handle,notification,hold,drag,drop,cancel,refresh};
+};
+
+</script>
+  <script>
 // Android recovery controls. Only opaque change tokens and display metadata
 // cross this boundary. Passwords, biometric prompts and archives stay native.
 globalThis.DiaryRecovery = function createRecovery(api) {
@@ -3094,7 +5121,8 @@ globalThis.DiaryRecovery = function createRecovery(api) {
       const title = (c.text || row?.text || "Entry").replace(/\s+/g, " ");
       const short = title.length > 30 ? title.slice(0, 29) + "…" : title;
       let message, reversed = "Change undone";
-      const moved = c.dest && c.op === "save" && c.dest !== c.key && c.id;
+      const moved = c.dest && c.op === "save" && c.dest !== c.key && c.id &&
+        /\/\d\d:\d\d$/.test(c.key) && /\/\d\d:\d\d$/.test(c.dest);
       if (c.op === "delete") {
         message = "“" + short + "” deleted";
         reversed = "Entry restored";
@@ -3106,6 +5134,10 @@ globalThis.DiaryRecovery = function createRecovery(api) {
           (c.id || c.seriesId ? "Entry updated" : "Entry added");
       } else if (c.op === "import") message = count(result.changed ?? c.items.length) + " imported";
       else if (c.op === "restoreDeleted") message = count(result.changed ?? c.ids.length) + " restored";
+      else if (c.op === "routine") message = count(result.changed ?? c.selection.length) + " copied";
+      else if (c.op === "pin") message = c.pinned ? "Pinned to search" : "Unpinned";
+      else if (c.op === "review") message = "Weekly review saved";
+      else if (c.op === "copy") message = "Appointment copied";
       else message = count(result.changed ?? 1) + " carried forward";
       last = { token, op, message, original:message, reversed, fresh:true,
         from:moved ? c.key : null, to:moved ? c.dest : null };
@@ -3202,6 +5234,8 @@ globalThis.DiaryRecovery = function createRecovery(api) {
     ).join("") + '</select></label>';
   const timeValue = minutes => String(Math.floor(minutes / 60)).padStart(2,"0") + ":" + String(minutes % 60).padStart(2,"0");
   const historyLabel = file => dateTime(file.when) + " · " + count(file.count);
+  const help = DiaryHelp({ ...api, panel, group, info, heading, link, count, dateTime,
+    select, historyLabel, backupRequest, autoPage, historyPage, getBackup: () => backup });
   function autoPage(message = "", preserve = false) {
     const b = backup, latest = b.history[0];
     const daily = '<div class="q-segments">' +
@@ -3213,6 +5247,7 @@ globalThis.DiaryRecovery = function createRecovery(api) {
       heading("book", message || (latest ? "Last backup" : "Protect your diary"),
         latest ? historyLabel(latest) : "Choose a folder and password when you start.") +
       (b.warning ? '<div class="qr-warning" role="status">' + esc(b.warning) + '</div>' : "") +
+      group(entryRow("safe/health", "done", "Backup health", "Verify copies and manage alerts")) +
       group(toolSwitch("safe/enabled", "Automatic backups", b.enabled, schedule)) +
       daily + group(frequency +
         '<label class="q-row">' + icon("clock") + '<span>Backup time</span>' +
@@ -3229,13 +5264,16 @@ globalThis.DiaryRecovery = function createRecovery(api) {
     panel("Backup history",
       info("folder", backup.folder || "No backup folder selected") +
       '<div class="qr-title">Saved copies<span>' + count(files.length, "backup", "backups") + '</span></div>' +
-      (files.length ? group(files.map((x,i) => entryRow("safe/file/" + i, i ? "archive" : "done",
-        dateTime(x.when), count(x.count) + (x.manual ? " · Manual" : " · Automatic") + (i ? "" : " · Latest"))).join(""))
+      (files.length ? group(files.map((x,i) => '<div class="qh-file">' +
+        entryRow("safe/file/" + i, i ? "archive" : "done", dateTime(x.when),
+          count(x.count) + (x.manual ? " · Manual" : " · Automatic") + (i ? "" : " · Latest")) +
+        btn("safe/checkFile/" + i, "Verify", "q-textact", "Verify " + dateTime(x.when)) + '</div>').join(""))
         : info("archive","No backups yet. Use Back up now to save your first copy.")) +
-      info("lock", "Review a copy before restoring. Your current diary is saved first.") +
+      info("lock", "Verify checks a file without restoring. Tap its date to review a restore.") +
+      link("verifyOpen", "Verify another encrypted file") +
       link("open", "Open encrypted backup") + link("bin", "Recover individual entries"), () => autoPage());
   }
-  async function backupRequest(action, fields = {}) {
+  async function backupRequest(action, fields = {}, target = "") {
     const r = await request({ op:"autoBackup", action, ...fields }, false);
     if (!r) return false;
     backup = r;
@@ -3244,7 +5282,8 @@ globalThis.DiaryRecovery = function createRecovery(api) {
       render();
       panel("Diary restored", heading("done", "Diary restored", "Future reminders have been recalculated.") +
         primary("safe/close", "Back to diary"), menu);
-    } else autoPage(action === "now" ? "Backup saved" : "", action === "save");
+    } else if (target) help.result(target, r, action);
+    else autoPage(action === "now" ? "Backup saved" : "", action === "save");
     return true;
   }
   function lockPage(preserve = false) {
@@ -3286,7 +5325,9 @@ globalThis.DiaryRecovery = function createRecovery(api) {
     if (toggle) el.checked = old;
     else el.value = name === "minutes" ? timeValue(old) : old;
     if (toggle || Number.isInteger(value)) {
-      const save = lock ? lockRequest({ [field]:value }) : backupRequest("save", { [field]:value });
+      const save = field === "notifyFailure" || field === "remindAfter"
+        ? backupRequest("alerts", { [field]:value }, sheet.querySelector(".qh-preview") ? "alerts" : "health")
+        : lock ? lockRequest({ [field]:value }) : backupRequest("save", { [field]:value });
       save.catch(() => showError("Could not change this setting. Please try again."));
     }
     return true;
@@ -3315,6 +5356,7 @@ globalThis.DiaryRecovery = function createRecovery(api) {
       case "now": case "folder": case "password": case "open": return backupRequest(action);
       case "lock": return lockRequest();
       case "lockNow": return request({ op:"lockNow" }, false);
+      default: return help.dispatch(action, index);
     }
   }
   return { dispatch, committed, menuAction, inlineBar, showBar, dismissBar, change };
@@ -3354,9 +5396,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     studioLarge = false;
   let active = "",
     review = null,
-    receipt = null,
-    query = "",
-    searchPage = 0;
+    receipt = null;
   let indexed = new Map(),
     series = [],
     confirmed = "";
@@ -3385,6 +5425,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     ["Red", "#a81e1b"],
     ["Raspberry", "#c65979"],
     ["Steel Blue", "#184e6d"],
+    ["Ocean", "#087d83"],
   ];
   const fonts = [
     ["Caveat", "Pen", 1],
@@ -3404,11 +5445,17 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     portraitHolidayTint: 1,
     portraitWeeks: {},
     vacationTint: 1,
-    breaks: [],
+    breaks: [], reviewTime: "off", showNow: true, bookmark: "",
   });
+  DiaryWriting.load(settings, {});
   function loadPrefs(s) {
     const v = s;
     if (!v) return;
+    DiaryWriting.load(settings, v);
+    if (["off", "sun18", "sun20", "mon07"].includes(v.reviewTime)) settings.reviewTime = v.reviewTime;
+    if (typeof v.showNow === "boolean") settings.showNow = v.showNow;
+    if (typeof v.bookmark === "string" && /^\d{4}-\d\d-\d\d\/[01]$/.test(v.bookmark) &&
+        validDate(v.bookmark.slice(0,10))) settings.bookmark = v.bookmark;
     for (const k of ["forward", "widgetPrivate", "colorHolidays"])
       if (typeof v[k] === "boolean") settings[k] = v[k];
     if (["Today", "This week", "Dominant"].includes(v.widget)) settings.widget = v.widget;
@@ -3466,6 +5513,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     };
     for (const [k, v] of Object.entries(vars)) phone.style.setProperty("--q-" + k, v);
     applyTints();
+    DiaryWriting.apply(settings, pen[2]);
   }
   const paths = {
     sections:
@@ -3608,11 +5656,11 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       (tab === "Colours"
         ? choices(true)
         : tab === "Writing"
-        ? '<div class="q-group"><h3>Handwriting</h3>' +
+        ? DiaryWriting.controls(settings,btn,icon) + '<div class="q-group"><h3>Handwriting</h3>' +
           penRows +
           "</div>" +
           subtitle("Only your entries change. The printed dates and hours stay the same.")
-        : book() + choices(false)) +
+        : book() + choices(false) + DiaryWriting.cover(settings,btn)) +
       primary("return", "Back to diary", "q-end") +
       "</div>"
     );
@@ -3622,7 +5670,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       year: buildYear,
       version,
       build,
-    } = window.DiaryBuild || { year: 2026, version: "0.4.0", build: "11" };
+    } = window.DiaryBuild || { year: 2026, version: "0.5.5", build: "12" };
     const logo = '<img class="q-studio-logo" alt="Chunky Corduroy Studios" src="studio.webp">';
     return (
       '<div class="q-inner q-about">' +
@@ -3634,6 +5682,8 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       '<div class="q-bookarea">' +
       book() +
       "</div>" +
+      entryRow("safe/historyAbout", "archive", "Version history", "What’s new") +
+      entryRow("safe/replay", "week", "Replay guided tour") +
       '<div class="q-studio">' +
       btn(
         "studio",
@@ -3971,7 +6021,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   function reviewPage() {
     if (!review) return forwardPage();
     const all = plannedItems(),
-      selected = all.filter((r) => review.selected.has(r.id)),
+      selected = all.filter((r) => review.selected.has(r.uid)),
       page = review.page,
       perPage = 5,
       n = selected.length;
@@ -3982,14 +6032,14 @@ globalThis.DiaryUI = function createDiaryUI(api) {
           groupNames[r.cat] + (r.cat === 0 ? " · " + P.name(r.d).slice(0, 3) + " " + r.d.getUTCDate() : "");
         return btn(
           "pickItem/" + all.indexOf(r),
-          icon(review.selected.has(r.id) ? "done" : "todo") +
+          icon(review.selected.has(r.uid) ? "done" : "todo") +
             "<span>" +
             esc(r.text) +
             subtitle(tel) +
             "</span>",
           "q-row qt-pick",
           "",
-          review.selected.has(r.id)
+          review.selected.has(r.uid)
         );
       })
       .join("");
@@ -4142,7 +6192,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       foot = mode === "Today" ? open + " Dominant" : "Details hidden";
     } else {
       const lines = mode === "Today" ? active.map(timed) : priorities.map(line).concat(starred.map(timed));
-      const max = large ? 4 : 2;
+      const max = large ? 3 : 2;
       body =
         '<span class="q-aw-agenda">' +
         (lines.length
@@ -4155,6 +6205,15 @@ globalThis.DiaryUI = function createDiaryUI(api) {
         (lines.length > max ? "+" + (lines.length - max) + " more · " : "") +
         (mode === "Today" ? open + " Dominant" : count(open, "open item"));
     }
+    if (large) {
+      const mic = '<svg class="q-icon" aria-hidden="true" viewBox="0 0 24 24">' +
+        '<path d="M9 5a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 10a7 7 0 0 0 14 0M12 17v5M9 22h6"/></svg>';
+      return '<div class="q-aw-wall q-aw-large"><div class="q-aw-sheet">' +
+        btn("widgetOpen", head + body, "qa-widget-open", "Open the diary for " + P.label(today)) +
+        '<div class="q-aw-foot"><span>' + foot + '</span>' +
+        btn("quickAdd", "+ Quick add", "qa-widget-add") +
+        btn("voiceAdd", mic, "qa-widget-voice", "Dictate a diary entry") + '</div></div></div>';
+    }
     const sheet =
       '<span class="q-aw-sheet">' +
       head +
@@ -4163,10 +6222,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       foot +
       '</span><span class="q-aw-brand">Quo Vadis</span></span></span>';
     return btn(
-      large ? "widgetOpen" : "widgets",
-      sheet,
-      "q-aw-wall" + (large ? " q-aw-large" : ""),
-      large ? "Open the diary for " + P.label(today) : "Choose an Android widget, currently " + mode
+      "widgets", sheet, "q-aw-wall", "Choose an Android widget, currently " + mode
     );
   }
 
@@ -4193,7 +6249,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       "</div>" +
       '<div class="q-aw-tip">' +
       icon("info") +
-      "<span>Tap the widget to open today’s page in your weekly diary.</span></div>" +
+      "<span>Tap the date to open today. Use Quick add or the microphone to draft an entry, then tap Save.</span></div>" +
       privacy +
       primary("pinWidget", "Add to home screen", "q-end") +
       btn("tools", "Done", "q-textact") +
@@ -4209,27 +6265,31 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     indexed.clear();
   }
   function rows(k) {
-    if (items.has(k)) return items.get(k);
+    const actual = items.get(k) || [];
     const [day, slot] = k.split("/");
-    if (!slot?.includes(":") || !series.length) return [];
+    if (!series.length || slot === "month" || (actual.length && slot?.includes(":"))) return actual;
     if (indexed.has(k)) return indexed.get(k);
     const d = date(day);
-    const found = series.find((r) => {
+    const found = series.filter((r) => {
       const start = r.key.slice(0, 10);
       if (!r.key.endsWith("/" + slot) || start >= day || r.skip?.includes(day)) return false;
       return (
         r.repeat === "Daily" ||
+        (r.repeat === "Fortnightly" && (d - date(start)) % 1209600000 === 0) ||
         (r.repeat === "Weekly" && (d - date(start)) % 604800000 === 0) ||
         (r.repeat === "Monthly" && day.slice(8) === start.slice(8)) ||
         (r.repeat === "Yearly" && day.slice(5) === start.slice(5))
       );
     });
-    const result = found ? [{ ...found, key: k, seriesId: found.id, id: undefined, repeat: null }] : [];
+    const result = actual.concat((slot.includes(":") ? found.slice(0,1) : found).map(r => ({
+      ...r, key:k, seriesId:r.id, id:undefined, repeat:null, skip:null, done:false, carried:false, carriedTo:null
+    })));
     indexed.set(k, result);
     return result;
   }
   function markRepeats(days, year) {
     for (const slot of new Set(series.map((r) => r.key.split("/")[1]))) {
+      if (slot.startsWith("note")) continue;
       for (let d = D.date(year, 0, 1); d.getUTCFullYear() === year; d = D.add(d, 1)) {
         const id = key(d);
         if (!days.has(id) && rows(id + "/" + slot).length) days.add(id);
@@ -4264,11 +6324,18 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     render();
   }
   const recovery = DiaryRecovery({
-    ...api, menu, settings, recordTitle, icon, btn, book, primary, entryRow, toolButton, toolSwitch,
+    ...api, menu, settings, recordTitle, icon, btn, book, primary, entryRow, toolButton, toolSwitch, about: () => show("about"),
   });
+  const find = DiarySearch({...api,settings,recordTitle,rows,icon,btn,navigate,openYear,menu,range,entryRow,primary});
   function menu() {
     updatePage();
     const rowsHtml = [
+      ["quickAdd", "pen", "Quick add", "Type or dictate an entry"],
+      ["weeklyReview", "done", "Weekly review", "Carry, complete or leave unfinished items"],
+      ["dayView", "today", "Day view", "Appointments and Dominant items"],
+      ["events", "year", "Dates & events", "Birthdays, anniversaries and multi-day plans"],
+      ["bookmark", "week", "Bookmark ribbon", settings.bookmark ? "Week of " + settings.bookmark.slice(0,10) : "Mark this page"],
+      ["routine", "archive", "Copy weekly routine", "Choose entries and a destination week"],
       ["tools", "toolbox", "Diary tools", "Import, PDF, widgets and planning"],
       ["sections", "sections", "Weekly sections", "Visibility and icons"],
       ["themes", "style", "Themes & writing", palettes[settings.scheme][0] + " · " + fonts[settings.pen][0]],
@@ -4276,13 +6343,15 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       ["reminders", "bell", "Reminders", "Dominant and Monday review"],
       ["years", "archive", "Diary years", "Anno-Planning and archives"],
       ["safe/auto", "backup", "Automatic backups", "Schedule and backup history"],
+      ["safe/health", "done", "Backup health", "Alerts and verification"],
+      ["safe/tour", "week", "Guided tour"],
       ["safe/bin", "bin", "Recently deleted", "Recover items for 30 days"],
       ["safe/lock", "finger", "Fingerprint lock"],
       ["backup", "archive", "Backup & restore", "Manual files and recovery"],
     ]
       .map(([a, i, t, s]) => entryRow(a, i, t, s))
       .join("");
-    const { version, build } = window.DiaryBuild || { version: "0.4.0", build: 11 };
+    const { version, build } = window.DiaryBuild || { version: "0.5.5", build: "12" };
     panel(
       "menu",
       "Quo Vadis",
@@ -4316,7 +6385,6 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       sections: "Weekly sections",
       backup: "Backup & restore",
       years: "Diary years",
-      search: "Search diary",
       about: "About",
       pickCal: "Calendar import",
     };
@@ -4335,7 +6403,6 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       review: reviewPage,
       carried: carriedPage,
       pdf: printOptions,
-      search: searchForm,
     };
     const parents = {
       tools: "menu",
@@ -4354,10 +6421,6 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       backup: "menu",
     };
     panel(name, names[name], builders[name](), parents[name]);
-    if (name === "search") {
-      displayMatches();
-      $("#find-entry").focus();
-    }
     if (name === "pdf") drawPrint($("#pdf-preview"));
     sheet.scrollTop = pos;
   }
@@ -4374,7 +6437,8 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     }
     style();
     render();
-    show(next, true);
+    if (next) show(next, true);
+    return true;
   }
   function years() {
     const yr = state.year;
@@ -4409,68 +6473,14 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     closeSheet();
     render();
   }
-  function searchForm() {
-    return (
-      '<div class="q-inner"><label class="q-field">All years<input id="find-entry" type="search" autocomplete="off" placeholder="Text, date or holiday" value="' +
-      esc(query) +
-      '"></label><div class="q-list" id="hits" aria-live="polite"></div></div>'
-    );
-  }
-  let matchList = [];
-  function displayMatches() {
-    const needle = query.toLocaleLowerCase().trim();
-    const list = Array.from(items.values())
-      .flat()
-      .map((r) => ({ key: r.key, text: r.text }));
-    if (needle.length >= 2) {
-      for (const y of new Set([state.year, 2027, today.getUTCFullYear()])) {
-        for (const d of decor.holidayKeys(y)) {
-          if (date(d) >= first) list.push({ key: d + "/priority", text: decor.holidayLabel(d) });
-        }
-      }
-    }
-    matchList = list
-      .filter((r) =>
-        needle
-          ? (r.key + " " + recordTitle(r.key) + " " + r.text).toLocaleLowerCase().includes(needle)
-          : r.key >= key(today)
-      )
-      .sort((a, b) => a.key.localeCompare(b.key));
-    const start = searchPage * 30;
-    $("#hits").innerHTML =
-      "<h3>" +
-      (needle ? matchList.length + " matches" : "Upcoming entries") +
-      "</h3>" +
-      matchList
-        .slice(start, start + 30)
-        .map((r, i) => entryRow("found/" + (start + i), "pen", r.text, recordTitle(r.key)))
-        .join("") +
-      (searchPage ? btn("less", "Previous", "q-textact") : "") +
-      (matchList.length > start + 30 ? btn("more", "More", "q-textact") : "");
-  }
-  function findResult(i) {
-    const [id, slot] = matchList[i].key.split("/");
-    if (slot === "month") {
-      openYear(Number(id.slice(0, 4)));
-      state.half = Number(Number(id.slice(5)) > 6);
-      render();
-    } else {
-      const d = date(id);
-      navigate(d, slot.startsWith("note") ? 1 : undefined);
-      if (slot.includes(":")) {
-        api.revealTime(slot);
-        render();
-      }
-    }
-    api.editor(id, slot);
-  }
   function allCandidates() {
     const items = [];
     for (let i = 0; i < 5; i++)
       for (let n = 0; n < (i === 0 ? 7 : 1); n++) {
         const d = D.add(state.start, n);
         const k = key(d) + "/" + (i === 0 ? "priority" : "note" + (i - 1));
-        for (const r of rows(k)) if (!r.carried && !r.done) items.push({ ...r, cat: i, d });
+        for (const r of rows(k)) if (!r.carried && !r.done && !r.eventKind)
+          items.push({ ...r, cat: i, d, uid: r.id ?? ("s" + r.seriesId + ":" + k) });
       }
     return items;
   }
@@ -4479,12 +6489,14 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   }
   async function commitItems() {
     if (!settings.forward || !review || review.week !== key(state.start)) return;
-    const chosen = plannedItems().filter((r) => review.selected.has(r.id));
+    const chosen = plannedItems().filter((r) => review.selected.has(r.uid));
     if (!chosen.length) return;
     const result = await request({
       op: "carryBatch",
+      start: key(state.start),
+      selection: chosen.map(r=>({key:r.key,id:r.id,seriesId:r.seriesId,action:"carry"})),
       monday: key(state.start),
-      ids: chosen.map((r) => r.id),
+      ids: chosen.map((r) => r.id).filter(Boolean),
       toMonday: review.monday,
     });
     if (!result) return;
@@ -4680,6 +6692,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     const printState = { ...state, h: 1170, pdf: true, portrait: true, annual, year };
     if (!printing.entries) {
       Object.assign(printState, {
+        rows: () => [], eventsFor: () => [],
         noteItems: () => [],
         priorityItems: () => [],
         isPriority: () => false,
@@ -4804,18 +6817,6 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       return show("about", true);
     }
     if (cmd === "annual") return openYear(+v);
-    if (cmd === "search") {
-      query = "";
-      searchPage = 0;
-      return show("search");
-    }
-    if (cmd === "found") return findResult(+v);
-    if (cmd === "less" || cmd === "more") {
-      searchPage += cmd === "more" ? 1 : -1;
-      displayMatches();
-      sheet.scrollTop = 0;
-      return;
-    }
     if (cmd === "glyph") {
       settings.glyphs[+v] = +w;
       return persist();
@@ -4925,18 +6926,18 @@ globalThis.DiaryUI = function createDiaryUI(api) {
         week: key(state.start),
         page: 0,
         monday: false,
-        selected: new Set(plannedItems().map((r) => r.id)),
+        selected: new Set(plannedItems().map((r) => r.uid)),
       };
       return show("review");
     }
     if (cmd === "moveItems") return commitItems();
     if (cmd === "selectBatch") {
       const all = plannedItems();
-      review.selected = review.selected.size === all.length ? new Set() : new Set(all.map((r) => r.id));
+      review.selected = review.selected.size === all.length ? new Set() : new Set(all.map((r) => r.uid));
       return show();
     }
     if (cmd === "pickItem") {
-      const id = plannedItems()[+v].id;
+      const id = plannedItems()[+v].uid;
       if (review.selected.has(id)) review.selected.delete(id);
       else review.selected.add(id);
       return show(active, true);
@@ -4953,13 +6954,6 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     if (cmd === "nextDominant") return navigate(receipt.firstDominant);
     return show(cmd);
   }
-  sheet.addEventListener("input", (e) => {
-    if (e.target.id === "find-entry") {
-      query = e.target.value;
-      searchPage = 0;
-      displayMatches();
-    }
-  });
   sheet.addEventListener("submit", (e) => {
     if (e.target.id === "choose-year") {
       e.preventDefault();
@@ -4972,7 +6966,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   });
   sheet.addEventListener("change", (e) => {
     const el = e.target;
-    if (recovery.change(el)) return;
+    if (recovery.change(el) || DiaryWriting.change(el,settings,persist)) return;
     if (el.hasAttribute("data-section")) {
       const bit = 1 << Number(el.dataset.section);
       const mask = visibleMask(state.start);
@@ -5019,6 +7013,8 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   }
   function handle(cmd, v, w) {
     if ($("#reminders")) return false;
+    if (["search","routine","find","found"].includes(cmd)) return find.dispatch(cmd,v,w);
+    if (cmd === "ink") { DiaryWriting.dispatch(v,w,settings,persist); return true; }
     if (cmd === "safe") {
       recovery.dispatch(v, w).catch(() => showError("That action could not be completed. Please try again."));
       return true;
@@ -5098,7 +7094,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     $("#single-carry").onsubmit = async (e) => {
       e.preventDefault();
       const target = isNote ? dest : $("#qv-carry-day").value;
-      if (await request({ op: "carry", key: row.key, id: row.id, dest: target }))
+      if (await request({ op: "carry", key: row.key, id: row.id, seriesId: row.seriesId, dest: target }))
         navigate(date(target), isNote ? 1 : undefined);
     };
   }
@@ -5116,7 +7112,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     appointmentFields,
     appointmentCommand,
     setTimeFields,
-    carryOne,
+    carryOne, navigate, range, recordTitle, btn, icon, entryRow, primary, persist,
   };
 };
 
@@ -5170,9 +7166,10 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     read(k) { if (native) return ui.rows(k)[0]?.text || ""; return edits.get(k) ?? (this.samples ? samples[k] : "") ?? ""; },
     hasDay(id) { return this.days.has(id); },
     isPriority(k) { return ui?.rows(k)[0]?.priority; },
-    noteItems(k) { return native ? items.get(k) || [] : null; },
+    rows(k) { return native ? ui.rows(k) : []; },
+    noteItems(k) { return native ? ui.rows(k) : null; },
     priorityItems(k) {
-      return native ? [...(items.get(k) || [])].sort((a,b) => Number(!!(a.done || a.carried)) - Number(!!(b.done || b.carried))) : null;
+      return native ? [...ui.rows(k)].sort((a,b) => Number(!!(a.done || a.carried)) - Number(!!(b.done || b.carried))) : null;
     }
   };
   if (native) {
@@ -5186,6 +7183,9 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   let migratedCount = null;
   const ui = native && DiaryUI({state, items, request, openSheet, closeSheet, render, sheet, showError,
     first, last, button, editor, revealTime, verifiedCount: () => migratedCount});
+  const mobileApi = {state,items,request,openSheet,closeSheet,render,sheet,showError,first,last,ui,editor,revealTime,draw,paper,overlay};
+  const tools = native && globalThis.AndroidTools?.(mobileApi);
+  const five = native && DiaryFive(mobileApi);
   const sampleButton = () => button("samples", icon("edit")+'Sample entries<i class="toggle"></i>', "Sample entries",
     `class="option" role="switch" aria-checked="${state.samples}"`);
   const pageDate = str => new Date(str + "T00:00:00Z");
@@ -5241,6 +7241,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       Math.round(height / width * (portrait ? 750 : 1500))));
     state.days = new Set([...(state.samples ? Object.keys(samples) : []), ...edits.keys()]
       .filter(k => state.read(k) && !k.includes("/note")).map(k => k.split("/")[0]));
+    state.indexEvents?.();
     if (annual) ui?.markRepeats(state.days, state.year);
     for (const list of paper.querySelectorAll(".list-scroll")) listOffsets.set(list.dataset.key, list.scrollTop);
     paper.innerHTML = (portrait ? [annual ? half : side] : [0,1]).map(n => P.page(state, n)).join("") +
@@ -5260,6 +7261,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     revealAddedList = null;
     paper.querySelector(".lists-toggle")?.setAttribute("aria-expanded",String(!state.listsCollapsed));
     DiaryDecor.fit(paper);
+    five?.afterDraw();
   }
 
   // Keep the corners current across midnight, a suspended WebView and clock changes.
@@ -5433,6 +7435,8 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     }
     const key = queuedReminder;
     queuedReminder = null;
+    if (key === "backupHealth") return ui.recovery.dispatch("health");
+    if (tools?.handle(key) || five?.notification(key)) return;
     if (key === "today") return act("today");
     const [id, slot] = key.split("/");
     if (/^20\d{2}-(0[1-9]|1[0-2])\/month$/.test(key)) {
@@ -5570,7 +7574,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
 
   async function toggleDone(row) {
     const {key, id, text, done, priority} = row;
-    if (!await request({op:"save", key, id, text, done:!done, priority})) return false;
+    if (!await request({op:"save", key, id, seriesId:row.seriesId, text, done:!done, priority})) return false;
     draw();
     if (queuedReminder && overlay.hidden) followReminder();
     return true;
@@ -5606,6 +7610,13 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       };
       const edit = li.querySelector(".edit-item");
       edit.textContent = row.text;
+      DiaryWriting.decorate(edit,row,ui.settings);
+      if (row.eventKind || row.repeat && row.repeat !== "Never" || row.seriesId) {
+        const caption = document.createElement("small");
+        caption.className = "q5-caption";
+        caption.textContent = [row.eventKind,row.seriesId ? "Repeating" : row.repeat].filter(Boolean).join(" · ");
+        edit.append(caption);
+      }
       edit.onclick = () => editor(id, slot, row);
       const next = li.querySelector(".carry-one");
       if (next) {
@@ -5621,7 +7632,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   function editor(id, slot, listRow) {
     const annual = slot === "month", note = slot.startsWith("note");
     let key = id + "/" + slot;
-    const hasList = native && (note || annual || slot === "priority") && items.has(key);
+    const hasList = native && (note || annual || slot === "priority") && ui.rows(key).length > 0;
     if (hasList && listRow === undefined) return itemList(id, slot);
     const day = annual ? null : pageDate(id);
     const title = annual ? P.months[Number(id.slice(5))-1] + " Dominant" :
@@ -5660,6 +7671,8 @@ globalThis.DiaryUI = function createDiaryUI(api) {
           ui.setTimeFields(row,day,times.value);
         }
         field.value = row?.text || "";
+        five.fields(row, key);
+        DiaryWriting.edit(sheet,row,ui.settings);
         if (priority) {
           priority.parentElement.hidden = times.value === "priority";
           priority.checked = !!row?.priority;
@@ -5669,6 +7682,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
         save.disabled = !field.value.trim();
       }
       slotChanged();
+      tools?.enhance(field);
       field.oninput = () => {
         save.disabled = !field.value.trim();
         remove.textContent = "Delete";
@@ -5681,7 +7695,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
           showError("Save or cancel your changes before switching to another entry.");
           return;
         }
-        if (times.value === "priority" && items.has(newKey)) return itemList(id, "priority");
+        if (times.value === "priority" && ui.rows(newKey).length) return itemList(id, "priority");
         const draft = field.value, marked = priority.checked;
         key = newKey;
         slotChanged();
@@ -5712,6 +7726,8 @@ globalThis.DiaryUI = function createDiaryUI(api) {
           command = ui.appointmentCommand(command,row);
           if (!command) return;
         }
+        command = five.values({...command, ...DiaryWriting.values(sheet), seriesId:row?.seriesId}, row, event.submitter);
+        if (!command) return;
         if (await request(command)) {
           if (note && !row) revealAddedList = key;
           if (command.dest) {
@@ -5755,13 +7771,15 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   function act(action) {
     if (pending || (!ready && action !== "retry")) return;
     const [kind, arg, slot, rowId] = action.split("/");
+    if (kind === "quickAdd" || kind === "voiceAdd") return tools?.quick(kind === "voiceAdd" ? "voice" : "quick");
+    if (five?.handle(kind,arg,slot)) return;
     if (ui?.handle(kind,arg,slot)) return;
     switch (kind) {
       case "edit": return editor(arg, slot);
       case "addNote": case "newNote": return editor(arg, slot, null);
       case "openNote": case "checkNote": {
         if (!native) return editor(arg, slot);
-        const row = state.noteItems(arg + "/" + slot).find(r => String(r.id) === rowId);
+        const row = state.noteItems(arg + "/" + slot).find(r => String(r.id ?? "s"+r.seriesId) === rowId);
         if (!row) return;
         if (kind === "openNote") return editor(arg, slot, row);
         return toggleDone(row);
@@ -5820,12 +7838,15 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     }
     closeSheet();
     render();
+    if (native && ["prev","next","prevWeek","nextWeek","tab"].includes(kind))
+      DiaryWriting.turn(kind.startsWith("prev") || (kind === "tab" && arg === "0") ? -1 : 1);
   }
 
   let origin, suppress = 0;
   paper.addEventListener("pointerdown", e => {
     if (e.target.closest(".list-scroll")) { origin = null; return; }
     if (e.isPrimary) {
+      five?.hold(e, () => { origin = null; suppress = performance.now() + 400; });
       origin = [e.clientX, e.clientY];
       origin.timed = !!e.target.closest(".hour-slot");
       origin.top = DiaryDecor.hourOffset(state);
@@ -5839,6 +7860,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   });
   // A vertical swipe moves the shared time ruler. Horizontal swipes turn pages.
   document.addEventListener("pointermove", e => {
+    if (five?.drag(e)) return;
     if (!e.isPrimary || !origin?.timed) return;
     const dy = origin[1] - e.clientY;
     if (!origin.dragging && Math.abs(dy) < Math.max(9,Math.abs(e.clientX - origin[0]))) return;
@@ -5859,8 +7881,9 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     e.preventDefault();
     if (DiaryDecor.scrollHours(state,Math.sign(e.deltaY))) draw();
   }, {passive:false});
-  document.addEventListener("pointercancel", () => origin = null);
+  document.addEventListener("pointercancel", () => { origin = null; five?.cancel(); });
   document.addEventListener("pointerup", e => {
+    if (five?.drop(e)) { suppress = performance.now() + 250; origin = null; return; }
     if (!origin || !e.isPrimary) return;
     if (origin.dragging) {
       suppress = performance.now() + 250;
@@ -5897,6 +7920,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   if (native) {
     window.diaryResume = () => {
       refreshDate();
+      five.refresh();
       $("#reminders")?.refreshPermissions();
     };
     window.openReminder = key => {

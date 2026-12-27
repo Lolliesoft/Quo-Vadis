@@ -229,7 +229,7 @@ globalThis.DiaryDecor = (() => {
     // Batch writes around the measurements so a full diary or a long PDF
     // does not trigger one layout pass for every appointment.
     let ctx;
-    const constrained = [];
+    const constrained = [], markers = [];
     for (const el of entries) el.removeAttribute("textLength");
     for (const el of entries) {
       if (!el.isConnected) continue;
@@ -240,8 +240,11 @@ globalThis.DiaryDecor = (() => {
         ctx.font = css.fontSize + " " + css.fontFamily;
         measured = ctx.measureText(el.textContent).width;
       }
+      if (el.previousElementSibling?.classList.contains("qw-mark"))
+        markers.push([el.previousElementSibling, Math.min(measured, +el.dataset.width) + 2]);
       if (measured > Number(el.dataset.width)) constrained.push(el);
     }
+    for (const [bar,w] of markers) bar.setAttribute("width",w);
     for (const el of constrained) el.setAttribute("textLength", el.dataset.width);
   }
   return { holidayKeys, holidayLabel, holidayLines, isPublic, isVacation,

@@ -85,7 +85,8 @@ globalThis.DiaryRecovery = function createRecovery(api) {
       const title = (c.text || row?.text || "Entry").replace(/\s+/g, " ");
       const short = title.length > 30 ? title.slice(0, 29) + "…" : title;
       let message, reversed = "Change undone";
-      const moved = c.dest && c.op === "save" && c.dest !== c.key && c.id;
+      const moved = c.dest && c.op === "save" && c.dest !== c.key && c.id &&
+        /\/\d\d:\d\d$/.test(c.key) && /\/\d\d:\d\d$/.test(c.dest);
       if (c.op === "delete") {
         message = "“" + short + "” deleted";
         reversed = "Entry restored";
@@ -97,6 +98,10 @@ globalThis.DiaryRecovery = function createRecovery(api) {
           (c.id || c.seriesId ? "Entry updated" : "Entry added");
       } else if (c.op === "import") message = count(result.changed ?? c.items.length) + " imported";
       else if (c.op === "restoreDeleted") message = count(result.changed ?? c.ids.length) + " restored";
+      else if (c.op === "routine") message = count(result.changed ?? c.selection.length) + " copied";
+      else if (c.op === "pin") message = c.pinned ? "Pinned to search" : "Unpinned";
+      else if (c.op === "review") message = "Weekly review saved";
+      else if (c.op === "copy") message = "Appointment copied";
       else message = count(result.changed ?? 1) + " carried forward";
       last = { token, op, message, original:message, reversed, fresh:true,
         from:moved ? c.key : null, to:moved ? c.dest : null };
@@ -193,6 +198,8 @@ globalThis.DiaryRecovery = function createRecovery(api) {
     ).join("") + '</select></label>';
   const timeValue = minutes => String(Math.floor(minutes / 60)).padStart(2,"0") + ":" + String(minutes % 60).padStart(2,"0");
   const historyLabel = file => dateTime(file.when) + " · " + count(file.count);
+  const help = DiaryHelp({ ...api, panel, group, info, heading, link, count, dateTime,
+    select, historyLabel, backupRequest, autoPage, historyPage, getBackup: () => backup });
   function autoPage(message = "", preserve = false) {
     const b = backup, latest = b.history[0];
     const daily = '<div class="q-segments">' +
@@ -204,6 +211,7 @@ globalThis.DiaryRecovery = function createRecovery(api) {
       heading("book", message || (latest ? "Last backup" : "Protect your diary"),
         latest ? historyLabel(latest) : "Choose a folder and password when you start.") +
       (b.warning ? '<div class="qr-warning" role="status">' + esc(b.warning) + '</div>' : "") +
+      group(entryRow("safe/health", "done", "Backup health", "Verify copies and manage alerts")) +
       group(toolSwitch("safe/enabled", "Automatic backups", b.enabled, schedule)) +
       daily + group(frequency +
         '<label class="q-row">' + icon("clock") + '<span>Backup time</span>' +
@@ -220,13 +228,16 @@ globalThis.DiaryRecovery = function createRecovery(api) {
     panel("Backup history",
       info("folder", backup.folder || "No backup folder selected") +
       '<div class="qr-title">Saved copies<span>' + count(files.length, "backup", "backups") + '</span></div>' +
-      (files.length ? group(files.map((x,i) => entryRow("safe/file/" + i, i ? "archive" : "done",
-        dateTime(x.when), count(x.count) + (x.manual ? " · Manual" : " · Automatic") + (i ? "" : " · Latest"))).join(""))
+      (files.length ? group(files.map((x,i) => '<div class="qh-file">' +
+        entryRow("safe/file/" + i, i ? "archive" : "done", dateTime(x.when),
+          count(x.count) + (x.manual ? " · Manual" : " · Automatic") + (i ? "" : " · Latest")) +
+        btn("safe/checkFile/" + i, "Verify", "q-textact", "Verify " + dateTime(x.when)) + '</div>').join(""))
         : info("archive","No backups yet. Use Back up now to save your first copy.")) +
-      info("lock", "Review a copy before restoring. Your current diary is saved first.") +
+      info("lock", "Verify checks a file without restoring. Tap its date to review a restore.") +
+      link("verifyOpen", "Verify another encrypted file") +
       link("open", "Open encrypted backup") + link("bin", "Recover individual entries"), () => autoPage());
   }
-  async function backupRequest(action, fields = {}) {
+  async function backupRequest(action, fields = {}, target = "") {
     const r = await request({ op:"autoBackup", action, ...fields }, false);
     if (!r) return false;
     backup = r;
@@ -235,7 +246,8 @@ globalThis.DiaryRecovery = function createRecovery(api) {
       render();
       panel("Diary restored", heading("done", "Diary restored", "Future reminders have been recalculated.") +
         primary("safe/close", "Back to diary"), menu);
-    } else autoPage(action === "now" ? "Backup saved" : "", action === "save");
+    } else if (target) help.result(target, r, action);
+    else autoPage(action === "now" ? "Backup saved" : "", action === "save");
     return true;
   }
   function lockPage(preserve = false) {
@@ -277,7 +289,9 @@ globalThis.DiaryRecovery = function createRecovery(api) {
     if (toggle) el.checked = old;
     else el.value = name === "minutes" ? timeValue(old) : old;
     if (toggle || Number.isInteger(value)) {
-      const save = lock ? lockRequest({ [field]:value }) : backupRequest("save", { [field]:value });
+      const save = field === "notifyFailure" || field === "remindAfter"
+        ? backupRequest("alerts", { [field]:value }, sheet.querySelector(".qh-preview") ? "alerts" : "health")
+        : lock ? lockRequest({ [field]:value }) : backupRequest("save", { [field]:value });
       save.catch(() => showError("Could not change this setting. Please try again."));
     }
     return true;
@@ -306,6 +320,7 @@ globalThis.DiaryRecovery = function createRecovery(api) {
       case "now": case "folder": case "password": case "open": return backupRequest(action);
       case "lock": return lockRequest();
       case "lockNow": return request({ op:"lockNow" }, false);
+      default: return help.dispatch(action, index);
     }
   }
   return { dispatch, committed, menuAction, inlineBar, showBar, dismissBar, change };

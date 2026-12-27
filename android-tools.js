@@ -1,0 +1,202 @@
+// Android sends routes only. Typed, shared and dictated text all use the
+// ordinary save flow so a draft is never applied until the user taps Save.
+globalThis.AndroidTools = function AndroidTools(api) {
+  const { state, request, openSheet, closeSheet, render, sheet, showError, first, last, ui, revealTime } = api;
+  const D = DiaryDates, P = Paper;
+  const $ = selector => sheet.querySelector(selector);
+  const send = (tool, value, minutes) => request({op:"androidTool", tool, value, minutes}, false);
+  const action = (tool, label) => '<button type="button" data-tool="' + tool + '">' + label + '</button>';
+  const icon = path => '<svg class="q-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg>';
+  const microphone = icon("M9 5a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 10a7 7 0 0 0 14 0M12 17v5M9 22h6");
+  const share = icon("M9 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0M8.5 10.5l7-4M8.5 13.5l7 4");
+  const map = icon("M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0");
+
+  // Link specific contact details, never a protocol supplied by a third party.
+  function contacts(text) {
+    const result = new Map();
+    const add = (tool, label, value) => result.set(tool + value, {tool, label, value});
+    for (const [address] of text.matchAll(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g))
+      add("email", address, address);
+    for (const [number] of text.matchAll(/(?:\+?\d[\d. ()-]{5,23}\d)/g)) {
+      const clean = number.replace(/[^+\d]/g, "");
+      if (/^\+?\d{7,15}$/.test(clean) && !/^\d{4}-\d\d-\d\d$/.test(number)) add("phone", number, clean);
+    }
+    for (const [address] of text.matchAll(/\b\d{1,6}[A-Za-z]?(?:[- ]\d+)?\s+(?:[\p{L}0-9'’.-]+[ \t]+){1,7}(?:street|st|road|rd|avenue|ave|boulevard|blvd|drive|dr|lane|ln|way|court|ct|place|pl|terrace|terr|parkway|pkwy|circle|cir|crescent|cres|trail|trl|highway|hwy|route|square|sq)\b\.?(?:[ \t]+[NSEW]{1,2}\b)?(?:,\s*[\p{L} .'-]+){0,2}/giu))
+      add("map", address, address);
+    return [...result.values()];
+  }
+
+  async function dictate(field) {
+    const answer = await send("voice");
+    if (!field.isConnected || !answer?.text) return;
+    const value = [field.value.trimEnd(), answer.text].filter(Boolean).join(" ");
+    if (field.maxLength > 0 && value.length > field.maxLength)
+      return showError("That phrase won’t fit. Dictate a shorter phrase or add a note.");
+    field.value = value;
+    field.dispatchEvent(new Event("input", {bubbles:true}));
+  }
+
+  function enhance(field) {
+    if (!field || field.nextElementSibling?.classList.contains("qa-tools")) return;
+    const bar = document.createElement("div");
+    bar.className = "qa-tools";
+    bar.innerHTML = action("voice", microphone + "Dictate") + action("share", share + "Share") +
+      '<div class="qa-contacts"></div>';
+    field.after(bar);
+    const links = bar.lastElementChild, shareButton = bar.querySelector("[data-tool=share]");
+    bar.querySelector("[data-tool=voice]").onclick = () => dictate(field);
+    shareButton.onclick = () => {
+      const date = $("#appointment-date")?.value, time = $("#appointment-time")?.value;
+      const context = date && time && !$("#appointment-dest")?.hidden ? date + " · " + time + "\n" : "";
+      send("share", context + field.value.trim());
+    };
+    const update = () => {
+      const text = field.value.trim();
+      shareButton.disabled = !text;
+      links.replaceChildren();
+      for (const {tool, value, label} of contacts(text.slice(0, 480))) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.tool = tool;
+        button.innerHTML = tool === "map" ? map : DiaryDecor.glyph(tool === "phone" ? 0 : 1, 0);
+        button.append(document.createTextNode(label));
+        button.setAttribute("aria-label", ({map:"Directions to ",phone:"Dial ",email:"Email "})[tool] + label);
+        button.onclick = () => send(tool, value);
+        links.append(button);
+      }
+    };
+    field.addEventListener("input", update);
+    field.form?.addEventListener("change", update);
+    update();
+  }
+
+  function visit(key) {
+    const [id, slot] = key.split("/");
+    const day = new Date((slot === "month" ? id + "-01" : id) + "T00:00:00Z");
+    if (!Number.isFinite(+day) || D.monday(day) < first || D.monday(day) > last) return;
+    state.start = D.monday(day);
+    state.side = Number([0,5,6].includes(day.getUTCDay()));
+    state.annual = slot === "month";
+    state.year = day.getUTCFullYear();
+    state.half = Number(day.getUTCMonth() >= 6);
+    if (slot.startsWith("note")) {
+      state.listsCollapsed = false;
+      if (!state.portrait) state.side = 1;
+      // Temporarily reveal a hidden destination without changing its switch.
+      const mask = DiaryDecor.visibleMask(state.start, ui.settings, state.portrait);
+      if (!(mask & (1 << Number(slot[4])))) state.reviewWeek = D.key(state.start);
+    }
+    if (slot.includes(":")) revealTime(slot);
+    render();
+  }
+
+  async function quick(from = "quick") {
+    const today = D.localDate(), date = today < first || D.monday(today) > last ? state.start : today;
+    const shared = from === "shared";
+    const choices = [["note2","To do"],["note3","Notes"],["priority","Dominant"],["time","Appointment"],
+      ["note0","Phone"],["note1","Email"]];
+    const times = Array.from({length:38}, (_,i) => "<option>" + P.time(10+i) + "</option>").join("");
+    openSheet(shared ? "Add from Android" : "Quick add",
+      '<form id="qa-add"><textarea aria-label="Entry" placeholder="Write an entry" rows="3"></textarea>' +
+      '<div class="date-time"><label>Save to<select id="qa-type">' +
+      choices.map(([key,label]) => '<option value="' + key + '">' + label + '</option>').join("") +
+      '</select></label><label><span id="qa-when"></span><input id="qa-date" type="date" min="' +
+      D.key(first) + '" max="2099-12-31" value="' + D.key(date) + '" required></label></div>' +
+      '<div id="qa-timed" class="date-time" hidden><label>Time<select id="qa-time">' + times +
+      '</select></label><label><input id="qa-urgent" type="checkbox">Dominant</label></div>' +
+      '<p role="status"></p><div class="actions"><button type="button" data-action="dismiss">Cancel</button>' +
+      '<button class="save" type="submit">Save</button></div></form>');
+    const form = $("#qa-add"), field = $("textarea"), day = $("#qa-date"),
+      type = $("#qa-type"), time = $("#qa-time"), save = $(".save");
+    type.value = shared ? "note3" : "note2";
+    const now = new Date();
+    time.selectedIndex = Math.min(37, Math.max(0, Math.ceil((now.getHours()*60 + now.getMinutes())/30)-10));
+    const note = () => type.value.startsWith("note");
+    const picked = () => new Date(day.value + "T00:00:00Z");
+    const update = () => {
+      const limit = note() ? 240 : 80;
+      const size = field.value.trim().length;
+      $("#qa-timed").hidden = type.value !== "time";
+      $("#qa-when").textContent = note() ? "Week containing" : "Date";
+      const detail = note() && day.value ? "Week of " + P.label(D.monday(picked())) + " · " : "";
+      form.querySelector("[role=status]").textContent = detail + size + " / " + limit +
+        (size > limit ? " · Shorten this entry to save it." : "");
+      save.disabled = !day.value || !size || size > limit;
+    };
+    form.oninput = form.onchange = update;
+    enhance(field);
+    update();
+    form.onsubmit = async e => {
+      e.preventDefault();
+      if (save.disabled || !day.value) return;
+      const timed = type.value === "time", slot = timed ? time.value : type.value;
+      const key = D.key(note() ? D.monday(picked()) : picked()) + "/" + slot;
+      if (timed && ui.rows(key).length) return showError("That time is occupied. Choose another slot.");
+      const text = field.value.trim();
+      if (!await request({op:"save", key, text, createOnly:true,
+          priority:slot === "priority" || (timed && $("#qa-urgent").checked)})) return;
+      closeSheet();
+      visit(key);
+    };
+    if (shared) {
+      const answer = await send("shared");
+      if (!field.isConnected || !answer) return;
+      field.value = answer.text || "";
+      field.dispatchEvent(new Event("input", {bubbles:true}));
+      if (!field.value) showError("No text was shared. Type an entry or share text from another app.");
+    } else if (from === "voice") {
+      await dictate(field);
+    } else field.focus({preventScroll:true});
+  }
+
+  function reminder(mode, key) {
+    const rows = ui.rows(key).filter(r => r.priority && !r.done && !r.carried && !r.eventKind);
+    if (!rows.length) {
+      openSheet("Dominant", "<p>No unfinished items remain here.</p>");
+      return;
+    }
+    const done = mode === "done";
+    const choices = mode === "tomorrow" ? [[-1,"Tomorrow at the morning reminder time"]] :
+      [[10,"10 minutes"],[15,"15 minutes"],[30,"30 minutes"],[60,"1 hour"]];
+    openSheet(done ? "Mark done" : "Remind me later",
+      '<form id="qa-alert"><p>' + P.escape(key.replace("/", " · ").replace("priority", "Dominant").replace("month","Monthly Dominant")) +
+      '</p><div class="qa-reminders">' + rows.map((r,i) =>
+        done ? action(i, '<span>' + P.escape(r.text) + '</span><b>Done</b>') :
+          '<div>' + P.escape(r.text) + '</div>').join("") + '</div>' +
+      (done ? "" : '<div class="qa-delays">' + choices.map(([m,t]) => action(m,t)).join("") + '</div>') +
+      '<div class="actions"><button type="button" data-action="dismiss">Cancel</button>' +
+      action("open", "Open entry") + '</div></form>');
+    $("#qa-alert").onclick = async event => {
+      const button = event.target.closest("[data-tool]");
+      if (!button) return;
+      const id = button.dataset.tool;
+      if (id === "open") {
+        closeSheet();
+        window.openReminder(key);
+      } else if (done) {
+        const row = rows[Number(id)];
+        if (!await request({op:"save",key,id:row.id,seriesId:row.seriesId,text:row.text,priority:true,done:true})) return;
+        visit(key);
+        if (rows.length > 1) return reminder(mode, key);
+        await send("dismissReminder", key);
+        closeSheet();
+      } else if (await send("delay", key, Number(id))) {
+        const text = id === "-1" ? "tomorrow morning" : "in " + id + " minutes";
+        openSheet("Reminder set", '<p role="status">You’ll be reminded ' + text +
+          '.</p><div class="actions"><button type="button" class="save" data-action="dismiss">Done</button></div>');
+      }
+    };
+  }
+
+  function handle(key) {
+    if (["quick","voice","shared"].includes(key)) {
+      quick(key);
+      return true;
+    }
+    const match = /^(done|snooze|tomorrow)\.(\d{4}-\d\d(?:\/month|-\d\d\/(?:priority|\d\d:\d\d)))$/.exec(key);
+    if (!match) return false;
+    reminder(match[1], match[2]);
+    return true;
+  }
+  return {quick, enhance, handle};
+};

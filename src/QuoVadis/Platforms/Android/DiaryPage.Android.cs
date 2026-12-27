@@ -25,6 +25,8 @@ public sealed partial class DiaryPage
         var service = AndroidReminders.Current;
         switch (op)
         {
+            case "androidTool":
+                return (await MainThread.InvokeOnMainThreadAsync(() => Current.AndroidToolAsync(command)), false);
             case "lockSettings":
             case "setLock":
             case "lockNow":

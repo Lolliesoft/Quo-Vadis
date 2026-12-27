@@ -155,7 +155,7 @@ internal static class IterationThreeTests
         finally
         {
             foreach(var path in new[]{file,other})
-                foreach (var suffix in new[]{"",".before-v3.json",".before-restore.json",".before-0.4.0.json"})
+                foreach (var suffix in new[]{"",".before-v3.json",".before-restore.json",".before-0.5.5.json"})
                     File.Delete(path+suffix);
         }
     }
@@ -167,7 +167,7 @@ internal static class IterationThreeTests
         string file = source + ".portrait";
         string first = file + ".before-0.3.2.json";
         string previous = file + ".before-0.3.3.json";
-        string backup = file + ".before-0.4.0.json";
+        string backup = file + ".before-0.5.5.json";
         File.Copy(source, file);
         try
         {
@@ -192,7 +192,7 @@ internal static class IterationThreeTests
             {
                 db.Open();
                 using var command = db.CreateCommand();
-                command.CommandText = "DROP TABLE entry_change; DROP TABLE recently_deleted; PRAGMA user_version = 3;";
+                command.CommandText = "ALTER TABLE entries DROP COLUMN pinned; ALTER TABLE entries DROP COLUMN ink; ALTER TABLE entries DROP COLUMN highlight; ALTER TABLE entries DROP COLUMN duration; ALTER TABLE entries DROP COLUMN event_kind; ALTER TABLE entries DROP COLUMN span_days; ALTER TABLE entries DROP COLUMN alert_days; DROP TABLE entry_change; DROP TABLE recently_deleted; PRAGMA user_version = 3;";
                 command.ExecuteNonQuery();
             }
             store.GetReminders(clock.GetUtcNow(), TimeZoneInfo.Utc);
@@ -230,7 +230,7 @@ internal static class IterationThreeTests
                 "A later launch replaced the original snapshot or lost a new entry.");
             Check(oldest.SequenceEqual(File.ReadAllBytes(first)) && earlier.SequenceEqual(File.ReadAllBytes(previous)),
                 "A previous release's recovery copy changed.");
-            Console.WriteLine("Passed 0.3.3 to 0.4.0 snapshots, recent edits, alarm-first launch, retry and reopen.");
+            Console.WriteLine("Passed 0.3.3 to 0.5.5 snapshots, recent edits, alarm-first launch, retry and reopen.");
         }
         finally
         {
@@ -239,6 +239,7 @@ internal static class IterationThreeTests
             File.Delete(previous);
             File.Delete(backup);
             File.Delete(file + ".before-v4.json");
+            File.Delete(file + ".before-v5.json");
             File.Delete(file);
         }
     }

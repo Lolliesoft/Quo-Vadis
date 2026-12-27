@@ -1,0 +1,57 @@
+.native #sheet .q5 {display:flex; flex-direction:column; gap:15px; min-height:calc(100% - 56px); font-size:16px}
+#sheet .q5 h3 {color:var(--q-ink);font-size:19px;margin:0}
+.q5 small,.q5-caption {display:block;font:14px/1.3 var(--body);color:var(--q-muted);margin-top:3px}
+.q5-group {background:var(--q-card);border:1px solid var(--q-line);border-radius:18px;overflow:hidden;padding:0 12px}
+.q5-group .q-row:last-child,.q5-group .q5-choice:last-child {border-bottom:0}
+.native #sheet .q5 .q5-choice,.q5-lead {display:flex;justify-content:space-between;line-height:1.2;align-items:center;gap:10px;padding:11px 0;min-height:50px}
+.q5-choice {border-bottom:1px solid var(--q-line);overflow-wrap:anywhere}
+#sheet .q5-choice span,.q5-lead>div:nth-child(2) {flex:1;min-width:0}
+.q5-choice svg,.q5-arrow svg,.q5-dom svg,.q5-head svg {color:var(--q-ink);width:21px;height:21px;flex:none}
+.native #sheet .q5-choice :is(select,input[type=date]) {width:auto;max-width:58%;padding:8px 5px;min-height:40px;border:0;background:var(--q-wash);color:var(--q-ink)}
+.native #sheet .q5 input[type=checkbox],.native #sheet .q5-fields input[type=checkbox] {width:21px;min-height:21px;height:21px}
+.q5-date {width:52px;height:55px;border:1px solid var(--q-line);border-radius:8px;background:var(--q-card);color:var(--q-ink);display:grid;place-items:center;font:bold 26px Figure;overflow:hidden}
+.q5-date b {background:var(--q-base);color:var(--q-basefg);width:100%;font:13px/18px var(--body);text-align:center;text-transform:uppercase}
+.q5-date.is-today {background:var(--q-today);color:var(--q-paper);border:0;border-radius:50%;height:52px}
+.q5-arrow {min-width:38px;height:44px;display:grid;place-items:center}
+#q5-totals {color:var(--q-ink);font-size:15px;font-weight:600}
+#sheet .q5 .q-primary {margin-top:auto;flex-shrink:0}
+#sheet .q5 button:disabled {opacity:.55}
+#sheet .q5-fields .q5-check {justify-content:flex-start}
+#sheet .q5-choice span b {color:var(--q-text);font-size:16px}
+#sheet .q5-choice>svg {padding:6px;background:var(--q-wash);border-radius:10px;box-sizing:content-box}
+#sheet .q5-choice select {font-weight:600}
+#sheet .q5-group .q5-choice {min-height:66px}
+#sheet .q5-choice b {display:block}
+.native #sheet .q5 .q5-choice input[type=checkbox] {appearance:auto}
+#sheet .q5 .q5-dom,#sheet .q5 .q5-planned {justify-content:flex-start}
+.q5-fields {grid-column:1/-1;display:grid;gap:8px}
+#sheet .q5-fields label {display:flex;align-items:center;gap:10px;color:var(--q-ink);font-size:15px;justify-content:space-between}
+#sheet .q5-fields label :is(select,input[type=date]) {width:65%;min-height:40px}
+#q5-eventopts:not([hidden]) {display:grid;gap:8px}
+#q5-copy {width:100%;background:var(--q-wash);color:var(--q-ink);border-radius:12px;text-align:center;min-height:44px}
+#sheet .q5-dominant {background:var(--q-card);border:solid var(--q-line);border-width:0 0 1px 1px;padding:4px 10px}
+.q5-head,.q5-dom {width:100%;display:flex;align-items:center;min-height:38px;gap:9px;text-align:left}
+.q5-head {justify-content:space-between;color:var(--q-ink)}
+.q5-dom span {min-width:0;flex:1;overflow-wrap:anywhere;font:calc(20px * var(--q-letter)) var(--q-font);color:var(--qw-ink);background:var(--qw-marker)}
+.q5-dominant small {text-align:right;color:var(--qt-hol)}
+.q5-hours {position:relative;height:clamp(205px,48dvh,570px);overflow-y:auto;overscroll-behavior:contain;background:var(--q-card);border-top:1px solid var(--q-line);border-bottom:1px solid var(--q-line)}
+.q5-slot {display:flex;align-items:center;width:100%;gap:5px;height:46px;color:var(--q-muted);padding:0 3px}
+.q5-slot time {font-size:14px;min-width:43px;text-align:right;padding-right:3px}
+.q5-slot i {flex:1;border-bottom:1px dotted var(--q-line)}
+.q5-slot:nth-child(odd) i {border-bottom-style:solid}
+.q5-planned {text-align:left;display:flex;align-items:center;gap:4px;min-width:0;flex:1;border-radius:8px 0 0 8px;border-left:4px solid var(--qw-ink);height:42px;background:var(--q-wash);padding:0 7px}
+.q5-planned span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--qw-ink);background:var(--qw-marker);font:calc(18px * var(--q-letter)) var(--q-font)}
+.q5-planned small {margin-left:auto;white-space:nowrap;font-size:12px}
+[data-strike=true] .q5 .completed span {text-decoration:line-through}
+.q5-grip {font-size:24px;color:var(--q-ink);min-width:42px;height:42px;background:var(--q-wash);border-radius:0 8px 8px 0;touch-action:none;user-select:none}
+.q5-midnight {text-align:right;color:var(--q-muted);font-size:13px;padding:6px 10px}
+.q5-float {position:fixed;z-index:1500;max-width:min(220px,70vw);pointer-events:none;padding:8px 14px;border-radius:14px;transform:translate(-50%,-120%);box-shadow:0 5px 20px #0003;background:var(--q-base);color:var(--q-basefg);text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.q5-now,.q5-hourline {pointer-events:none;color:var(--q-today)}
+.q5-hourline {position:absolute;left:48px;right:0;height:2px;background:currentColor}
+#paper .q5-target,.q5-hours .q5-target {fill:var(--q-ink);fill-opacity:.2;background:var(--q-wash)}
+#paper .q5-ribbon {position:absolute;right:5px;top:0;background:light-dark(#086965,#82e2d3);color:var(--q-paper);width:33px;height:40px;clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%);display:grid;place-items:center;padding-bottom:5px}
+.q5-ribbon svg {width:19px;height:19px}
+.native.portrait #paper .q5-ribbon {right:auto;top:auto;bottom:0;left:calc(50% - 16px);transform:rotate(180deg);height:22px}
+.native.portrait .q5-ribbon svg {height:14px}
+.native #sheet form:has(.q5-fields) .actions {grid-column:1/-1;position:sticky;bottom:0;z-index:1;background:var(--q-paper);padding:4px 0}
+@media(max-width:360px){.q5-lead,.q5-choice{gap:6px}.q5-choice svg{width:16px}.native #sheet .q5-choice select{font-size:14px}}

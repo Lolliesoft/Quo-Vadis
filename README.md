@@ -2,7 +2,17 @@
 
 An English-language .NET MAUI diary for Android, based on the Business weekly refill. In portrait, **Mon–Thu** and **Fri–Sun** show the same weekly lists underneath the days. Sunday has its own column on Fri–Sun. In landscape and print, Sunday spans the bottom of the two-page spread.
 
-## Android diary · Iteration 4.0
+## [Iteration 5.0–5.5 on Android](ITERATION-5.md)
+
+**0.5.5 · Build 12** brings all six milestones into one update. Tap a date for Day view, hold and drag a booked time to move it, or open **☰ → Weekly review** to decide which items to finish, carry or leave. No items move until you confirm.
+
+- Choose individual inks and highlights, change the writing size and preview cover textures or a page turn.
+- Add birthdays, anniversaries and multi-day events. Set an appointment duration, see the current time and bookmark a page.
+- Filter search results, pin important entries and copy a routine into another week with a check for conflicts.
+- Use Quick add and dictation from the Android widget, share text into the diary and open contact links. Dominant reminders have Done, Snooze and Tomorrow actions.
+- Check **Backup health**, verify an encrypted copy without restoring it, or use **Guided tour** and **About → Version history**.
+
+## Recovery and privacy
 
 - **Automatic backups** lets you choose a folder, backup password, daily or weekly time and the last 3, 7 or 14 encrypted copies. Use **Back up now** to test the folder and check **Backup history**.
 - **Recently deleted** keeps deleted items for 30 days on this device. Review the selected items and restore them to their original places.
@@ -43,7 +53,7 @@ Open **☰ → Diary tools** for these actions.
 
 ### Keep your entries
 
-**Update in place using the same app ID and signing key.** The diary stores entries in private SQLite storage. Version 0.4.0 saves a verified copy before adding recovery tables and checks the original records in the same transaction. Uninstalling or clearing app data can remove both your entries and private copies.
+**Update in place using the same app ID and signing key.** The diary stores entries in private SQLite storage. Version 0.5.5 saves a verified copy before adding new optional planning fields and checks the original records in the same transaction. Uninstalling or clearing app data can remove both your entries and private copies.
 
 Under **☰ → Backup & restore**, choose **Save backup** to keep a separate copy of all years, lists, appointments, repeat exceptions, reminders and preferences. The JSON contains readable entries, so choose a private location. **Restore from backup** checks the file and asks before replacing your diary. Save a current backup first if you want to keep both versions.
 

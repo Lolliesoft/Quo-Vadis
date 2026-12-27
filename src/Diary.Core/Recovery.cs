@@ -79,7 +79,7 @@ public sealed partial class DiaryStore
                 var original = before.Single(e => e.Id == (request.SeriesId ?? request.Id));
                 // A cancelled date is a single appointment, never a second template.
                 if (occurrence)
-                    original = original with { Key = request.Key!, Repeat = null, Skip = null, CalendarUid = null };
+                    original = Detached(original, request.Key!, original.Since) with { Id = original.Id };
                 added.Add(new DeletedItem(Guid.NewGuid().ToString("N"), original, now, occurrence));
             }
         }
@@ -227,7 +227,7 @@ public sealed partial class DiaryStore
         var (kind, day) = ParseKey(row.Key);
         if (kind != Slot.Appointment) return null;
         var suffix = row.Key[10..];
-        if (rows.Any(e => e.Key == row.Key || Occurs(e, day, suffix)))
+        if (Booked(rows, row, day))
             return "This time is already booked. Move the other appointment first.";
         if (row.Repeat != null && rows.Any(e => e.Repeat != null &&
             e.Key.EndsWith(suffix, StringComparison.Ordinal) && SeriesOverlap(row, e, suffix)))
@@ -298,8 +298,7 @@ public sealed partial class DiaryStore
             else
             {
                 // Its parent was removed or edited. Recreate just this date.
-                using var insert = Mutation(command);
-                SaveAppointment(insert, new Request("save", row.Key, Text: row.Text, Priority: row.Priority));
+                WriteEntry(command, row with { Id = "", Since = Now(command) });
                 rows.Add(row with { Id = "" });
             }
         }

@@ -16,7 +16,7 @@ public sealed partial class DiaryStore
 
     public byte[] ExportBackup() => Transact(command =>
     {
-        byte[] bytes = Encode(Capture(command, 3));
+        byte[] bytes = Encode(Capture(command, 5));
         if (bytes.Length > MaxBackupBytes)
             throw new InvalidDataException("This diary is too large for the backup format.");
         return bytes;
@@ -31,7 +31,7 @@ public sealed partial class DiaryStore
         var archive = Decode(data);
         return Transact(command =>
         {
-            var current = Capture(command, 3);
+            var current = Capture(command, 5);
             if (current.Entries.Count > 0 || current.Prefs != "{}" || current.Delivered.Length > 0 ||
                 current.Reminders != new ReminderSettings())
                 Snapshot(command, current, "before-restore");
@@ -55,7 +55,7 @@ public sealed partial class DiaryStore
                 slot.Value = key;
                 command.ExecuteNonQuery();
             }
-            VerifyUpgrade(archive with { Delivered = delivered }, Capture(command, 3));
+            VerifyUpgrade(archive with { Delivered = delivered }, Capture(command, 5));
             return archive.Entries.Count;
         });
     }
@@ -64,8 +64,8 @@ public sealed partial class DiaryStore
     {
         using var command = Mutation(parent);
         command.CommandText = """
-            INSERT INTO entries (id,slot,body,priority,done,carried,reminder_since_ms,repeat_rule,skip_json,carried_to,calendar_uid)
-            VALUES ($id,$slot,$text,$priority,$done,$carried,$since,$repeat,$skip,$target,$uid)
+            INSERT INTO entries (id,slot,body,priority,done,carried,reminder_since_ms,repeat_rule,skip_json,carried_to,calendar_uid,pinned,ink,highlight,duration,event_kind,span_days,alert_days)
+            VALUES ($id,$slot,$text,$priority,$done,$carried,$since,$repeat,$skip,$target,$uid,$pin,$ink,$highlight,$duration,$kind,$span,$alert)
             """;
         foreach (var row in entries)
         {
@@ -82,6 +82,7 @@ public sealed partial class DiaryStore
                 JsonSerializer.Serialize(row.Skip, DiaryJson.Default.StringArray));
             command.Parameters.AddWithValue("$target", (object?)row.CarriedTo ?? DBNull.Value);
             command.Parameters.AddWithValue("$uid", (object?)row.CalendarUid ?? DBNull.Value);
+            BindExtras(command, row);
             command.ExecuteNonQuery();
         }
     }
@@ -101,14 +102,14 @@ public sealed partial class DiaryStore
 
     // The recovery tables are additive. Verify the original diary independently
     // on first UI load, even when an alarm or widget opened the database first.
-    private const string LayoutLabel = "before-0.4.0";
+    private const string LayoutLabel = "before-0.5.5";
     private static string SnapshotPath(SqliteCommand command, string label) =>
         command.Connection!.DataSource + "." + label + ".json";
 
     private static LayoutCheck? CheckLayoutLoad(SqliteCommand command, List<Entry> entries, string prefs)
     {
         if (File.Exists(SnapshotPath(command, LayoutLabel))) return null;
-        var original = Capture(command, 3);
+        var original = Capture(command, 5);
         // Compare the exact rows and preferences returned to the UI against a
         // second read under the same lock, including all IDs, flags and exceptions.
         VerifyUpgrade(original, original with { Entries = entries, Prefs = prefs });
@@ -229,9 +230,10 @@ public sealed partial class DiaryStore
                 previous = id;
                 var (kind, start) = ParseKey(row.Key);
                 CheckBody(row.Text, kind);
-                if (kind == Slot.Appointment && (!appointments.Add(row.Key) || row.Done || row.Carried) ||
+                ValidateEntry(row, kind, start);
+                if (kind == Slot.Appointment && (!appointments.Add(row.Key) || row.Carried) ||
                     kind == Slot.Priority && !row.Priority ||
-                    row.Repeat != null && (kind != Slot.Appointment || Rule(row.Repeat) == null) ||
+                    row.Repeat != null && Rule(row.Repeat) == null ||
                     row.CalendarUid != null && (!ValidUid(row.CalendarUid) || !imports.Add(row.CalendarUid)))
                     throw new InvalidDataException("Invalid or duplicate diary entry.");
                 if (row.Skip != null)
@@ -253,6 +255,8 @@ public sealed partial class DiaryStore
             {
                 if (key is null || !history.Add(key)) throw new InvalidDataException("Invalid reminder history.");
                 if (key.EndsWith("/review", StringComparison.Ordinal)) ParseDay(key[..^7]);
+                else if (key.Length > 16 && key.AsSpan(10).StartsWith("/event") && long.TryParse(key[16..], out _))
+                    ParseDay(key[..10]);
                 else ParseKey(key);
             }
             return data;

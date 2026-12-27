@@ -22,6 +22,38 @@ public sealed class DiaryWidget : BroadcastReceiver
     private static Context App => Android.App.Application.Context;
     private static ComponentName Component => new(App, Java.Lang.Class.FromType(typeof(DiaryWidget)));
     private static readonly object WidgetGate = new();
+    private const string VoicePermit = "quickVoicePermit";
+
+    // The launcher activity is exported. A hand-written VIEW intent must not
+    // be able to trigger dictation. Only issue this extra to the widget.
+    private static string VoiceToken()
+    {
+        var token = Preferences.Default.Get(VoicePermit, "");
+        if (token.Length > 0) return token;
+        token = Guid.NewGuid().ToString("N");
+        Preferences.Default.Set(VoicePermit, token);
+        return token;
+    }
+
+    internal static bool IsVoiceTap(Intent intent)
+    {
+        try
+        {
+            return intent.GetStringExtra(VoicePermit) is { Length: 32 } token &&
+                token == Preferences.Default.Get(VoicePermit, "");
+        }
+        catch (Exception) { return false; }
+    }
+
+    private static void Shortcut(RemoteViews views, int view, string key)
+    {
+        using var launch = new Intent(App, typeof(MainActivity));
+        launch.SetAction(AndroidReminders.Open + key);
+        launch.SetFlags(ActivityFlags.ClearTop | ActivityFlags.SingleTop);
+        if (key == "voice") launch.PutExtra(VoicePermit, VoiceToken());
+        using var tap = PendingIntent.GetActivity(App, 712, launch, PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable);
+        views.SetOnClickPendingIntent(view, tap);
+    }
 
     internal static bool Pin()
     {
@@ -52,11 +84,9 @@ public sealed class DiaryWidget : BroadcastReceiver
                 using var component = Component;
                 if (manager?.GetAppWidgetIds(component) is not { Length: > 0 } ids) return;
                 using var views = new RemoteViews(App.PackageName, Resource.Layout.diary_widget);
-                using var launch = new Intent(App, typeof(MainActivity));
-                launch.SetAction(AndroidReminders.Open + "today");
-                launch.SetFlags(ActivityFlags.ClearTop | ActivityFlags.SingleTop);
-                using var tap = PendingIntent.GetActivity(App, 712, launch, PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable);
-                views.SetOnClickPendingIntent(Resource.Id.diary_frame, tap);
+                Shortcut(views, Resource.Id.diary_frame, "today");
+                Shortcut(views, Resource.Id.diary_quick, "quick");
+                Shortcut(views, Resource.Id.diary_voice, "voice");
 
                 try { Populate(views, store); }
                 catch (Exception ex)
@@ -94,6 +124,7 @@ public sealed class DiaryWidget : BroadcastReceiver
         views.SetTextColor(Resource.Id.diary_day, accent);
         views.SetTextColor(Resource.Id.diary_heading, accent);
         views.SetTextColor(Resource.Id.diary_summary, accent);
+        views.SetTextColor(Resource.Id.diary_quick, accent);
         views.SetTextColor(Resource.Id.diary_agenda, WidgetColor.ParseColor(dark ? "#FFFBFE" : "#261C28"));
 
         var style = Option("widget") switch { "Dominant" => "Dominant", "This week" => "This week", _ => "Today" };
@@ -148,6 +179,6 @@ public sealed class DiaryWidget : BroadcastReceiver
             }
         }
         views.SetTextViewText(Resource.Id.diary_agenda, body);
-        views.SetTextViewText(Resource.Id.diary_summary, summary + "   ·   Quo Vadis");
+        views.SetTextViewText(Resource.Id.diary_summary, summary);
     }
 }

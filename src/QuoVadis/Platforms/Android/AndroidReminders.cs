@@ -10,10 +10,11 @@ namespace QuoVadis;
 
 // One alarm wakes the diary at the next deadline, even after the app process exits.
 // The receiver always rereads the diary. No appointment text lives in an alarm.
-internal sealed class AndroidReminders(DiaryStore store)
+internal sealed partial class AndroidReminders(DiaryStore store)
 {
     private const string Priority = "priorities";
     private const string Monday = "monday";
+    private const string Review = "end-of-week";
     internal const string Open = "com.lolliesoft.quovadis.OPEN.";
     private const string Tick = "com.lolliesoft.quovadis.DUE";
     private const PendingIntentFlags Flags = PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable;
@@ -32,6 +33,8 @@ internal sealed class AndroidReminders(DiaryStore store)
             NotificationImportance.High) { Description = "Dominant appointments, days and months" });
         Notifications.CreateNotificationChannel(new NotificationChannel(Monday, "Monday review",
             NotificationImportance.Default) { Description = "One review of the week’s four note sections" });
+        Notifications.CreateNotificationChannel(new NotificationChannel(Review, "Weekly review",
+            NotificationImportance.Default) { Description = "Optional reminder to review unfinished items" });
     }
 
     private static bool Blocked(string channel) => OperatingSystem.IsAndroidVersionAtLeast(26) &&
@@ -62,6 +65,22 @@ internal sealed class AndroidReminders(DiaryStore store)
         builder.SetAutoCancel(true);
         builder.SetOnlyAlertOnce(true);
         builder.SetContentIntent(tap);
+        // The notification itself is Open. Mutating actions pass through the
+        // diary's normal unlock gate and confirm the intended items first.
+        if (channel == Priority && NoticePlan.IsDominant(key))
+        {
+            void ActionButton(string route, string label)
+            {
+                using var action = new Intent(Context, typeof(MainActivity));
+                action.SetAction(Open + route + "." + key);
+                action.SetFlags(ActivityFlags.ClearTop | ActivityFlags.SingleTop);
+                using var pending = PendingIntent.GetActivity(Context, 0, action, Flags);
+                builder.AddAction(0, label, pending);
+            }
+            ActionButton("done", "Done");
+            ActionButton("snooze", "Snooze");
+            ActionButton("tomorrow", "Tomorrow");
+        }
         using var notification = builder.Build();
         Notifications.Notify(key, 1, notification);
     }
@@ -78,7 +97,8 @@ internal sealed class AndroidReminders(DiaryStore store)
                     foreach (var alert in Notifications.GetActiveNotifications() ?? [])
                     {
                         if (alert.Id != 1 || alert.Tag is not { } key) continue;
-                        string channel = key.EndsWith("/review", StringComparison.Ordinal) ? Monday : Priority;
+                        string channel = key.EndsWith("/review", StringComparison.Ordinal) ? Monday :
+                            key.EndsWith("/weeklyReview", StringComparison.Ordinal) ? Review : Priority;
                         Show(key, "Quo Vadis", "Diary reminder", channel);
                     }
                 }
@@ -135,6 +155,7 @@ internal sealed class AndroidReminders(DiaryStore store)
         }
         var now = DateTimeOffset.UtcNow;
         bool mondayBlocked = Blocked(Monday), priorityBlocked = Blocked(Priority);
+        var next = ReviewAndSnoozes(now, priorityBlocked);
         var reminders = store.GetReminders(now, TimeZoneInfo.Local);
         foreach (var reminder in reminders)
         {
@@ -142,13 +163,13 @@ internal sealed class AndroidReminders(DiaryStore store)
             if (review ? mondayBlocked : priorityBlocked) continue;
             if (reminder.When > now)
             {
-                Arm(reminder.When);
-                return;
+                if (next == null || reminder.When < next) next = reminder.When;
+                break;
             }
             Show(reminder.Key, reminder.Title, reminder.Body, review ? Monday : Priority);
             store.MarkDelivered(reminder.Key);
         }
-        Arm(null);
+        Arm(next);
     }
 
     internal void Refresh()
@@ -172,6 +193,8 @@ internal sealed class AndroidReminders(DiaryStore store)
         lock (gate)
         {
             int count = store.RestoreBackup(data);
+            try { AlertState.Edit()!.Clear()!.Commit(); }
+            catch (Exception) { Log.Warn("QuoVadis", "Could not clear postponed alerts."); }
             try { Notifications.CancelAll(); }
             catch (Exception ex) { Log.Warn("QuoVadis", "Old alert removal failed: " + ex.GetType().Name); }
             Refresh();

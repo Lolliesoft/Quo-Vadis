@@ -112,11 +112,14 @@ public sealed partial class DiaryPage
         string? action = command.GetProperty("action").GetString();
         try
         {
-            if (action is not ("status" or "save" or "now" or "folder" or "password" or "open" or "restore"))
+            if (action is not ("status" or "save" or "now" or "folder" or "password" or "open" or "restore"
+                or "verify" or "verifyOpen" or "alerts"))
                 return Failed("Choose a backup action.");
             bool restore = action is "open" or "restore";
             key = await BackupPlan.ReadKeyAsync();
-            if (restore) await RecoverProtectedAsync(command, action == "open", key);
+            Verification? verification = null;
+            if (restore || action is "verify" or "verifyOpen")
+                verification = await InspectProtectedAsync(command, action is "open" or "verifyOpen", key, restore);
 
             // Do not hold a scheduler gate over a picker or password dialog.
             var preview = BackupPlan.Load();
@@ -137,23 +140,38 @@ public sealed partial class DiaryPage
             {
                 var plan = BackupPlan.Load();
                 if (action == "save") plan.Change(command);
+                if (action == "alerts") plan.SetAlerts(command);
                 if (folder != null) plan.SelectFolder(folder);
                 if (setup)
                 {
                     await BackupPlan.SetKeyAsync(key!);
                     plan.Warning = "";
                 }
-                if (action == "save" || folder != null || setup)
+                if (verification?.Id is { } id)
                 {
-                    plan.Save();
-                    BackupScheduler.Arm(plan.Next);
+                    // A password prompt may have overlapped retention. Never
+                    // re-add a document that no longer belongs to this plan.
+                    int index = plan.History.FindIndex(copy => copy.Id == id);
+                    if (index >= 0)
+                    {
+                        plan.History[index] = plan.History[index] with { Verified = verification.When };
+                        plan.Save();
+                    }
                 }
+                if (action is "save" or "alerts" || folder != null || setup)
+                    BackupScheduler.Arm(plan);
                 if (action == "now")
                 {
-                    plan.Write(store, key!, manual: true);
-                    plan.Save();
+                    try { plan.Write(store, key!, manual: true); }
+                    catch (Exception)
+                    {
+                        plan.Health.Record(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), false);
+                        plan.Warning = "Backup failed. Check the folder and available space, then try again.";
+                        throw;
+                    }
+                    finally { BackupScheduler.Arm(plan); }
                 }
-                return plan.Response(key != null, restore);
+                return plan.Response(key != null, restore, verification);
             }
             finally { BackupScheduler.Gate.Release(); }
         }
@@ -169,6 +187,8 @@ public sealed partial class DiaryPage
         catch (Exception ex)
         {
             Android.Util.Log.Warn("QuoVadis", "Encrypted backup failed: " + ex.GetType().Name);
+            if (action is "verify" or "verifyOpen")
+                return Failed("Couldn’t verify this copy. Check the file, folder access and password. Your diary is unchanged.");
             return Failed(action is "open" or "restore"
                 ? "Couldn’t open this backup. Choose a complete Quo Vadis .qvb file and check your password."
                 : "Couldn’t save the backup. Check storage, then select a writable folder and try again.");
@@ -184,14 +204,15 @@ public sealed partial class DiaryPage
         return BackupPlan.Read(file);
     }
 
-    private async Task RecoverProtectedAsync(JsonElement command, bool pick, byte[]? key)
+    private async Task<Verification?> InspectProtectedAsync(JsonElement command, bool pick, byte[]? key, bool restore)
     {
         byte[] encrypted;
+        string? id = pick ? null : command.GetProperty("id").GetString();
         if (pick) encrypted = await PickProtectedAsync();
         else
         {
             await BackupScheduler.Gate.WaitAsync();
-            try { encrypted = BackupPlan.Load().ReadCopy(command.GetProperty("id").GetString()); }
+            try { encrypted = BackupPlan.Load().ReadCopy(id); }
             finally { BackupScheduler.Gate.Release(); }
         }
 
@@ -206,10 +227,13 @@ public sealed partial class DiaryPage
         try
         {
             int count = store.InspectBackup(data);
+            if (!restore)
+                return new Verification(id, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), count);
             var message = $"This copy contains {count} entries. Restoring replaces your diary and diary settings. " +
                 "A private safety copy of the current diary will be saved first.";
             await MainThread.InvokeOnMainThreadAsync(() => Current.BackupPromptAsync(confirmation: message));
             await AndroidRestoreAsync(data);
+            return null;
         }
         finally { CryptographicOperations.ZeroMemory(data); }
     }

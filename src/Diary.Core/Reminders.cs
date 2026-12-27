@@ -78,16 +78,25 @@ public sealed partial class DiaryStore
         var reviews = new Dictionary<string, List<string>>();
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
         var entries = ReadEntries(command);
-        var occurrences = settings.Priorities ? UpcomingOccurrences(entries, today, delivered) : [];
+        var occurrences = UpcomingOccurrences(entries, today, delivered, settings);
         foreach (var row in entries.Concat(occurrences).OrderBy(e => e.Key, StringComparer.Ordinal))
         {
             var key = row.Key;
             if (row.Carried || row.Done || !row.Priority && !key.Contains("/note", StringComparison.Ordinal)) continue;
-            if (delivered.Contains(key)) continue;
+            if (row.EventKind == null && delivered.Contains(key)) continue;
             var (kind, date) = ParseKey(key);
             if (kind == Slot.Note ? !settings.Monday : !settings.Priorities) continue;
             var since = DateTimeOffset.FromUnixTimeMilliseconds(row.Since);
 
+            if (row.EventKind != null)
+            {
+                if (row.AlertDays is not int lead || lead < 0) continue;
+                var identifier = key[..10] + "/event" + row.Id;
+                var at = LocalTime(date.AddDays(-lead), TimeOnly.MinValue.AddMinutes(settings.MorningMinutes), zone);
+                if (delivered.Contains(identifier) || since > at || now > at.AddHours(2)) continue;
+                result.Add(new Reminder(identifier, at, row.EventKind + " · " + date.ToString("ddd d MMM", CultureInfo.InvariantCulture), row.Text));
+                continue;
+            }
             if (kind == Slot.Appointment)
             {
                 var time = TimeOnly.ParseExact(key[11..], "HH:mm", CultureInfo.InvariantCulture);
@@ -139,25 +148,32 @@ public sealed partial class DiaryStore
 
     // Android queues one alarm. Include today's possible late delivery and only
     // the next real future occurrence, then recompute when that alarm fires.
-    private static IEnumerable<Entry> UpcomingOccurrences(List<Entry> entries, DateOnly today, HashSet<string> delivered)
+    private static IEnumerable<Entry> UpcomingOccurrences(List<Entry> entries, DateOnly today,
+        HashSet<string> delivered, ReminderSettings settings)
     {
         var series = entries.Where(e => e.Repeat != null).ToList();
-        if (!series.Any(e => e.Priority && ParseDay(e.Key[..10]) <= today)) yield break;
+        if (!series.Any(e => (e.Priority && settings.Priorities || e.Key.Contains("/note") && settings.Monday)
+            && ParseDay(e.Key[..10]) <= today)) yield break;
         var occupied = entries.Select(e => e.Key).ToHashSet();
         var last = LastMonday.AddDays(6);
-        for (var day = today; day <= last; day = day.AddDays(1))
+        // A birthday can alert a week ahead. Look past the next booked time
+        // until even the longest lead cannot precede the next alarm.
+        for (var day = today < FirstMonday ? FirstMonday : today; day <= last; day = day.AddDays(1))
         {
-            bool future = false;
             foreach (var row in series)
             {
                 var suffix = row.Key[10..];
                 if (!Occurs(row, day, suffix)) continue;
                 var key = Day(day) + suffix;
-                if (!occupied.Add(key) || !row.Priority || delivered.Contains(key)) continue;
-                yield return row with { Key = key };
-                if (day > today) future = true;
+                if (suffix.Contains(':') && !occupied.Add(key)) continue;
+                bool note = suffix.StartsWith("/note", StringComparison.Ordinal);
+                if (note ? !settings.Monday : !row.Priority || !settings.Priorities) continue;
+                string token = note ? Day(day) + "/review" : row.EventKind == null ? key : Day(day) + "/event" + row.Id;
+                if (delivered.Contains(token) || row.AlertDays == -1) continue;
+                yield return row with { Key = key, Done = false, Carried = false, CarriedTo = null };
+                var due = day.AddDays(-(row.AlertDays ?? 0));
+                if (due > today && due.AddDays(7) < last) last = due.AddDays(7);
             }
-            if (future) yield break;
         }
     }
 
