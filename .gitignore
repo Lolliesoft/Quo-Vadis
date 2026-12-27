@@ -10,6 +10,12 @@ obj/
 *.jks
 *.p12
 *.dpapi
+client_secret*.json
+credentials.json
+google-services.json
+*.protected
+*.receipt
+*.media
 *.db
 *.db-*
 *.db3

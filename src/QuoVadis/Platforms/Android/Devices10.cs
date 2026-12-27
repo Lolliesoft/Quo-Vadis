@@ -9,31 +9,45 @@ namespace QuoVadis;
 
 public sealed partial class DiaryPage
 {
+    // DiaryPage serializes WebView commands. A background job has its own
+    // host, so it can never observe this page's pending account selection.
+    private readonly AndroidSyncHost syncHost=new();
     private SyncEngine10? syncEngine;
     private async Task<string> DevicesAsync(JsonElement request)
     {
         string? action=request.GetProperty("action").GetString();
+        bool auto=request.TryGetProperty("background",out var background) && background.ValueKind==JsonValueKind.True;
+        if (auto && action!="sync")return Failed("Use Devices & sync for this action.");
         if (action=="scan") return await ScanCode10Async();
-        if (action is "kit" or "sync" or "export" or "disconnect")
+        if (action is "kit" or "sync" or "export" or "disconnect" or "driveConnect" or "driveJoin"
+            or "driveStart" or "driveRevert" or "driveCleanup" or "driveStorage" or "relay")
         {
-            bool auto=request.TryGetProperty("background",out var background) && background.GetBoolean();
             bool privateData=await Task.Run(store.HasPrivateData);
             if (!await MainThread.InvokeOnMainThreadAsync(async () =>
             {
-                if (auto && (Current.JournalLocked || privateData && !Current.PrivateOpen)) return false;
+                if (auto && (!Current.InForeground11 || Current.DiaryCovered11 || Current.JournalLocked || privateData && !Current.PrivateOpen)) return false;
                 if (privateData && !Current.PrivateOpen && !await Current.AuthorizePrivateAsync(true)) return false;
                 return await Current.OpenJournalAsync();
-            })) return Failed("Unlock your private entries and journal to continue.");
+            })) return auto ? """{"ok":true,"locked":true}""" : Failed("Unlock your private entries and journal to continue.");
         }
-        syncEngine??=new SyncEngine10(store,FileSystem.AppDataDirectory,new AndroidSyncHost());
-        string response=await Task.Run(()=>syncEngine.HandleAsync(request));
-        if (action=="sync")
+        syncEngine??=new SyncEngine10(store,FileSystem.AppDataDirectory,syncHost);
+        bool verified=false;
+        try
         {
+            string response=await Task.Run(()=>syncEngine.HandleAsync(request));
             using var result=JsonDocument.Parse(response);
-            if (result.RootElement.TryGetProperty("reload",out var reload) && reload.GetBoolean())
+            verified=result.RootElement.TryGetProperty("ok",out var ok) && ok.ValueKind==JsonValueKind.True &&
+                result.RootElement.TryGetProperty("connected",out var linked) && linked.ValueKind==JsonValueKind.True;
+            SyncJobs11.Configure(result.RootElement);
+            if (result.RootElement.TryGetProperty("reload",out var reload) && reload.ValueKind==JsonValueKind.True)
                 await Task.Run(()=>AndroidReminders.Current.Refresh());
+            return response;
         }
-        return response;
+        finally
+        {
+            if(action is "driveStart" or "driveJoin" or "driveConnect" or "driveRevert")
+                await syncHost.FinishGoogleConsent(verified);
+        }
     }
 
     private static async Task<string> ScanCode10Async()
@@ -71,7 +85,7 @@ public sealed partial class DiaryPage
         finally { if(File.Exists(file)) File.Delete(file); }
     }
 
-    private sealed class AndroidSyncHost : ISyncHost10, IExchange10
+    private sealed partial class AndroidSyncHost : ISyncHost10, IExchange10
     {
         private static string Staging => Directory.CreateDirectory(Path.Combine(FileSystem.AppDataDirectory,"exchange10")).FullName;
         public string DeviceName => DeviceInfo.Model;

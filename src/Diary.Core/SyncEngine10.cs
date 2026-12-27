@@ -23,6 +23,20 @@ internal sealed class Link10
     public SyncScope10 Scope { get; set; } = new();
     public bool Wifi { get; set; } = true;
     public bool Auto { get; set; }
+    public bool Direct { get; set; }
+    public bool Relay { get; set; }
+    public long Until { get; set; }
+    public bool Review { get; set; }
+    public string? Account { get; set; }
+    public string? DriveFolder { get; set; }
+    public string[] Seen { get; set; } = [];
+    public long Uploaded { get; set; }
+    public long Received { get; set; }
+    public long RelayTime { get; set; }
+    public long Retry { get; set; }
+    public string Problem { get; set; } = "";
+    public string Inventory { get; set; } = "";
+    public string Notice { get; set; } = "";
     public bool Position { get; set; }
     public bool New { get; set; }
     public string Place { get; set; } = "";
@@ -46,11 +60,11 @@ public interface IExchange10
     Task SaveAsync(string name, byte[] data, CancellationToken token);
 }
 
-public sealed class SyncEngine10(DiaryStore store, string root, ISyncHost10 host)
+public sealed partial class SyncEngine10(DiaryStore store, string root, ISyncHost10 host, Func<ICloudDrive11>? testDrive=null)
 {
     private const string KeyName = "PlanMyWeekSync10";
     private const int Limit = ProtectedBackup.MaxBytes;
-    private readonly SemaphoreSlim gate = new(1,1);
+    private readonly SemaphoreSlim gate = Locks.GetOrAdd(Path.GetFullPath(root),_=>new(1,1));
     private string Local => Path.Combine(root, "devices10.link");
     private static long Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
     private static string Str(JsonElement c, string key) =>
@@ -139,19 +153,27 @@ public sealed class SyncEngine10(DiaryStore store, string root, ISyncHost10 host
     {
         await gate.WaitAsync(token);
         byte[]? key=null;
+        cloud=null;
         try
         {
             var action=Str(command,"action");
+            if(action=="sync"&&Flag(command,"background")&&!File.Exists(Local))return Status(null);
             if (action=="disconnect")
             {
                 if (!Flag(command,"confirm")) return Error("Confirm disconnection first.");
                 File.Delete(Local);
+                if(host is IGoogleHost11 native){try{await native.RevokeAsync(token);}catch(Exception){/* clear the device key even if provider is offline */}}
                 await host.WriteSecretAsync(KeyName,null);
                 return Status(null);
             }
             if (!File.Exists(Local))
             {
                 if (action=="status") return Status(null);
+                if(action is "driveStart" or "driveJoin")
+                {
+                    key=action=="driveStart"?RandomNumberGenerator.GetBytes(48):ParseKey(Str(command,"code"));
+                    return await StartDrive(command,key,action=="driveStart",token);
+                }
                 if (action is not ("create" or "join")) return Error("Connect a folder first.");
                 string provider=Str(command,"provider");
                 if (provider is not ("OneDrive" or "Google Drive")) return Error("Choose a provider.");
@@ -185,6 +207,8 @@ public sealed class SyncEngine10(DiaryStore store, string root, ISyncHost10 host
             var link=JsonSerializer.Deserialize(head,LinkJson10.Default.Link10) ?? throw new InvalidDataException();
             byte[]? baseline=body.Length==0?null:body;
             if (action=="status") return Status(link, check:Flag(command,"check"));
+            if (action is "driveStart" or "driveJoin" or "driveConnect" or "driveRevert" or "driveStorage" or "driveCleanup" or "pause" or "relay")
+                return await Configure(command,action,link,baseline,key,token);
             if (action=="kit")
             {
                 var code=DisplayKey(key);
@@ -199,12 +223,12 @@ public sealed class SyncEngine10(DiaryStore store, string root, ISyncHost10 host
                 link.Position=Flag(command,"position");
                 if(!link.Position){link.Place="";link.Moved=0;}
                 link.Wifi=Flag(command,"wifi");
-                link.Auto=Flag(command,"auto") && link.Folder!="exchange";
+                link.Auto=Flag(command,"auto") && (link.Direct || link.Relay || link.Folder!="exchange");
                 link.Check="";
                 Save(link,baseline,key);
                 return Status(link);
             }
-            if (action=="import" && link.Folder=="exchange")
+            if (action=="import" && !link.Direct && link.Folder=="exchange")
             {
                 await Import(link,key,token);
                 Record(link,"Opened an encrypted file. Sync to compare it with this diary.");
@@ -212,7 +236,7 @@ public sealed class SyncEngine10(DiaryStore store, string root, ISyncHost10 host
                 Save(link,baseline,key);
                 return Status(link);
             }
-            if(action=="export" && link.Folder=="exchange" && host is IExchange10 manual)
+            if(action=="export" && !link.Direct && link.Folder=="exchange" && host is IExchange10 manual)
             {
                 var me=link.Peers.FirstOrDefault(p=>p.Id==link.Id);
                 if(me==null) return Error("Sync this device first.");
@@ -225,31 +249,35 @@ public sealed class SyncEngine10(DiaryStore store, string root, ISyncHost10 host
                 return Status(link);
             }
             if (action!="sync") return Error("Unknown sync action.");
-            if (link.Folder!="exchange" && (!host.IsOnline || link.Wifi&&!host.IsWifi))
-                return Status(link,"Waiting for a connection. Changes are safe on this device.");
-            return await Sync(command,link,baseline,key,token);
+            return await RunSync(command,link,baseline,key,token);
         }
+        catch(GoogleConsent11Exception e){return Error(e.Message);}
+        catch(DriveException11 e){return Error(e.Message);}
         catch (OperationCanceledException) {return Error("Cancelled. Reopen Devices & sync to check the last successful sync.");}
         catch (CryptographicException) {return Error("Couldn’t verify this encrypted diary. Check the recovery code or try another copy.");}
         catch (UnauthorizedAccessException) {return Error("Folder access was lost. Reconnect with your recovery kit.");}
         catch (InvalidDataException) {return Error("Check the recovery code and file. Use a complete PlanMyWeek revision under 64 MB.");}
         catch (IOException) {return Error("Couldn’t verify the folder or file. Check available space, folder permissions and your connection, then try again.");}
         catch (Exception) {return Error("Sync paused. Reopen the diary, review your changes and try again.");}
-        finally { if(key!=null) CryptographicOperations.ZeroMemory(key); gate.Release(); }
+        finally { cloud=null; if(key!=null) CryptographicOperations.ZeroMemory(key); gate.Release(); }
     }
     private string Status(Link10? link, string message="", bool check=false)
     {
         var result=new JsonObject {
             ["ok"]=true,["connected"]=link!=null,["online"]=host.IsOnline,["onWifi"]=host.IsWifi,
-            ["device"]=host.DeviceName,["message"]=message,["manualAvailable"]=host is IExchange10
+            ["device"]=host.DeviceName,["googleAvailable"]=host is IGoogleHost11 || testDrive!=null,["relayAvailable"]=host is IRelayHost11,["message"]=message,["manualAvailable"]=host is IExchange10
         };
         if (link!=null)
         {
             var fields=Node(link,LinkJson10.Default.Link10)!.AsObject();
             fields.Remove("folder");
             fields.Remove("check");
+            fields.Remove("account");
+            fields.Remove("driveFolder");
+            fields.Remove("inventory");
             result["link"]=fields;
-            result["exchange"]=link.Folder=="exchange";
+            result["canRevert"]=link.Direct && link.Folder!="drive11";
+            result["exchange"]=!link.Direct && link.Folder=="exchange";
             result["pending"]=link.Check=="" || check && Hash(store.ExportBackup())!=link.Check;
         }
         return result.ToJsonString();
@@ -261,7 +289,7 @@ public sealed class SyncEngine10(DiaryStore store, string root, ISyncHost10 host
         var name=FileName(key,header.Peers.Single(p=>p.Id==header.Writer));
         var existing=await host.ReadFileAsync(link.Folder,name,token);
         if(existing==null) await host.WriteFileAsync(link.Folder,name,bytes,token);
-        else if(!existing.AsSpan().SequenceEqual(bytes)) throw new InvalidDataException();
+        else if(!SameRevision(existing,bytes,key)) throw new InvalidDataException();
     }
     private static string[] Files(string[] names,byte[] key)
     {
@@ -274,7 +302,7 @@ public sealed class SyncEngine10(DiaryStore store, string root, ISyncHost10 host
     }
     private async Task<(Revision10 Header, byte[] Data)> Read(Link10 link,byte[] key,string name,CancellationToken token)
     {
-        var bytes=await host.ReadFileAsync(link.Folder,name,token) ?? throw new IOException();
+        var bytes=cloud==null ? await host.ReadFileAsync(link.Folder,name,token) ?? throw new IOException() : await cloud.Read(name,token);
         var result=OpenRevision(bytes,key);
         if (FileName(key,result.Header.Peers.Single(p=>p.Id==result.Header.Writer))!=name)
             throw new InvalidDataException();
@@ -285,9 +313,29 @@ public sealed class SyncEngine10(DiaryStore store, string root, ISyncHost10 host
     private static long Sequence(Peer10[] peers,string id) => peers.FirstOrDefault(p=>p.Id==id)?.Seq ?? 0;
     private async Task<string> Sync(JsonElement command, Link10 link, byte[]? baseline, byte[] key, CancellationToken token)
     {
-        var names=Files(await host.ListFilesAsync(link.Folder,token),key);
+        var names=Files(cloud?.Names() ?? await host.ListFilesAsync(link.Folder,token),key);
         if (names.Length>64) return Error("This diary has more than 64 writers. Create a new folder and reconnect.");
         if (names.Length==0 && !link.New) return Error("No matching file. Check the folder and wait for the other device to finish uploading.");
+        if(cloud!=null && Flag(command,"background") && !Flag(command,"moved") &&
+           (!link.Position || link.Place!="" || Str(command,"place")=="") &&
+           link.Inventory!="" && link.Inventory==cloud.InventoryStamp() && link.Problem=="" &&
+           link.Check!="" && link.Check==Hash(store.ExportBackup()) && Now-link.Last<900000 && cloud.CacheIntact())
+        {
+            // Frequent idle checks should not unpack large photographs,
+            // re-compress the baseline or rewrite the encrypted link.
+            var seen=link.Seen;
+            await cloud.Acknowledge(link,token);
+            if(!seen.SequenceEqual(link.Seen) || link.Notice!="")
+            {
+                link.Notice="";
+                Save(link,baseline,key);
+            }
+            var idle=JsonNode.Parse(Status(link,"No changes."))!.AsObject();
+            idle["completed"]=true;
+            idle["reload"]=false;
+            return idle.ToJsonString();
+        }
+        var oldBaseline=baseline;
         var heads=new List<(Revision10 Header,byte[] Data)>();
         foreach (string name in names)
         {
@@ -322,6 +370,10 @@ public sealed class SyncEngine10(DiaryStore store, string root, ISyncHost10 host
             var result=DiaryStore.MergeSync10(current,baseline,data,link.Scope,choices,highest,fork);
             if (result.Conflicts.Length>0)
             {
+                link.Review=true;
+                link.Notice="Review changes";
+                Record(link,"Sync paused for conflict review.");
+                Save(link,oldBaseline,key);
                 var items=new JsonArray();
                 foreach (var c in result.Conflicts.Take(50))
                     items.Add(new JsonObject { ["id"]=c.Id,["kind"]=c.Kind,["local"]=c.Local,
@@ -366,11 +418,16 @@ public sealed class SyncEngine10(DiaryStore store, string root, ISyncHost10 host
             var header=new Revision10(1,link.Id,peers.ToArray(),place,moved);
             var bytes=Pack(1,JsonSerializer.SerializeToUtf8Bytes(header,LinkJson10.Default.Revision10),merged!,key);
             var name=FileName(key,writer);
-            if(!Files(await host.ListFilesAsync(link.Folder,token),key).SequenceEqual(names))
+            if(!Files(cloud!=null ? await cloud.List(token) : await host.ListFilesAsync(link.Folder,token),key).SequenceEqual(names))
                 return Error("Another device just synced. Please compare again.");
-            await host.WriteFileAsync(link.Folder,name,bytes,token);
-            var verified=await host.ReadFileAsync(link.Folder,name,token);
-            if(verified==null || !bytes.AsSpan().SequenceEqual(verified)) throw new IOException();
+            if(cloud!=null) await cloud.Publish(name,bytes,token);
+            else
+            {
+                await host.WriteFileAsync(link.Folder,name,bytes,token);
+                var verified=await host.ReadFileAsync(link.Folder,name,token);
+                if(verified==null || !bytes.AsSpan().SequenceEqual(verified)) throw new IOException();
+            }
+            link.Uploaded=Now;
             link.Size=bytes.Length;
         }
         if (applied)
@@ -378,17 +435,40 @@ public sealed class SyncEngine10(DiaryStore store, string root, ISyncHost10 host
             try { store.ApplySync10(original,current); }
             catch (InvalidDataException) { return Error("The diary changed or could not be verified. Reopen it and compare again before applying changes."); }
         }
+        link.Review=false;
+        link.Problem="";
+        link.Retry=0;
         link.New=false;
+        if(applied)link.Received=Now;
         link.Peers=peers.ToArray();
         link.Last=Now;
         link.Place=link.Position?place:"";
         link.Moved=link.Position?moved:0;
         link.Check=Hash(current);
-        string summary=(publish?"Encrypted file verified. ":applied?"Diary updated. ":"No changes. ")+
+        link.Inventory=cloud?.InventoryStamp()??"";
+        string summary=(publish?(cloud!=null?"Uploaded to Google Drive. ":"Encrypted file verified. "):applied?"Diary updated. ":"No changes. ")+
             (add+edit+remove+pages==0?"":$"{add} added · {edit} updated · {remove} removed · {pages} pages changed");
-        Record(link,summary.Trim());
+        if(publish||applied||!Flag(command,"background"))Record(link,summary.Trim());
+        link.Notice="";
+        if(publish||applied)link.Seen=[];
         Save(link,baseline,key);
-        var status=JsonNode.Parse(Status(link,summary.Trim()))!.AsObject();
+        var priorSeen=link.Seen;
+        var priorRelay=link.RelayTime;
+        try
+        {
+            if(cloud!=null)
+            {
+                await cloud.Acknowledge(link,token);
+                if(cloud.Uploaded>0 && link.Uploaded==0)link.Uploaded=Now;
+            }
+            if(link.Relay&&cloud==null)await SendRelay(link,key,token);
+        }
+        catch(Exception)
+        {
+            link.Notice=cloud!=null ? "Waiting to confirm receipt." : "Waiting for USB transfer.";
+        }
+        if(!priorSeen.SequenceEqual(link.Seen)||priorRelay!=link.RelayTime||link.Notice!="")Save(link,baseline,key);
+        var status=JsonNode.Parse(Status(link,link.Notice.Length!=0?link.Notice:summary.Trim()))!.AsObject();
         status["reload"]=applied;
         status["completed"]=true;
         return status.ToJsonString();

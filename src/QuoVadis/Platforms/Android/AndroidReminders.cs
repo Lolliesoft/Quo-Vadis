@@ -4,6 +4,7 @@ using Android.Util;
 using AndroidX.Core.App;
 using Diary.Core;
 using Microsoft.Extensions.DependencyInjection;
+using System.Text.Json;
 using Settings = Android.Provider.Settings;
 
 namespace QuoVadis;
@@ -26,6 +27,33 @@ internal sealed partial class AndroidReminders(DiaryStore store)
     internal static AndroidReminders Current =>
         IPlatformApplication.Current!.Services.GetRequiredService<AndroidReminders>();
 
+    // Device-local only. Syncing preferences must never turn another
+    // installation's reminders on, nor change Android's notification grant.
+    private const string AlertsKey11 = "device.reminders11";
+    internal static bool DeviceAlerts11 => Preferences.Default.Get(AlertsKey11,true);
+    internal string DeviceNotifications11(JsonElement command)
+    {
+        lock (gate)
+        {
+            if (command.GetProperty("action").GetString()=="set")
+            {
+                bool enabled=command.GetProperty("enabled").GetBoolean();
+                Preferences.Default.Set(AlertsKey11,enabled);
+                if (!enabled)
+                {
+                    try
+                    {
+                        foreach (var alert in Notifications.GetActiveNotifications() ?? [])
+                            if (alert.Id==1 && alert.Tag is { } tag) Notifications.Cancel(tag,1);
+                    }
+                    catch (Exception ex) { Log.Warn("PlanMyWeek","Could not clear active reminders: "+ex.GetType().Name); }
+                }
+                Refresh();
+            }
+            return DeviceAlerts11 ? """{"ok":true,"enabled":true}""" : """{"ok":true,"enabled":false}""";
+        }
+    }
+
     private static void CreateChannels()
     {
         if (!OperatingSystem.IsAndroidVersionAtLeast(26)) return;
@@ -43,6 +71,7 @@ internal sealed partial class AndroidReminders(DiaryStore store)
 
     private void Show(string key, string title, string body, string channel, bool silently = false)
     {
+        if (!DeviceAlerts11) return;
         if (options.Hidden)
         {
             title = "PlanMyWeek";
@@ -166,12 +195,14 @@ internal sealed partial class AndroidReminders(DiaryStore store)
         Weekfold.Sync(options.Scheme);
         if (!priorPrivate && options.Private) RefreshPrivacy();
         CreateChannels();
-        if (!Notifications.AreNotificationsEnabled())
+        bool granted=Notifications.AreNotificationsEnabled();
+        if (!granted || !DeviceAlerts11)
         {
-            Notifications.Cancel(LockShortcut,4);
             Notifications.Cancel(Pinned, 2);
             Notifications.Cancel(Badge, 3);
             Arm(null);
+            if (granted) UpdateShortcut();
+            else Notifications.Cancel(LockShortcut,4);
             return;
         }
         var now = DateTimeOffset.UtcNow;
@@ -310,6 +341,7 @@ internal sealed partial class AndroidReminders(DiaryStore store)
             if (settings != null)
             {
                 store.SaveReminderSettings(settings);
+                SyncJobs11.Saved();
                 Refresh();
             }
             CreateChannels();

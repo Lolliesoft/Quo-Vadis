@@ -24,6 +24,7 @@
 }
 #desk10 svg.q-icon { width:19px; height:19px; color:var(--q-ink); flex:none }
 #desk10 button:hover { background:var(--q-mutedwash) }
+#desk10 .w10-sync:not(:empty) { display:block;color:var(--q-ink);font:600 12px/1.3 "Segoe UI",sans-serif;margin-top:2px }
 #desk10 button[aria-current=page] { color:var(--q-ink);background:var(--q-wash);font-weight:650 }
 #desk10 button[data-action="desktop10/new"],#desk10 .w10-days button[aria-pressed=true] {
   background:var(--q-base);color:var(--q-basefg);font-weight:600;justify-content:center;
@@ -61,6 +62,7 @@
   #desk10 nav { padding:0 9px }
   #desk10 nav span,#desk10 nav strong { display:none }
   #desk10 nav button { justify-content:center }
+  html[data-sync10] #desk10 nav [data-action="s10/home"] { background:var(--q-wash);color:var(--q-ink) }
 }
 @media(max-height:730px) {
   #desk10 nav { gap:3px }

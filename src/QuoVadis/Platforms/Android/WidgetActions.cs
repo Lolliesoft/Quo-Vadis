@@ -77,6 +77,7 @@ internal sealed partial class AndroidReminders
                     using var result = JsonDocument.Parse(store.Handle(command));
                     if (!result.RootElement.GetProperty("ok").GetBoolean()) continue;
                     Interlocked.Increment(ref widgetChange);
+                    SyncJobs11.Saved();
                     return;
                 }
             }

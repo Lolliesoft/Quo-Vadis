@@ -5,8 +5,8 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationIcon>Weekfold.ico</ApplicationIcon>
-    <Version>0.10.5</Version>
-    <FileVersion>0.10.5.18</FileVersion>
+    <Version>0.11.5</Version>
+    <FileVersion>0.11.5.19</FileVersion>
     <AssemblyName>PlanMyWeek</AssemblyName>
     <RootNamespace>PlanMyWeek.Windows</RootNamespace>
     <Company>Chunky Corduroy Studios Inc.</Company>
@@ -15,6 +15,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Diary.Core/Diary.Core.csproj" />
+    <PackageReference Include="Google.Apis.Auth" Version="1.68.0" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3179.45" />
     <AssemblyMetadata Include="BuildYear" Value="$([System.DateTime]::UtcNow.Year)" />
     <Content Include="../QuoVadis/Resources/Raw/wwwroot/*;../../*.js;../../*.css;../../mockups/iteration6/*.svg;../../tools/holidays-MIT.txt"

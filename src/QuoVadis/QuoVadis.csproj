@@ -9,8 +9,8 @@
     <Nullable>enable</Nullable>
     <ApplicationTitle>PlanMyWeek</ApplicationTitle>
     <ApplicationId>com.lolliesoft.quovadis</ApplicationId>
-    <ApplicationDisplayVersion>0.10.5</ApplicationDisplayVersion>
-    <ApplicationVersion>18</ApplicationVersion>
+    <ApplicationDisplayVersion>0.11.5</ApplicationDisplayVersion>
+    <ApplicationVersion>19</ApplicationVersion>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
   </PropertyGroup>
@@ -21,13 +21,19 @@
     <PublishReadyToRun>false</PublishReadyToRun>
     <TrimMode>partial</TrimMode>
   </PropertyGroup>
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+    <PackageReference Include="Xamarin.GooglePlayServices.Auth" Version="122.0.0.1" />
+    <!-- Keep the MAUI KTX bindings on the same AndroidX versions as Play Services. -->
+    <PackageReference Include="Xamarin.AndroidX.Fragment.Ktx" Version="1.9.1" />
+    <PackageReference Include="Xamarin.AndroidX.Collection.Ktx" Version="1.7.0" />
+  </ItemGroup>
   <ItemGroup>
     <MauiIcon Include="Resources/AppIcon/appicon.png" BaseSize="108,108" Resize="true" />
     <MauiSplashScreen Include="Resources/AppIcon/appicon.png" Color="#104C69" BaseSize="112,112" Resize="true" />
     <MauiAsset Include="Resources/Raw/**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
     <AssemblyMetadata Include="BuildYear" Value="$([System.DateTime]::UtcNow.Year)" />
     <MauiAsset Include="../../calendar.js;../../moons.js;../../decoration.js;../../paper.js;../../planner.js;../../planner.css;../../paper-extra.css;../../diary-ui.js;../../diary-ui.css;../../five.js;../../five.css;../../android-tools.js;../../android-tools.css;../../help.js;../../help.css;../../writing.js;../../writing.css;../../search.js;../../search.css" LogicalName="wwwroot/%(Filename)%(Extension)" />
-    <MauiAsset Include="../../*6.js;../../*6.css;../../*7.js;../../*7.css;../../*8.js;../../*8.css;../../*9.js;../../*9.css;../../*10.js;../../*10.css;../../mockups/iteration6/*.svg" LogicalName="wwwroot/%(Filename)%(Extension)" />
+    <MauiAsset Include="../../*6.js;../../*6.css;../../*7.js;../../*7.css;../../*8.js;../../*8.css;../../*9.js;../../*9.css;../../*10.js;../../*10.css;../../*11.js;../../*11.css;../../mockups/iteration6/*.svg" LogicalName="wwwroot/%(Filename)%(Extension)" />
     <MauiAsset Include="../../fonts/*" LogicalName="wwwroot/fonts/%(Filename)%(Extension)" />
     <MauiAsset Include="../../tools/holidays-MIT.txt" LogicalName="wwwroot/holidays-MIT.txt" />
     <MauiAsset Include="../../recovery.js" LogicalName="wwwroot/recovery.js" />

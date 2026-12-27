@@ -69,6 +69,7 @@ public partial class MainActivity : MauiAppCompatActivity
         base.OnResume();
         Weekfold.DecorateTask();
         ResumeDiaryLock();
+        driveResume?.TrySetResult();
         ResumeDiary();
     }
 

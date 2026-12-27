@@ -27,10 +27,14 @@ public sealed partial class DiaryPage
 
     private async Task<(string Response, bool Loaded)> AndroidRequestAsync(string json)
     {
-        await MainThread.InvokeOnMainThreadAsync(() => Current.WaitForDiaryAsync());
         using var document = JsonDocument.Parse(json);
         var command = document.RootElement;
         string? op = command.GetProperty("op").GetString();
+        if (op=="sync10" && command.TryGetProperty("background",out var background) &&
+            background.ValueKind==JsonValueKind.True &&
+            !await MainThread.InvokeOnMainThreadAsync(()=>Current.InForeground11 && !Current.DiaryCovered11))
+            return ("""{"ok":true,"locked":true}""",false);
+        await MainThread.InvokeOnMainThreadAsync(() => Current.WaitForDiaryAsync());
         const string ok = """{"ok":true}""";
         var service = AndroidReminders.Current;
         if ((op is "backup" or "cloudCopy" or "calendarExport" or "restore" ||
@@ -47,6 +51,8 @@ public sealed partial class DiaryPage
             return (Failed("Journal is locked. No changes were made."),false);
         switch (op)
         {
+            case "notify11":
+                return (await Task.Run(()=>service.DeviceNotifications11(command)),false);
             case "sync10":
                 return (await DevicesAsync(command),false);
             case "android8":
@@ -126,12 +132,20 @@ public sealed partial class DiaryPage
                 await MainThread.InvokeOnMainThreadAsync(() => AndroidReminders.OpenSettings(op == "alarms"));
                 return (ok, false);
             case "testReminder":
+                if (!AndroidReminders.DeviceAlerts11)
+                    return (Failed("Turn on reminders for this device in Devices & sync first."),false);
                 return (service.Test() ? ok :
                     """{"ok":false,"error":"Allow diary notifications in Android settings first."}""", false);
             default:
                 bool protect = await MainThread.InvokeOnMainThreadAsync(() => !Current.PrivateOpen);
                 string response = await Task.Run(() => service.DiaryRequest(json, protect, opening: op == "load"));
-                if (op != "load") return (response, false);
+                if (op != "load")
+                {
+                    if (op is not ("recentlyDeleted" or "previewTasks") &&
+                        response.StartsWith("{\"ok\":true",StringComparison.Ordinal))
+                        SyncJobs11.Saved();
+                    return (response,false);
+                }
                 using (var result = JsonDocument.Parse(response))
                     return (response, result.RootElement.GetProperty("ok").GetBoolean());
         }
@@ -140,6 +154,7 @@ public sealed partial class DiaryPage
     internal async Task ResumeDiaryAsync(string? key)
     {
         if (!IsDiaryReady || paper.Handler is null) return;
+        await MainThread.InvokeOnMainThreadAsync(CheckSync11Async);
         var callback = $"window.diaryResume?.({AndroidReminders.WidgetChange})";
         bool welcome = key is null && Preferences.Default.Get(WelcomePending, false);
         if (key != null)

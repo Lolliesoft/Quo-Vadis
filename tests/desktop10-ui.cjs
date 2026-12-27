@@ -40,10 +40,17 @@ async function test(browser){
   await get(".hour-slot").waitFor();
   await shot("desk");
   assert.deepEqual(issues,[]);
+  const idle = ()=>page.evaluate(()=>window.Desktop10.canBackground());
+  assert.equal(await idle(),true);
+  await page.evaluate(()=>document.documentElement.dataset.sync10="Paused");
+  assert.equal(await get("#desk10 .w10-sync").textContent(),"Paused");
+  await page.evaluate(()=>delete document.documentElement.dataset.sync10);
+  assert.equal(await get("#desk10 .w10-sync").textContent(),"");
   assert.ok(await get("#desk10 aside").isVisible());
   assert.match(await get("#desk10 aside").innerText(),/Studio/);
   await action("reminders").click();
   await get("#reminders").waitFor();
+  assert.equal(await idle(),false);
   assert.match(await get("#blocked").innerText(),/Windows notifications/);
   await dismiss();
   await action("desktop10/sticky").click();
@@ -71,18 +78,21 @@ async function test(browser){
   await get("#overlay").waitFor({state:"hidden"});
   await key("Control+n");
   await get("#sheet .save").waitFor();
+  assert.equal(await idle(),false);
   await dismiss();
+  assert.equal(await idle(),true);
   await key("Control+p");await get("#pdf-preview").waitFor();await shot("print");await dismiss();
   if(!await get("#overlay").isHidden())await dismiss();
   await key("Control+f");await get("#sheet").waitFor();await dismiss();
   if(!await get("#overlay").isHidden())await dismiss();
   await action("desktop10/settings").click();await get("#w10-settings").waitFor();await shot("settings");
+  assert.match(await get("#w10-settings").innerText(),/automatic sync/);
   await get("#w10-settings [name=tray]").check();
   await get("#w10-settings button.save").click();
   assert.equal(await page.evaluate(()=>sent.find(c=>c.op==="desktop10"&&c.action==="save").tray),true);
   await key("F11");await get(".w10-focus").waitFor();
   assert.deepEqual(issues,[]);
-  console.log("Passed desktop planner, redacted pinned lists, copy across weeks, mouse drag, attachment review, shortcuts, print preview and desktop settings.");
+  console.log("Passed desktop planner, redacted pinned lists, copy across weeks, mouse drag, attachment review, shortcuts, print preview, desktop settings and draft protection.");
 }
 (async()=>{
   const b=await chromium.launch({channel:"chrome",headless:true});

@@ -1,7 +1,63 @@
 using System.Text.Json;
 using Diary.Core;
+using Google.Apis.Auth.OAuth2;
+using Google.Apis.Auth.OAuth2.Flows;
+using Google.Apis.Auth.OAuth2.Requests;
+using Google.Apis.Auth.OAuth2.Responses;
 
 namespace PlanMyWeek.Windows;
+
+internal sealed partial class WindowsSyncHost
+{
+    // The SDK should construct a PKCE request and reach the stub below.
+    // No network, real sign-in or credentials. An invalid state must abort
+    // the flow before any code exchange can take place.
+    sealed class SyntheticReceiver(string redirect) : ICodeReceiver
+    {
+        public string RedirectUri => redirect;
+        public bool Invoked;
+        public Task<AuthorizationCodeResponseUrl> ReceiveCodeAsync(AuthorizationCodeRequestUrl request, CancellationToken token)
+        {
+            if (request.State.Length != 64 || request.Scope != DriveScope || request.RedirectUri != redirect)
+                throw new InvalidDataException("Unexpected desktop authorization request.");
+            Invoked = true;
+            return Task.FromResult(new AuthorizationCodeResponseUrl { State = "incorrect" });
+        }
+    }
+
+    internal async Task TestGoogle(CancellationToken token)
+    {
+        var client = ReadClient("""{"installed":{"client_id":"1234-fiction.apps.googleusercontent.com","client_secret":"synthetic","token_uri":"https://invalid.example"}}"""u8.ToArray());
+        try
+        {
+            ReadClient("""{"web":{"client_id":"1234-fiction.apps.googleusercontent.com","client_secret":"synthetic"}}"""u8.ToArray());
+            throw new InvalidOperationException("Accepted Web app credentials.");
+        }
+        catch (InvalidDataException) { }
+        var local = new LocalServerCodeReceiver("test",LocalServerCodeReceiver.CallbackUriChooserStrategy.ForceLoopbackIp);
+        var stub = new SyntheticReceiver(local.RedirectUri);
+        try
+        {
+            await GoogleWebAuthorizationBroker.AuthorizeAsync(
+                new GoogleAuthorizationCodeFlow.Initializer { ClientSecrets = client },
+                [DriveScope], Account, true, token, new NoDiskCache(), new StateReceiver(stub));
+            throw new InvalidDataException("Incorrect sign-in state accepted.");
+        }
+        catch (OperationCanceledException) when (stub.Invoked && !token.IsCancellationRequested) { }
+        if (await AccessTokenAsync(false, token) != null || await RefreshAccessTokenAsync(token) != null)
+            throw new InvalidDataException("Unexpected noninteractive sign-in.");
+        var value = JsonSerializer.Serialize(new Grant(client.ClientId,client.ClientSecret,"fictional-grant"));
+        candidate = JsonSerializer.Deserialize<Grant>(value);
+        await FinishGoogleConsent(true);
+        candidate = new Grant(client.ClientId,client.ClientSecret,"incorrect-account");
+        await FinishGoogleConsent(false);
+        if (await ReadSecretAsync(GrantKey) != value ||
+            (await File.ReadAllBytesAsync(Secret(GrantKey),token)).AsSpan().IndexOf("fictional-grant"u8) >= 0)
+            throw new InvalidDataException("Protected token storage failed.");
+        await RevokeAsync(token);
+        if (await ReadSecretAsync(GrantKey) != null) throw new InvalidDataException("Local grant retained.");
+    }
+}
 
 internal sealed partial class PlannerWindow
 {
@@ -12,6 +68,18 @@ internal sealed partial class PlannerWindow
         if (!test) throw new InvalidOperationException();
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
         var token = timeout.Token;
+        await host.TestGoogle(token);
+        await TestAutomaticFolder(token);
+        string sample = $"PMW10-{new string('A',32)}-{new string('b',32)}-000000000001.pmw";
+        if (!SamsungRelay11.Valid(sample) || SamsungRelay11.Valid(sample + ".partial") ||
+            SamsungRelay11.Valid("../" + sample) || SamsungRelay11.Valid(sample + "\n") ||
+            SamsungRelay11.ValidSerial("emulator-5554") || SamsungRelay11.ValidSerial("10.0.0.2:5555"))
+            throw new InvalidDataException("Incorrect phone transfer validation.");
+        using var guard = JsonDocument.Parse("""{"op":"sync10","action":"sync","background":true}""");
+        locked = true;
+        using var denied = JsonDocument.Parse(await DeviceCommand(guard.RootElement));
+        locked = false;
+        if (!Flag(denied.RootElement,"locked")) throw new InvalidDataException("Locked background access.");
         var dir = Directory.CreateDirectory(Path.Combine(root, "fixture")).FullName;
         string folder = await host.GrantAsync(dir);
         await host.WriteFileAsync(folder, "example.pmw", [1, 2, 3], token);
@@ -53,6 +121,10 @@ internal sealed partial class PlannerWindow
                 };
                 const r=await req({op:"desktop10", action:"status"});
                 if(r.startup||r.tray||r.notifications)throw Error("Test profile is not isolated");
+                if(!(await req({op:"notify11",action:"status"})).enabled)throw Error("Reminder preference default");
+                await req({op:"notify11",action:"set",enabled:false});
+                if((await req({op:"notify11",action:"status"})).enabled)throw Error("Reminder opt out");
+                await req({op:"notify11",action:"set",enabled:true});
                 await req({op:"sync10",action:"status"});
                 await req({op:"save", key:"2027-03-04/10:00", text:"Windows fixture"});
                 const data=await req({op:"load"});
@@ -72,5 +144,15 @@ internal sealed partial class PlannerWindow
         using var reloaded = JsonDocument.Parse(check.Handle("""{"op":"load"}"""));
         if (reloaded.RootElement.GetProperty("entries").GetArrayLength() != 2)
             throw new InvalidDataException("Desktop saved entries not found.");
+        await Until("window.Sync11CanRun?.() === true");
+        await browser.ExecuteScriptAsync("""
+            const onActivity=window.Sync11Activity;
+            window.Sync11Activity=reload=>{onActivity(reload); window.checkedInTray=true;};
+            """);
+        Hide();
+        due = 0;
+        await RunBackgroundCheck();
+        if (await browser.ExecuteScriptAsync("window.checkedInTray === true") != "true")
+            throw new InvalidDataException("Hidden diary check was not delivered.");
     }
 }

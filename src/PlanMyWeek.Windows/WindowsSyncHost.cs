@@ -7,7 +7,7 @@ namespace PlanMyWeek.Windows;
 
 // A folder selected in the provider's desktop client. Only files published
 // by the sync engine are addressable. Neither paths nor secrets go to JS.
-internal sealed class WindowsSyncHost(Form owner, string root) : ISyncHost10, IExchange10
+internal sealed partial class WindowsSyncHost(Form owner, string root) : ISyncHost10, IExchange10
 {
     public string DeviceName => Environment.MachineName;
     public bool IsOnline => NetworkInterface.GetIsNetworkAvailable();

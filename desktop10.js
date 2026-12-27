@@ -3,7 +3,7 @@ globalThis.Desktop10 = (() => {
   const esc = text => Paper.escape(String(text ?? ""));
   const $ = q => document.querySelector(q);
   const days = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
-  let show = () => {};
+  let show = () => {}, canBackground = () => !window.DiaryDesktop;
 
   function attach(api) {
     if (!window.DiaryDesktop) return;
@@ -35,6 +35,18 @@ globalThis.Desktop10 = (() => {
       button("desktop10/full","year","Focus","Full screen · F11")+'</header>'+
       '<aside aria-label="Selected day"></aside><div id="w10-status" role="status" hidden></div>';
     document.body.prepend(shell);
+    const link = shell.querySelector('nav [data-action="s10/home"]');
+    const label = document.createElement("small");
+    label.className = "w10-sync";
+    link.querySelector("span").append(label);
+    function updateLink() {
+      const state = root.dataset.sync10 || "";
+      label.textContent = state;
+      link.title = state ? "Devices & sync · "+state : "Devices & sync";
+      link.setAttribute("aria-label",link.title);
+    }
+    new MutationObserver(updateLink).observe(root,{attributes:true,attributeFilter:["data-sync10"]});
+    updateLink();
     const syncModal = () => { shell.inert = !overlay.hidden || !!api.folio?.writing(); };
     new MutationObserver(syncModal).observe(overlay,{attributes:true,attributeFilter:["hidden"]});
     function status(text) {
@@ -119,8 +131,8 @@ globalThis.Desktop10 = (() => {
       if (!r?.ok) return showError("Couldn’t read desktop settings.");
       const field = (id,title,help) => '<label><input type="checkbox" name="'+id+'" '+(r[id]?"checked":"")+'><span>'+title+'<small>'+help+'</small></span></label>';
       openSheet("Desktop settings",'<form id="w10-settings">'+
-        field("notifications","Windows notifications","Receive a discreet reminder while the app is running. Your writing stays hidden.")+
-        field("tray","Keep running in the system tray","Close the window to keep reminders active. Right-click the tray icon to exit.")+
+        field("notifications","Windows notifications",r.remindersHere===false?"Reminders are paused on this PC in Devices & sync.":"Receive discreet reminders while the app is running. Your writing stays hidden.")+
+        field("tray","Keep running in the system tray","Close the window to keep automatic sync and reminders active when enabled. Right-click the tray icon to exit.")+
         field("startup","Launch when I sign in","Start this copy of PlanMyWeek with Windows.")+
         '<button class="save" type="submit">Save settings</button>'+
         '<details><summary>Keyboard and mouse</summary><p>Ctrl+N New entry · Ctrl+S Save · Ctrl+Z Undo<br>Ctrl+F Search · Ctrl+B Notebook · Ctrl+J Journal<br>Home Today · Alt+Left / Right Change week<br>Ctrl+P Print · F11 Focus mode</p>'+
@@ -177,6 +189,9 @@ globalThis.Desktop10 = (() => {
       if(await request(command)) {nextCheck=0;draw();ui.recovery.showBar();}
     }
     const editable = () => overlay.hidden && !api.folio?.writing() && !$("dialog[open]");
+    canBackground = () => editable() && !drag && !dropped &&
+      !document.activeElement?.matches("input,textarea,select,[contenteditable]") &&
+      !sheet.hasAttribute("aria-busy");
     paper.addEventListener("pointerover",e=>hovered=slot(e.target));
     paper.addEventListener("pointerleave",()=>hovered=null);
     paper.addEventListener("pointerdown",e=>{
@@ -271,5 +286,5 @@ globalThis.Desktop10 = (() => {
       return {type:"image/jpeg",name:file.name.slice(0,172)+".jpg",data:canvas.toDataURL("image/jpeg",.84)};
     } finally {image.close();}
   }
-  return {attach,show:target=>show(target)};
+  return {attach,show:target=>show(target),canBackground:()=>canBackground()};
 })();

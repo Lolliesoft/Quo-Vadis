@@ -345,7 +345,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       year: buildYear,
       version,
       build,
-    } = window.DiaryBuild || { year: 2026, version: "0.10.5", build: "18" };
+    } = window.DiaryBuild || { year: 2026, version: "0.11.5", build: "19" };
     const studioPath=document.querySelector('script[src="bridge.js"]')?"":"src/QuoVadis/Resources/Raw/wwwroot/";
     const logo = '<img class="q-studio-logo" alt="Chunky Corduroy Studios" src="'+studioPath+'studio.webp">';
     return (
@@ -1076,7 +1076,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   } catch {}
   function menu() {
     updatePage();
-    const { version, build } = window.DiaryBuild || { version: "0.10.5", build: "18" };
+    const { version, build } = window.DiaryBuild || { version: "0.11.5", build: "19" };
     const rowsByName = new Map([
       ["d9/money","archive","Money planner","Bills, paydays, expenses and subscriptions"],
       ["d9/digest","bell","Daily digest","Combine alerts and follow up on open items"],

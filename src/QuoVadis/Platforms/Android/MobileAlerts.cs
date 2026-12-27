@@ -165,7 +165,7 @@ internal sealed partial class AndroidReminders
     // the next start time or tomorrow, whichever arrives first.
     private DateTimeOffset? ShowNext(DateTimeOffset now)
     {
-        if (!options.Ongoing || !Notifications.AreNotificationsEnabled() || Blocked(Pinned))
+        if (!DeviceAlerts11 || !options.Ongoing || !Notifications.AreNotificationsEnabled() || Blocked(Pinned))
         {
             Notifications.Cancel(Pinned, 2);
             return null;

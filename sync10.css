@@ -30,6 +30,9 @@
 html[data-sync10] #phone-header [data-action=menu]::after{content:"";width:9px;height:9px;position:absolute;background:#ffcc73;top:4px;right:4px;border-radius:50%;border:1px solid var(--q-base)}
 html[data-sync10] #phone-header .heading small::after{content:" · " attr(data-state);font-weight:700}
 #printKit10 {display:none}
+html:is([data-sync10="Drive ✓"],[data-sync10="USB ✓"]) #phone-header [data-action=menu]::after{background:#65e0bb}
+html[data-sync10="Review"] #phone-header [data-action=menu]::after{background:#ff907d}
+html[data-sync10="Syncing"] #phone-header [data-action=menu]::after{background:#91d5ff}
 @media print {
   html.native body:has(#printKit10)>:not(#printKit10){display:none!important}
   html.native body>#printKit10 {display:block!important;color:#142e3d;background:white;padding:16mm;width:100%;height:auto;font:12pt/1.4 sans-serif}

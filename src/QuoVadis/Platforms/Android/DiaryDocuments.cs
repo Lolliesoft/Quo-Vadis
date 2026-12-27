@@ -54,6 +54,7 @@ public partial class MainActivity
     protected override void OnActivityResult(int requestCode, [Android.Runtime.GeneratedEnum] Result resultCode, Intent? data)
     {
         base.OnActivityResult(requestCode, resultCode, data);
+        FinishDriveDialog(requestCode,resultCode,data);
         BackupPickerResult(requestCode, resultCode, data);
         VoiceResult(requestCode, resultCode, data);
         CaptureResult(requestCode, resultCode, data);
@@ -80,6 +81,8 @@ public partial class MainActivity
     protected override void OnDestroy()
     {
         ShutdownDiaryLock();
+        driveDialog?.TrySetCanceled();
+        driveResume?.TrySetCanceled();
         pendingSpeech?.TrySetResult(null);
         capturePending?.TrySetResult(null);
         pendingBackupFolder?.TrySetResult(null);

@@ -8,11 +8,31 @@ This is the permanently unlocked personal edition. It shares the planner, fonts,
 2. Extract the whole Windows ZIP into a folder that you trust. Run **PlanMyWeek.exe** there. Keep the adjacent folders and libraries together.
 3. The PC starts with its own empty diary. It saves in `%LOCALAPPDATA%\PlanMyWeek`. Replacing the program folder leaves the diary in that directory. Leave **Launch when I sign in** off until the program is in a permanent location.
 
-## Connect the phone and computer
+## Keep a phone and PC in sync
 
-Before first pairing, make a separate backup of each diary. On the device with your existing entries, open **Devices & sync** and create the shared diary. Keep the recovery code privately outside the sync folder. Pick a dedicated, empty folder in OneDrive or Google Drive that you can also open from the other device. Finish a sync, then allow the provider to upload the encrypted revision.
+Before pairing or changing the connection, make a separate backup on each device. Keep the recovery code private and separate from the encrypted files. **Already paired?** Keep the existing diary and recovery code. Open **Devices & sync** on each device to check the connection, choose the collections to share and manage automatic sync. Creating a new diary gives it a separate recovery code.
 
-On Windows, open **Devices & sync**. Pair using the same recovery code and select the corresponding folder through your installed OneDrive or Google Drive desktop client. If the PC is the existing source, reverse the order. The app writes encrypted files into the folder you select. Your provider handles sign-in, uploading and downloading. Ensure the folder is available locally, and give the provider time to download files before syncing. Use the file exchange option if the phone's picker only supports individual files. Open the latest encrypted `.pmw` file, sync and save a new file for the other device. Never share the recovery code alongside your encrypted files.
+### Direct Google Drive
+
+The personal build needs a Google OAuth **Desktop app** client for Windows and the Android app registration in the same Google Cloud project. Enable the Drive API for that project and add the intended Google account as a test user if required. Download the desktop client JSON into a private location outside the repository and the Drive folder. A web client or service account file cannot be used. See [Google's desktop app authorization guide](https://developers.google.com/identity/protocols/oauth2/native-app).
+
+1. On the device with the latest entries, open **Devices & sync** and connect to Google Drive. Finish a sync before connecting the second device. For a new pairing, use the recovery code from the first device to join on the second.
+2. On Windows, choose the desktop client JSON when prompted and authorize PlanMyWeek in your browser. Sign in to the same Google account on both devices. Windows uses a temporary loopback callback and PKCE for sign-in. PlanMyWeek requests [access to its own Drive files](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) through `drive.file`.
+3. Check the selected collections and the last successful sync on **both** devices. Leave the older encrypted files in place. If a conflict appears, review the two versions before resuming.
+
+The desktop credentials and refresh token are protected locally with Windows DPAPI. Disconnecting removes the local grant and keeps the diary on this PC. To remove access for all devices, use your Google Account's connected apps settings. If Google sign-in expires, reconnect from **Devices & sync**. The app never opens a sign-in window during background checks.
+
+### Provider folders and file exchange
+
+For a folder shared through OneDrive or Google Drive for desktop, select a dedicated empty folder on the first device. Sync once, wait for the provider to upload the encrypted file and pair the other device with the recovery code and corresponding folder. The provider handles upload and download. Keep the folder available locally. PlanMyWeek can check a paired folder automatically while running.
+
+When the phone's picker offers only individual files, ordinary file exchange requires opening the latest encrypted `.pmw` file, syncing and saving the next file. The optional **USB** transfer is for an already paired Samsung and a Windows computer with the Android SDK installed. It requires the phone to authorize this PC for [Android Debug Bridge](https://android.googlesource.com/platform/packages/modules/adb/+/refs/heads/main/docs/user/adb.1.md), which gives the PC broad debugging access. Only use it on your own trusted computer. Turn on the USB option on both devices. Transfer requires a cable, one authorized Samsung, an existing matching encrypted phone revision and the SDK's `platform-tools\adb.exe` under `Program Files (x86)\Android\android-sdk`. Windows can then share encrypted revisions with the phone and its existing provider folder. The phone cannot receive these updates over Wi-Fi using USB transfer. Direct Google Drive works without the cable.
+
+### While the PC is running
+
+With automatic sync enabled, PlanMyWeek checks for changes while open. **Desktop settings → Keep running in the system tray** lets it check about every two minutes while minimized or closed to the tray. A save or network reconnection brings the next check forward. An active editor, a protected session requiring Windows Hello, a paused connection or unresolved conflicts can delay a check. Exit from the tray to stop all background work. **Launch when I sign in** starts the app with Windows.
+
+To avoid duplicate alerts, disable reminders for this PC in **Devices & sync**. To receive them here, enable both reminders for this PC and Windows notifications in **Desktop settings**. These choices are local to this computer.
 
 The PC protects its local sync secret using Windows DPAPI for the current user. The normal working diary and WebView drafts are local files, not an encrypted vault. Keep your Windows account private. The app uses Windows Hello for protected entries and a locked journal. Minimize or close the window when leaving your desk. A manual JSON backup contains your writing in plain text. Keep it private. Backups from Android can be reviewed, merged or replaced through **All tools → Backup & restore**. Replacement requires explicit confirmation.
 
@@ -48,6 +68,6 @@ node tests/desktop10-ui.cjs
 .\tools\Build-Windows.ps1
 ```
 
-The UI test uses Playwright Core and local Chrome. The packaging script publishes the client in a fresh directory under `artifacts`, runs **PlanMyWeek.exe --self-test** in an isolated temporary profile and creates the Windows ZIP only on success. The test launches the packaged WebView, saves fictional appointments through the native bridge, checks persistence, exercises Windows-protected secrets, tests file collisions and writes an encrypted revision to local staging. No sign-in, real provider folder, real diary, startup registry change or notification is used.
+The UI test uses Playwright Core and local Chrome. The packaging script publishes the client in a fresh directory under `artifacts`, runs **PlanMyWeek.exe --self-test** in an isolated temporary profile and creates the Windows ZIP only on success. The tests cover WebView2, SQLite persistence, draft protection, Windows-protected secrets, PKCE request validation, reminder preferences, locked background access, automatic folder sync, pause, offline edits, restart and a simulated USB transfer. No live sign-in, provider folder, USB device, personal diary, startup registry change or notification is used.
 
 Physical printer output, Windows Hello authentication, provider upload and download, tray notifications and launch at sign-in require an interactive test on a configured computer. Android-specific widgets, contact integration, automatic backup scheduling and Android device calendar access remain on the phone.

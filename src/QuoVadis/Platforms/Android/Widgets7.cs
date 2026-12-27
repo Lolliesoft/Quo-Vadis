@@ -157,7 +157,10 @@ internal sealed partial class AndroidReminders
             try
             {
                 if (!DiaryProtection.Read().Enabled && store.CompleteShoppingItem(id, stamp, row))
+                {
                     Interlocked.Increment(ref widgetChange);
+                    SyncJobs11.Saved();
+                }
             }
             finally { DiaryWidget.Refresh(store); }
         }

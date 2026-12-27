@@ -2,6 +2,12 @@
 
 An English-language .NET MAUI diary for Android, based on the Business weekly refill. In portrait, **Mon–Thu** and **Fri–Sun** show the same weekly lists underneath the days. Sunday has its own column on Fri–Sun. In landscape and print, Sunday spans the bottom of the two-page spread.
 
+## [Automatic sync on Android and Windows](ITERATION-11.md)
+
+**0.11.5 · Build 19** adds optional direct Google Drive sync with encrypted transfers, device confirmations, offline editing, review, pause and recovery copies. Both personal editions remain permanently unlocked. Existing pairings and the original file exchange remain available. Follow the [Google setup and migration guide](ITERATION-11.md) to authorize both devices. Each device can keep using its own local diary without signing in.
+
+[Android update](ANDROID.md) · [Windows setup](WINDOWS.md) · [Connection](release/iteration11/sync11-connect.png) · [Pause options](release/iteration11/sync11-pause.png) · [Drive storage](release/iteration11/sync11-storage.png)
+
 ## [Iteration 10.0–10.5 on Android and Windows](ITERATION-10.md)
 
 **0.10.5 · Build 18** adds a [Windows desktop app](WINDOWS.md), tablet writing and encrypted device sync. Personal copies stay permanently unlocked. In **☰ → Devices & sync**, choose a synced folder in OneDrive or Google Drive, or exchange encrypted files manually. No folder is selected on installation.

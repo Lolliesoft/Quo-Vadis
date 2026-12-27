@@ -13,6 +13,12 @@ dotnet build src/QuoVadis/QuoVadis.csproj -f net11.0-android -c Release -p:Andro
 
 The signing script creates `artifacts/PlanMyWeek-Personal.apk` and verifies the signature. On its first run it generates a private signing identity under `%LOCALAPPDATA%\Lolliesoft\QuoVadis\Signing`. The password is protected by Windows for the current user. Keep that identity and Windows account available for future updates. Do not share the signing folder or check it into Git. The APK produced directly by the build may use a different development signature. Install the one from **artifacts**.
 
+## Build 19 · Personal APK
+
+[0.11.5](ITERATION-11.md) keeps the existing package, schema, app data and signing identity. Install `artifacts/PlanMyWeek-Personal-0.11.5-build19.apk` with `./tools/Update-Android.ps1` and unlock the diary for the recovery check. Do not uninstall first.
+
+Direct Google Drive requires the Android and desktop OAuth clients in one project. The Android client uses the installed signing certificate, package name and Google Play services. No OAuth JSON or desktop secret is bundled. Android requests internet access and schedules checks after opt-in. The Google account chooser opens only for a user-initiated connection. A protected session can defer automatic checks until unlock. Existing manual and folder connections are preserved until changed.
+
 ## Build 18 · Personal APK
 
 [0.10.5](ITERATION-10.md) uses the existing package, SQLite schema and signing identity. The versioned signed copy is `artifacts/PlanMyWeek-Personal-0.10.5-build18.apk`. Update in place with `./tools/Update-Android.ps1`. On first load the app checks a build 18 recovery snapshot against the loaded diary. Never uninstall for an upgrade.
@@ -65,7 +71,7 @@ In portrait, Sunday appears only on **Fri–Sun**. Both tabs share the same week
 
 ## Back up or restore
 
-Open **☰ → Backup & restore → Save backup** and choose a private location in Android's file picker. The JSON file includes all diary years, entries, repeats, carried items, imported events, reminder settings, vacations and appearance preferences. Anyone with access to the file can read it. There is no automatic cloud sync.
+Open **☰ → Backup & restore → Save backup** and choose a private location in Android's file picker. The JSON file includes all diary years, entries, repeats, carried items, imported events, reminder settings, vacations and appearance preferences. Anyone with access to the file can read it. Device sync is configured separately.
 
 **Restore from backup** checks the file and shows its entry count before asking for confirmation. **Merge keeps local conflicts. Replace all replaces the whole diary and its settings.** Save a separate backup of your current diary first if you want to keep both versions. The app takes a private snapshot before replacing data in a transaction and recalculates future reminders. The backup size limit is 64 MiB.
 

@@ -86,6 +86,8 @@
   const desktop10 = native && globalThis.Desktop10?.attach(mobileApi);
   const sync10 = native && globalThis.Sync10?.attach(mobileApi);
   mobileApi.sync10 = sync10;
+  mobileApi.canSync11 = () => ready && !pending && !queuedReminder && !state.glasses &&
+    !origin && !folio?.writing() && overlay.hidden;
   const sampleButton = () => button("samples", icon("edit")+'Sample entries<i class="toggle"></i>', "Sample entries",
     `class="option" role="switch" aria-checked="${state.samples}"`);
   const pageDate = str => new Date(str + "T00:00:00Z");

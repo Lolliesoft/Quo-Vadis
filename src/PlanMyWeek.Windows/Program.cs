@@ -48,7 +48,7 @@ internal static class Program
     }
 }
 
-internal sealed record DesktopSettings(bool Tray = false, bool Notifications = false, bool Journal = false);
+internal sealed record DesktopSettings(bool Tray = false, bool Notifications = false, bool Journal = false, bool RemindersHere = true);
 
 internal sealed partial class PlannerWindow : Form
 {
@@ -98,7 +98,7 @@ internal sealed partial class PlannerWindow : Form
         timer.Tick += Tick;
         Shown += StartBrowser;
         FormClosing += ClosingWindow;
-        Activated += (_, _) => UnlockSession();
+        Activated += async (_, _) => { await UnlockSession(); await DeliverPendingReload(); };
         Resize += (_, _) => { if (WindowState == FormWindowState.Minimized) LockSession(); };
         if (!test) SystemEvents.SessionSwitch += SessionSwitch;
     }
@@ -142,6 +142,7 @@ internal sealed partial class PlannerWindow : Form
             {
                 tray.Visible = settings.Tray;
                 timer.Start();
+                StartSyncScheduler();
             }
         }
         catch (Exception ex)
@@ -193,11 +194,12 @@ internal sealed partial class PlannerWindow : Form
         const string denied = "Unlock with Windows Hello to continue.";
         switch (op)
         {
-            case "sync10":
-                if (ActionOf(c) is "kit" or "sync" or "export" &&
-                    ((settings.Journal && !journalOpen) || (!privateOpen && store.HasPrivateData())) && !await Verify())
-                    return Fail(denied);
-                return await sync.HandleAsync(c, lifetime.Token);
+            case "sync10": return await DeviceCommand(c);
+            case "notify11":
+                if (ActionOf(c) == "set")
+                    Persist(settings with { RemindersHere = Flag(c,"enabled") });
+                return JsonSerializer.Serialize(new { ok = true, enabled = settings.RemindersHere,
+                    notifications = settings.Notifications });
             case "desktop10":
                 return DesktopCommand(c);
             case "refreshRecents": case "haptic": return Ok;
@@ -226,21 +228,26 @@ internal sealed partial class PlannerWindow : Form
                     Flag(c, "priorities"), Flag(c, "monday"), c.GetProperty("morningMinutes").GetInt32(), c.GetProperty("leadMinutes").GetInt32()));
                 var r = store.GetReminderSettings();
                 return JsonSerializer.Serialize(new { ok = true, priorities = r.Priorities, monday = r.Monday, exact = true,
-                    allowed = settings.Notifications, morningMinutes = r.MorningMinutes, leadMinutes = r.LeadMinutes });
+                    allowed = settings.Notifications && settings.RemindersHere, morningMinutes = r.MorningMinutes, leadMinutes = r.LeadMinutes });
             case "testReminder":
+                if (!settings.RemindersHere) return Fail("Turn on reminders for this PC in Devices & sync.");
                 if (!settings.Notifications) return Fail("Turn on Windows notifications in Desktop settings.");
                 Notify("Test reminder");
                 return Ok;
             case "autoBackup" when ActionOf(c) == "status": return """{"ok":true,"enabled":false,"history":[]}""";
             case "backup": case "restore": case "calendarExport":
                 if ((settings.Journal || store.HasPrivateData()) && !await Verify()) return Fail(denied);
-                return await Document(op, c);
+                var restored = await Document(op, c);
+                if (op == "restore" && WasSuccessful(restored)) LocalCommit();
+                return restored;
             case "photo": case "android8" when ActionOf(c) is "file" or "open": return await Document(op, c);
             case "androidTool": case "android8": case "autoBackup": case "cloudCopy": case "calendar":
             case "pinWidget": case "lockSettings": case "setLock": case "lockNow":
                 return Fail("This tool is available on Android. Use Desktop settings for Windows features.");
             default:
-                return await Task.Run(() => store.Handle(raw, restrictPrivate: !privateOpen));
+                var response = await Task.Run(() => store.Handle(raw, restrictPrivate: !privateOpen));
+                if (op != "load" && WasSuccessful(response)) LocalCommit();
+                return response;
         }
     }
 
@@ -293,7 +300,7 @@ internal sealed partial class PlannerWindow : Form
                 }
                 break;
         }
-        return JsonSerializer.Serialize(new { ok = true, tray = settings.Tray, notifications = settings.Notifications,
+        return JsonSerializer.Serialize(new { ok = true, tray = settings.Tray, notifications = settings.Notifications, remindersHere = settings.RemindersHere,
             startup = Startup, sticky = sticky is { IsDisposed: false }, fullscreen = FormBorderStyle == FormBorderStyle.None });
     }
 
@@ -306,7 +313,7 @@ internal sealed partial class PlannerWindow : Form
 
     async void Tick(object? sender, EventArgs e)
     {
-        if (!settings.Notifications || !await gate.WaitAsync(0)) return;
+        if (!settings.Notifications || !settings.RemindersHere || !await gate.WaitAsync(0)) return;
         try
         {
             tray.Visible = settings.Tray;
@@ -333,7 +340,7 @@ internal sealed partial class PlannerWindow : Form
         if (!Visible) Show();
         if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
         Activate();
-        UnlockSession();
+        _ = UnlockSession();
     }
 
     void Navigate(string target)
@@ -368,7 +375,7 @@ internal sealed partial class PlannerWindow : Form
         sticky?.Hide();
     }
 
-    async void UnlockSession()
+    async Task UnlockSession()
     {
         if (!locked || unlocking) return;
         unlocking = true;
@@ -389,6 +396,7 @@ internal sealed partial class PlannerWindow : Form
             e.Cancel = true;
             LockSession();
             Hide();
+            ScheduleHiddenSync();
         }
     }
 
@@ -397,6 +405,7 @@ internal sealed partial class PlannerWindow : Form
         if (disposing)
         {
             if (!test) SystemEvents.SessionSwitch -= SessionSwitch;
+            StopSyncScheduler();
             timer.Dispose();
             lifetime.Cancel();
             sticky?.Dispose();

@@ -299,6 +299,19 @@ Keep the weekly spread, Sunday strip, three portrait writing shortcuts and share
 - [x] **10.3** Build the Windows x64 client with a sticky scratchpad, keyboard shortcuts, drop support and desktop settings.
 - [x] **10.4** Show linked devices, QR pairing, selective sharing, resume position, attachment review, offline state, sync history and printable recovery kit.
 - [x] **10.5** Prepare the fictional demo, revised annual price preview, support materials and local bundle rehearsal.
+
+## Iteration 11 · Automatic Google Drive sync
+
+[Personal build 19](ITERATION-11.md) adds these capabilities. Live transfers require account consent and a paired diary.
+
+- [x] **11.0** Native Google sign-in and app-scoped Drive access.
+- [x] **11.1** Migrate an existing pair in place with a verified checkpoint.
+- [x] **11.2** Samsung save, foreground, reconnection and background checks.
+- [x] **11.3** Windows checks while open or in the tray.
+- [x] **11.4** Merge independent changes, hold competing edits for review and track receipts.
+- [x] **11.5** Test interrupted transfers, retries, account changes, separate media and recovery.
+
+Includes live status, history, reading position, device-specific reminders, changed attachments, snapshots, storage cleanup and pause controls.
 - [ ] Test both cloud providers with disposable data on real devices. Check physical pen and foldable input and try recovery from a printed kit.
 - [ ] Complete the [commercial release checklist](release/LISTING.md), including verified entitlements for Android and Windows. No billing or public release is enabled.
 

@@ -93,7 +93,7 @@ public partial class MainActivity
     internal string? DiaryPosition { get; set; }
     internal bool CanChangeTask => IsTaskRoot && !IsFinishing && !IsDestroyed && !IsInMultiWindowMode &&
         diaryGate.Foreground && !diaryGate.Covered && !protection.Enabled && target == null && pendingDocument == null &&
-        pendingSpeech == null && pendingBackupFolder == null && calendarAccess == null;
+        pendingSpeech == null && pendingBackupFolder == null && calendarAccess == null && driveDialog == null;
 }
 
 // Some launchers display the actual task root's icon in the overview.
