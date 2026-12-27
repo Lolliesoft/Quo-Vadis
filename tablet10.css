@@ -1,0 +1,83 @@
+/* The tablet still uses the handset diary and ink coordinates. The fold is a
+   real page boundary, so the writing layer, taps and drag targets all follow it. */
+@media screen {
+  .native.tablet10 #phone-header {
+    display:flex;
+    padding-inline:8px;
+    gap:3px;
+  }
+  .native.tablet10 #phone-header .t10-control {
+    width:auto;
+    gap:4px;
+    min-width:58px;
+    height:46px;
+    padding:0 10px;
+    border-radius:9px;
+    font-size:14px;
+  }
+  .native.tablet10 #phone-header .t10-control svg { width:19px;height:19px }
+  .native.tablet10.portrait #phone-header .t10-control:is([data-action=today],[data-action=year],[data-action=week]) { display:none }
+  .native.tablet10 #phone-header .t10-control[aria-pressed="true"] { background:var(--q-paper);color:var(--q-ink) }
+  .native.tablet10 #phone-header .t10-control[aria-pressed="true"]:before { display:none }
+  .native.tablet10 #phone-header .heading { min-width:0;line-height:1.1 }
+  .native.tablet10 #phone-header .heading strong { font-size:clamp(14px,1.72vw,19px) }
+  .native.tablet10:not(.portrait) #paper > svg.page:first-child { flex:0 0 var(--t10-fold) }
+  .native.tablet10:not(.portrait) #paper:after { left:calc(var(--t10-fold) - 1.55%);right:auto;width:3.1% }
+  .native.tablet10.t10-dock #paper,
+  .native.tablet10.t10-dock #phone-footer { margin-right:calc(var(--t10-width) + 8px) }
+  .native.tablet10 .f8-ink [data-t10="pen"][aria-pressed="true"] { background:#8df0de;color:#11342f }
+  .tablet10 #t10-pages {
+    display:flex;
+    flex-direction:column;
+    position:absolute;
+    top:61px;
+    bottom:0;
+    right:0;
+    width:var(--t10-width);
+    padding:12px 16px;
+    gap:10px;
+    border-top-left-radius:7px;
+    color:var(--q-text);
+    background:var(--q-paper);
+    font:15px var(--body);
+  }
+  .tablet10 #t10-pages article { flex:1;overflow:auto;min-height:0;padding:14px 4px;overflow-wrap:anywhere }
+  .tablet10 #t10-pages h3 { margin:5px 0 14px;font:700 22px Figure,var(--body) }
+  .tablet10 #t10-pages article p {
+    white-space:pre-wrap;
+    font:18px/32px Diary,var(--body);
+    background:repeating-linear-gradient(transparent 0 31px,var(--q-line) 31px 32px);
+    margin:0;
+    min-height:calc(100% - 66px);
+  }
+  .tablet10 #t10-pages small { color:var(--q-ink);font-weight:600 }
+  .tablet10 .t10-shelf { display:flex;align-items:center;gap:4px }
+  .tablet10 .t10-shelf strong { margin-right:auto;font:700 20px Figure,var(--body) }
+  .tablet10 #t10-pages button,.tablet10 #t10-pages select,.t10-options select,.t10-options #t10-even {
+    background:var(--q-wash);
+    color:var(--q-ink);
+    border:0;
+    border-radius:10px;
+    min-height:44px;
+    padding:8px 12px;
+    font:600 15px var(--body);
+    max-width:100%;
+  }
+  .tablet10 #t10-pages #t10-edit { color:var(--q-basefg);background:var(--q-base) }
+  .tablet10 #t10-pages button svg { width:20px;height:20px }
+  .tablet10.t10-dock #overlay:has(.s6) { justify-items:end }
+  .t10-options { padding:24px;display:grid;gap:18px;font:16px var(--body) }
+  .t10-options label { display:grid;gap:10px;font-weight:600 }
+  .t10-options input { margin:0;accent-color:var(--q-ink);min-height:32px }
+  .t10-options label.t10-switch,.t10-options div { display:flex;align-items:center }
+  .t10-options div { justify-content:space-between;gap:5px;font-size:14px }
+  .t10-options output { color:var(--q-ink) }
+  .t10-options p { color:var(--q-muted);margin:0;line-height:1.45 }
+}
+@media screen and (max-width:960px) {
+  .native.tablet10 #phone-header .t10-control { flex-direction:column;gap:2px;padding:2px 4px;min-width:45px;font-size:12px }
+  .native.tablet10 #phone-header { gap:1px;padding:0 3px }
+}
+@media print {
+  #t10-pages { display:none!important }
+}

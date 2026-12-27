@@ -136,6 +136,8 @@ globalThis.DiaryHelp = function createHelp(api) {
       ["Remind me", "Leave at 9 am", "Train at 9:30"]],
     ["Print a refill", "Choose Print a refill for paper diary inserts. Review dates, ink and page size in the print preview before printing.", "pen",
       ["Paper diary", "Week 12", "4 × 6 inches"]],
+    ["Take your diary with you", "Use Devices & sync to connect a folder, pair another device and review edits. Keep the recovery code somewhere safe. You can always use your diary offline.", "devices10",
+      ["Devices & sync", "My computer", "Review changes"]],
     ["Plan the next year", "Open Diary years for Anno-Planning. When you’re ready, use Year-end refill to preview the new year and choose what to carry forward. You can still read the old year.", "archive",
       ["Year-end refill", "2027  →  2028", "Carry selected items"]]
   ];
@@ -209,9 +211,10 @@ globalThis.DiaryHelp = function createHelp(api) {
     document.querySelector('#sheet [data-action="safe/tip/' + step + '"]').focus();
   }
   function releases(index = 0) {
-    const { version, build } = window.DiaryBuild || { version:"0.9.5", build:17 };
+    const { version, build } = window.DiaryBuild || { version:"0.10.5", build:18 };
     const notes = [
-      [version + " · Build " + build, "Rearrange bookings, compare weekly balance, use tags and reusable lists, print a refill, plan bills and combine reminders. Search or pin tools and check diary health."],
+      [version + " · Build " + build, "Link your computer or tablet in Devices & sync, choose which pages travel with you and print a recovery kit. Try the wider writing space on a tablet."],
+      ["0.9.5 · Build 17", "Rearrange bookings, compare weekly balance, use tags and reusable lists, print a refill, plan bills and combine reminders. Search or pin tools and check diary health."],
       ["0.8.5 · Build 16", "Compare two weeks, plan tomorrow and track projects, subtasks and habits. Write on the weekly page, protect individual entries and choose what to recover from a backup."],
       ["0.7.5 · Build 15", "Plan the week with free-time suggestions and Quick add. Browse My Diaries, revisit journal memories and recover pages. Try sticky notes, the pencil case, Year Planner layers, new widgets and phone transfer."],
       ["0.6.6 · Build 14", "Writing shortcuts, week and time jumps, task templates, weekly totals, layout choices and categories. A refreshed guided tour, themed Recent apps, optional vibration, Dominant badge and overdue backup reminders."],

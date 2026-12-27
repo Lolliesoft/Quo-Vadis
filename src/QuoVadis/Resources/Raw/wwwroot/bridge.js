@@ -10,7 +10,7 @@
         const timeout = command.op === "load" ? null : setTimeout(() => {
           callbacks.delete(id);
           resolve({ok: false, error: "No reply from storage. Reopen the diary to check your entries."});
-        }, ["calendar", "calendarExport", "cloudCopy", "backup", "restore", "print", "autoBackup", "photo", "journalAccess", "privacySettings", "setLock", "androidTool"].includes(command.op) ? 300000 : 45000);
+        }, ["sync10", "calendar", "calendarExport", "cloudCopy", "backup", "restore", "print", "autoBackup", "photo", "journalAccess", "privacySettings", "setLock", "androidTool"].includes(command.op) ? 300000 : 45000);
         callbacks.set(id, result => {
           clearTimeout(timeout);
           resolve(result);

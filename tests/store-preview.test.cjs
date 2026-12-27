@@ -33,6 +33,29 @@ test("A missed day 5 or day 35 prompts only once when next opened", () => {
   }
 });
 for (const market of ["CA","US"]) {
+  for (const tier of ["annual","plus"]) test(market+" "+tier+" keeps Windows, Plus features and restore separate",()=>{
+    const s=access.start(market);
+    assert.equal(access.plans[tier].price,tier==="annual"?"$7.99":"$10.99");
+    assert.equal(access.can(s,"sync"),true);
+    access.open(s,35);
+    assert.equal(access.begin(s,"toString"),false);
+    assert.equal(access.begin(s,tier),true);
+    assert.equal(access.begin(s,tier==="plus"?"annual":"plus"),false);
+    assert.equal(access.can(s,"windows"),false);
+    access.confirm(s,true);
+    assert.equal(s.purchase.plan,tier);
+    assert.equal(access.can(s,"windows"),true);
+    for (const action of ["sync","devices"])assert.equal(access.can(s,action),tier==="plus");
+    s.linked=false;
+    assert.equal(access.can(s,"sync"),false);
+    access.restore(s);
+    assert.equal(access.can(s,"sync"),tier==="plus");
+    access.renewal(s,false);
+    access.open(s,s.purchase.end);
+    assert.equal(access.can(s,"sync"),false);
+    assert.equal(access.can(s,"read"),true);
+    assert.equal(access.can(s,"export"),true);
+  });
   test(market+" requires confirmation, renews yearly, restores, cancels and expires", () => {
     const s = access.start(market);
     access.open(s,35);

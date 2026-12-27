@@ -205,6 +205,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     info: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 11v6m0-10v.5",
     bell: "M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 3 4 0",
     archive: "M4 8v12h16V8M2 4h20v4H2zM10 12h4",
+    devices10: "M3 16V4h17v4M1 19h10m3-9h8v12h-8zM17 19h2",
     backup: "M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5",
     bin: "M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7",
     lock: "M7 10V7a5 5 0 0 1 10 0v3M5 10h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1ZM12 14v3",
@@ -344,7 +345,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       year: buildYear,
       version,
       build,
-    } = window.DiaryBuild || { year: 2026, version: "0.9.5", build: "17" };
+    } = window.DiaryBuild || { year: 2026, version: "0.10.5", build: "18" };
     const studioPath=document.querySelector('script[src="bridge.js"]')?"":"src/QuoVadis/Resources/Raw/wwwroot/";
     const logo = '<img class="q-studio-logo" alt="Chunky Corduroy Studios" src="'+studioPath+'studio.webp">';
     return (
@@ -352,7 +353,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       '<div class="q-product"><span class="q-applogo s6-logo">' +
       Notebook6.mark(settings) +
       "</span><div><h1>PlanMyWeek</h1>" +
-      subtitle("Android · v" + version + " · Build " + build) +
+      subtitle((window.DiaryDesktop?"Windows":"Android") + " · v" + version + " · Build " + build) +
       "</div></div>" +
       '<div class="q-bookarea">' +
       btn("previewCover", book(), "s6-zoom", "Enlarge this cover") +
@@ -1065,7 +1066,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     ["Goals & habits", ["j8/habits","j8/goals","j8/annual","j8/keepsake"]],
     ["Android", ["a8/centre","d9/digest","a8/links","a8/style","a8/lock"]],
     ["Personalise", ["themes","custom7","reading7","diaryLayout","folio/shortcuts","folio/dates","paperOptions","cover","folio/cover","folio/inside","sections","reminders","widgets"]],
-    ["Protect & recover", ["d9/health","safe/lock","privacy7","folio/private","folio/storage","transfer7","safe/bin","safe/auto","safe/health","backup"]],
+    ["Protect & recover", ["s10/home","d9/health","safe/lock","privacy7","folio/private","folio/storage","transfer7","safe/bin","safe/auto","safe/health","backup"]],
     ["Help", ["safe/tour","about"]]
   ];
   let collapsed = [];
@@ -1075,10 +1076,11 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   } catch {}
   function menu() {
     updatePage();
-    const { version, build } = window.DiaryBuild || { version: "0.9.5", build: "17" };
+    const { version, build } = window.DiaryBuild || { version: "0.10.5", build: "18" };
     const rowsByName = new Map([
       ["d9/money","archive","Money planner","Bills, paydays, expenses and subscriptions"],
       ["d9/digest","bell","Daily digest","Combine alerts and follow up on open items"],
+      ["s10/home","devices10","Devices & sync","OneDrive, Google Drive and paired devices"],
       ["d9/health","done","Diary health check","Copies, storage, reminders and duplicates"],
       ["folio/inside","week","Inside cover","If found, please contact…"],
       ["folio/signs","pen","Signatures & stamps","Save handwriting for your week"],
@@ -1521,7 +1523,8 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       (printing.entries && printing.period!=="Year" ? toolSwitch("printInk","Include weekly ink",printing.ink,"Includes marks you placed on the page.") : "") +
       toolSwitch("printRefill","Trim to fit a paper planner",printing.refill,"Print two facing pages on one sheet.")+
       (printing.refill ? Paper9.printOptions(printing) :
-        "<p>Uses the landscape sections and a light paper background. In Android’s print screen, choose Save as PDF and landscape orientation.</p>") +
+        (window.DiaryDesktop ? "<p>Choose landscape orientation and print at actual size. Select Save as PDF for a file.</p>" :
+        "<p>Uses the landscape sections and a light paper background. In Android’s print screen, choose Save as PDF and landscape orientation.</p>")) +
       primary("print", "Print or save PDF") +
       '<p class="yr6-progress" role="status"></p>'+
       "</div>"

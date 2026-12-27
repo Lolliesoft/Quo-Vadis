@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>Weekfold.ico</ApplicationIcon>
+    <Version>0.10.5</Version>
+    <FileVersion>0.10.5.18</FileVersion>
+    <AssemblyName>PlanMyWeek</AssemblyName>
+    <RootNamespace>PlanMyWeek.Windows</RootNamespace>
+    <Company>Chunky Corduroy Studios Inc.</Company>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Diary.Core/Diary.Core.csproj" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3179.45" />
+    <AssemblyMetadata Include="BuildYear" Value="$([System.DateTime]::UtcNow.Year)" />
+    <Content Include="../QuoVadis/Resources/Raw/wwwroot/*;../../*.js;../../*.css;../../mockups/iteration6/*.svg;../../tools/holidays-MIT.txt"
+             Link="wwwroot/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../fonts/*" Link="wwwroot/fonts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="hybridwebview.js" Link="wwwroot/_framework/hybridwebview.js" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- WebView2 also adds the WPF control, whose WindowsBase is incompatible with WinForms. -->
+  <Target Name="OnlyWinFormsWebView" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Reference.Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+</Project>

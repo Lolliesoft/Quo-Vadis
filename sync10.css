@@ -1,0 +1,39 @@
+#sheet.panel .s10 {line-height:1.45;overflow-wrap:anywhere;gap:6px}
+#sheet .s10 :is(p,small){color:var(--q-sub);line-height:1.48}
+#sheet .s10 p {font-size:14px;margin:13px 2px}
+#sheet .s10 h3 {color:var(--q-ink);font-size:18px;letter-spacing:-.3px;margin:18px 0 9px}
+#sheet .s10 .q-primary {margin:8px 0 14px}
+#sheet .s10 .q-secondary {color:var(--q-ink);background:var(--q-wash);font-size:15px;font-weight:600;min-height:46px;width:100%;padding:8px;border-radius:12px;margin-bottom:12px}
+#sheet .s10-head, #sheet .s10-intro {padding:18px;border:1px solid var(--q-line);background:var(--q-wash);border-radius:16px;margin-bottom:12px}
+#sheet .s10-head div {display:flex;gap:9px;align-items:center;font-size:14px;color:var(--q-ink);font-weight:600}
+#sheet .s10-head h3,#sheet .s10-intro h3 {font-size:22px;margin:12px 0 3px;line-height:1.18}
+#sheet .s10-head p,#sheet .s10-intro p{margin:4px 0 0}
+#sheet .s10-head .q-icon,#sheet .s10-intro .q-icon,#sheet .s10-device .q-icon{flex:none;width:26px;height:26px;color:var(--q-ink)}
+#sheet .s10-intro .q-icon {width:40px;height:40px}
+#sheet .s10 .s10-notice {margin:3px 2px;font-weight:600;color:var(--q-ink);border-left:3px solid var(--q-ink);padding-left:10px}
+#sheet .s10 label {font-weight:600;font-size:15px}
+#sheet .s10 :is(input:not([type=checkbox],[type=radio]),textarea,select) {display:block;font:inherit;font-size:16px;font-weight:400;min-height:45px;padding:10px;width:100%;border:1px solid var(--q-line);color:var(--q-text);background:var(--q-paper);border-radius:10px;margin:5px 0 13px}
+#sheet .s10 textarea {min-height:98px}
+#sheet .s10 :is(.s10-option,.s10-log,.s10-device){padding:14px;display:flex;align-items:center;gap:12px}
+#sheet .s10 :is(.s10-option,.s10-log,.s10-device)+* {border-top:1px solid var(--q-line)}
+#sheet .s10-option input {width:20px;height:20px;accent-color:var(--q-base);flex:none;margin:0}
+#sheet .s10 small{display:block;font-weight:400;font-size:13px;margin-top:2px}
+#sheet .s10-log {flex-wrap:wrap;font-size:14px}
+#sheet .s10-log small{flex-basis:100%}
+#sheet .s10 fieldset{border-radius:14px;min-width:0;border:1px solid var(--q-line);margin:16px 0;padding:0 5px}
+#sheet .s10 legend{font-weight:650;color:var(--q-ink);padding:0 8px}
+#kit10 img {display:block;width:min(100%,246px);margin:10px auto}
+#kit10 code,#printKit10 code{display:block;font:600 14px/1.6 monospace;border:1px dashed currentColor;padding:12px;overflow-wrap:anywhere;user-select:text}
+#kit10 ol {font-size:14px;padding-left:20px}
+#kit10 li {margin:9px 0}
+#phone-header [data-action=menu] {position:relative}
+html[data-sync10] #phone-header [data-action=menu]::after{content:"";width:9px;height:9px;position:absolute;background:#ffcc73;top:4px;right:4px;border-radius:50%;border:1px solid var(--q-base)}
+html[data-sync10] #phone-header .heading small::after{content:" · " attr(data-state);font-weight:700}
+#printKit10 {display:none}
+@media print {
+  html.native body:has(#printKit10)>:not(#printKit10){display:none!important}
+  html.native body>#printKit10 {display:block!important;color:#142e3d;background:white;padding:16mm;width:100%;height:auto;font:12pt/1.4 sans-serif}
+  #printKit10 h3{font-size:18pt}
+  #printKit10 img{display:block;width:58mm;margin:4mm auto}
+  #printKit10 code{font-size:13pt}
+}

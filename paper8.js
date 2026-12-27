@@ -135,6 +135,10 @@ globalThis.Paper8=(()=>{
         }
       };
       clipView();
+      if(window.DiaryDesktop)box.acceptClip=clip=>{
+        if(!box.isConnected || !$("#f8-clip"))return;
+        clipId=uid();pendingClip=clip;box.open=true;clipView();
+      };
       for(const b of box.querySelectorAll("[data-clip]"))b.onclick=async()=>{
         const clip=await Android8.capture(request,b.dataset.clip,showError);
         if(clip&&box.isConnected){clipId=uid();pendingClip=clip;clipView();}

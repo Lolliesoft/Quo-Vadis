@@ -158,7 +158,7 @@ globalThis.DiaryDecor = (() => {
     const mask = (portrait ? settings?.portraitWeeks?.[week] : undefined) ?? settings?.weeks?.[week];
     return Number.isInteger(mask) && mask >= 0 && mask <= 15 ? (mask & 12) | (mask & 3 ? 8 : 0) : 12;
   }
-  const firstHour = st => st.portrait !== false ? 232 : 185;
+  const firstHour = st => st.portrait !== false || (st.tablet && !st.pdf) ? 232 : 185;
   const sectionTop = st => st.portrait !== false ? 232 : 196;
   // Scroll position is shared by the whole spread but stays out of the
   // persisted diary. Rotating, writing and turning to the other half of a

@@ -47,6 +47,8 @@ public sealed partial class DiaryPage
             return (Failed("Journal is locked. No changes were made."),false);
         switch (op)
         {
+            case "sync10":
+                return (await DevicesAsync(command),false);
             case "android8":
                 return (await AndroidTools8Async(command),false);
             case "private8":

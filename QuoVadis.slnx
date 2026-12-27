@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Diary.Core/Diary.Core.csproj" />
     <Project Path="src/QuoVadis/QuoVadis.csproj" />
+    <Project Path="src/PlanMyWeek.Windows/PlanMyWeek.Windows.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Diary.Core.Tests/Diary.Core.Tests.csproj" />

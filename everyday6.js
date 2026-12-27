@@ -70,6 +70,7 @@ globalThis.Everyday6 = (() => {
     }
     const privacy = [
       ["Your diary","PlanMyWeek keeps saved entries, reminders, notebook pages and drafts in the app’s storage on this device. It has no account, advertising or analytics service. The personal edition has no payment service."],
+      ["Devices & sync","Sync is optional. Your chosen folder or file receives encrypted revisions, including private entries. Journals, money plans, attachments, appearance and reading position are optional. Your drive handles uploads. Anyone with both your code and your files can read this diary. Disconnecting leaves existing files in place."],
       ["What others can see","Notifications, widgets and the optional Dominant badge can reveal information on your screen. Review Home screen & alerts and Fingerprint lock before sharing a device."],
       ["New Android tools","You choose a contact, photo or document using Android. A linked name and phone number are saved in the diary. Sharing an invitation opens the Android share sheet. Private entries and protected pages are excluded from widgets. Plain backups can include private writing."],
       ["Permissions","Calendar import reads the dates you select with your permission. Notifications are optional. Android handles fingerprint or device authentication. PlanMyWeek does not receive a fingerprint image."],
@@ -87,6 +88,7 @@ globalThis.Everyday6 = (() => {
       ["Where can I write?","Use Notebook, Scratchpad or Journal above your weekly lists. The scratchpad belongs to one week. Choose a date in Journal to write about that day."],
       ["How do I repeat a task?","Open Task templates, choose a routine and preview the dates. Weekly review lets you choose which unfinished items to carry."],
       ["How do I recover a mistake?","Tap Undo just after a change or open Recently deleted. In Backup health, verify a backup before restoring it."],
+      ["How do I pair a computer?","Back up your diary, then open Devices & sync and connect a private folder in OneDrive or Google Drive. Select Sync now on this device. Use the pairing code and same folder on your computer. If you can select only files, choose Exchange individual files during setup."],
       ["Why did I miss an alert?","Open Reminders and send a test alert. Check notification permission, quiet hours and your phone’s battery restrictions."],
       ["How do I report a problem?","Use Copy support details below and send them to the person who supplied this private build. Describe the steps that caused the problem. Leave out diary entries, backup files and passwords."]
     ];
@@ -96,8 +98,8 @@ globalThis.Everyday6 = (() => {
         primary("about","Back to About"),()=>show("about"));
     }
     async function copyInfo() {
-      const b=window.DiaryBuild||{version:"0.9.5",build:17};
-      const details=`PlanMyWeek personal edition · Android · v${b.version} · Build ${b.build} · ${state.portrait?"Portrait":"Landscape"}`;
+      const b=window.DiaryBuild||{version:"0.10.5",build:18};
+      const details=`PlanMyWeek personal edition · ${window.DiaryDesktop?"Windows":"Android"} · v${b.version} · Build ${b.build} · ${state.portrait?"Portrait":"Landscape"}`;
       const status=sheet.querySelector("#pm-status");
       try {
         await navigator.clipboard.writeText(details);

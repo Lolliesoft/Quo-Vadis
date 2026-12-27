@@ -82,6 +82,10 @@
   const folio = native && globalThis.Paper8?.attach(mobileApi);
   if (native) mobileApi.folio = folio;
   const diary9 = native && globalThis.Diary9?.attach(mobileApi);
+  const tablet10 = native && globalThis.Tablet10?.attach(mobileApi);
+  const desktop10 = native && globalThis.Desktop10?.attach(mobileApi);
+  const sync10 = native && globalThis.Sync10?.attach(mobileApi);
+  mobileApi.sync10 = sync10;
   const sampleButton = () => button("samples", icon("edit")+'Sample entries<i class="toggle"></i>', "Sample entries",
     `class="option" role="switch" aria-checked="${state.samples}"`);
   const pageDate = str => new Date(str + "T00:00:00Z");
@@ -164,6 +168,8 @@
     five?.afterDraw();
     library?.decorate();
     folio?.draw();
+    tablet10?.draw();
+    desktop10?.draw();
   }
 
   // Keep the corners current across midnight, a suspended WebView and clock changes.
@@ -182,7 +188,7 @@
 
   function render() {
     mobile = !!native || matchMedia("(pointer:coarse), (max-width:620px), (max-height:540px)").matches;
-    state.portrait = mobile ? innerHeight > innerWidth : !landscapePreference;
+    state.portrait = mobile ? (desktop10?.layout() ?? tablet10?.layout() ?? (innerHeight > innerWidth)) : !landscapePreference;
     root.classList.toggle("handset", mobile);
     root.classList.toggle("portrait", state.portrait);
     if (!ready) return;
@@ -192,6 +198,7 @@
       try { localStorage.setItem("lastWeek",D.key(state.start)+"/"+state.side); } catch {}
     }
     controls();
+    sync10?.locationChanged();
     draw();
   }
 
@@ -281,7 +288,7 @@
       pending = false;
     }
     if (!response?.ok || (storage && !Array.isArray(response.entries))) {
-      showError(response?.error || "The diary didn't respond. Please try again.");
+      if(!command.background)showError(response?.error || "The diary didn't respond. Please try again.");
       return false;
     }
     if (!storage) return response;
@@ -291,6 +298,7 @@
     if (command.op === "review" && command.selection?.some(item=>item.action === "done")) haptic("done");
     folio?.redact(response);
     folio?.committed(command);
+    if(command.op!=="load") sync10?.changed();
     ui.recovery.committed(command, response);
     items.clear();
     edits.clear();
@@ -349,6 +357,7 @@
     closeSheet();
     render();
     if (position?.toMenu && !queuedReminder) ui.menu();
+    sync10?.resume(true);
   }
 
   function menu() {
@@ -412,7 +421,8 @@
   }
 
   async function reminders() {
-    const trigger = sheet.querySelector('[data-action="reminders"]');
+    const trigger = sheet.querySelector('[data-action="reminders"]') || document.querySelector('#desk10 [data-action="reminders"]');
+    if (!trigger) return;
     trigger.disabled = true;
     let prefs = await reminderRequest(trigger, {op:"reminders"});
     trigger.disabled = false;
@@ -450,7 +460,8 @@
       const blockedPriorities = priorities && prefs.priorityBlocked;
       const blockedMonday = monday && prefs.mondayBlocked;
       blocked.hidden = morning.disabled || (prefs.allowed && !blockedPriorities && !blockedMonday);
-      blocked.querySelector("p").textContent = !prefs.allowed || (blockedPriorities && blockedMonday) ?
+      blocked.querySelector("p").textContent = window.DiaryDesktop ? "Enable Windows notifications in Desktop settings." :
+        !prefs.allowed || (blockedPriorities && blockedMonday) ?
         "Android notifications are off for PlanMyWeek." : blockedPriorities ?
           "Android is blocking Dominant reminders." : "Android is blocking Monday reviews.";
       timing.hidden = morning.disabled || !prefs.allowed || prefs.exact;
@@ -480,6 +491,10 @@
     };
     for (const op of ["notifications", "alarms", "testReminder"]) {
       const control = find(op);
+      if (window.DiaryDesktop && op === "notifications") {
+        control.onclick = () => desktop10.handle("settings");
+        continue;
+      }
       control.onclick = async () => {
         status.textContent = "";
         form.querySelector("[role=alert]")?.remove();
@@ -506,7 +521,8 @@
       prefs = saved;
       update();
       if (blocked.hidden) return closeSheet();
-      status.textContent = "Saved. Allow notifications in Android to receive your reminders.";
+      status.textContent = window.DiaryDesktop ? "Saved. Turn on Windows notifications to receive your reminders." :
+        "Saved. Allow notifications in Android to receive your reminders.";
       find("dismiss").textContent = "Done";
       find("dismiss").setAttribute("aria-label", "Done");
     };
@@ -814,6 +830,8 @@
     if (kind==="o9") return organise9?.handle(action);
     if (schedule9?.handle(kind)) return;
     if (kind==="j8") return journal8?.handle(action);
+    if (kind==="desktop10") return desktop10?.handle(arg);
+    if (kind==="s10") return sync10?.handle(action);
     if (kind==="d9") return diary9?.handle(action);
     if (kind==="a8") return android8?.handle(action);
     if (kind==="folio") return folio?.handle(action);
@@ -1021,6 +1039,7 @@
     }
     window.diaryResume = change => {
       checkWidget(change);
+      sync10?.resume(false);
       refreshDate();
       five.refresh();
       $("#reminders")?.refreshPermissions();

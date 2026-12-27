@@ -17,8 +17,10 @@
   const esc = s => String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
   const button = (id,label,cls="") => '<button data-act="'+id+'" class="'+cls+'">'+label+'</button>';
   const date = day => api.date(day).toLocaleDateString("en-CA",{timeZone:"UTC",year:"numeric",month:"long",day:"numeric"});
-  const plan = '<strong class="price">$4.99 <small>per year</small></strong>';
-  const renewal = '<small>Annual subscription. Renews automatically each year at $4.99 until cancelled. Payment starts only after confirmation.</small>';
+  const benefits = {
+    annual:"All diary tools on Android and Windows, including local backups and PDF export.",
+    plus:"Everything in PlanMyWeek, plus encrypted sync with OneDrive or Google Drive and device management."
+  };
   const branding = '<img src="../mockups/iteration6/weekfold-deep-teal.svg" alt="">';
   const messages = {
     trial:"You can use every feature through day 4.",
@@ -29,6 +31,9 @@
   function controls() {
     const active = api.valid(s), linked = s.linked && active, p = s.purchase;
     $("#market").disabled = active || s.pending;
+    $("#entitlements").textContent =
+      (api.can(s,"windows") ? "Android and Windows" : "Local access") + " · " +
+      (api.can(s,"sync") ? "Cloud sync and device management available" : "Cloud sync off");
     for (const b of document.querySelectorAll("[data-day]"))
       b.setAttribute("aria-pressed", String(!p && s.day === +b.dataset.day));
     $("#status").textContent = "Day "+s.day+" · "+access[api.mode(s)];
@@ -47,16 +52,26 @@
     const p = s.purchase;
     const manage = mode === "subscriber";
     const disconnected = api.valid(s) && !s.linked;
+    const choice = api.valid(s) ? p.plan : s.choice;
+    const {name,price} = api.plans[choice];
+    const plan = '<strong class="price">'+name+'<br>'+price+' <small>per year</small></strong><p>'+benefits[choice]+'</p>';
+    const currency = s.market==="CA" ? "Canadian" : "US";
+    const renewal = '<small>Billed in '+currency+' dollars. Renews automatically each year at '+price+
+      ' until cancelled. Manage or cancel in Google Play. Payment starts only after confirmation.</small>';
+    const choices = '<fieldset id="plans"><legend>Choose an annual plan</legend>'+
+      Object.entries(api.plans).map(([id,product])=>
+        '<label><input type="radio" name="plan" value="'+id+'"'+(choice===id?" checked":"")+'>'+
+        '<span><strong>'+product.name+'</strong><b>'+product.price+' per year</b></span><small>'+benefits[id]+'</small></label>'
+      ).join("")+'</fieldset>';
     const heading = text => '<h2 tabindex="-1">'+esc(text)+'</h2>';
-    const tip = '<span class="access">'+esc(messages[mode] || "Your annual plan includes every feature.")+'</span>';
+    const tip = '<span class="access">'+esc(messages[mode] || benefits[choice])+'</span>';
     let body;
     if (view === "offer") {
       const title = mode === "readOnly" ? "Keep editing your diary" : "Keep your whole week open";
       body = '<div class="offer">'+branding+heading(title)+'</div>'+tip+
-        '<ul><li>Set daily Dominants</li><li>Edit weekly To do and Notes lists</li><li>Plan ahead with the Year Planner</li></ul>'+
-        plan+renewal+
+        (disconnected ? plan+'<p>Reconnect your existing purchase to continue.</p>' : choices+renewal)+
         (disconnected ? button("restore","Restore purchase","primary") :
-          button("subscribe","Subscribe · $4.99 per year","primary"))+
+          button("subscribe","Subscribe · "+price+" per year","primary"))+
         '<div class="actions">'+button("diary",mode==="readOnly"?"Read my diary":"Continue without subscribing")+
         (disconnected ? "" : button("restore","Restore purchase","link"))+'</div>'+
         button("export","Export my entries","link");
@@ -68,8 +83,8 @@
         button("confirm","Confirm simulated purchase","primary")+button("cancelPurchase","Cancel purchase");
     } else if (view === "manage" && manage) {
       body = '<div class="offer">'+branding+heading("Your annual plan")+'</div>'+plan+
-        '<p class="access">'+(p.renewing ? "Renews automatically on " : "Cancelled. Full access continues until ")+date(p.end)+'.</p>'+
-        '<p>'+(p.renewing ? "You can cancel renewal at any time and keep access for the rest of this paid year." :
+        '<p class="access">'+(p.renewing ? "Renews automatically on " : "Cancelled. Plan access continues until ")+date(p.end)+'.</p>'+
+        '<p>'+(p.renewing ? "You can cancel renewal in Google Play at any time and keep access for the rest of this paid year." :
           "You won’t be charged again. Your entries will still be available when the plan expires.")+'</p>'+
         button("renewal",p.renewing?"Cancel renewal":"Turn automatic renewal back on")+
         button("diary","Back to diary","primary");
@@ -80,12 +95,12 @@
     } else {
       page = "diary";
       body = '<span class="status">DAY '+s.day+' · '+access[mode].toUpperCase()+'</span>'+
-        heading("My diary")+(manage?"":tip)+'<div class="entries">'+
+        heading("My diary")+(manage?'<strong>'+name+'</strong>':"")+tip+'<div class="entries">'+
         Object.entries(entries).map(([id,[label,text]]) => {
           const open = api.can(s,"edit",id);
           return '<button data-entry="'+id+'" class="row"><strong>'+esc(label)+'</strong><span>'+esc(text)+
             '</span><small class="'+(open?'':'locked')+'">'+(open?"Edit":"Unlock")+'</small></button>';
-        }).join("")+'</div>'+button(manage?"manage":"offer",manage?"Manage subscription":"See annual plan","primary")+
+        }).join("")+'</div>'+button(manage?"manage":"offer",manage?"Manage subscription":"See annual plans","primary")+
         '<div class="actions">'+button("export","Export entries")+(manage?"":button("restore","Restore purchase","link"))+'</div>';
     }
     app.innerHTML = body;
@@ -116,7 +131,18 @@
     setTimeout(() => URL.revokeObjectURL(url),30000);
     notice.textContent = "Your sample entries are ready to download.";
   }
-  $("#market").onchange = () => { if (!api.valid(s) && !s.pending) s.market = $("#market").value; };
+  $("#market").onchange = () => {
+    if (!api.valid(s) && !s.pending) {
+      s.market = $("#market").value;
+      if (page==="offer") preview(page);
+    }
+  };
+  app.addEventListener("change", e=>{
+    if (e.target.name!=="plan" || s.pending || api.valid(s) || !Object.hasOwn(api.plans,e.target.value)) return;
+    s.choice = e.target.value;
+    preview("offer");
+    app.querySelector("input:checked").focus({preventScroll:true});
+  });
   document.addEventListener("click", e => {
     const b = e.target.closest("button");
     if (!b || b.disabled) return;
@@ -139,7 +165,7 @@
         if (api.confirm(s,true)) {
           key = resume;
           resume = null;
-          return preview(key ? "editor" : "diary","Simulated purchase confirmed. All features are available.");
+          return preview(key ? "editor" : "diary","Simulated purchase confirmed. "+api.plans[s.purchase.plan].name+" is active.");
         }
         break;
       case "cancelPurchase":

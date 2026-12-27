@@ -2,6 +2,12 @@
 
 An English-language .NET MAUI diary for Android, based on the Business weekly refill. In portrait, **Mon–Thu** and **Fri–Sun** show the same weekly lists underneath the days. Sunday has its own column on Fri–Sun. In landscape and print, Sunday spans the bottom of the two-page spread.
 
+## [Iteration 10.0–10.5 on Android and Windows](ITERATION-10.md)
+
+**0.10.5 · Build 18** adds a [Windows desktop app](WINDOWS.md), tablet writing and encrypted device sync. Personal copies stay permanently unlocked. In **☰ → Devices & sync**, choose a synced folder in OneDrive or Google Drive, or exchange encrypted files manually. No folder is selected on installation.
+
+[Pairing](release/iteration10/sync10-setup.png) · [Preferences](release/iteration10/sync10-preferences.png) · [Review changes](release/iteration10/sync10-compare.png) · [Try the fictional diary](release/demo.html) · [Preview both plans](store-preview/index.html)
+
 ## [Iteration 9.0–9.5 on Android](ITERATION-9.md)
 
 **0.9.5 · Build 17** is permanently unlocked. Open the menu to search or pin tools. Try **Move & resize**, **Quick capture**, **Print a refill**, **Money planner** or **Diary health check**. The new alerts are optional.

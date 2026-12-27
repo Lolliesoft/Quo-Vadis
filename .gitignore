@@ -15,6 +15,9 @@ obj/
 *.db3
 *.db3-*
 *.sqlite*
+*.pmw
+*.pmw.part
+*.link
 *.apk
 *.aab
 artifacts/

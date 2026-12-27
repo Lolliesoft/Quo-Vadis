@@ -297,6 +297,7 @@ globalThis.Notebook6 = (() => {
       if(p.private&&!window.DiaryPrivateOpen)return api.folio.unlock().then(ok=>{if(ok)edit(p,resumed,originalDraftId);});
       if(N.locked(p))return unlock(()=>edit(p,resumed,originalDraftId));
       afterLeave=null; revision=checkpoint=0;
+      api.sync10?.markPage(p);
       page=JSON.parse(JSON.stringify(p));
       if(!Array.isArray(page.strokes))page.strokes=[];
       if(!Array.isArray(page.checks))page.checks=[];

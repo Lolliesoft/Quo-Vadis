@@ -184,7 +184,7 @@ Request [notification permission](https://developer.android.com/develop/ui/compo
 
 ### 6.6.4 · Store subscription preview
 
-- [x] Show **$4.99 per year** in each market, billed in CAD in Canada and USD in the US. Start the subscription only after purchase confirmation and renew automatically each year until cancelled.
+- [x] Show the annual preview, updated in Iteration 10 to **$7.99** or **$10.99 for Plus** in each market, billed in CAD in Canada and USD in the US. Start the subscription only after purchase confirmation and renew automatically each year until cancelled.
 - [x] Preview the proposed access schedule from first launch. Days 1–4 give full access. On days 5–34, show the offer on day 5 and when editing Dominant, weekly lists or Year Planner. Keep appointments editable. From day 35, make the diary read-only without a subscription. Preserve every entry and allow reading and personal data export throughout.
 - [x] Simulate the offer, renewals, expiry and restoration separately from the personal APK. Verify that the personal APK has no subscription screens or billing dependency.
 - [ ] After Google Play registration, configure both market prices and test purchases, renewals, cancellation, expiry and purchase restoration in a separate store build.
@@ -289,9 +289,18 @@ Keep the weekly spread, Sunday strip, three portrait writing shortcuts and share
 - [ ] Verify the actual build 17 update count on Samsung, permissions, locked and unlocked behaviour, notification timing across reboot and zone changes, camera, calendar provider, widgets, screen reader, large type and battery behaviour. Test backup replacement only on a separate device.
 - [ ] Check a printed sheet for actual dimensions and margins on the intended printer.
 
-## Next steps after 9
+## Iteration 10
 
-The next proposed milestone is an opt-in cross-device prototype. Start with two separate fictional diaries and test changes made offline, conflicts, deletion, duplicate retries, attachments and recovery. Keep the personal APK permanently unlocked. Confirm the sync design before connecting personal devices. The [commercial release checklist](release/LISTING.md) remains separate. No service, billing or public release is enabled by this build.
+[Personal build 18](ITERATION-10.md) adds Android and Windows device pairing. Personal editions stay permanently unlocked.
+
+- [x] **10.0** Choose OneDrive or Google Drive folders. Keep offline access and offer individual encrypted file exchange.
+- [x] **10.1** Verify encrypted files, detect concurrent edits, offer conflict choices and guard local changes with a safety snapshot.
+- [x] **10.2** Adapt tablet and foldable views with a notebook panel, adjustable page widths and pen-only input.
+- [x] **10.3** Build the Windows x64 client with a sticky scratchpad, keyboard shortcuts, drop support and desktop settings.
+- [x] **10.4** Show linked devices, QR pairing, selective sharing, resume position, attachment review, offline state, sync history and printable recovery kit.
+- [x] **10.5** Prepare the fictional demo, revised annual price preview, support materials and local bundle rehearsal.
+- [ ] Test both cloud providers with disposable data on real devices. Check physical pen and foldable input and try recovery from a printed kit.
+- [ ] Complete the [commercial release checklist](release/LISTING.md), including verified entitlements for Android and Windows. No billing or public release is enabled.
 
 ## Optional iPhone build
 

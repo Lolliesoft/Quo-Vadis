@@ -3,6 +3,10 @@
 (function (root) {
   const first = Date.UTC(2027, 0, 1), ms = 86400000;
   const sections = ["appointment", "dominant", "todo", "notes", "year", "journal", "scratchpad", "notebook"];
+  const plans = Object.freeze({
+    annual:Object.freeze({name:"PlanMyWeek",price:"$7.99"}),
+    plus:Object.freeze({name:"PlanMyWeek Plus",price:"$10.99"})
+  });
   function date(day) { return new Date(first + (day - 1) * ms); }
   function anniversary(day) {
     const d = date(day), month = d.getUTCMonth();
@@ -12,7 +16,7 @@
   }
   function start(market = "CA") {
     if (!["CA", "US"].includes(market)) throw new RangeError("Unknown market");
-    return {day:1, market, prompted:0, purchase:null, linked:false, pending:false};
+    return {day:1, market, prompted:0, purchase:null, linked:false, pending:false, choice:"annual"};
   }
   function valid(s) { return !!s.purchase && s.day < s.purchase.end; }
   function mode(s) {
@@ -21,8 +25,11 @@
   }
   function can(s, action, section) {
     if (action === "read" || action === "export") return true;
-    if (action !== "edit" || !sections.includes(section)) return false;
     const access = mode(s);
+    if (action === "sync" || action === "devices")
+      return access === "trial" || (access === "subscriber" && s.purchase.plan === "plus");
+    if (action === "windows") return access === "trial" || access === "subscriber";
+    if (action !== "edit" || !sections.includes(section)) return false;
     return access === "trial" || access === "subscriber" || (access === "limited" &&
       !["dominant","todo","notes","year"].includes(section));
   }
@@ -43,8 +50,9 @@
     s.prompted = threshold;
     return true;
   }
-  function begin(s) {
-    if (valid(s) || s.pending) return false;
+  function begin(s, choice=s.choice) {
+    if (!Object.hasOwn(plans,choice) || valid(s) || s.pending) return false;
+    s.choice = choice;
     s.pending = true;
     return true;
   }
@@ -52,7 +60,7 @@
     if (!s.pending) return false;
     s.pending = false;
     if (accepted !== true || valid(s)) return false;
-    s.purchase = {market:s.market, start:s.day, end:anniversary(s.day), renewing:true, renewals:0};
+    s.purchase = {market:s.market, plan:s.choice, start:s.day, end:anniversary(s.day), renewing:true, renewals:0};
     s.linked = true;
     return true;
   }
@@ -66,7 +74,7 @@
     s.linked = valid(s);
     return s.linked;
   }
-  const api = {date, anniversary, start, open, valid, mode, can, begin, confirm, renewal, restore};
+  const api = {plans, date, anniversary, start, open, valid, mode, can, begin, confirm, renewal, restore};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.StoreSimulation = api;
 })(globalThis);

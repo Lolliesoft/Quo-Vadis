@@ -200,7 +200,7 @@ globalThis.Paper = (() => {
     const endWidth = handset ? 44 : 33;
     const headerY = A.firstHour(st) - 25;
     const labels = A.holidayLines(d);
-    const lines = (st.portrait ? 3 : 2) - (labels.length ? 1 : 0);
+    const lines = (st.tablet && !st.pdf ? 4 : st.portrait ? 3 : 2) - (labels.length ? 1 : 0);
     const shade = isToday(st,d) ? todayFill : shadeWeekend(st,d) ? weekendFill : null;
     let s = shade ? rect(x+1, 10, col-2, bottom-10, shade, 8) : "";
     s += heading(st, d, x, 25, col) + dominant(st, x + 6, 95, col - 9) +

@@ -13,6 +13,12 @@ dotnet build src/QuoVadis/QuoVadis.csproj -f net11.0-android -c Release -p:Andro
 
 The signing script creates `artifacts/PlanMyWeek-Personal.apk` and verifies the signature. On its first run it generates a private signing identity under `%LOCALAPPDATA%\Lolliesoft\QuoVadis\Signing`. The password is protected by Windows for the current user. Keep that identity and Windows account available for future updates. Do not share the signing folder or check it into Git. The APK produced directly by the build may use a different development signature. Install the one from **artifacts**.
 
+## Build 18 · Personal APK
+
+[0.10.5](ITERATION-10.md) uses the existing package, SQLite schema and signing identity. The versioned signed copy is `artifacts/PlanMyWeek-Personal-0.10.5-build18.apk`. Update in place with `./tools/Update-Android.ps1`. On first load the app checks a build 18 recovery snapshot against the loaded diary. Never uninstall for an upgrade.
+
+Sync starts off. Folder access uses the Android system picker. Where only individual documents are available, exchange encrypted `.pmw` files. Network state helps the user decide when to sync. Drive apps handle actual uploads and account permissions. QR pairing uses a single photo through the existing camera intent. The app stores the link key in Android secure storage, separately from diary backups.
+
 ## Build 17 · Personal APK
 
 [0.9.5](ITERATION-9.md) uses the same Android package and signing identity as build 16. The signed versioned file is `artifacts/PlanMyWeek-Personal-0.9.5-build17.apk`. The personal APK remains independent of the subscription preview. For a USB upgrade, use the in-place update script below. On first load, compare the snapshot and loaded counts before editing. A recovery snapshot shares the phone's storage. Keep an independent encrypted copy.
