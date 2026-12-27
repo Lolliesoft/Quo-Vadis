@@ -7,23 +7,29 @@ using AndroidX.Activity;
 
 namespace QuoVadis;
 
-[IntentFilter(new[] { Android.Content.Intent.ActionSend },
-    Categories = new[] { Android.Content.Intent.CategoryDefault }, DataMimeType = "text/plain")]
 [Activity(Name = "com.lolliesoft.quovadis.MainActivity", Theme = "@style/Maui.SplashTheme", Exported = true, LaunchMode = LaunchMode.SingleTop,
+    Icon = "@drawable/launcher_ocean_blue", RoundIcon = "@drawable/launcher_ocean_blue",
     WindowSoftInputMode = SoftInput.AdjustResize,
-    ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode |
-                           ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
+    ConfigurationChanges = DiaryTasks.Changes)]
 public partial class MainActivity : MauiAppCompatActivity
 {
     private const string Asked = "askedPostNotifications";
     private string? target;
-    private static DiaryPage? Page =>
-        Microsoft.Maui.Controls.Application.Current?.Windows.FirstOrDefault()?.Page as DiaryPage;
+    private DiaryPage? Page
+    {
+        get
+        {
+            var windows = Microsoft.Maui.Controls.Application.Current?.Windows;
+            var owner = windows is { Count: 1 } ? windows[0] : windows?.FirstOrDefault(w => w.Handler?.PlatformView == this);
+            return owner?.Page as DiaryPage;
+        }
+    }
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         if (savedInstanceState == null) ReadTarget(Intent);
         base.OnCreate(savedInstanceState);
+        DiaryTasks.Attach(this);
         InitializeDiaryLock();
         OnBackPressedDispatcher.AddCallback(this, new DiaryBack(this));
     }
@@ -83,6 +89,7 @@ public partial class MainActivity : MauiAppCompatActivity
 
     internal void DiaryOpened()
     {
+        DiaryTasks.Ready(this);
         BackupScheduler.Refresh();
         if (OperatingSystem.IsAndroidVersionAtLeast(33) && !Preferences.Default.Get(Asked, false))
         {
@@ -124,8 +131,7 @@ public partial class MainActivity : MauiAppCompatActivity
             busy = true;
             try
             {
-                var window = Microsoft.Maui.Controls.Application.Current?.Windows.FirstOrDefault();
-                if (window?.Page is DiaryPage page && await page.HandleBackAsync()) return;
+                if (activity.Page is { } page && await page.HandleBackAsync()) return;
                 activity.MoveTaskToBack(true);
             }
             finally { busy = false; }

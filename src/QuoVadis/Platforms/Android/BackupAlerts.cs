@@ -40,7 +40,7 @@ internal static class BackupAlerts
             {
                 // Open through the same fingerprint gate as other diary alerts.
                 // Never put backup details or document URIs in a pending intent.
-                using var intent = new Intent(App, typeof(MainActivity));
+                using var intent = new Intent(App, typeof(DiaryRoute));
                 intent.SetAction(AndroidReminders.Open + "backupHealth");
                 intent.SetFlags(ActivityFlags.SingleTop | ActivityFlags.ClearTop);
                 using var tap = PendingIntent.GetActivity(App, Id, intent,

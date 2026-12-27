@@ -49,7 +49,7 @@ internal sealed partial class AndroidReminders(DiaryStore store)
             body = "Diary reminder";
         }
         // Distinct actions keep simultaneous Monday, monthly and daily taps independent.
-        using var intent = new Intent(Context, typeof(MainActivity));
+        using var intent = new Intent(Context, typeof(DiaryRoute));
         intent.SetAction(Open + key);
         intent.SetFlags(ActivityFlags.ClearTop | ActivityFlags.SingleTop);
         using var tap = PendingIntent.GetActivity(Context, 0, intent, Flags);
@@ -73,7 +73,7 @@ internal sealed partial class AndroidReminders(DiaryStore store)
         {
             void ActionButton(string route, string label)
             {
-                using var action = new Intent(Context, typeof(MainActivity));
+                using var action = new Intent(Context, typeof(DiaryRoute));
                 action.SetAction(Open + route + "." + key);
                 action.SetFlags(ActivityFlags.ClearTop | ActivityFlags.SingleTop);
                 using var pending = PendingIntent.GetActivity(Context, 0, action, Flags);

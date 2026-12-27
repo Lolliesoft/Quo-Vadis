@@ -13,6 +13,14 @@ dotnet build src/QuoVadis/QuoVadis.csproj -f net11.0-android -c Release -p:Andro
 
 The signing script creates `artifacts/PlanMyWeek-Personal.apk` and verifies the signature. On its first run it generates a private signing identity under `%LOCALAPPDATA%\Lolliesoft\QuoVadis\Signing`. The password is protected by Windows for the current user. Keep that identity and Windows account available for future updates. Do not share the signing folder or check it into Git. The APK produced directly by the build may use a different development signature. Install the one from **artifacts**.
 
+## First launch and Recent apps
+
+The guided tour appears once on a fresh installation after the diary opens. An upgrade keeps the existing diary and skips the welcome. **About → Replay guided tour** and **Menu → Guided tour** both open the complete guide. Use a separate test device or a clean emulator to check the first launch. Never clear a personal diary to test this.
+
+After a Release build, run `node tests/recents-manifest.cjs` to check the twelve colour schemes and the Android share destination. The browser checks in `tests/help-ui.cjs` and `tests/theme-task-ui.cjs` use sample data.
+
+On a Galaxy, switch from Soft Blush to Neon Synth in **Themes & writing**. Return to the diary, then check the icon above its card in Recent apps. Confirm there is one card and that it reopens to the same week, tab and hours. Repeat with Ocean Blue, including a cold launch, a widget tap, sharing text and a reminder. With fingerprint lock enabled or in split screen, PlanMyWeek updates the task description in place. A launcher that uses the underlying activity icon may show the new colour only on the next fresh launch in those cases.
+
 ## Install or update over USB
 
 For an existing installation on one phone, use `./tools/Update-Android.ps1` after signing. The updater checks the original install date, verifies the installed APK against the release, opens PlanMyWeek and looks for the count-only first-load check in Android’s recent log. Repeating the command on the same build skips installation. The original check may have aged out of the log.

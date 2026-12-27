@@ -141,14 +141,54 @@ Request [notification permission](https://developer.android.com/develop/ui/compo
 - [x] Upgrade a populated 0.5.5 test diary in place and verify entries, settings, reminder history, deleted items, repeat exceptions and prior backups. Test the daylight-saving and year boundaries.
 - [x] Verify local draft recovery after reload. Check that notebook pages, journal entries, sketches, bookmarks, follow-ups, countdowns and links survive restart and backup recovery. Check the print layout and both screen orientations.
 
-## 6.6 · Final polish and Google Play readiness
+## 6.6 · Everyday use, final polish and Google Play readiness
 
-This separate iteration prepares the store edition. The personal APK stays independent of subscriptions.
+The personal APK stays permanently unlocked. Keep the current Android application ID, signing identity, records, reminder history and backup compatibility. Keep To do and Notes as the only weekly lists.
 
-- [ ] Polish the chosen icon, About screen, accessibility, onboarding and store screenshots. Confirm incorporation and the studio name before publication. Review branding, privacy, terms, licences and support details.
+### 6.6.0 · Appearance and navigation
+
+- [x] Give Android Recent apps the same Weekfold artwork as the selected colour scheme. Apply the final choice on leaving Themes & writing. Keep only one launcher icon and preserve the diary position.
+- [ ] Verify Recent apps on Samsung One UI with Soft Blush, Neon Synth and Ocean Blue. Check the icon above the card separately from the home screen and app drawer.
+- [ ] Group the diary menu into collapsible sections. Refine spacing, typography, controls, the splash screen, page turns and the Weekfold icon across all 12 colour schemes in both light and dark modes.
+- [ ] Offer an optional personalised opening cover using the owner's chosen leather, embossing and active diary year. Respect lock and reduced motion settings.
+- [ ] Offer optional weekend shading that keeps the orange Today highlight and teal holiday labels distinct.
+
+### 6.6.1 · Everyday shortcuts
+
+- [ ] **Writing access, proposed layout.** Put three labelled shortcuts in the existing strip above To do and Notes on both portrait tabs. Keep list settings and collapse controls accessible, even when no lists are visible. Leave the landscape spread, printed pages and Today / Year navigation intact.
+  - **Notebook** resumes the last page and reading position, with a way back to all pages. Open the index on the first visit or if the page was removed.
+  - **Scratchpad** opens the pad attached to the displayed week. Both tabs share it.
+  - **Journal** opens the selected date, otherwise today in the current week or the first visible day when browsing another week. Show the date and a seven-day selector. Keep Journal available in Day view.
+  - Resume an unfinished draft or an existing page without duplicating it. Returning from writing restores the same week, tab, visible hours and list positions. Honour archived years and lock settings.
+- [ ] Add long-press entry actions and optional haptic feedback for page turns, week swipes and completing tasks. Keep drag gestures and screen-reader actions usable.
+- [ ] Add a date jump from the week heading without a monthly view. Add a return-to-current-time action.
+- [ ] Let the user choose the appointment hours initially shown. Keep entries outside that range reachable and stop scrolling at midnight.
+- [ ] Add reusable recurring task templates for daily and weekly routines. Preview the new tasks before applying a template and guard against duplicates.
+- [ ] Expand appointment category colours on the weekly spread and Day view with readable text labels and better spacing for nearby appointments.
+- [ ] Add a weekly completion summary showing completed, open and carried-forward items without double counting.
+- [ ] Offer an optional outstanding Dominant count on the app icon where the Android launcher supports it. Respect notification privacy settings.
+
+### 6.6.2 · Reliability and recovery
+
+- [ ] Extend Backup health with an optional reminder when the last successful backup is too old, including when there has never been a successful backup. Avoid duplicate warnings.
+- [ ] Test notification delivery, authentication, widgets, backup and restore, startup, scrolling, the 2027–2028 transition and an in-place upgrade from build 13 with populated data.
+
+### 6.6.3 · Welcome, guided tour and About
+
+- [x] Show the 12-step PlanMyWeek tour once on a fresh Android installation. Leave upgrades alone, including existing empty diaries. Allow skipping, jumping to a topic and replaying from the menu or About. Keep an open draft or reminder in front of the tour.
+- [ ] Verify the first launch and an upgrade on Android. Add the chosen writing shortcuts to the tour when implemented.
+- [ ] Prepare privacy information, terms, disclaimers, frequently asked questions, support details and build-year studio credit.
+
+### 6.6.4 · Store subscription preview
+
 - [ ] Show **$4.99 per year** in each market, billed in CAD in Canada and USD in the US. Start the subscription only after purchase confirmation and renew automatically each year until cancelled.
 - [ ] Preview the proposed access schedule from first launch. Days 1–4 give full access. On days 5–34, show the offer on day 5 and when editing Dominant, weekly lists or Year Planner. Keep appointments editable. From day 35, make the diary read-only without a subscription. Preserve every entry and allow reading and personal data export throughout.
-- [ ] After Google Play registration, configure both market prices and test purchases, renewals, cancellation, expiry and purchase restoration in a separate store build.
+- [ ] Simulate the offer and subscription states separately from the personal APK. After Google Play registration, configure both market prices and test purchases, renewals, cancellation, expiry and purchase restoration in a separate store build.
+
+### 6.6.5 · Release preparation
+
+- [ ] Separate the personal and store build outputs. Confirm incorporation and the studio name before publication. Review branding, privacy, terms, licences and support details.
+- [ ] Prepare the store listing, promotional artwork and screenshots. Run accessibility and compatibility checks and prepare the production Android App Bundle.
 
 ## Optional iPhone build
 

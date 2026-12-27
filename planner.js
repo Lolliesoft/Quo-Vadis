@@ -281,6 +281,23 @@
     return response;
   }
 
+  function reopenPosition() {
+    const saved = window.DiaryPosition;
+    delete window.DiaryPosition;
+    if (!saved) return null;
+    try {
+      const pos = JSON.parse(saved);
+      const start = D.monday(pageDate(pos.week));
+      if (!(start >= first && start <= last && Number.isInteger(pos.year) && pos.year >= 2026 && pos.year <= 2099)) return null;
+      Object.assign(state, {start, side:Number(pos.side===1), half:Number(pos.half===1),
+        year:pos.year, annual:!!pos.annual, listsCollapsed:!!pos.listsCollapsed});
+      DiaryDecor.hourOffset(state);
+      if (pos.hourStart === null || (Number.isFinite(pos.hourStart) && pos.hourStart >= 5 && pos.hourStart < 24))
+        state.hourStart = pos.hourStart;
+      return pos;
+    } catch { return null; }
+  }
+
   async function load() {
     openSheet("Opening diary", "<p>Reading your entries…</p>");
     sheet.querySelector("[data-action=dismiss]").hidden = true;
@@ -290,7 +307,8 @@
       sheet.insertAdjacentHTML("beforeend", button("retry", "Try again", "Try again", 'class="option"'));
       return;
     }
-    if (!ui.settings.open) {
+    const position = reopenPosition();
+    if (!position && !ui.settings.open) {
       try {
         const [id,side] = localStorage.getItem("lastWeek").split("/");
         const start = D.monday(pageDate(id));
@@ -301,6 +319,7 @@
     queueMicrotask(() => { if (overlay.hidden && !queuedReminder) books.offerDraft(); });
     closeSheet();
     render();
+    if (position?.toMenu && !queuedReminder) ui.menu();
   }
 
   function menu() {
@@ -865,6 +884,15 @@
       refreshDate();
       five.refresh();
       $("#reminders")?.refreshPermissions();
+    };
+    // Android owns the install marker and signals only after unlocking and
+    // handling launch intents. Never replace an open draft or another panel.
+    let welcomed = false;
+    window.diaryWelcome = () => {
+      if (welcomed || !ready || pending || queuedReminder || !overlay.hidden || items.size) return false;
+      welcomed = true;
+      ui.recovery.dispatch("welcome");
+      return true;
     };
     window.openReminder = key => {
       if (typeof key !== "string") return;

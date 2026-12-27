@@ -58,7 +58,7 @@ public sealed partial class DiaryPage : ContentPage
                 var year = typeof(DiaryPage).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
                     .FirstOrDefault(a => a.Key == "BuildYear")?.Value;
                 var app = AppInfo.Current;
-                callback = $"window.DiaryBuild={{year:'{year}',version:'{app.VersionString}',build:'{app.BuildString}'}};" + callback;
+                callback = $"window.DiaryBuild={{year:'{year}',version:'{app.VersionString}',build:'{app.BuildString}',themedTasks:true}};" + callback;
                 using var result = JsonDocument.Parse(response);
                 var data = result.RootElement;
                 if (data.TryGetProperty("layoutCheck", out var check))
@@ -77,12 +77,17 @@ public sealed partial class DiaryPage : ContentPage
 #endif
             await MainThread.InvokeOnMainThreadAsync(async () =>
             {
+#if ANDROID
+                var activity = Window?.Handler?.PlatformView as MainActivity ?? Platform.CurrentActivity as MainActivity;
+                if (loaded && activity?.DiaryPosition is { } view)
+                    callback = $"window.DiaryPosition=\"{JsonEncodedText.Encode(view)}\";" + callback;
+#endif
                 await paper.EvaluateJavaScriptAsync(callback);
 #if ANDROID
                 if (loaded)
                 {
                     IsDiaryReady = true;
-                    if (Platform.CurrentActivity is MainActivity activity) activity.DiaryOpened();
+                    activity?.DiaryOpened();
                 }
 #endif
             });

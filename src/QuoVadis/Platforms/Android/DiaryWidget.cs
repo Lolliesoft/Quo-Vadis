@@ -53,7 +53,7 @@ public sealed class DiaryWidget : BroadcastReceiver
 
     private static void Shortcut(RemoteViews views, int view, string key)
     {
-        using var launch = new Intent(App, typeof(MainActivity));
+        using var launch = new Intent(App, typeof(DiaryRoute));
         launch.SetAction(AndroidReminders.Open + key);
         launch.SetFlags(ActivityFlags.ClearTop | ActivityFlags.SingleTop);
         if (key == "voice") launch.PutExtra(VoicePermit, VoiceToken());

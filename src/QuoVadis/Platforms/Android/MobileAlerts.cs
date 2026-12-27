@@ -133,7 +133,7 @@ internal sealed partial class AndroidReminders
             channel.EnableVibration(false);
             Notifications.CreateNotificationChannel(channel);
         }
-        using var launch = new Intent(Context, typeof(MainActivity));
+        using var launch = new Intent(Context, typeof(DiaryRoute));
         launch.SetAction(Open + item.Key);
         launch.SetFlags(ActivityFlags.ClearTop | ActivityFlags.SingleTop);
         using var tap = PendingIntent.GetActivity(Context, 715, launch, Flags);

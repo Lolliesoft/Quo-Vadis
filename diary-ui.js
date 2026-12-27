@@ -29,6 +29,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     tab = "Colours",
     studioLarge = false;
   let active = "",
+    enteredScheme = null,
     review = null,
     receipt = null;
   let indexed = new Map(),
@@ -1040,9 +1041,21 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     openSheet(
       title,
       content,
-      parent ? () => show(parent) : null,
+      name === "themes" ? () => leaveThemes(true) : parent ? () => show(parent) : null,
       "panel " + (name === "menu" ? "navigation" : "")
     );
+  }
+  function leaveThemes(toMenu) {
+    const refresh = window.DiaryBuild?.themedTasks && enteredScheme !== null && enteredScheme !== settings.scheme;
+    enteredScheme = null;
+    if (toMenu) menu();
+    else closeSheet();
+    if (!refresh) return;
+    // Only navigation state travels to the replacement Android task. All
+    // changes have already been confirmed by the store before we get here.
+    const {start,side,annual,year,half,listsCollapsed,hourStart} = state;
+    const view = JSON.stringify({week:key(start),side,annual,year,half,listsCollapsed,hourStart,toMenu});
+    return request({op:"refreshRecents",view},false);
   }
   function show(name = active, preserve = false) {
     if (name === "menu") return menu();
@@ -1496,8 +1509,10 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     "hideTools",
   ]);
   async function dispatch(cmd, v, w) {
+    if (cmd === "return" && active === "themes") return leaveThemes(false);
     if (cmd === "return" || cmd === "closeSections" || cmd === "hideTools") return closeSheet();
     if (cmd === "themes" || cmd === "cover") {
+      enteredScheme = settings.scheme;
       tab = cmd === "cover" ? "Cover" : "Colours";
       return show("themes");
     }

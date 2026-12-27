@@ -14,6 +14,16 @@ internal partial class ReminderJson : JsonSerializerContext;
 public sealed partial class DiaryPage
 {
     internal bool IsDiaryReady { get; private set; }
+    private const string WelcomePending = "firstInstallTourPending";
+
+    // Check before the first SQLite connection creates the file. An upgrade
+    // may have an empty diary and no tour preference. Keep this install flag
+    // out of exported diary data so restoring a backup cannot reset it.
+    internal static void PrepareWelcome(string path)
+    {
+        if (!Preferences.Default.ContainsKey(WelcomePending))
+            Preferences.Default.Set(WelcomePending, !File.Exists(path));
+    }
 
     private async Task<(string Response, bool Loaded)> AndroidRequestAsync(string json)
     {
@@ -25,6 +35,14 @@ public sealed partial class DiaryPage
         var service = AndroidReminders.Current;
         switch (op)
         {
+            case "refreshRecents":
+                var view = command.GetProperty("view").GetString();
+                await MainThread.InvokeOnMainThreadAsync(() =>
+                {
+                    if (view != null && Window?.Handler?.PlatformView is MainActivity owner && owner == Platform.CurrentActivity)
+                        DiaryTasks.Refresh(owner, view);
+                });
+                return (ok, false);
             case "androidTool":
                 return (await MainThread.InvokeOnMainThreadAsync(() => Current.AndroidToolAsync(command)), false);
             case "lockSettings":
@@ -79,8 +97,15 @@ public sealed partial class DiaryPage
     {
         if (!IsDiaryReady || paper.Handler is null) return;
         var callback = $"window.diaryResume?.({AndroidReminders.WidgetChange})";
+        bool welcome = key is null && Preferences.Default.Get(WelcomePending, false);
         if (key != null)
             callback += $";window.openReminder?.(\"{JsonEncodedText.Encode(key)}\")";
-        await MainThread.InvokeOnMainThreadAsync(() => paper.EvaluateJavaScriptAsync(callback));
+        else if (welcome)
+            callback += ";window.diaryWelcome?.() === true";
+        var result = await MainThread.InvokeOnMainThreadAsync(() => paper.EvaluateJavaScriptAsync(callback));
+        // Ignore interrupted loads and open editors. Once displayed, skipping
+        // or finishing the guide both leave replay under About available.
+        if (welcome && result?.Trim('"') == "true")
+            Preferences.Default.Set(WelcomePending, false);
     }
 }

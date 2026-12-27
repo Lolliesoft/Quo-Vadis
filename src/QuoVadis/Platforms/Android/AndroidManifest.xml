@@ -16,7 +16,13 @@
     <activity android:name="com.lolliesoft.quovadis.LauncherActivity"
               android:exported="true" android:noHistory="true" android:excludeFromRecents="true"
               android:taskAffinity="com.lolliesoft.quovadis.launcher"
-              android:theme="@android:style/Theme.NoDisplay" />
+              android:theme="@android:style/Theme.NoDisplay">
+      <intent-filter>
+        <action android:name="android.intent.action.SEND" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="text/plain" />
+      </intent-filter>
+    </activity>
     <activity-alias android:name="crc643a3dd15664f70c6c.MainActivity"
                     android:targetActivity="com.lolliesoft.quovadis.LauncherActivity"
                     android:icon="@drawable/launcher_ocean_blue" android:enabled="true" android:exported="true">

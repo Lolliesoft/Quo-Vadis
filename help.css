@@ -72,6 +72,8 @@
   flex: 1 0 auto;
 }
 #sheet.panel .qh-guide h3 { margin: 0; font-size: 22px; line-height: 1.25; }
+/* Announce the new heading on each page without making it look like a field. */
+#sheet.panel .qh-guide h3[tabindex="-1"]:focus { outline: none; }
 #sheet.panel .qh-guide p {
   margin: 0;
   max-width: 32ch;
@@ -79,26 +81,61 @@
   font-size: 16px;
   line-height: 1.4;
 }
-#sheet.panel .qh-sketch { width: 100%; max-width: 350px; padding: 0; }
-#sheet.panel .qh-sketch svg {
+#sheet.panel .qh-sketch { width: 100%; max-width: 330px; padding: 0; }
+#sheet.panel .qh-sketch > svg {
   display: block;
   width: 100%;
   height: auto;
+  max-height: 28vh;
   stroke: none;
   fill: var(--q-text);
 }
 .qh-sketch text { font: 14px Diary, sans-serif; }
 .qh-sketch .qh-pen { font: 17px QVPatrick, cursive; fill: var(--q-writing); }
 .qh-sketch .qh-num { font: 700 20px Figure, sans-serif; }
-.qh-steps { display: flex; gap: 4px; }
-#sheet.panel .qh-steps button { width: 44px; height: 44px; }
-.qh-steps span {
-  width: 9px;
-  height: 9px;
-  border-radius: 10px;
-  background: var(--q-rule);
+.qh-guide progress {
+  width: min(100%, 260px);
+  height: 6px;
+  accent-color: var(--q-ink);
 }
-.qh-steps [aria-pressed=true] span { width: 26px; background: var(--q-ink); }
+.qh-sample {
+  display: block;
+  background: var(--q-card);
+  border: 1px solid var(--q-line);
+  border-left: 10px solid var(--q-base);
+  border-radius: 4px 14px 14px 4px;
+  color: var(--q-ink);
+  margin: 10px auto;
+  padding: 16px 18px 24px;
+  width: 94%;
+  text-align: left;
+  transform: rotate(-2deg);
+}
+.qh-sample strong { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.qh-sample span {
+  display: block;
+  border-bottom: 1px solid var(--q-line);
+  color: var(--q-writing);
+  font: 19px/1.65 QVPatrick, cursive;
+}
 .qh-nav { display: flex; gap: 10px; }
 .qh-nav button { flex: 1; }
 #sheet.panel .qh-nav button.q-secondary { flex: .66; }
+@media (max-height: 680px) {
+  #sheet.panel .qr-page:has(.qh-guide) { gap: 8px; padding-top: 0; }
+  .qh-guide { gap: 8px; }
+  #sheet.panel .qh-sketch > svg { max-height: 24vh; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #sheet.panel .qr-page:has(.qh-guide) { gap: 5px; padding-top: 0; }
+  .qh-guide {
+    display: grid;
+    grid-template-columns: 42% 1fr;
+    justify-items: center;
+    gap: 5px 10px;
+    align-content: center;
+  }
+  .qh-guide .qh-sketch { grid-area: 1 / 1 / span 5 / 2; }
+  .qh-sample { margin: 0 auto; padding: 10px; }
+  .qh-sample span { font-size: 16px; }
+}

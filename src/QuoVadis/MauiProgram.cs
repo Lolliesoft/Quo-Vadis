@@ -10,7 +10,13 @@ public static class MauiProgram
     {
         var builder = MauiApp.CreateBuilder().UseMauiApp<App>();
         builder.Services.AddSingleton(_ =>
-            new DiaryStore(Path.Combine(FileSystem.Current.AppDataDirectory, "diary.db3")));
+        {
+            var path = Path.Combine(FileSystem.Current.AppDataDirectory, "diary.db3");
+#if ANDROID
+            DiaryPage.PrepareWelcome(path);
+#endif
+            return new DiaryStore(path);
+        });
 #if ANDROID
         builder.Services.AddSingleton<AndroidReminders>();
 #endif

@@ -2,7 +2,7 @@
 // on these pages are drawn only from the native backup plan and inspected file.
 globalThis.DiaryHelp = function createHelp(api) {
   const { panel, group, info, heading, link, count, dateTime, select, historyLabel,
-    backupRequest, historyPage, getBackup, menu, about, btn, primary, toolSwitch,
+    backupRequest, historyPage, getBackup, menu, about, closeSheet, btn, primary, toolSwitch,
     entryRow, icon, request, showError } = api;
   const esc = Paper.escape;
   let preview = "failed", guideBack = menu, releaseBack = about;
@@ -95,11 +95,35 @@ globalThis.DiaryHelp = function createHelp(api) {
   }
 
   const tips = [
-    ["Open a day", "Tap the date to see the whole day. Go back to return to the same week."],
-    ["Move an appointment", "Hold an appointment and drag it to a free time. Tap Undo to move it back."],
-    ["Review your lists", "Open Weekly review to choose which items to carry forward, mark done or leave behind."]
+    ["Open a day", "Tap a date for Day view. Add your priorities under Dominant and book times in 15-minute steps. Today takes you back to the current week.", "today"],
+    ["Move an appointment", "Tap an appointment to edit it. To move it, hold it and drag to a free time. Tap Undo to move it back.", "moveNext"],
+    ["Review your lists", "To do and Notes belong to the whole week. Open Weekly review in the menu to finish items, carry them forward or leave them here.", "done"],
+    ["Notebook", "Open Notebook in the menu to write or sketch a page. Star a favourite or save a shopping checklist as a template.", "week",
+      ["Shopping list", "✓  Coffee", "□  Bread"]],
+    ["Weekly scratchpad", "Choose Weekly scratchpad in the menu for a page that stays with this week. Still working on it? Move the page to next week.", "pen",
+      ["This week", "Ideas for the garden", "Try herbs by the window"]],
+    ["Daily journal", "Tap a date to open Day view, then choose Journal to write about that day. You can also choose Daily journal in the menu.", "today",
+      ["Journal", "First walk by the lake", "Spotted two herons"]],
+    ["Follow up", "Open Waiting for in the menu to track a reply or delivery. Check how long you’ve waited and set a reminder to follow up.", "clock",
+      ["Waiting for", "Repair estimate", "3 days"]],
+    ["Widgets and reminders", "In the menu, open Home screen & alerts to choose a widget and set quiet hours. Open Reminders to set Dominant and Monday alerts.", "widgets",
+      ["Today", "9 am    Studio", "1 pm    Lunch"]],
+    ["Make it yours", "Open Themes & writing in the menu to change colours and handwriting. Choose Leather cover to change the cover separately.", "style",
+      ["Themes & writing", "A fresh page", "A new week"]],
+    ["Protect your diary", "Turn on Fingerprint lock in the menu. If you delete an entry by mistake, tap Undo or open Recently deleted to recover it within 30 days.", "finger",
+      ["Recently deleted", "Studio appointment", "Restore"]],
+    ["Back up your work", "Choose a folder and schedule in Automatic backups. Use Backup health to verify a copy. In Backup & restore, compare the contents before restoring.", "backup",
+      ["Automatic backups", "Every evening", "9 pm"]],
+    ["Plan the next year", "Open Diary years for Anno-Planning. When you’re ready, use Year-end refill to preview the new year and choose what to carry forward. You can still read the old year.", "archive",
+      ["Year-end refill", "2027  →  2028", "Carry selected items"]]
   ];
   function sketch(step) {
+    const [, , symbol, sample] = tips[step];
+    if (sample) {
+      const [heading, line, detail] = sample;
+      return '<span class="qh-sample" aria-hidden="true"><strong>' + icon(symbol) + esc(heading) +
+        '</strong><span>' + esc(line) + '</span><span>' + esc(detail) + '</span></span>';
+    }
     const marks = [
       "M135 44C127 20 202 14 206 37S148 68 135 47C127 30 171 23 195 27",
       "M80 97C73 81 133 77 145 91S94 115 81 103Q73 95 89 89",
@@ -137,17 +161,30 @@ globalThis.DiaryHelp = function createHelp(api) {
   }
   function guide(step) {
     const [title, text] = tips[step], last = step === tips.length - 1;
+    const welcome = !step && guideBack === closeSheet;
+    const heading = welcome ? "Welcome to PlanMyWeek" : title;
     const advance = last ? "safe/close" : "safe/tip/" + (step+1);
-    const label = last ? "Finish tour" : "Next tip";
+    const label = last ? "Finish tour" : "Next";
+    const position = "Step " + (step + 1) + " of " + tips.length;
     panel("Guided tour",
-      '<div class="qh-guide"><div class="qr-title">QUO VADIS &nbsp; · &nbsp; STEP ' + (step+1) +
-      ' OF ' + tips.length + '</div>' + btn(advance, sketch(step), "qh-sketch", label) +
-      '<h3>' + title + '</h3><p>' + text + '</p><div class="qh-steps">' +
-      tips.map(([name], j) => btn("safe/tip/" + j, "<span></span>", "", name, step === j)).join("") +
-      '</div></div><div class="qh-nav">' + (step ? link("tip/" + (step-1), "Previous") : "") +
+      '<div class="qr-title">' + btn("safe/topics/" + step, icon("week") + "All topics", "q-textact") +
+      (last ? "" : btn("safe/close", "Skip tour", "q-textact")) + '</div>' +
+      '<div class="qh-guide"><div class="qr-title">PlanMyWeek · ' + position + '</div>' +
+      '<progress aria-hidden="true" value="' + (step + 1) + '" max="' + tips.length + '"></progress>' +
+      btn(advance, sketch(step), "qh-sketch", label) +
+      '<h3 tabindex="-1" aria-label="' + position + ', ' + esc(heading) + '">' + esc(heading) + '</h3><p>' + esc(text) + '</p>' +
+      (welcome ? '<p>Replay this tour anytime from About.</p>' : '') +
+      '</div><div class="qh-nav">' + (step ? link("tip/" + (step-1), "Previous") : "") +
       primary(advance, label + (last ? "" : icon("next"))) + '</div>' +
       btn("safe/releases/" + step, icon("info") + "Version history", "q-textact"),
       step ? () => guide(step-1) : guideBack);
+    document.querySelector(".qh-guide h3").focus({preventScroll:true});
+  }
+  function topics(step) {
+    panel("Tour topics", group(tips.map(([name, , symbol], i) =>
+      entryRow("safe/tip/" + i, symbol, (i+1) + ". " + name, i === step ? "Current step" : "")
+    ).join("")) + link("tip/" + step, "Return to tour"), () => guide(step));
+    document.querySelector('#sheet [data-action="safe/tip/' + step + '"]').focus();
   }
   function releases(index = 0) {
     const { version, build } = window.DiaryBuild || { version:"0.6.5", build:13 };
@@ -178,9 +215,11 @@ globalThis.DiaryHelp = function createHelp(api) {
   }
   function dispatch(action, index) {
     switch (action) {
+      case "welcome": guideBack = closeSheet; return guide(0);
       case "tour": guideBack = menu; return guide(0);
       case "replay": guideBack = about; return guide(0);
       case "tip": return guide(+index);
+      case "topics": return topics(+index);
       case "historyAbout": releaseBack = about; return releases();
       case "releases": releaseBack = () => guide(+index); return releases();
       case "edition": return releases(+index);

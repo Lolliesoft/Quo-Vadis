@@ -49,7 +49,7 @@ public static class ProtectedBackup
     private static ReadOnlySpan<byte> ReadSalt(ReadOnlySpan<byte> file)
     {
         if (file.Length is <= Header + Tag or > MaxBytes || !file.StartsWith(Magic))
-            throw new InvalidDataException("Choose an encrypted Quo Vadis backup.");
+            throw new InvalidDataException("Choose an encrypted PlanMyWeek backup.");
         return file.Slice(4, Salt);
     }
 

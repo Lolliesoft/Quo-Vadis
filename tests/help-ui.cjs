@@ -8,6 +8,7 @@ const { resolve } = require("node:path");
 async function check(browser) {
   const page = await browser.newPage({viewport:{width:390,height:844}, isMobile:true, hasTouch:true});
   page.setDefaultTimeout(4500);
+  page.setDefaultNavigationTimeout(20000);
   const errors = [];
   page.on("pageerror", error => { errors.push(error.message); console.error(error); });
   await page.addInitScript(() => {
@@ -21,6 +22,8 @@ async function check(browser) {
     window.commands = [];
     window.DiaryNative = {async request(c) {
       window.commands.push(c);
+      if (c.op === "load" && sessionStorage.existing)
+        return {ok:true, prefs:"{}", entries:[{id:"1",key:"2027-11-10/10:30",text:"Haircut",done:false}]};
       if (c.op !== "autoBackup") return {ok:true, prefs:"{}", entries:[]};
       if (c.action === "alerts") Object.assign(b,c);
       if (c.action === "verifyOpen") return {ok:false,error:"Couldn’t verify this copy."};
@@ -44,6 +47,30 @@ async function check(browser) {
       await page.screenshot({path:resolve(process.env.DIARY_CAPTURES,"help-"+name+".png")});
   };
   await page.goto(pathToFileURL(resolve(__dirname,"../index.html")).href);
+  const welcome = () => page.evaluate(() => window.diaryWelcome());
+  const closed = () => page.locator("#overlay").waitFor({state:"hidden"});
+  // Android signals first install only on a normal, unlocked launch. A panel
+  // opened by a pending reminder takes precedence over the tour.
+  await closed();
+  await page.evaluate(() => window.openReminder("backupHealth"));
+  await title("Backup health");
+  assert.equal(await welcome(),false);
+  await title("Backup health");
+  await back();
+  await back();
+  await closed();
+  assert.equal(await welcome(),true);
+  await title("Guided tour");
+  await shot("first-install");
+  assert.equal(await page.locator(".qh-guide h3").innerText(),"Welcome to PlanMyWeek");
+  await page.locator(".qh-sketch").tap();
+  await back();
+  await page.getByRole("button",{name:"Skip tour"}).tap();
+  await closed();
+  assert.equal(await welcome(),false);
+  await page.reload();
+  await closed();
+  assert.equal(await page.locator(".qh-guide").count(),0);
   await tap("menu");
   await tap("safe/health");
   await title("Backup health");
@@ -74,14 +101,45 @@ async function check(browser) {
   await page.locator("#sheet [role=alert]").waitFor();
   await back();
   await back();
+  const tour = [
+    "Day view", "drag", "To do and Notes", "Notebook", "Weekly scratchpad", "Daily journal",
+    "Waiting for", "Home screen & alerts", "Themes & writing", "Fingerprint lock",
+    "Backup health", "Year-end refill"
+  ];
+  const checkStep = async (i, name) => {
+    await title("Guided tour");
+    const guide = page.locator(".qh-guide");
+    assert.equal(await guide.locator(".qr-title").innerText(), "PlanMyWeek · Step " + (i+1) + " of " + tour.length);
+    assert.ok((await guide.locator("p").first().innerText()).includes(tour[i]),tour[i]);
+    assert.doesNotMatch(await page.locator("#sheet").innerText(),/quo\s*vadis/i);
+    assert.equal(await guide.locator("h3:focus").count(),1);
+    await shot(name);
+  };
+  const walkTour = async (action, prefix) => {
+    await tap(action);
+    for (let i = 0; i < tour.length; ++i) {
+      const last = i === tour.length - 1;
+      await checkStep(i,prefix + "-" + i);
+      const advance = page.locator(".qh-nav").getByRole("button",{name:last ? "Finish tour" : "Next",exact:true});
+      await advance.tap();
+    }
+    await page.locator("#overlay").waitFor({state:"hidden"});
+  };
+  await walkTour("safe/tour", "menu");
+  await tap("menu");
   await tap("safe/tour");
-  await title("Guided tour");
-  await shot("day");
-  await tap("safe/tip/1");
+  await tap("safe/topics/0");
+  await title("Tour topics");
+  await shot("topics");
+  assert.equal(await page.locator('#sheet .q-row').count(),tour.length);
+  await tap("safe/tip/3");
   await tap("safe/tip/2");
   await page.emulateMedia({colorScheme:"dark"});
   await page.setViewportSize({width:320,height:633});
-  await shot("review");
+  await checkStep(2,"review");
+  await tap("safe/topics/2");
+  await back();
+  await checkStep(2,"return");
   await tap("safe/releases/2");
   await tap("safe/edition/1");
   await shot("releases");
@@ -92,10 +150,20 @@ async function check(browser) {
   await tap("safe/historyAbout");
   await title("Version history");
   await back();
+  await walkTour("safe/replay","about");
+  await tap("menu");
+  await tap("about");
   await tap("safe/replay");
-  await title("Guided tour");
-  await tap("safe/tip/2");
-  await tap("safe/close");
+  await back();
+  await title("About");
+  await page.setViewportSize({width:826,height:390});
+  await tap("safe/replay");
+  await checkStep(0, "spread");
+  await tap("safe/topics/0");
+  await tap("safe/tip/5");
+  await checkStep(5,"journal");
+  await page.getByRole("button",{name:"Skip tour"}).tap();
+  await page.setViewportSize({width:320,height:633});
   await page.evaluate(() => window.openReminder("backupHealth"));
   await title("Backup health");
   await shot("small");
@@ -103,8 +171,12 @@ async function check(browser) {
   await shot("landscape");
   assert.ok(await page.evaluate(() => window.commands.every(c =>
     c.op !== "restore" && !["restore","open"].includes(c.action))));
+  await page.evaluate(() => sessionStorage.existing = "yes");
+  await page.reload();
+  await closed();
+  assert.equal(await welcome(),false);
   assert.deepEqual(errors,[]);
-  console.log("Passed backup health, alerts, verification without restore, tour and release history.");
+  console.log("Passed backup health, verification, first install, all tour steps from both menus and release history.");
 }
 (async () => {
   const browser = await chromium.launch({channel:"chrome",headless:true});
