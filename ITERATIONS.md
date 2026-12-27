@@ -196,6 +196,69 @@ Request [notification permission](https://developer.android.com/develop/ui/compo
 - [x] Prepare [listing copy](release/LISTING.md), promotional artwork and five screens with fictional data. Check portrait shortcuts using Android accessibility labels.
 - [ ] Repeat accessibility and compatibility checks on the final store build. Sign and test the production Android App Bundle after setting up billing and release credentials.
 
+## Iteration 7
+
+**Planned for 7.0–7.5.** The installed personal edition is [0.6.6, build 14](ITERATION-6.6.md). All seven additions below are part of this iteration. The checkboxes track implementation and testing.
+
+| Addition | Milestone | Where to find it |
+| --- | --- | --- |
+| My Week at a Glance | 7.0 | Plan menu, alongside Weekly review |
+| Natural-language Quick Add | 7.0 | Existing Quick add and dictation |
+| Ten-year diary memory | 7.1 | Journal → On this day |
+| Enhanced Year Planner | 7.2 | Year → Anno-Planning |
+| Digital pencil case | 7.3 | A collapsible toolbar while writing |
+| Digital sticky note | 7.3 | A folded corner on the selected week |
+| Personal diary bookshelf | 7.5 | My Diaries, alongside year-end refill |
+
+Keep the weekly spread, Sunday strip, three portrait writing shortcuts and shared To do and Notes lists. Keep new panels and reminders optional. Preserve the orange Today highlight, teal holidays and direct navigation from Year to the selected week. Leave out a monthly view. The personal APK stays permanently unlocked. Google Play billing and publication remain separate.
+
+**First steps** — Preview the six milestones with fictional entries. Before changing storage, test an in-place upgrade and recovery with a populated copy of the build 14 format. Complete notebook recovery before adding photographs. Use a separate test installation for destructive recovery tests.
+
+### 7.0 · Plan the week
+
+- [ ] **My Week at a Glance** builds on Weekly review. Show appointments, completed and total Dominants and To dos, items carried forward, days journalled and upcoming birthdays. Tap a count to see the matching entries. Avoid counting a carried task twice.
+- [ ] **Natural-language Quick Add** accepts typed or dictated phrases such as “Dentist next Thursday at 10:30 am for one hour. Remind me the day before.” Interpret common phrases locally, show the exact date, time, duration and reminder, and ask about anything unclear before saving. Keep manual entry available.
+- [ ] Extend carry history with a discreet count such as ↗ 3. Let the owner choose any future week, preview the destination and undo a confirmed move. Preserve the original history and skip duplicates. Nothing moves automatically.
+- [ ] Extend appointment conversion to selected note text. Offer several destination dates for a task or appointment, with conflict checks before copying.
+- [ ] Find free time for a chosen duration, including optional preparation and travel time. Offer up to three weekly goals.
+
+### 7.1 · Protect and expand writing
+
+- [ ] Move notebook pages, journals, scratchpads and sketches into dedicated storage. Preserve IDs, dates, links, checklists, favourites, reading positions and drafts. Verify backup, merge, restore and rollback with older diaries. Test larger backups beyond the current 16 MiB limit before adding photographs or page history.
+- [ ] Add autosave with visible save status, previous versions and 30-day recovery for deleted pages and sketches. Keep the draft on a failed save. Restoring an older page must preserve any newer work.
+- [ ] **Ten-year diary memory** adds an optional **On this day** in Journal. Browse memories, handwriting and photographs from the same date in up to ten previous years. Respect the journal lock and archive settings. Handle leap days without changing the date of a memory.
+- [ ] Add photos, bold, italics, underline, bullets, inline checkboxes, highlighter and eraser controls. Pin favourite pages, focus on a full-screen page and export individual pages or journal entries to PDF.
+- [ ] Turn selected scratchpad text into a To do or Dominant without losing the original. Offer a daily journal reminder.
+
+### 7.2 · Dates, calendars and reminders
+
+- [ ] **Enhanced Year Planner** adds optional overlays for vacations, birthdays, statutory holidays, important and medical appointments, personal milestones and custom colour-coded events. Keep the six-month pages readable when dates overlap. Tapping a date opens its week.
+- [ ] Extend calendar import with optional read-only checks for changes in selected Android calendars. Preview additions, edits, removals and conflicts before applying them locally. Preserve local edits, avoid duplicates and leave source calendars unchanged.
+- [ ] Extend existing appointment reminders with custom snoozes and rescheduling from a notification. Recheck multiple reminders, ordinal repeats such as the last Friday and single-date exceptions after rescheduling.
+- [ ] Calculate ages and anniversary years only when the starting year is known. Let the owner choose which reminders to silence during a vacation and resume them afterwards.
+
+### 7.3 · Paper and personalisation
+
+- [ ] **Digital pencil case** keeps favourite pens, highlighters, eraser and saved combinations of handwriting, size, ink and highlighting within reach. Changing a preset leaves previous writing intact.
+- [ ] **Digital sticky note** attaches a coloured note to a week. Minimise it to a folded corner, move it to another week, keep it until dismissed or save it as a notebook page. Keep it distinct from the torn corners marking past weeks.
+- [ ] Expand leather textures, stitching, aged paper and monogram finishes, including matching leather embossing. Save named colour schemes and use multiple coloured ribbons to bookmark different weeks.
+- [ ] Offer optional stickers and a temporary reading-glasses mode that enlarges the page without changing saved type sizes. Check both orientations and large text.
+
+### 7.4 · Android shortcuts and widgets
+
+- [ ] Add previous and next week controls to the weekly widget. Offer a pinned notebook page, an interactive shopping list and an event countdown as widget choices. Honour privacy and authentication for previews and actions.
+- [ ] Add a Quick Settings tile for an appointment or note and one-tap directions from an appointment address.
+- [ ] Offer an optional morning briefing and evening review. Coordinate these with the existing Monday summary, journal reminder, quiet hours and vacation settings. Let each reminder type have its own sound.
+- [ ] Verify Samsung home-screen and Recent apps icons across themes, including the corner tab. Check that shortcuts still open the intended entry.
+
+### 7.5 · My Diaries, privacy and recovery
+
+- [ ] **Personal diary bookshelf** shows each year's leather cover, year, monogram and embossing. Open a past diary for reading, search across years, start the next refill or export a year as a keepsake PDF. Preserve the archive when changing the current cover.
+- [ ] Offer a separate journal fingerprint lock and a privacy screen in Recent apps. Keep locked writing out of search snippets, memories, widgets, alerts and exports until authorised.
+- [ ] Verify a recovery copy before an upgrade changes data. Show backup size and available space. Automatically verify new backups, including pages, sketches and photographs.
+- [ ] Build **Transfer to a new phone** with a preview and a verified restore. Compare entries, attachments, repeat exceptions, reminders and settings on the destination before considering the transfer complete. Leave the original diary intact.
+- [ ] Complete the outstanding 6.6 Android checks on test devices. Test accessibility, scheduled alerts and backups, biometrics, fresh installation, long diaries and year boundaries. Verify in-place upgrades with the existing package and signing identity.
+
 ## Optional iPhone build
 
 Keep the pages, storage and reminder rules shared from the first iteration. When a [Mac with Xcode](https://learn.microsoft.com/en-us/dotnet/maui/ios/pair-to-mac) is available, build and sign the iOS target, connect iOS notification delivery and repeat the same phone checks. Verify the type size, keyboard and page turns on an iPhone. Test importing an Android backup separately from any future decision about synchronization.
