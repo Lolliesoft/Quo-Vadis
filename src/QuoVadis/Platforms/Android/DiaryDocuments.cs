@@ -33,7 +33,7 @@ public partial class MainActivity
                 request.SetType(mime ?? "application/json");
                 request.PutExtra(Intent.ExtraTitle, name ?? $"PlanMyWeek-{DateTime.Now:yyyy-MM-dd-HHmmss}.json");
             }
-            else if (mime == "image/*") request.SetType(mime);
+            else if (mime is "image/*" or "application/pdf") request.SetType(mime);
             else
             {
                 // File managers disagree on the MIME types of JSON and iCalendar.
@@ -56,6 +56,7 @@ public partial class MainActivity
         base.OnActivityResult(requestCode, resultCode, data);
         BackupPickerResult(requestCode, resultCode, data);
         VoiceResult(requestCode, resultCode, data);
+        CaptureResult(requestCode, resultCode, data);
         if (requestCode == DocumentPicker)
         {
             var uri = resultCode == Result.Ok && data?.Data?.Scheme == "content" ? data.Data : null;
@@ -80,6 +81,7 @@ public partial class MainActivity
     {
         ShutdownDiaryLock();
         pendingSpeech?.TrySetResult(null);
+        capturePending?.TrySetResult(null);
         pendingBackupFolder?.TrySetResult(null);
         pendingDocument?.TrySetResult(null);
         calendarAccess?.TrySetResult(false);

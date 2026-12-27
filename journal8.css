@@ -1,0 +1,84 @@
+/* Keep tracker pages independent of the paper spread and colour scheme. */
+#sheet.panel .j8 {
+  display:grid;gap:13px;min-width:0;width:100%;max-width:760px;margin-inline:auto;
+  color:var(--q-text);overflow-wrap:anywhere;line-height:1.38;
+}
+#sheet.panel .j8 :is(h3,h4,p) {margin:0}
+#sheet.panel .j8 h4 {color:var(--q-ink);padding-top:8px}
+#sheet.panel .j8 .j8-muted,#sheet.panel .j8 small {font-size:14px;color:var(--q-muted)}
+#sheet.panel .j8 :is(form,fieldset,.j8-card) {display:grid;gap:12px;min-width:0;margin:0}
+#sheet.panel .j8 form,#sheet.panel .j8 fieldset {padding:0;border:0}
+#sheet.panel .j8 .j8-card {background:var(--q-card);border:1px solid var(--q-line);border-radius:15px;padding:15px}
+#sheet.panel .j8 label {display:grid;gap:6px;min-width:0;color:var(--q-muted);font-size:14px}
+#sheet.panel .j8 :is(input:not([type=checkbox],[type=radio]),select,textarea) {
+  display:block;margin:0;color:var(--q-text);padding:8px;min-width:0;width:100%;max-width:100%;min-height:46px;
+  font:16px/1.35 var(--body);border:1px solid var(--q-line);border-radius:9px;background:var(--q-paper);
+}
+#sheet.panel .j8 :is(.q-primary,.q-secondary){width:100%;white-space:normal;min-width:0;min-height:46px}
+#sheet.panel .j8 :is(.j8-heading,.j8-nav,.j8-check) {display:flex;align-items:center;gap:9px;min-height:40px}
+#sheet.panel .j8 .j8-check {font-size:15px;color:var(--q-text)}
+#sheet.panel .j8 .j8-check span {min-width:0}
+#sheet.panel .j8 .j8-check input[type=radio]{width:22px;height:22px;accent-color:var(--q-ink)}
+#sheet.panel .j8 .j8-heading b {flex:1 1 auto;font-size:17px}
+#sheet.panel .j8 .j8-heading small {white-space:nowrap}
+#sheet.panel .j8 .j8-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#sheet.panel .j8 .j8-nav {justify-content:space-between;text-align:center;color:var(--q-muted);font-size:14px}
+#sheet.panel .j8 .j8-nav b {display:block;color:var(--q-text);font-size:19px}
+#sheet.panel .j8 .j8-text {color:var(--q-ink);font-weight:600;min-height:42px;min-width:42px;padding:0 7px}
+#sheet.panel .j8 .j8-nav .j8-text {font:28px/1 Georgia;background:var(--q-wash);border-radius:50%}
+#sheet.panel .j8 .j8-week,#sheet.panel .j8 .j8-days {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-inline:-9px}
+#sheet.panel .j8 .j8-week button {min-height:56px;display:flex;flex-direction:column;gap:6px;padding:0;min-width:0}
+#sheet.panel .j8 .j8-week small {font-size:13px}
+#sheet.panel .j8 .j8-week span {display:grid;place-items:center;border:1px solid var(--q-line);border-radius:50%;width:min(31px,9vw);aspect-ratio:1;color:var(--q-text);font:600 14px/1 var(--body)}
+#sheet.panel .j8 .j8-week .j8-today span {border-color:var(--q-today);color:var(--q-today)}
+#sheet.panel .j8 .j8-week [aria-pressed=true] span {background:var(--q-ink);border-color:var(--q-ink);color:var(--q-paper);font-size:19px}
+#sheet.panel .j8 .j8-week [disabled][aria-pressed=false] {opacity:.56}
+#sheet.panel .j8 summary {color:var(--q-ink);font-weight:600;line-height:40px}
+#sheet.panel .j8 .j8-days label,#sheet.panel .j8 .j8-moods label {position:relative;display:block;margin:0 2px;cursor:pointer}
+#sheet.panel .j8 :is(.j8-days,.j8-moods) label input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#sheet.panel .j8 :is(.j8-days,.j8-moods) label span {display:grid;gap:6px;place-items:center;min-height:44px;padding-block:7px;font:600 13px/1 var(--body);border:1px solid var(--q-line);border-radius:8px}
+#sheet.panel .j8 :is(.j8-days,.j8-moods) input:focus-visible+span {outline:2px solid var(--q-today)}
+#sheet.panel .j8 :is(.j8-days,.j8-moods) input:checked+span,#sheet.panel .j8 .j8-alpha button[aria-pressed=true] {background:var(--q-ink);color:var(--q-paper)}
+#sheet.panel .j8 .j8-moods {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-inline:-9px}
+#sheet.panel .j8 .j8-moods svg {width:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#sheet.panel .j8 .j8-trend {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));margin-inline:-8px}
+#sheet.panel .j8 .j8-trend button {display:flex;flex-direction:column;justify-content:flex-end;gap:7px;padding:0;min-width:0;color:var(--q-text);font:12px/1 var(--body)}
+#sheet.panel .j8 .j8-trend i {border-radius:3px;background:var(--q-ink);width:62%;min-height:2px}
+#sheet.panel .j8 .j8-alpha {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+#sheet.panel .j8 .j8-alpha button {border:1px solid var(--q-line);border-radius:7px;color:var(--q-ink);font-weight:600;padding:0;min-width:0;min-height:39px}
+#sheet.panel .j8 .j8-alpha button[disabled] {opacity:.38;background:var(--q-wash)}
+#sheet.panel .j8 .j8-gallery {display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:12px}
+#sheet.panel .j8 .j8-gallery img {width:100%;aspect-ratio:1;object-fit:cover;border-radius:7px}
+#sheet.panel .j8 .j8-gallery span {overflow-wrap:anywhere}
+#sheet.panel .j8 .j8-gallery input:checked+img {outline:3px solid var(--q-ink)}
+@media(max-width:375px){
+  #sheet.panel .j8 .j8-trend {grid-template-columns:repeat(6,minmax(0,1fr));row-gap:14px}
+  #sheet.panel .j8 .j8-pair {grid-template-columns:minmax(0,1fr)}
+  #sheet.panel .j8 .j8-moods label span {font-size:12px}
+}
+/* Single-column preview and the Android portrait PDF share the same content. */
+.j8-paper {background:#fff;color:#1b3343;overflow-wrap:anywhere;line-height:1.45;color-scheme:light}
+#sheet.panel .j8 .j8-paper {padding:15px;border:1px solid var(--q-line);border-radius:12px;min-width:0}
+.j8-paper .j8-cover {position:relative;text-align:center;padding:30px 10px;background:#f4f8f9;border:1px solid #83a0ac;border-radius:6px}
+.j8-paper .j8-cover span {font:600 15px var(--body);letter-spacing:2px}
+.j8-paper .j8-cover strong,.j8-paper .j8-cover b,.j8-paper .j8-cover em {display:block;margin:14px 0;font:40px/1.1 Georgia;color:#174e62}
+.j8-paper .j8-cover b {font:italic 24px Georgia}
+.j8-paper .j8-cover em {font:22px/1.2 QVPatrick,cursive}
+.j8-paper :is(p,figcaption,.n7-readback,small) {white-space:pre-wrap}
+#sheet.panel .j8 .j8-paper h2,.j8-paper h2 {position:static;padding:0 0 6px;margin:20px 0 10px;border-bottom:1px solid #7897a5;color:#14546a;background:transparent;font:22px/1.25 Georgia;height:auto;min-height:0;display:block;break-after:avoid}
+.j8-paper ul {list-style:none;padding:0;margin:0}
+.j8-paper li {display:grid;grid-template-columns:32% minmax(0,1fr);gap:10px;border-bottom:1px dotted #cad6de;padding:7px 0;break-inside:avoid}
+.j8-paper time {font:600 13px/1.4 var(--body);color:#23576a}
+#sheet.panel .j8 .j8-paper small,.j8-paper small {display:block;color:#506577}
+.j8-paper figure {break-inside:avoid;margin:15px auto}
+.j8-paper :is(img,canvas) {display:block;max-width:100%;max-height:190mm;margin:auto;object-fit:contain;break-inside:avoid}
+.j8-paper .n7-preview {margin-bottom:16px}
+.j8-paper .n7-preview strong {break-after:avoid}
+.j8-paper .n7-readback {margin-top:8px}
+#print-pages.j8-print {width:100%;font:11pt/1.45 var(--body);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+#print-pages.j8-print .j8-cover {min-height:241mm;display:flex;flex-direction:column;justify-content:center;break-after:page;padding:20mm 12mm}
+#print-pages.j8-print .j8-cover strong {font-size:78pt}
+#print-pages.j8-print .j8-cover em {font-size:24pt}
+#print-pages.j8-print .j8-cover b {font-size:30pt}
+#print-pages.j8-print .j8-memory canvas {width:120mm;color:#1a3977}
+#print-pages.j8-print .j8-paper section {display:block}

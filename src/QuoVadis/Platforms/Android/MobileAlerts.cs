@@ -13,6 +13,7 @@ internal sealed record AlertOptions(int Scheme, string Sound, bool Vibrate, bool
     bool Ongoing, bool Private, HashSet<int> Archives, bool DominantBadge = false)
 {
     internal DailyPlan Daily { get; init; } = new();
+    internal MobilePlan8 Mobile { get; init; } = new();
     internal bool Hidden => Private || DiaryProtection.HideReminders;
     internal bool SilentNow
     {
@@ -46,7 +47,7 @@ internal sealed record AlertOptions(int Scheme, string Sound, bool Vibrate, bool
                 if (int.TryParse(year.Name, out int n)) archives.Add(n);
         return new(Number("scheme", 0, 12), sound, Flag("vibrate", true), Flag("quietHours"),
             Number("quietFrom", 1320), Number("quietUntil", 420), Flag("ongoingAlert"), Flag("alertsPrivate"), archives,
-            Flag("dominantBadge")) { Daily = DailyPlan.Read(prefs) };
+            Flag("dominantBadge")) { Daily = DailyPlan.Read(prefs), Mobile = MobilePlan8.Read(prefs) };
     }
 
     internal bool Archived(string key) => key.Length >= 4 &&
@@ -124,7 +125,7 @@ internal sealed partial class AndroidReminders
         var today = DateOnly.FromDateTime(now.LocalDateTime);
         var tomorrow = new DateTimeOffset(now.LocalDateTime.Date.AddDays(1));
         var key = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "/priority";
-        int count = options.Archived(key) || options.Daily.Muted("dominant", today) ? 0 : store.ReadRange(today, today).Count(e =>
+        int count = options.Archived(key) || options.Daily.Muted("dominant", today) ? 0 : store.ReadRange(today, today, skipPrivate: true).Count(e =>
             NoticePlan.OpenDominant(e.Key, e.Done, e.Carried, e.IsEvent));
         if (count == 0)
         {
@@ -177,7 +178,7 @@ internal sealed partial class AndroidReminders
             Notifications.Cancel(Pinned, 2);
             return tomorrow;
         }
-        var item = store.ReadRange(today, today.AddDays(30)).FirstOrDefault(e =>
+        var item = store.ReadRange(today, today.AddDays(30), skipPrivate: true).FirstOrDefault(e =>
             e.Key.Length == 16 && e.Key[13] == ':' && !e.Carried && !e.Done && !options.Archived(e.Key) &&
             DateTime.TryParseExact(e.Key, "yyyy-MM-dd/HH:mm", CultureInfo.InvariantCulture,
                 DateTimeStyles.AssumeLocal, out var when) && when > local);

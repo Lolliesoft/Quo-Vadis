@@ -6,7 +6,12 @@ namespace Diary.Core;
 public sealed record BackupComparison(int Total, int NewEntries, int Matching, int Conflicts,
     int LocalOnly, int NewPages, int PageConflicts, bool SettingsDiffer, string[] Additions, string[] Differences,
     string Revision, string FileRevision, int Pages = 0, int Photos = 0, int RepeatExceptions = 0,
-    bool RemindersDiffer = false);
+    bool RemindersDiffer = false)
+{
+    public string[] Choices { get; init; } = [];
+    // Null requests the original full additive merge. An empty array selects nothing.
+    public int[]? Selected { get; init; }
+}
 
 public sealed partial class DiaryStore
 {
@@ -20,7 +25,7 @@ public sealed partial class DiaryStore
 
     // No edit timestamps exist for older entries. Never assume a copy is more
     // recent based on its export date. Every ambiguous row stays on the phone.
-    private static MergePlan Compare(Archive local, Archive source)
+    private static MergePlan Compare(Archive local, Archive source, int[]? selected = null)
     {
         var prefs = PreferencesObject(local.Prefs);
         var previous = PreferencesObject(source.Prefs);
@@ -31,6 +36,14 @@ public sealed partial class DiaryStore
         var incoming = new List<Entry>();
         var timed = local.Entries.Where(e => e.Key.Contains(':')).ToList();
         var additions = new List<string>();
+        var choices = new List<string>();
+        var keep = selected?.ToHashSet();
+        bool Include(string label)
+        {
+            choices.Add(label);
+            return keep == null || keep.Contains(choices.Count - 1);
+        }
+        bool copiedFile = false;
         var conflicts = new List<string>();
         int same = 0, overlap = 0, newPages = 0, pageConflicts = 0;
         static string Short(string text) => text.Length > 70 ? text[..70] + "…" : text;
@@ -64,6 +77,21 @@ public sealed partial class DiaryStore
                     (archived ? "This year is archived" : "Phone · " + Describe(here!)));
                 continue;
             }
+            if (!Include(Describe(item))) continue;
+            // Use the source clip only when its appointment is selected. Never
+            // overwrite a different local file, even if a restored ID collides.
+            if (item.Detail?.Clip is string clip && previous["paper8"] is JsonObject paper &&
+                paper["clips"] is JsonObject files && files[clip] is JsonObject file)
+            {
+                prefs["paper8"] ??= new JsonObject();
+                var target = prefs["paper8"]!.AsObject();
+                target["clips"] ??= new JsonObject();
+                var attachments = target["clips"]!.AsObject();
+                if (attachments[clip] != null && !JsonNode.DeepEquals(attachments[clip], file))
+                    throw new InvalidDataException("An attachment with the same identifier differs. Review the file first.");
+                attachments[clip] ??= file.DeepClone();
+                copiedFile = true;
+            }
             incoming.Add(item);
             if (additions.Count < 10) additions.Add(Describe(item));
         }
@@ -90,6 +118,7 @@ public sealed partial class DiaryStore
                     if (conflicts.Count < 10) conflicts.Add("Page · " + title + " · kept on this phone");
                     continue;
                 }
+                if (!Include("Page · " + title + (date.Length > 0 ? " · " + date : ""))) continue;
                 pages.Add(page.DeepClone());
                 if (additions.Count < 10) additions.Add("Page · " + title);
                 newPages++;
@@ -111,7 +140,10 @@ public sealed partial class DiaryStore
             local.Reminders != source.Reminders || local.Prefs != source.Prefs,
             additions.ToArray(), conflicts.ToArray(), Checksum(local), Checksum(source), writing?.Count ?? 0,
             photos, source.Entries.Sum(e => e.Skip?.Length ?? 0), local.Reminders != source.Reminders);
-        return new MergePlan(preview, incoming, newPages == 0 ? local.Prefs : prefs.ToJsonString());
+        if (keep != null && keep.Any(i => i < 0 || i >= choices.Count))
+            throw new InvalidDataException("Review your selection again.");
+        return new MergePlan(preview with { Choices = choices.ToArray() }, incoming,
+            newPages == 0 && !copiedFile ? local.Prefs : prefs.ToJsonString());
     }
 
     public int MergeBackup(byte[] bytes, BackupComparison comparison)
@@ -120,16 +152,17 @@ public sealed partial class DiaryStore
         return Transact(command =>
         {
             var current = Capture(command, 6);
-            var plan = Compare(current, source);
+            var plan = Compare(current, source, comparison.Selected);
             if (comparison.Revision != plan.Preview.Revision || comparison.FileRevision != plan.Preview.FileRevision)
                 throw new InvalidDataException("The diary changed. Compare the backup again.");
             int count = plan.Entries.Count + plan.Preview.NewPages;
             if (count == 0) return 0;
+            string[] deliveries = comparison.Selected == null ? source.Delivered : [];
             var merged = current with
             {
                 Entries = current.Entries.Concat(plan.Entries).OrderBy(e => long.Parse(e.Id, System.Globalization.CultureInfo.InvariantCulture)).ToList(),
                 Prefs = plan.Preferences,
-                Delivered = current.Delivered.Union(source.Delivered).Order(StringComparer.Ordinal).ToArray()
+                Delivered = current.Delivered.Union(deliveries).Order(StringComparer.Ordinal).ToArray()
             };
             // Refuse a merge that would make the combined diary impossible to back up.
             Decode(Encode(merged));
@@ -139,7 +172,7 @@ public sealed partial class DiaryStore
             using var put = Mutation(command);
             put.CommandText = "INSERT OR IGNORE INTO delivered(slot) VALUES ($slot)";
             var key = put.Parameters.Add("$slot", SqliteType.Text);
-            foreach (string item in source.Delivered)
+            foreach (string item in deliveries)
             {
                 key.Value = item;
                 put.ExecuteNonQuery();

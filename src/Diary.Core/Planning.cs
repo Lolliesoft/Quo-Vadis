@@ -21,6 +21,7 @@ public sealed partial class DiaryStore
 
     private static void ValidateEntry(Entry row, Slot kind, DateOnly day)
     {
+        ValidateOrganise8(row);
         if (row.Ink is < 1 or > 6 || row.Highlight is < 1 or > 6)
             throw new InputError("Choose an ink and highlighter from the palette.");
         if (row.Duration is int duration && (kind != Slot.Appointment || duration is < 15 or > 1140 ||
@@ -120,8 +121,7 @@ public sealed partial class DiaryStore
     private static Entry Detached(Entry e, string key, long since) =>
         e with { Id = "", Key = key, CalendarUid = null, Since = since, Repeat = null, Skip = null,
             Done = false, Carried = false, CarriedTo = null,
-            Detail = e.Detail == null ? null : e.Detail with { Until = null, Order = null,
-                CalendarId = null, CalendarKey = null, CalendarText = null } };
+            Detail = DetachedDetail8(e,key) };
 
     private static Entry CarriedCopy(Entry e, string fromDate, string key, long since)
     {
@@ -177,6 +177,7 @@ public sealed partial class DiaryStore
         if (details != null) details = details with { Until = rule == null ? null : details.Until,
             Order = row.Detail?.Order, Trail = row.Detail?.Trail, CalendarKey = row.Detail?.CalendarKey,
             CalendarText = row.Detail?.CalendarText, CalendarId = row.Detail?.CalendarId };
+        details = PreserveOrganise8(details, row.Detail, r.Op is "copy" or "duplicate");
         var change = row with
         {
             Key = dest, Text = CheckBody(r.Text, kind), Priority = priority, Done = done,
@@ -274,7 +275,7 @@ public sealed partial class DiaryStore
             throw new InputError("Only a single unfinished list item can be converted.");
         if (copy)
             source = Detached(source, r.Key!, Now(command)) with { Detail = source.Detail == null ? null :
-                source.Detail with { Trail = null, Order = null, Until = null } };
+                source.Detail with { Trail = null, Order = null, Until = null, Clip = null } };
         else if (r.SeriesId != null)
         {
             Exclude(command, source, r.Key!);
@@ -283,6 +284,9 @@ public sealed partial class DiaryStore
         var detail = r.Detail ?? source.Detail ?? new EntryDetail();
         var next = detail with
         {
+            Project = detail.Project ?? source.Detail?.Project, Deadline = detail.Deadline ?? source.Detail?.Deadline,
+            Steps = detail.Steps ?? source.Detail?.Steps, Private = detail.Private ?? source.Detail?.Private,
+            Clip = copy ? null : detail.Clip ?? source.Detail?.Clip, Stamp = detail.Stamp ?? source.Detail?.Stamp,
             Waiting = kind == Slot.Appointment ? null : detail.Waiting,
             Follow = kind == Slot.Appointment ? null : detail.Follow,
             Order = null, Until = null, Trail = source.Detail?.Trail
@@ -343,6 +347,7 @@ public sealed partial class DiaryStore
             else
             {
                 var copy = Detached(source, key, Now(command));
+                if (copy.Detail?.Clip != null) copy = copy with { Detail = copy.Detail with { Clip = null } };
                 if (kind == Slot.Appointment ? Booked(rows, copy, target) :
                     rows.Any(e => (e.Key == key || Occurs(e, target, selected.Key[10..])) &&
                         string.Equals(e.Text, source.Text, StringComparison.OrdinalIgnoreCase))) continue;

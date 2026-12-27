@@ -19,7 +19,7 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
     // Refer to the SQLite bundle directly so mobile linking keeps its initializer.
     static DiaryStore() => SQLitePCL.Batteries_V2.Init();
 
-    public string Handle(string requestJson)
+    public string Handle(string requestJson, bool restrictPrivate = false)
     {
         try
         {
@@ -28,7 +28,16 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
 
             var response = Transact(command =>
             {
+                var guard = restrictPrivate && request.Op is not ("load" or "recentlyDeleted" or "prefs" or "previewTasks")
+                    ? ReadEntries(command).Where(e => e.Detail?.Private == true).ToList() : null;
                 var change = ApplyWithRecovery(command, request);
+                if (guard != null) VerifyPrivateRows(guard, change.Entries!);
+                if (request.Op == "save" && request.Prefs != null)
+                {
+                    // A new attachment and its owner must either both commit or neither.
+                    EnsureWidgetCurrent(command, request.Prefs);
+                    WritePrefs(command, request.Prefs);
+                }
                 var entries = change.Entries!;
                 command.CommandText = "SELECT migrated_count FROM diary_info WHERE id = 1";
                 string prefs;
@@ -227,6 +236,7 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
             return null;
         }
         if (request.Op is "copyDates" or "calendarChanges" or "freeBooking") return PlanBatch(command,request);
+        if (request.Op is "organise8" or "tomorrow8") return Organise8(command,request);
         if (request.Op == "applyTasks") return ApplyTasks(command, request);
         if (request.Op is "routine" or "review") return Batch(command, request);
         if (request.Op == "carryBatch" && request.Selection != null)
@@ -331,7 +341,9 @@ internal sealed record Entry(string Id, string Key, string Text, bool Priority, 
 internal sealed record EntryDetail(string? Notes = null, string? Location = null, string? Category = null,
     int[]? Alerts = null, string? Until = null, string? Waiting = null, string? Follow = null,
     int? Order = null, string[]? Trail = null, bool? Countdown = null, int? OriginYear = null,
-    string? CalendarKey = null, string? CalendarText = null, string? CalendarId = null);
+    string? CalendarKey = null, string? CalendarText = null, string? CalendarId = null,
+    string? Project = null, string? Deadline = null, TaskStep8[]? Steps = null,
+    bool? Private = null, string? Clip = null, string? Stamp = null);
 internal sealed record LayoutCheck(int Count, bool SnapshotSaved);
 internal sealed record Response(bool Ok, List<Entry>? Entries = null, string? Error = null, string? Prefs = null,
     int? Changed = null, int? MigratedCount = null, bool? MigrationVerified = null, LayoutCheck? LayoutCheck = null,

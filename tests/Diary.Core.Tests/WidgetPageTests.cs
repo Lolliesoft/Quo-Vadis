@@ -45,6 +45,7 @@ internal static class WidgetPageTests
             Send(new {op="prefs",prefs=store.GetPreferences()});
             string revision=saved.RootElement.GetProperty("widgetRevision").GetString()!;
             foreach (var blocked in new[]{prefs.Replace("\"kind\":\"list\"", "\"kind\":\"journal\""),
+                                         prefs.Replace("\"id\":\"Q\"", "\"id\":\"Q\",\"private\":true"),
                                          prefs.Replace("\"id\":\"Q\"", "\"id\":\"Q\",\"deleted\":123"),
                                          prefs.Replace("\"untouched\":42","\"widgetPrivate\":true"),
                                          prefs.Replace("\"id\":\"Q\"", "\"id\":\"Q\",\"week\":\"2027-04-01\"")
@@ -66,6 +67,26 @@ internal static class WidgetPageTests
             Check(store.NextCountdown(new DateOnly(2027,12,25),"missing",new HashSet<int>()) == null,
                 "Removed selection never reveals a different event");
             Console.WriteLine("Passed widget checklist writes, stale tap safeguards, page privacy and countdowns.");
+            Send(new {op="save",key="2028-02-01/10:00",text="Design, draft; proof",duration=45,repeat="Weekly",
+                detail=new { location="Elm Lane",notes="Diary-only details" }});
+            var first = new DateOnly(2028,2,1);
+            var id = store.ReadRange(first,first).Single().Id;
+            string invite = store.Invitation(id,"2028-02-08/10:00") ?? throw new Exception("Missing recurring invitation");
+            Check(invite.Contains("SUMMARY:Design\\, draft\\; proof") && invite.Contains("LOCATION:Elm Lane") &&
+                !invite.Contains("Diary-only details") && !invite.Contains("RRULE") && invite.Split("BEGIN:VEVENT").Length==2 &&
+                invite.Split("\r\n").All(line => System.Text.Encoding.UTF8.GetByteCount(line)<=75), "Single-occurrence invitation");
+            Send(new {op="save",key="2028-02-01/11:00",text="My private item",priority=true,repeat="Weekly",
+                detail=new { @private=true,countdown=true }});
+            var secret=store.ReadRange(first,first).Single(x=>x.Key.EndsWith("11:00")).Id;
+            Check(store.PrivateAlertTags(["2028-02-01/10:00","2028-02-08/11:00","2028-02-08/weeklyReview",
+                $"2028-02-08/alert{secret}-1100-30"]).Length==2, "Only affected private notification tags cleared");
+            Check(store.Invitation(secret,"2028-02-01/11:00")==null &&
+                  store.Invitation(secret,"2028-02-08/11:00")==null &&
+                  store.NextCountdown(first,secret,new HashSet<int>())==null &&
+                  !store.ReadRange(first,first.AddDays(7),skipPrivate:true).Any(e=>e.Id==secret) &&
+                  !store.GetReminders(new DateTimeOffset(2028,2,1,0,0,0,TimeSpan.Zero),TimeZoneInfo.Utc).Any(r=>r.Body.Contains("My private item")),
+                  "Private originals and repeats excluded from alerts, widgets and invitations");
+            Console.WriteLine("Passed invitation export, escaped event fields and private reminder filtering.");
         }
         finally
         {

@@ -68,7 +68,7 @@ internal sealed partial class AndroidReminders
                 if (token[..10] != expected || !long.TryParse(token[11..], NumberStyles.None, CultureInfo.InvariantCulture, out _)) return;
                 var key = expected + "/note2";
                 var id = token[11..];
-                if (!store.ReadRange(week, week).Any(e => e.Key == key && e.Id == id && !e.Done && !e.Carried)) return;
+                if (!store.ReadRange(week, week, skipPrivate: true).Any(e => e.Key == key && e.Id == id && !e.Done && !e.Carried)) return;
                 // Resolve an actual entry first. For a repeated occurrence the
                 // first action is rejected atomically and the second detaches it.
                 foreach (var field in new[] { "id", "seriesId" })

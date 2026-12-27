@@ -9,11 +9,24 @@ public partial class MainActivity
     internal static bool JournalGuard => Preferences.Default.Get("journal_guard_v7",false);
     private static bool PrivateScreen => Preferences.Default.Get("screen_guard_v7",false);
     private bool journalSession;
+    internal bool PrivateOpen { get; private set; }
+
+    // Private rows stay hidden on a cold start. Once authenticated, lock the
+    // activity immediately on backgrounding, including any open private draft.
+    internal async Task<bool> AuthorizePrivateAsync(bool open)
+    {
+        if (open && !PrivateOpen && (!CanVerify(Authenticators) ||
+            !await VerifyAsync(Authenticators, "Unlock private entries") || !diaryGate.Foreground)) return false;
+        PrivateOpen = open;
+        diaryGate.Authorize(open || protection.Enabled || journalSession);
+        ApplyScreenPrivacy();
+        return true;
+    }
     internal bool JournalLocked => JournalGuard && !journalSession;
 
     private void ApplyScreenPrivacy()
     {
-        bool protect = protection.Enabled || JournalGuard || PrivateScreen;
+        bool protect = protection.Enabled || JournalGuard || PrivateScreen || PrivateOpen;
         if (protect) Window!.AddFlags(WindowManagerFlags.Secure);
         else Window!.ClearFlags(WindowManagerFlags.Secure);
         if (OperatingSystem.IsAndroidVersionAtLeast(33))
@@ -45,7 +58,7 @@ public partial class MainActivity
                     return """{"ok":false,"error":"Journal settings unchanged."}""";
                 Preferences.Default.Set("journal_guard_v7",enable);
                 journalSession = false;
-                diaryGate.Authorize(protection.Enabled);
+                diaryGate.Authorize(protection.Enabled || PrivateOpen);
             }
             Preferences.Default.Set("screen_guard_v7",request.GetProperty("screen").GetBoolean());
             ApplyScreenPrivacy();

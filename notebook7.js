@@ -16,7 +16,7 @@ globalThis.Notebook7 = (() => {
   }
   const dayMs=86400000;
   const expired=p=>!!p?.deleted && p.deleted<=Date.now()-30*dayMs;
-  const locked=p=>!!window.DiaryJournalLocked && p?.kind==="journal";
+  const locked=p=>(!!window.DiaryJournalLocked && p?.kind==="journal") || (!!p?.private && !window.DiaryPrivateOpen);
   const image=src=>typeof src==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(src);
   function photos(p){
     return (Array.isArray(p.photoIds)?p.photoIds:[]).filter(k=>typeof k==="string" && image(p.photos?.[k]));
@@ -274,7 +274,7 @@ globalThis.Notebook7 = (() => {
     for(const stroke of p.strokes||[])drawStroke(ctx,stroke);
   }
   function gallery(p,editable=false){
-    return photos(p).map((key,i)=>`<figure><img src="${p.photos[key]}" alt="Photo ${i+1}">${editable?
+    return photos(p).map((key,i)=>`<figure><img loading="lazy" decoding="async" src="${p.photos[key]}" alt="Photo ${i+1}">${editable?
       `<button type="button" data-action="nb/removePhoto/${i}">Remove photo ${i+1}</button>`:""}</figure>`).join("");
   }
   function preview(p){

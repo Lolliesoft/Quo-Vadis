@@ -13,6 +13,12 @@ dotnet build src/QuoVadis/QuoVadis.csproj -f net11.0-android -c Release -p:Andro
 
 The signing script creates `artifacts/PlanMyWeek-Personal.apk` and verifies the signature. On its first run it generates a private signing identity under `%LOCALAPPDATA%\Lolliesoft\QuoVadis\Signing`. The password is protected by Windows for the current user. Keep that identity and Windows account available for future updates. Do not share the signing folder or check it into Git. The APK produced directly by the build may use a different development signature. Install the one from **artifacts**.
 
+## Build 16 · Personal APK
+
+Version 0.8.5 keeps the application ID, SQLite schema 7 and notebook storage. Entry details include optional subtasks, deadlines, projects, private flags, stamps and attachment references. A first launch compares the diary and the portable recovery snapshot for this build. Use the signed build 16 personal APK for upgrades. Never uninstall the previous version to resolve an update error.
+
+Use **Choose items…** from the backup comparison to restore individual additions. Scope, permissions, limitations and the holiday dataset are described in the [release guide](ITERATION-8.md). New photo and contact tools delegate picking to Android. The file provider grants temporary access to an individually selected file in the app cache.
+
 ## Build 15 · Personal APK
 
 [0.7.5](ITERATION-7.md) uses schema 7. Opening an existing build 14 database saves and verifies a private pre-upgrade copy. Each page is stored in a dedicated SQLite row, with the original portable representation checked inside the transaction. The first UI load verifies another copy. The alarm service and widget readers can safely initiate the upgrade before the first UI load.

@@ -193,7 +193,7 @@ globalThis.AndroidTools = function AndroidTools(api) {
   function reminder(mode, source) {
     const alert = /^(\d{4}-\d\d-\d\d)\/alert(\d+)-(\d\d)(\d\d)-\d+$/.exec(source);
     const key = alert ? alert[1] + "/" + alert[3] + ":" + alert[4] : source;
-    const rows = ui.rows(key).filter(r => !r.done && !r.carried && !r.eventKind &&
+    const rows = ui.rows(key).filter(r => !r.locked && !r.detail?.private && !r.done && !r.carried && !r.eventKind &&
       (alert ? String(r.id ?? r.seriesId) === alert[2] : r.priority));
     if (!rows.length) {
       openSheet("Dominant", "<p>No unfinished items remain here.</p>");

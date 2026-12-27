@@ -96,7 +96,7 @@ public sealed partial class DiaryStore
         {
             foreach (var row in entries)
             {
-                if (row.Done || row.Carried || row.Detail?.Follow is not string follow) continue;
+                if (row.Done || row.Carried || row.Detail?.Private == true || row.Detail?.Follow is not string follow) continue;
                 var at = LocalTime(ParseDay(follow), TimeOnly.MinValue.AddMinutes(settings.MorningMinutes), zone);
                 string token = follow + "/follow" + row.Id;
                 if (!delivered.Contains(token) && now <= at.AddHours(2) && DateTimeOffset.FromUnixTimeMilliseconds(row.Since) <= at)
@@ -106,6 +106,7 @@ public sealed partial class DiaryStore
         var occurrences = UpcomingOccurrences(entries, today, delivered, settings);
         foreach (var row in entries.Concat(occurrences).OrderBy(e => e.Key, StringComparer.Ordinal))
         {
+            if (row.Detail?.Private == true) continue;
             var key = row.Key;
             bool custom = row.Detail?.Alerts is { Length: > 0 };
             if (row.Carried || row.Done || !row.Priority && !custom && !key.Contains("/note", StringComparison.Ordinal)) continue;
@@ -189,7 +190,7 @@ public sealed partial class DiaryStore
     private static IEnumerable<Entry> UpcomingOccurrences(List<Entry> entries, DateOnly today,
         HashSet<string> delivered, ReminderSettings settings)
     {
-        var series = entries.Where(e => e.Repeat != null).ToList();
+        var series = entries.Where(e => e.Repeat != null && e.Detail?.Private != true).ToList();
         if (!series.Any(e => ((e.Priority || e.Detail?.Alerts?.Length > 0) && settings.Priorities || e.Key.Contains("/note") && settings.Monday)
             && ParseDay(e.Key[..10]) <= today)) yield break;
         var occupied = entries.Select(e => e.Key).ToHashSet();

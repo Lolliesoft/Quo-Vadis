@@ -33,6 +33,11 @@ public sealed partial class DiaryPage
         string? op = command.GetProperty("op").GetString();
         const string ok = """{"ok":true}""";
         var service = AndroidReminders.Current;
+        if ((op is "backup" or "cloudCopy" or "calendarExport" or "restore" ||
+            op == "autoBackup" && command.GetProperty("action").GetString() is "open" or "restore" or "password")
+            && await Task.Run(store.HasPrivateData)
+            && !await MainThread.InvokeOnMainThreadAsync(() => Current.AuthorizePrivateAsync(true)))
+            return (Failed("Private entries are locked. No file was changed."),false);
         // Never reveal journal titles or include protected writing in a manual
         // export until the owner authorises the session. Scheduled encrypted
         // backups continue privately in their existing background worker.
@@ -42,6 +47,12 @@ public sealed partial class DiaryPage
             return (Failed("Journal is locked. No changes were made."),false);
         switch (op)
         {
+            case "android8":
+                return (await AndroidTools8Async(command),false);
+            case "private8":
+                bool open = command.GetProperty("open").GetBoolean();
+                return (await MainThread.InvokeOnMainThreadAsync(() => Current.AuthorizePrivateAsync(open))
+                    ? ok : Failed("Still locked. Use Android 11 or later with a fingerprint or screen lock."),false);
             case "journalAccess":
                 return (ok,false);
             case "privacySettings":
@@ -116,7 +127,8 @@ public sealed partial class DiaryPage
                 return (service.Test() ? ok :
                     """{"ok":false,"error":"Allow diary notifications in Android settings first."}""", false);
             default:
-                string response = await Task.Run(() => service.DiaryRequest(json));
+                bool protect = await MainThread.InvokeOnMainThreadAsync(() => !Current.PrivateOpen);
+                string response = await Task.Run(() => service.DiaryRequest(json, protect));
                 if (op != "load") return (response, false);
                 using (var result = JsonDocument.Parse(response))
                     return (response, result.RootElement.GetProperty("ok").GetBoolean());

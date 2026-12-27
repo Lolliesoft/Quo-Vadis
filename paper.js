@@ -59,7 +59,8 @@ globalThis.Paper = (() => {
     const mark = st.isPriority(slot);
     const star = mark ? '<path transform="translate(' + x + " " + (y-12) + ')" fill="' + todayInk +
       '" d="M6 0 7.6 4.1 12 4.6 8.6 7.5 9.7 12 6 9.4 2.3 12 3.4 7.5 0 4.6 4.4 4.1Z"/>' : "";
-    const row = st.rows?.(slot)?.[0] ?? {text:st.read(slot)};
+    const source = st.rows?.(slot)?.[0] ?? {text:st.read(slot)};
+    const row = globalThis.Paper8?.label(source)??source;
     const color = globalThis.Planning6?.palette[row.detail?.category];
     const height=Math.min(25,size*.9);
     const tag = color ? '<g class="pm-category"><title>'+escape(row.detail.category)+'</title>'+
@@ -81,6 +82,7 @@ globalThis.Paper = (() => {
   }
 
   function item(st, row, x, y, w, size, tilt, overflow = 0) {
+    row=globalThis.Paper8?.label(row)??row;
     const more = overflow > 0 ? "+" + overflow : "";
     const countWidth = more ? 7 + 10 * more.length : 0;
     const carried = row.carried && !row.done;
@@ -446,7 +448,7 @@ globalThis.Paper = (() => {
         const grip=i===2 && id && !row.done && !row.carried?
           `<button class="q6-grip" data-task="${id}" data-action="openNote/${key}/${id}" aria-label="Drag ${escape(row.text)} to a time or tap to edit">⠿</button>`:"";
         return `<div class="list-row${row.done ? " completed" : ""}">${check}` +
-          `<button class="list-text" ${globalThis.DiaryWriting?.attr(row,st.settings)??""} data-action="openNote/${key}/${id}"><span>${escape(row.text)}</span>${carried}</button>${grip}</div>`;
+          `<button class="list-text" ${globalThis.DiaryWriting?.attr(row,st.settings)??""} data-action="openNote/${key}/${id}"><span>${escape(globalThis.Paper8?.label(row)?.text??row.text)}</span>${carried}</button>${grip}</div>`;
       }).join("");
       return `<section class="week-list${col ? " split" : ""}${blocks.length > 2 ? " compact" : ""}" ` +
         `data-list="${i}" aria-label="${label}" style="${placement}">` +
@@ -542,7 +544,7 @@ globalThis.Paper = (() => {
           line(x, y+row, x+w, y+row);
         const weekNumber = wd === 1 || (!m && day === 1);
         if (weekNumber) s += text(x+w-6, base, D.week(d), size, "mark week-number", "end");
-        const phase = DiaryMoons[id];
+        const phase = st.settings?.paper8?.dates?.moon===false?undefined:DiaryMoons[id];
         if (phase !== undefined) s += moon(x+w-(weekNumber ? 37 : 12), y+row/2, phase);
         if (st.hasDay(id)) s += '<circle cx="' + (x+44) + '" cy="' + (y+row/2) + '" r="3.5" fill="' + blue + '"/>';
         s += globalThis.Plan7?.markers(st,id,x,y,w,row) || "";
@@ -550,7 +552,7 @@ globalThis.Paper = (() => {
       }
       if (i) s += line(x, 97, x, top + row * Math.max(days, D.monthDays(year,m-1)));
     }
-    if (year === 2027) s += text(mid, st.h-18, "Moon data for New York (UTC−5)", 13, "", "middle", 'font-style="italic"');
+    if (year === 2027 && st.settings?.paper8?.dates?.moon!==false) s += text(mid, st.h-18, "Moon data for New York (UTC−5)", 13, "", "middle", 'font-style="italic"');
     return s;
   }
 

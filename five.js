@@ -54,7 +54,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
       destination=D.add(week,7);
       selection = [];
       for (const {row,c} of tasks) {
-        if (row.done || row.carried || DiaryRefill.isArchived(settings,row.key)) continue;
+        if (row.locked || row.done || row.carried || DiaryRefill.isArchived(settings,row.key)) continue;
         const allowCarry = week<last && !DiaryRefill.isArchived(settings,key(D.add(date(row.key.slice(0,10)),7)));
         const carry = settings.forward && settings.forwardGroups[c] && allowCarry;
         selection.push({row,c,allowCarry,action:carry?"carry":"leave"});
@@ -72,6 +72,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
       <div class="q66-counts" role="group" aria-label="Weekly completion">
         <span><b>${done}</b>Completed</span><span><b>${open}</b>Open</span><span><b>${carried}</b>Carried forward</span>
       </div>
+      ${globalThis.Journal8?.weekly(settings,week)||""}
       ${archived ? '<small>Archived items are read-only. Reopen the year in Year-end refill to make changes.</small>' : ''}
       ${selection.length ? '<h3>Review open items</h3>' : ''}
       ${group(selection.map(({row,c,action,allowCarry},i)=>`<label class="q5-choice">${icon(symbols[c])}<span><b>${esc(row.text)}</b><small>${categories[c]}${c===0?" · "+P.name(date(row.key.slice(0,10))):""}${row.repeat||row.seriesId?" · Repeats":""}</small></span>

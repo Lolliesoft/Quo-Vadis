@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../src/QuoVadis/Platforms/Android/NoticePlan.cs" Link="NoticePlan.cs" />
+    <Compile Include="../../src/QuoVadis/Platforms/Android/MobilePlan8.cs" Link="MobilePlan8.cs" />
   </ItemGroup>
 </Project>

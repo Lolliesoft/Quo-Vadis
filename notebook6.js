@@ -8,7 +8,7 @@ globalThis.Notebook6 = (() => {
   const finishes = ["Smooth","Light grain","Recycled"];
   const ribbons = ["None","Gold","Burgundy","Ocean","Plum","Forest"];
   const metals = ["Gold","Silver","Matching leather"];
-  const grains = ["Default","Calfskin","Basket weave","Suede"];
+  const grains = ["Default","Calfskin","Basket weave","Suede","Vintage leather","Linen","Marbled","Two-tone"];
   const stitches = ["Classic","Tonal","Contrast","None"];
   const thickness = ["Fine","Medium","Bold"];
   const assets = ["","dark-plum","soft-blush","deep-teal","midnight-blue","royal-purple","forest-green",
@@ -67,6 +67,7 @@ globalThis.Notebook6 = (() => {
   function book(s,year){
     const x=s.six, ribbon=["transparent","#cda162","#a1284d","#05a4a6","#976ba3","#33734f"][ribbons.indexOf(x.ribbon)]||"transparent";
     return `<span class="q-book" data-metal="${choice(x.metal,metals)}" data-grain="${choice(x.grain,grains)}" data-stitch="${choice(x.stitch,stitches)}" style="--s6-ribbon:${ribbon}">
+      ${N.image(s.paper8?.covers?.[year])?'<img class="f8-cover" alt="" src="'+s.paper8.covers[year]+'">':""}
       <img alt="" class="s6-foil" src="${resource("foil")}"><small>PlanMyWeek</small>
       <strong>${Math.max(2027,Math.min(2099,Number(year)||2027))}</strong>
       ${x.name?`<em>${esc(x.name)}</em>`:""}${x.ribbon!=="None"?"<i></i>":""}</span>`;
@@ -167,7 +168,7 @@ globalThis.Notebook6 = (() => {
         }
         const ink=DiaryWriting.values(sheet);
         const rid=o?.id||o?.seriesId||"new";
-        currentDraft={type:"entry",id:"e:"+k+":"+rid,key:k,rid,text:field.value,original:o?.text,fields,ink};
+        currentDraft={type:"entry",id:"e:"+k+":"+rid,key:k,rid,private:!!(o?.detail?.private||$("#f8-private")?.checked),text:field.value,original:o?.text,fields,ink};
         remember(currentDraft,!field.value.trim()&&!o);
       };
       form.addEventListener("input",collect);
@@ -175,7 +176,7 @@ globalThis.Notebook6 = (() => {
       form.addEventListener("click",e=>{if(e.target.closest("[data-paint]"))queueMicrotask(collect);});
     }
     function offerDraft(force=false){
-      const list=drafts().filter(d=>!N.locked(d.page));
+      const list=drafts().filter(d=>!N.locked(d.page) && !N.locked(d) && !s.pages.some(p=>p.id===d.page?.id && N.locked(p)));
       if(!force&&!list.length)return;
       fromWeek=false;
       shown=list;
@@ -186,6 +187,7 @@ globalThis.Notebook6 = (() => {
         hint("No unfinished edits."))+secondary("nb/done","Back to diary"),closeSheet);
     }
     function resume(d){
+      if(d.page?.private&&!window.DiaryPrivateOpen)return api.folio.unlock().then(ok=>{if(ok)resume(d);});
       if(!d)return;
       if(d.type==="page"){
         if(N.locked(d.page))return unlock(()=>resume(d));
@@ -222,6 +224,7 @@ globalThis.Notebook6 = (() => {
       panel("Notebook",
         `<div class="s6-pair">${primary("nb/new",icon("plus")+" New page")}${secondary("nb/list",icon("todo")+" Checklist")}</div>`+
         entryRow("scratch","pen","Weekly scratchpad",ui.range(state.start))+
+        (s.pages.some(p=>p.private)&&!window.DiaryPrivateOpen?entryRow("folio/pages","finger","🔒 Private pages","Unlock with your device"):"")+
         entryRow("journal","today",window.DiaryJournalLocked?"Unlock daily journal":"Daily journal",current())+
         (trashed().length?entryRow("nb/trash","undo","Recently deleted pages",trashed().length+" · Recover within 30 days"):"")+
         `<input type="search" aria-label="Search notebook" id="s6-query" placeholder="Search pages and sketches" value="${esc(query)}">`+
@@ -251,6 +254,8 @@ globalThis.Notebook6 = (() => {
       if(!validDay(day)||date(day)<first||D.monday(date(day))>last)return;
       const d=kind==="scratch"?key(D.monday(date(day))):day;
       if(selected)state.selectedDate=d;
+      if (!window.DiaryPrivateOpen && s.pages.some(p=>p.private&&!p.deleted&&p.kind===kind&&(p.day||p.week)===d))
+        return api.folio.unlock().then(ok=>{if(ok)dated(kind,day,selected);});
       const saved=allPages().find(p=>p.kind===kind&&(p.day||p.week)===d);
       const draft=drafts().find(x=>x.type==="page"&&x.page?.kind===kind&&
         (saved?x.page.id===saved.id:(x.page.day||x.page.week)===d));
@@ -259,6 +264,7 @@ globalThis.Notebook6 = (() => {
     }
     function openPage(p){
       if(!p||p.deleted)return home();
+      if(p.private&&!window.DiaryPrivateOpen)return api.folio.unlock().then(ok=>{if(ok)openPage(p);});
       if(N.locked(p))return unlock(()=>openPage(p));
       const draft=drafts().find(x=>x.type==="page"&&x.page?.id===p.id);
       if(draft&&!archive(p.day||p.week))return resume(draft);
@@ -280,6 +286,7 @@ globalThis.Notebook6 = (() => {
     }
     let draftKey="";
     function edit(p,resumed=false,originalDraftId=null){
+      if(p.private&&!window.DiaryPrivateOpen)return api.folio.unlock().then(ok=>{if(ok)edit(p,resumed,originalDraftId);});
       if(N.locked(p))return unlock(()=>edit(p,resumed,originalDraftId));
       afterLeave=null; revision=checkpoint=0;
       page=JSON.parse(JSON.stringify(p));
@@ -384,6 +391,7 @@ globalThis.Notebook6 = (() => {
         (isScratch&&!readonly?secondary("nb/convert","Turn selected text into a task"):"")+
         `<div class="n7-photos">${N.gallery(p,!readonly)}</div>`+
         (readonly?"":`<div class="s6-pair">${secondary("nb/photo","Add photo")}${secondary("nb/pin",p.pinned?"Unpin page":"Pin page")}</div>`)+
+        (readonly?"":'<div class="s6-pair">'+secondary("nb/camera","Take photo")+secondary("nb/scan","Scan paper")+"</div>"+secondary("nb/private",p.private?"Remove page lock":"Make this page private"))+
         (fromWeek&&!readonly?editingTools:"")+sketch+links+
         secondary("nb/print","Print or save PDF")+
         (N.history(p).length?secondary("nb/history","Previous versions"):"")+
@@ -552,6 +560,7 @@ globalThis.Notebook6 = (() => {
     }
     function history(){
       if(N.locked(page))return unlock(history);
+      if(!window.DiaryPrivateOpen&&N.history(page).some(p=>p.private))return api.folio.unlock().then(ok=>{if(ok)history();});
       shown=N.history(page).map(v=>({...v,photos:page.photos}));
       panel("Previous versions",hint("The last 10 saved versions are available. Restoring keeps your current page in this history.")+
         shown.map((p,i)=>entryRow("nb/version/"+i,"week",new Date(p.updated).toLocaleString(),p.title)).join(""),view);
@@ -568,6 +577,7 @@ globalThis.Notebook6 = (() => {
     function inspect(k,i){
       const p=shown[i];
       if(!p)return;
+      if(p.private&&!window.DiaryPrivateOpen)return api.folio.unlock().then(ok=>{if(ok)inspect(k,i);});
       if(N.locked(p))return unlock(()=>inspect(k,i));
       const removed=k==="removed",memory=k==="memory",back=removed?trash:memory?memories:history;
       let buttons="";
@@ -595,10 +605,11 @@ globalThis.Notebook6 = (() => {
       if(!await persist(null)){s.pages=old;return;}
       query=groupBy="";home();
     }
-    async function attachPhoto(){
+    async function attachPhoto(mode){
       const p=page; pause();
       try{
-        const result=await api.request({op:"photo"},false);
+        const result=mode?{photo:(await Android8.capture(api.request,mode,showError))?.data}:await api.request({op:"photo"},false);
+        if(mode&&!result.photo)return;
         if(!result||result.cancelled||page!==p||!editing||N.locked(p))return;
         if(!N.image(result.photo))return showError("Choose a photo that can be read on this device.");
         const ref=id();
@@ -700,6 +711,10 @@ globalThis.Notebook6 = (() => {
       switch(k){
         case "convert":return convert();
         case "createTask":return createTask();
+        case "private":
+          if(await api.folio.unlock()){page.private=!page.private;changed();view();}
+          return;
+        case "scan":case "camera":return attachPhoto(k);
         case "photo":return attachPhoto();
         case "removePhoto":
           page.photoIds.splice(+i,1);
@@ -742,7 +757,7 @@ globalThis.Notebook6 = (() => {
         group("<h3>Privacy</h3>"+hint("Your diary, sketches and drafts are stored on this device. Drafts stay on the phone. Use fingerprint lock to restrict access. Notifications and widgets can display entry text unless you hide it.")+
         hint("Only import calendars you have permission to use. Files you export or save to a provider are subject to that provider’s privacy settings. Keep backup passwords safe. Voice typing may use your device’s speech service."))+
         group("<h3>Reminders & backups</h3>"+hint("Android may delay or silence reminders. Check important dates independently, and verify that your backups can be opened before relying on them."))+
-        group("<h3>Credits</h3>"+hint("Roboto and Roboto Condensed · Apache 2.0. Caveat, Patrick Hand, Dancing Script, Kalam and Architects Daughter · SIL Open Font License 1.1. Font notices and licences are included with the app."))+
+        group("<h3>Credits</h3>"+hint("Regional holiday dates from Python holidays 0.85, MIT licence.")+hint("Roboto and Roboto Condensed · Apache 2.0. Caveat, Patrick Hand, Dancing Script, Kalam and Architects Daughter · SIL Open Font License 1.1. Font notices and licences are included with the app."))+
         primary("nb/about","Back to About"),ui.about);
     }
     function handle(kind,arg,sub){
@@ -767,7 +782,7 @@ globalThis.Notebook6 = (() => {
     sheet.addEventListener("input",e=>{
       if(e.target.matches("textarea, input[type=text]"))sound("writing");
     });
-    return {handle,watchEntry,clearEditor,detachEditor,offerDraft};
+    return {handle,watchEntry,clearEditor,detachEditor,offerDraft,home,openPage:id=>openPage(s.pages.find(p=>!p.deleted&&p.id===id))};
   }
   return {style,load,book,mark,attach,sound};
 })();

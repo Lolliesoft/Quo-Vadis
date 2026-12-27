@@ -69,8 +69,8 @@ public partial class MainActivity
     private void PauseDiaryLock()
     {
         diaryGate.Pause(SystemClock.ElapsedRealtime());
-        if (journalSession && authResult == null) diaryGate.Lock();
-        if (!protection.Enabled && !journalSession) return;
+        if ((journalSession || PrivateOpen) && authResult == null) diaryGate.Lock();
+        if (!protection.Enabled && !journalSession && !PrivateOpen) return;
         DiaryHidden?.Invoke();
         ShowDiaryCover();
     }
@@ -260,7 +260,7 @@ public partial class MainActivity
                     return """{"ok":false,"error":"Could not save diary lock settings. Check free space."}""";
                 }
                 protection = next;
-                diaryGate.Authorize(next.Enabled || journalSession);
+                diaryGate.Authorize(next.Enabled || journalSession || PrivateOpen);
                 RevealDiary();
                 ApplyScreenPrivacy();
                 await Task.Run(() => AndroidReminders.Current.RefreshPrivacy());

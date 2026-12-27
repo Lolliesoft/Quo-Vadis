@@ -96,6 +96,10 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     Notebook6.load(settings, v);
     settings.plan7 = globalThis.Plan7?.clean(v.plan7) || {};
     Library7.load(settings,v);
+    settings.planning8 = globalThis.Plan8?.clean(v.planning8) || v.planning8 || {};
+    globalThis.Journal8?.load(settings,v);
+    globalThis.Android8?.load(settings,v);
+    globalThis.Paper8?.load(settings,v);
     settings.taskTemplates = DiaryFive.templates?.(v.taskTemplates) ?? [];
     for (const k of ["weekendShade", "openingCover", "followClock"])
       if (typeof v[k] === "boolean") settings[k] = v[k];
@@ -338,7 +342,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       year: buildYear,
       version,
       build,
-    } = window.DiaryBuild || { year: 2026, version: "0.7.5", build: "15" };
+    } = window.DiaryBuild || { year: 2026, version: "0.8.5", build: "16" };
     const studioPath=document.querySelector('script[src="bridge.js"]')?"":"src/QuoVadis/Resources/Raw/wwwroot/";
     const logo = '<img class="q-studio-logo" alt="Chunky Corduroy Studios" src="'+studioPath+'studio.webp">';
     return (
@@ -794,10 +798,10 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     const appointments = (id) =>
       slots(id).flatMap((time) =>
         rows(id + "/" + time)
-          .filter((entry) => !entry.done && !entry.carried)
+          .filter((entry) => !entry.locked && !entry.detail?.private && !entry.done && !entry.carried)
           .map((entry) => ({ time, entry }))
       );
-    const dominant = (id) => rows(id + "/priority").filter((entry) => !entry.done && !entry.carried);
+    const dominant = (id) => rows(id + "/priority").filter((entry) => !entry.locked && !entry.detail?.private && !entry.done && !entry.carried);
     const active = appointments(day),
       priorities = dominant(day);
     const starred = active.filter((a) => a.entry.priority);
@@ -840,7 +844,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       foot = mode === "Shopping" ? "Tap an item to finish" : mode;
     } else if (mode === "To do" || mode === "Upcoming") {
       const todo = mode === "To do";
-      const visible = todo ? rows(key(mon) + "/note2").filter(r => !r.done && !r.carried) :
+      const visible = todo ? rows(key(mon) + "/note2").filter(r => !r.locked && !r.detail?.private && !r.done && !r.carried) :
         Mobile6.upcoming(rows, settings);
       const lines = visible.slice(0, large ? 2 : 1).map(r =>
         todo ? line(r) : '<span class="q6-next">' + r.date + ' · ' + r.time + '  ' + esc(r.entry.text) + '</span>');
@@ -985,7 +989,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     });
     const result = actual.concat((slot.includes(":") ? found.slice(0,1) : found).map(r => ({
       ...r, key:k, seriesId:r.id, id:undefined, repeat:null, skip:null, done:false, carried:false, carriedTo:null,
-      detail:r.detail && {...r.detail, until:null, waiting:null, follow:null, trail:null}
+        detail:r.detail && {...r.detail, until:null, waiting:null, follow:null, trail:null,...(globalThis.Plan8?.occurrence(r,day)||{})}
     })));
     indexed.set(k, result);
     return result;
@@ -1033,11 +1037,13 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   const find = DiarySearch({...api,settings,recordTitle,rows,icon,btn,navigate,openYear,menu,range,entryRow,primary});
   const refill = DiaryRefill.attach({...api,settings,menu,entryRow,covers,primary,btn,show,persist,hydrate,navigate,openYear});
   const menuGroups = [
-    ["Plan", ["quickAdd","glance7","free7","weeklyReview","dayView","jumpDate","bookmark"]],
-    ["Write", ["notebook","scratch","journal","sticky7","drafts"]],
-    ["Organise", ["waiting","countdowns","events","taskTemplates","routine","tools","shelf7","years","yearLayers7","refill"]],
-    ["Personalise", ["themes","custom7","reading7","diaryLayout","paperOptions","cover","sections","reminders","widgets"]],
-    ["Protect & recover", ["safe/lock","privacy7","transfer7","safe/bin","safe/auto","safe/health","backup"]],
+    ["Plan", ["quickAdd","glance7","p8/tomorrow","p8/compare","p8/tasks","free7","weeklyReview","dayView","jumpDate","bookmark"]],
+    ["Write", ["notebook","scratch","journal","sticky7","folio/ink","j8/index","j8/reflection","drafts"]],
+    ["Organise", ["p8/someday","p8/projects","p8/history","waiting","countdowns","events","taskTemplates","routine","tools","shelf7","years","yearLayers7","refill"]],
+    ["Goals & habits", ["j8/habits","j8/goals","j8/annual","j8/keepsake"]],
+    ["Android", ["a8/centre","a8/links","a8/style","a8/lock"]],
+    ["Personalise", ["themes","custom7","reading7","diaryLayout","folio/shortcuts","folio/dates","paperOptions","cover","folio/cover","sections","reminders","widgets"]],
+    ["Protect & recover", ["safe/lock","privacy7","folio/private","folio/storage","transfer7","safe/bin","safe/auto","safe/health","backup"]],
     ["Help", ["safe/tour","about"]]
   ];
   let collapsed = [];
@@ -1047,8 +1053,30 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   } catch {}
   function menu() {
     updatePage();
-    const { version, build } = window.DiaryBuild || { version: "0.7.5", build: "15" };
+    const { version, build } = window.DiaryBuild || { version: "0.8.5", build: "16" };
     const rowsByName = new Map([
+      ["p8/compare","week","Compare two weeks","Availability, moves and time blocks"],
+      ["p8/tomorrow","today","Tomorrow’s page","Prepare and plan tomorrow"],
+      ["p8/tasks","todo","Tasks & deadlines","Subtasks and upcoming work"],
+      ["p8/someday","pen","Someday","Undated ideas and tasks"],
+      ["p8/projects","archive","Projects","Costs, packing and linked pages"],
+      ["p8/history","clock","Appointment history","Previous and next visits"],
+      ["j8/habits","done","Habits","Track the week and set reminders"],
+      ["j8/annual","year","Annual progress","Milestones, projects and habits"],
+      ["j8/goals","todo","Goals & milestones","Personal plans and achievements"],
+      ["j8/reflection","today","Daily reflection","Mood and highlights"],
+      ["j8/index","week","A–Z index","Organise personal references"],
+      ["j8/keepsake","archive","Year in Review","Create a personal keepsake PDF"],
+      ["a8/centre","bell","Notification centre","Upcoming, snoozed and missed"],
+      ["a8/style","widgets","Widget appearance","Background and lettering"],
+      ["a8/lock","finger","Lock screen shortcut","Quick capture on Android"],
+      ["a8/links","clock","Appointment connections","Contacts and invitations"],
+      ["folio/ink","pen","Write on this week","Handwriting and margin notes"],
+      ["folio/shortcuts","sections","Writing shortcuts","Choose three buttons"],
+      ["folio/dates","year","Holidays & observances","Regions, special dates and moon phases"],
+      ["folio/cover","style","Cover photograph","Personalise your diary"],
+      ["folio/storage","backup","Storage & attachments","View space and review unused clips"],
+      ["folio/private","finger","Private entries","Protect individual appointments, notes and pages"],
       ["glance7","week","My Week at a Glance","Weekly goals and totals"],
       ["free7","clock","Find free time","Preparation, travel and appointment"],
       ["yearLayers7","year","Year Planner layers","Dates, milestones and colour"],
@@ -1239,7 +1267,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       for (let n = 0; n < (i === 0 ? 7 : 1); n++) {
         const d = D.add(state.start, n);
         const k = key(d) + "/" + (i === 0 ? "priority" : "note" + (i - 1));
-        for (const r of rows(k)) if (!r.carried && !r.done && !r.eventKind)
+        for (const r of rows(k)) if (!r.locked && !r.carried && !r.done && !r.eventKind)
           items.push({ ...r, cat: i, d, uid: r.id ?? ("s" + r.seriesId + ":" + k) });
       }
     return items;
@@ -1906,6 +1934,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     persist, book, show, entryRow, validDate, panel });
   return {
     recovery, everyday, covers, openYear, show, style,
+    confirmSettings(encoded){confirmed=encoded;},
     fullPdf(){ printing.period="Full"; printing.entries=true; show("pdf"); },
     about: () => show("about"),
     menu,

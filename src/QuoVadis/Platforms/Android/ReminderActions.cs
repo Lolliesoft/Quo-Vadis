@@ -41,7 +41,7 @@ internal sealed partial class AndroidReminders
                         bool morning = topic == "briefing";
                         title = morning ? "Morning briefing" : "Evening review";
                         var monday = day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
-                        var items = store.ReadRange(monday, day).Where(i => !i.Carried && !i.Done && !i.IsEvent).ToList();
+                        var items = store.ReadRange(monday, day, skipPrivate: true).Where(i => !i.Carried && !i.Done && !i.IsEvent).ToList();
                         int dominant = items.Count(i => i.Key == key[..11] + "priority");
                         int appointments = items.Count(i => i.Key.StartsWith(key[..11], StringComparison.Ordinal)
                             && i.Key.Length == 16 && i.Key[13] == ':');
@@ -65,8 +65,8 @@ internal sealed partial class AndroidReminders
     {
         if (NoticePlan.Date(key) is not { } day) return [];
         if (NoticePlan.AlertSlot(key) is { } alert)
-            return store.ReadRange(day, day).Where(e => e.Key == alert.Key && e.Id == alert.Id && !e.Done && !e.Carried).ToList();
-        return store.ReadRange(day, day)
+            return store.ReadRange(day, day, skipPrivate: true).Where(e => e.Key == alert.Key && e.Id == alert.Id && !e.Done && !e.Carried).ToList();
+        return store.ReadRange(day, day, skipPrivate: true)
             .Where(e => e.Key == key && e.Priority && !e.Carried && !e.Done && !e.IsEvent).ToList();
     }
 
@@ -106,7 +106,7 @@ internal sealed partial class AndroidReminders
             if (review is { } cycle && cycle.When <= now)
             {
                 var monday = cycle.Monday;
-                int count = store.ReadRange(monday, monday.AddDays(6)).Count(item =>
+                int count = store.ReadRange(monday, monday.AddDays(6), skipPrivate: true).Count(item =>
                     !item.Carried && !item.Done && !item.IsEvent && (item.Key.EndsWith("/priority", StringComparison.Ordinal) ||
                         item.Key.Contains("/note", StringComparison.Ordinal)));
                 if (count > 0 && !options.Archives.Contains(Math.Max(2027, monday.Year)) &&

@@ -168,6 +168,7 @@ internal sealed partial class AndroidReminders(DiaryStore store)
         CreateChannels();
         if (!Notifications.AreNotificationsEnabled())
         {
+            Notifications.Cancel(LockShortcut,4);
             Notifications.Cancel(Pinned, 2);
             Notifications.Cancel(Badge, 3);
             Arm(null);
@@ -178,6 +179,16 @@ internal sealed partial class AndroidReminders(DiaryStore store)
         var next = ReviewAndSnoozes(now, priorityBlocked);
         var daily = DailyReminders(now);
         if (daily.HasValue && (!next.HasValue || daily < next)) next = daily;
+        try
+        {
+            UpdateShortcut();
+            var extra = ExtraReminders(now);
+            if (extra.HasValue && (!next.HasValue || extra < next)) next = extra;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("PlanMyWeek", "Quick shortcut or daily reminder unavailable: " + ex.GetType().Name);
+        }
         try
         {
             var midnight = RefreshBadge(now);
@@ -260,11 +271,25 @@ internal sealed partial class AndroidReminders(DiaryStore store)
         }
     }
 
-    internal string DiaryRequest(string json)
+    internal string DiaryRequest(string json, bool restrictPrivate = false)
     {
         lock (gate)
         {
-            var response = store.Handle(json);
+            var response = store.Handle(json, restrictPrivate);
+            if (response.Contains("\"private\":true",StringComparison.Ordinal))
+            {
+                try
+                {
+                    var displayed = Notifications.GetActiveNotifications()?.Where(n=>n.Id==1)
+                        .Select(n=>n.Tag).OfType<string>().ToArray();
+                    if (displayed is { Length: > 0 })
+                        foreach (var tag in store.PrivateAlertTags(displayed)) Notifications.Cancel(tag,1);
+                }
+                catch (Exception error)
+                {
+                    Log.Warn("PlanMyWeek","Could not remove stale private reminder: " + error.GetType().Name);
+                }
+            }
             Refresh();
             return response;
         }

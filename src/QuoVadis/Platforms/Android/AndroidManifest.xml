@@ -11,6 +11,11 @@
   <application android:allowBackup="false" android:icon="@drawable/launcher_ocean_blue"
                android:roundIcon="@drawable/launcher_ocean_blue" android:supportsRtl="true"
                android:usesCleartextTraffic="false">
+    <provider android:name="androidx.core.content.FileProvider"
+              android:authorities="com.lolliesoft.quovadis.clips"
+              android:exported="false" android:grantUriPermissions="true">
+      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/diary_clips" />
+    </provider>
     <!-- Keep the diary in a separate task from replaceable launcher aliases.
          Alias zero retains the original 0.5.5 launcher component name. -->
     <activity android:name="com.lolliesoft.quovadis.LauncherActivity"

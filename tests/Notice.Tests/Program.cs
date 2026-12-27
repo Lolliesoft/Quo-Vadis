@@ -77,3 +77,27 @@ foreach (var key in new[] { "test", "2027-11-08/event5", "2027-11-08/note0", "20
     "2027-11-08/24:00", "2027-11-08/04:30", "2027-11-08/12:01", "2027-02-29/priority" })
     Check(!NoticePlan.IsDominant(key), "Not eligible for a reminder action: " + key);
 Console.WriteLine("Passed weekly review, local-time snoozes, DST, quiet windows, Dominant badge and reminder action targets.");
+using var mobileDoc = System.Text.Json.JsonDocument.Parse("""
+  {"android8":{"shortcut":"todo","background":"sage","opacity":35,"size":16,"preview":true,"previewAt":1200},
+   "breaks":[["2027-11-08","2027-11-11"]],
+   "journal8":{"habits":[
+      {"id":"paused","reminder":480,"days":[1,2,3,4,5],"pause":true},
+      {"id":"target","reminder":780,"days":[1,2,3,4,5],"target":1,"checks":["2027-11-08"]},
+      {"id":"weekly","reminder":600,"starts":"2027-11-14","days":[7]},
+      {"id":"today","reminder":420,"days":[1,3,5],"target":3,"checks":["2027-11-08"]},
+      {"id":"expired","reminder":900,"through":"2027-10-15","days":[1,2,3]},
+      {"id":"off","reminder":null,"days":[1,2,3]}]}}
+  """);
+var mobile = MobilePlan8.Read(mobileDoc.RootElement);
+Check(mobile.Shortcut=="todo" && mobile.Size==16 && mobile.Opacity==35 && mobile.Background=="sage",
+    "Widget appearance and quick capture");
+var start8=new DateTimeOffset(2027,11,8,5,0,0,TimeSpan.Zero);
+var jobs=mobile.Next(start8,utc,_=>-1).ToDictionary(j=>j.Tag);
+Check(jobs.Count==5 && jobs["tomorrow8"].When==start8.AddHours(15),"Enabled jobs and preview time");
+Check(jobs["habit8.paused"].Day==monday.AddDays(4),"Pause on vacation and resume on a selected day");
+Check(jobs["habit8.target"].Day==monday.AddDays(7),"Skip remaining days when weekly target met");
+Check(jobs["habit8.weekly"].Key=="habits/2027-11-14","Start date and Sunday mapping");
+Check(jobs["habit8.today"].Day==monday.AddDays(2),"Skip checked day");
+Check(!MobilePlan8.Read(defaults.RootElement).Next(start8,utc,_=>-1).Any(),"No opt-in after upgrade");
+Check(mobile.Next(start8,utc,_=>monday.DayNumber).All(j=>j.Day>monday),"No duplicate jobs on restart");
+Console.WriteLine("Passed habit delivery, vacation pauses, weekly targets, time selection and lock shortcut preferences.");

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 
@@ -130,7 +131,69 @@ public sealed partial class DiaryStore
         return matches && series.Skip?.Contains(Day(day)) != true;
     }
 
-    public List<DiaryItem> ReadRange(DateOnly first, DateOnly last) => Transact(command =>
+    // A public appointment may still have a reminder in the notification
+    // shade when it becomes private. Match only that slot or series.
+    public string[] PrivateAlertTags(string[] tags) => Transact(command =>
+    {
+        var hidden = ReadEntries(command).Where(row => row.Detail?.Private == true).ToList();
+        bool Matches(Entry e, string tag)
+        {
+            if (e.Key == tag) return true;
+            if (tag.Length <= 11 || tag[10] != '/') return false;
+            var tail = tag[11..];
+            if (tail == "event" + e.Id || tail == "follow" + e.Id ||
+                tail.StartsWith("alert" + e.Id + "-",StringComparison.Ordinal)) return true;
+            if (e.Repeat == null || !e.Key.EndsWith(tag[10..],StringComparison.Ordinal) ||
+                !DateOnly.TryParseExact(tag[..10],"yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out var d))
+                return false;
+            return Occurs(e,d,tag[10..]);
+        }
+        return tags.Where(tag=>hidden.Any(e=>Matches(e,tag))).ToArray();
+    });
+
+    // A single occurrence for the Android share sheet. Never include diary
+    // notes, contacts, private entries, alarms or other dates in this file.
+    public string? Invitation(string id, string key) => Transact<string?>(command =>
+    {
+        if (key.Length != 16 || key[10] != '/' || key[13] != ':' ||
+            !DateTime.TryParseExact(key,"yyyy-MM-dd/HH:mm",CultureInfo.InvariantCulture,
+                DateTimeStyles.None,out var start)) return null;
+        var date = DateOnly.FromDateTime(start);
+        var entries = ReadEntries(command);
+        var item = entries.FirstOrDefault(e => e.Key == key) ??
+            entries.FirstOrDefault(e => e.Key.Contains(':') && Occurs(e,date,key[10..]));
+        if (item == null || item.Id != id || item.Detail?.Private == true || item.Carried) return null;
+        static string Utc(DateTime d) => d.ToUniversalTime().ToString("yyyyMMdd'T'HHmmss'Z'",CultureInfo.InvariantCulture);
+        static string Text(string s) => s.Replace("\\","\\\\").Replace(",","\\,").Replace(";","\\;").ReplaceLineEndings("\\n");
+        var result = new StringBuilder();
+        void Field(string value)
+        {
+            int bytes = 0;
+            foreach (var rune in value.EnumerateRunes())
+            {
+                if (bytes + rune.Utf8SequenceLength > 75) { result.Append("\r\n "); bytes = 1; }
+                result.Append(rune.ToString());
+                bytes += rune.Utf8SequenceLength;
+            }
+            result.Append("\r\n");
+        }
+        Field("BEGIN:VCALENDAR");
+        Field("VERSION:2.0");
+        Field("PRODID:-//Chunky Corduroy Studios Inc.//PlanMyWeek//EN");
+        Field("CALSCALE:GREGORIAN");
+        Field("BEGIN:VEVENT");
+        Field("UID:" + item.Id + "-" + Day(date) + "@planmyweek.local");
+        Field("DTSTAMP:" + Utc((clock ?? TimeProvider.System).GetUtcNow().UtcDateTime));
+        Field("DTSTART:" + Utc(start));
+        Field("DTEND:" + Utc(start.AddMinutes(item.Duration ?? 30)));
+        Field("SUMMARY:" + Text(item.Text));
+        if (!string.IsNullOrEmpty(item.Detail?.Location)) Field("LOCATION:" + Text(item.Detail.Location));
+        Field("END:VEVENT");
+        Field("END:VCALENDAR");
+        return result.ToString();
+    });
+
+    public List<DiaryItem> ReadRange(DateOnly first, DateOnly last, bool skipPrivate = false) => Transact(command =>
     {
         var entries = ReadEntries(command);
         var occupied = new HashSet<string>(entries.Select(e => e.Key));
@@ -139,6 +202,7 @@ public sealed partial class DiaryStore
         if (last > LastMonday.AddDays(6)) last = LastMonday.AddDays(6);
         foreach (var row in entries)
         {
+            if (skipPrivate && row.Detail?.Private == true) continue;
             var day = ParseKey(row.Key).Date;
             if (day >= first && day <= last)
                 result.Add(new DiaryItem(row.Id, row.Key, row.Text, row.Priority, row.Done, row.Carried, row.EventKind != null));

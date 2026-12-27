@@ -63,7 +63,7 @@ public partial class MainActivity
         builder.SetNegativeButton("Cancel", (_, _) => answer.TrySetCanceled());
         builder.SetNeutralButton("Replace all…", (_, _) => answer.TrySetResult(false));
         if (p.NewEntries + p.NewPages > 0)
-            builder.SetPositiveButton("Merge", (_, _) => answer.TrySetResult(true));
+            builder.SetPositiveButton("Choose items…", (_, _) => answer.TrySetResult(true));
         using var dialog = builder.Create()!;
         dialog.Window?.AddFlags(WindowManagerFlags.Secure);
         dialog.DismissEvent += (_, _) => answer.TrySetCanceled();
@@ -74,6 +74,36 @@ public partial class MainActivity
         }
         DiaryHidden += Hide;
         try { dialog.Show(); return await answer.Task; }
+        finally { DiaryHidden -= Hide; dialog.Dismiss(); }
+    }
+
+    internal async Task<int[]> SelectBackupItemsAsync(string[] choices)
+    {
+        await WaitForDiaryAsync();
+        var result = new TaskCompletionSource<int[]>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var builder = new NativeDialog.Builder(this);
+        builder.SetTitle("Merge missing items");
+        builder.SetMultiChoiceItems(choices, new bool[choices.Length], (_, _) => { });
+        builder.SetNegativeButton("Cancel", (_, _) => result.TrySetCanceled());
+        builder.SetNeutralButton("All missing", (_, _) => result.TrySetResult(Enumerable.Range(0, choices.Length).ToArray()));
+        NativeDialog? active = null;
+        builder.SetPositiveButton("Selected", (_, _) =>
+        {
+            var selected = Enumerable.Range(0, choices.Length).Where(i => active!.ListView!.IsItemChecked(i)).ToArray();
+            if (selected.Length == 0) result.TrySetCanceled();
+            else result.TrySetResult(selected);
+        });
+        using var dialog = builder.Create()!;
+        dialog.Window?.AddFlags(WindowManagerFlags.Secure);
+        dialog.DismissEvent += (_, _) => result.TrySetCanceled();
+        void Hide() { result.TrySetCanceled(); dialog.Dismiss(); }
+        DiaryHidden += Hide;
+        try
+        {
+            active = dialog;
+            dialog.Show();
+            return await result.Task;
+        }
         finally { DiaryHidden -= Hide; dialog.Dismiss(); }
     }
 
@@ -272,8 +302,17 @@ public sealed partial class DiaryPage
 
     private async Task ReviewBackupAsync(byte[] data)
     {
+        if (await Task.Run(() => DiaryStore.ContainsPrivateData(data)) &&
+            !await MainThread.InvokeOnMainThreadAsync(() => Current.AuthorizePrivateAsync(true)))
+            throw new OperationCanceledException();
         var plan = await Task.Run(() => store.CompareBackup(data));
         var merge = await MainThread.InvokeOnMainThreadAsync(() => Current.CompareBackupAsync(plan));
+        if (merge)
+        {
+            var selected = await MainThread.InvokeOnMainThreadAsync(() => Current.SelectBackupItemsAsync(plan.Choices));
+            if (selected.Length == 0) throw new OperationCanceledException();
+            if (selected.Length < plan.Choices.Length) plan = plan with { Selected = selected };
+        }
         if (!merge)
             await MainThread.InvokeOnMainThreadAsync(() => Current.BackupPromptAsync(confirmation:
                 $"Replace all entries and settings with this backup of {plan.Total} entries? " +

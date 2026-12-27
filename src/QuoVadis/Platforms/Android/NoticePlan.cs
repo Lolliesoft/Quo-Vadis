@@ -42,7 +42,7 @@ internal static class NoticePlan
         start < stop ? minutes >= start && minutes < stop :
         start > stop && (minutes >= start || minutes < stop);
 
-    private static DateTimeOffset Local(DateOnly day, int minutes, TimeZoneInfo zone)
+    internal static DateTimeOffset Local(DateOnly day, int minutes, TimeZoneInfo zone)
     {
         var local = day.ToDateTime(TimeOnly.MinValue).AddMinutes(minutes);
         while (zone.IsInvalidTime(local)) local = local.AddMinutes(1);

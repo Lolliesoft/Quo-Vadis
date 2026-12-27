@@ -104,6 +104,8 @@ globalThis.DiaryRecovery = function createRecovery(api) {
       else if (c.op === "calendarChanges") message = "Calendar changes applied";
       else if (c.op === "routine") message = count(result.changed ?? c.selection.length) + " copied";
       else if (c.op === "pin") message = c.pinned ? "Pinned to search" : "Unpinned";
+      else if (c.op === "organise8") message = "Task details saved";
+      else if (c.op === "tomorrow8") message = "Tomorrow planned";
       else if (c.op === "review") message = "Weekly review saved";
       else if (c.op === "copy") message = "Appointment copied";
       else if (c.op === "duplicate") message = "Item duplicated";

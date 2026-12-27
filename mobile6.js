@@ -43,11 +43,11 @@ globalThis.Mobile6 = (() => {
   function candidates(s,items,mode=s.widget) {
     if (mode === "Countdown") {
       return Array.from(items.values()).flat()
-        .filter(r => safeId(r.id) && (r.detail?.countdown ?? !!r.eventKind) && !r.key.endsWith("/month") &&
+        .filter(r => !r.locked && !r.detail?.private && safeId(r.id) && (r.detail?.countdown ?? !!r.eventKind) && !r.key.endsWith("/month") &&
           !r.key.includes("/note") && (r.repeat || !(r.done || r.carried)) && (r.repeat || r.key.slice(0,10)>=DiaryDates.key(DiaryDates.localDate())))
         .map(r => ({id:r.id,title:r.text,body:r.key.slice(0,10)+(r.repeat?" · Repeats":"")}));
     }
-    return (s.pages||[]).filter(p=>p && !p.deleted && p.kind===(mode==="Shopping"?"list":"notebook") &&
+    return (s.pages||[]).filter(p=>p && !p.deleted && !p.private && p.kind===(mode==="Shopping"?"list":"notebook") &&
       safeId(p.id) && typeof p.body==="string" && !DiaryRefill.isArchived(s, Number((p.day || p.week || "").slice(0,4))));
   }
   function widgetPreview(s,items) {
@@ -91,7 +91,7 @@ globalThis.Mobile6 = (() => {
     const day=move[1], slot=(move[2]||move[5])+":"+(move[3]||move[6]);
     const time=new Date(day+"T00:00:00Z");
     if(!Number.isFinite(+time)||DiaryDates.key(time)!==day||day<"2026-12-21"||day>"2099-12-31"||!Planning6.times().includes(slot))return true;
-    const row=ui.rows(day+"/"+slot).find(r=>!r.done && !r.carried &&
+    const row=ui.rows(day+"/"+slot).find(r=>!r.locked && !r.detail?.private && !r.done && !r.carried &&
       (move[4] ? String(r.id||r.seriesId)===move[4] : r.priority));
     ui.navigate(time);
     if(row){
@@ -210,7 +210,7 @@ globalThis.Mobile6 = (() => {
         if (!i && t <= time) continue;
         const key = day + "/" + t;
         for (const entry of rows(key))
-          if (!entry.done && !entry.carried)
+          if (!entry.locked && !entry.detail?.private && !entry.done && !entry.carried)
             result.push({key, entry, time:t, date:date.getUTCDate()+" "+Paper.month(date).slice(0,3)});
       }
     }

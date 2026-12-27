@@ -37,7 +37,7 @@ public sealed partial class DiaryStore
             if (ParseKey(dest).Kind != kind || key == dest) throw Stale();
             var copy = Detached(source, dest, Now(command));
             copy = copy with { Detail = copy.Detail is null ? null :
-                copy.Detail with { Waiting = null, Follow = null, Trail = null } };
+                copy.Detail with { Waiting = null, Follow = null, Trail = null, Clip = null } };
             if (kind == Slot.Appointment ? Booked(rows, copy, day) : MatchingTask(rows, dest, day, copy.Text))
                 throw new InputError("A date is already in use. Preview your selection again.");
             WriteEntry(command, copy);

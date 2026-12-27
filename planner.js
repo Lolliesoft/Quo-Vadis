@@ -72,6 +72,12 @@
   if (native) ui.planning = Planning6(mobileApi);
   const five = native && DiaryFive(mobileApi);
   const library = native && Library7.attach(mobileApi);
+  Object.assign(mobileApi,{books,act});
+  const plan8 = native && globalThis.Plan8?.attach(mobileApi);
+  const journal8 = native && globalThis.Journal8?.attach(mobileApi);
+  const android8 = native && globalThis.Android8?.attach(mobileApi);
+  const folio = native && globalThis.Paper8?.attach(mobileApi);
+  if (native) mobileApi.folio = folio;
   const sampleButton = () => button("samples", icon("edit")+'Sample entries<i class="toggle"></i>', "Sample entries",
     `class="option" role="switch" aria-checked="${state.samples}"`);
   const pageDate = str => new Date(str + "T00:00:00Z");
@@ -150,6 +156,7 @@
     DiaryDecor.fit(paper);
     five?.afterDraw();
     library?.decorate();
+    folio?.draw();
   }
 
   // Keep the corners current across midnight, a suspended WebView and clock changes.
@@ -275,6 +282,8 @@
       ui.rows(command.key).some(row=>!row.done && (command.id ? row.id===command.id : row.seriesId===command.seriesId)))
       haptic("done");
     if (command.op === "review" && command.selection?.some(item=>item.action === "done")) haptic("done");
+    folio?.redact(response);
+    folio?.committed(command);
     ui.recovery.committed(command, response);
     items.clear();
     edits.clear();
@@ -354,6 +363,8 @@
     }
     const key = queuedReminder;
     queuedReminder = null;
+    if (key==="tomorrow8") return plan8?.handle("p8/tomorrow");
+    if (key==="habits"||key.startsWith("habits/")) return journal8?.handle("j8/"+key);
     if (key === "backupHealth") return ui.recovery.dispatch("health");
     if (Mobile6.route?.(key,mobileApi,books)) return;
     if (tools?.handle(key) || five?.notification(key)) return;
@@ -493,6 +504,7 @@
   }
 
   async function toggleDone(row) {
+    if (row.locked) return folio.unlock();
     const {key, id, text, done, priority} = row;
     if (DiaryRefill.isArchived(ui.settings,key)) {
       const [day,slot]=key.split("/");
@@ -559,6 +571,8 @@
     const annual = slot === "month", note = slot.startsWith("note");
     if (native && !annual && !note) state.selectedDate = id;
     let key = id + "/" + slot;
+    const protectedRow = listRow || (native && slot.includes(":") && ui.rows(key)[0]);
+    if (protectedRow?.locked) return folio.openRow(protectedRow);
     if (native && DiaryRefill.isArchived(ui.settings, id)) {
       const rows = listRow ? [listRow] : ui.rows(key);
       const label = note ? P.categories[Number(slot[4])] : annual || slot === "priority" ? "Dominant" : slot;
@@ -618,6 +632,8 @@
         }
         field.value = row?.text || "";
         five.fields(row, key);
+        plan8?.fields(row,key);
+        folio?.fields(row,key);
         DiaryWriting.edit(sheet,row,ui.settings);
         if (priority) {
           priority.parentElement.hidden = times.value === "priority";
@@ -635,6 +651,9 @@
       };
       if (times) times.onchange = () => {
         const newKey = id + "/" + times.value;
+        if (ui.rows(newKey).some(r=>r.locked) && times.value!=="priority") {
+          times.value=key.split("/")[1];return showError("Open this private entry from the week first.");
+        }
         const dirty = field.value !== (row?.text || "") || priority.checked !== !!row?.priority;
         if (dirty && (row || ui.rows(newKey).length)) {
           times.value = key.split("/")[1];
@@ -675,6 +694,8 @@
         }
         command = await five.values({...command, ...DiaryWriting.values(sheet), seriesId:row?.seriesId}, row, event.submitter);
         if (!command) return;
+        if (plan8 && !plan8.update(command)) return;
+        if (folio && !await folio.update(command)) return;
         if (await request(command)) {
           books.clearEditor();
           if (note && !row) revealAddedList = key;
@@ -740,6 +761,7 @@
     } else show(row);
     function show(selected) {
       row=selected;
+      if (row.locked) return folio.openRow(row);
       const category=row.detail?.category;
       const label=slot==="priority"?"Dominant":slot.startsWith("note")?P.categories[+slot[4]]:slot;
       const lines=[
@@ -747,6 +769,7 @@
         ...(!row.carried?[["done","done",row.done?"Mark unfinished":"Mark complete"]]:[]),
         ...(!row.seriesId?[["pin","bookmark",row.pinned?"Unpin":"Pin to favourites"]]:[]),
         ...(slot.startsWith("note")?[["copy","archive","Duplicate"]]:[]),
+        ...(slot.includes(":")?[["contacts","pen","Link a contact"],["invite","year","Share calendar invitation"]]:[]),
         ["day","today","Open Day view"]
       ];
       openSheet("Entry actions",'<div class="q-inner pm-entry-actions"><h3 class="pm-entry-title">'+P.escape(row.text)+
@@ -754,6 +777,7 @@
         lines.map(([a,g,t])=>ui.entryRow("hold/"+a,g,t)).join("")+'</div>',null,"panel");
       for(const button of sheet.querySelectorAll('[data-action^="hold/"]'))button.onclick=async()=>{
         const a=button.dataset.action.slice(5);
+        if(a==="contacts"||a==="invite")return android8.handle("a8/"+a+"/"+(row.id||row.seriesId)+"/"+day);
         if(a==="edit")return editor(day,slot,row);
         if(a==="day")return five.handle("dayView",day);
         const done=a==="done"?await toggleDone(row):await request({
@@ -766,10 +790,14 @@
   }
 
   function act(action) {
-    if (pending || (!ready && action !== "retry")) return;
+    if (pending || folio?.writing() || (!ready && action !== "retry")) return;
     const [kind, arg, slot, rowId] = action.split("/");
     const oldPage = [+state.start,state.side,state.year,state.half].join("/");
     if (kind === "quickAdd" || kind === "voiceAdd") return tools?.quick(kind === "voiceAdd" ? "voice" : "quick");
+    if (kind==="p8") return plan8?.handle(action);
+    if (kind==="j8") return journal8?.handle(action);
+    if (kind==="a8") return android8?.handle(action);
+    if (kind==="folio") return folio?.handle(action);
     if (library?.handle(kind,arg,slot)) return;
     if (books?.handle(kind,arg,slot)) return;
     if (five?.handle(kind,arg,slot)) return;
@@ -861,7 +889,13 @@
     pressMenu(el,row);
   });
   paper.addEventListener("pointerdown", e => {
-    if (state.glasses) { origin = null; return; }
+    if (state.glasses || folio?.writing()) { origin = null; return; }
+    const bounds=paper.getBoundingClientRect();
+    if (native&&!state.annual&&ui.settings.paper8?.corners&&e.isPrimary&&bounds.bottom-e.clientY<36&&
+        (e.clientX-bounds.left<36||bounds.right-e.clientX<36)){
+      origin=[e.clientX,e.clientY];origin.corner=e.clientX-bounds.left<36?-1:1;
+      paper.setPointerCapture(e.pointerId);return;
+    }
     if (e.target.closest(".list-scroll")) {
       origin = null;
       five?.hold(e,()=>{suppress=performance.now()+400;});
@@ -899,7 +933,7 @@
     }
   });
   paper.addEventListener("wheel", e => {
-    if(state.glasses) return;
+    if(state.glasses||folio?.writing()) return;
     if (state.annual || !overlay.hidden || e.ctrlKey || !e.deltaY || e.target.closest(".week-list")) return;
     e.preventDefault();
     if (DiaryDecor.scrollHours(state,Math.sign(e.deltaY))) draw();
@@ -914,6 +948,7 @@
       return;
     }
     const dx = e.clientX-origin[0], dy = e.clientY-origin[1];
+    if (origin.corner && dx*origin.corner < -36){suppress=performance.now()+300;act(origin.corner>0?"nextWeek":"prevWeek");origin=null;return;}
     origin = null;
     if (Math.abs(dx) > Math.max(38, paper.clientWidth*.08) && Math.abs(dy) < Math.abs(dx)*.7) {
       suppress = performance.now() + 250;
@@ -927,6 +962,7 @@
     if (el && !el.disabled) act(el.dataset.action);
   });
   document.addEventListener("keydown", e => {
+    if (folio?.writing()) {if(e.key==="Escape")folio.finish();return;}
     if (e.key === "Escape") return dismiss();
     if (overlay.hidden && (e.key==="ContextMenu" || (e.shiftKey && e.key==="F10"))) {
       const el=e.target.closest("[data-action]");
@@ -995,6 +1031,7 @@
     window.diaryBack = () => {
       const warning = document.querySelector(".q6-dialog[open]");
       if (warning) { warning.close("cancel"); return true; }
+      if (folio?.writing()) { folio.finish(); return true; }
       if (!overlay.hidden && ready) dismiss();
       else if (state.annual) act("week");
       else return false;

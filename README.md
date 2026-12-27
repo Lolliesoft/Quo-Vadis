@@ -2,6 +2,12 @@
 
 An English-language .NET MAUI diary for Android, based on the Business weekly refill. In portrait, **Mon–Thu** and **Fri–Sun** show the same weekly lists underneath the days. Sunday has its own column on Fri–Sun. In landscape and print, Sunday spans the bottom of the two-page spread.
 
+## [Iteration 8.0–8.5 on Android](ITERATION-8.md)
+
+**0.8.5 · Build 16** is permanently unlocked. Start with **☰ → Plan → Compare two weeks**. Use **Tomorrow’s page** to prepare for the next day. New tools are optional. The three standard writing shortcuts and the portrait and landscape layouts remain available.
+
+[Compare weeks](release/iteration8/plan8-compare.png) · [Projects](release/iteration8/plan8-project.png) · [Habits](release/iteration8/journal8-week.png) · [Regional holidays](release/iteration8/8-regional.png) · [Year in Review](release/iteration8/journal8-preview.png)
+
 ## [Iteration 7.0–7.5 on Android](ITERATION-7.md)
 
 **0.7.5 · Build 15** is permanently unlocked. Start with **☰ → Plan → My Week at a Glance**. Try typing an appointment into **Quick add**, then review the suggested time before saving. Look under **Write** for sticky notes, **Organise** for My Diaries and **Protect & recover** for phone transfer and journal privacy.

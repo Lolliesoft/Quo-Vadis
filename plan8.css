@@ -1,0 +1,52 @@
+/* Separate planning pages keep the one-week paper spread at its usual scale. */
+.native #sheet .p8{--p8-tint:var(--q-wash);overflow-wrap:anywhere}
+.native #sheet .p8 :is(h3,p){margin:0}
+.native #sheet .p8 p{padding:10px 0;line-height:1.4}
+.native #sheet .p8 :is(input,textarea,select):not([type=checkbox]),.native #sheet #p8-editor :is(input,select):not([type=checkbox]){
+  color:var(--q-text);background:var(--q-card);border:1px solid var(--q-line);border-radius:11px;
+  min-width:0;width:100%;min-height:44px;padding:9px;margin:0;font:16px/1.35 var(--body)
+}
+.native #sheet .p8 form,.native #sheet .p8 form label,.p8-weeks,.p8-control,.p8-controls,.p8-check,.p8-someday{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:center;width:100%;min-width:0
+}
+.native #sheet .p8 form label{color:var(--q-ink);font:600 15px/1.3 var(--body);gap:5px;align-items:stretch}
+.p8-weeks,.p8-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+.p8-weeks{gap:5px}
+.p8-control{grid-template-columns:1fr 1.5fr 1fr;gap:6px}
+.native #sheet .p8-control button{margin:0;padding:5px;min-height:46px;font-size:15px}
+.p8-weeks>div{padding:6px 10px;line-height:1.4}
+.p8-weeks>div b{font-size:14px;color:var(--q-ink)}
+.native #sheet .p8-weeks button[data-day8]{padding:6px 10px}
+.native #sheet .p8-weeks button[data-day8] small{line-height:1.17;font-size:13.5px}
+.native #sheet .p8-weeks button[data-day8] .p8-track{height:5px;margin:4px 0 2px}
+.native #sheet .p8-weeks button,.p8-lead{
+  text-align:left;display:block;border:1px solid var(--q-line);border-radius:13px;
+  padding:10px 12px;background:var(--q-card);color:var(--q-ink);min-width:0
+}
+.p8-lead{padding:15px;background:var(--q-wash);line-height:1.3}
+.native #sheet .p8-weeks button[aria-pressed=true],.native #sheet .p8-row[aria-pressed=true]{background:var(--q-wash);color:var(--q-ink)}
+.p8-track{display:block;width:100%;height:6px;border-radius:3px;background:var(--q-line);margin:7px 0 4px;overflow:hidden}
+.p8-track i{display:block;background:var(--q-ink);height:100%;border-radius:3px}
+.native #sheet .p8-row{
+  display:flex;align-items:center;gap:9px;text-align:left;min-height:52px;
+  width:100%;padding:12px 1px;color:var(--q-text);background:transparent;
+  border:0;border-bottom:1px solid var(--q-line);border-radius:0;font:16px/1.35 var(--body)
+}
+.native #sheet .p8-row:last-child{border-bottom:0}
+.p8-row span,.p8-someday span{flex:1;min-width:0;overflow-wrap:anywhere}
+.p8-dot{height:15px;width:6px;border-radius:4px;flex:none}
+.p8-notes{white-space:pre-wrap}
+.p8-check{grid-template-columns:26px minmax(0,1fr) 40px;gap:5px;margin:5px 0}
+.native #sheet .p8 input[type=checkbox],.native #sheet #p8-editor input[type=checkbox]{width:23px;height:23px;min-width:23px;margin:0}
+.native #sheet .p8-remove{min-height:42px;padding:4px;margin:0;color:var(--q-ink);font-size:21px}
+.p8-someday{grid-template-columns:28px minmax(0,1fr);border-bottom:1px solid var(--q-line)}
+.native #sheet .p8-someday button{padding:11px 0;text-align:left;min-height:52px}
+.native #sheet .p8-sub label{display:flex;align-items:center;gap:10px;min-height:45px;border-top:1px solid var(--q-line);padding:5px 0}
+.p8-sub input:checked+span,.p8-someday input:checked+button span{text-decoration:line-through}
+.p8-sub small,.p8-late{padding:4px 0 10px}
+.p8-late{color:var(--q-ink);font-weight:bold}
+#p8-day,#p8-linklist{display:grid;gap:11px;scroll-margin-top:60px}
+#p8-inline{line-height:1.45;overflow-wrap:anywhere}
+.p8-photos{display:flex;flex-wrap:wrap;gap:5px}
+.p8-photos figure{margin:5px 0 0}.p8-photos img{width:65px;height:65px;border-radius:8px;object-fit:cover}
+@media(max-width:359px){.p8-controls{grid-template-columns:minmax(0,1fr)}.native #sheet .p8-weeks button{padding:8px}.native #sheet .p8-control button{font-size:13px}}

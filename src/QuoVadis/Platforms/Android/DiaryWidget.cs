@@ -141,10 +141,29 @@ public sealed partial class DiaryWidget : BroadcastReceiver
             "Dark" => true,
             _ => (Android.Content.Res.Resources.System?.Configuration?.UiMode & UiMode.NightMask) == UiMode.NightYes
         };
+        var appearance = alerts.Mobile;
+        if (appearance.Background != "theme") dark = appearance.Background is "navy" or "ink";
         var accent = Accent(scheme, dark);
         views.SetImageViewResource(Resource.Id.diary_logo, Weekfold.Image(scheme));
         views.SetInt(Resource.Id.diary_frame, "setBackgroundResource",
             dark ? Resource.Drawable.diary_widget_dark : Resource.Drawable.diary_widget_light);
+        if (appearance.Background != "theme" || appearance.Opacity != 100)
+        {
+            string rgb = appearance.Background switch
+            {
+                "paper" => "FFF7E7", "ink" => "241F29", "sage" => "DDEEE3", "navy" => "102E48",
+                _ => dark ? "271F29" : "FAFBFC"
+            };
+            int opacity = (int)Math.Round(appearance.Opacity * 2.55);
+            views.SetInt(Resource.Id.diary_frame, "setBackgroundColor", (int)WidgetColor.ParseColor($"#{opacity:X2}{rgb}"));
+        }
+        if (appearance.Size != 14)
+        {
+            foreach (var id in new[]{Resource.Id.diary_agenda,Resource.Id.diary_task1,Resource.Id.diary_task2,
+                Resource.Id.diary_heading,Resource.Id.diary_days})
+                views.SetTextViewTextSize(id, (int)Android.Util.ComplexUnitType.Sp, appearance.Size);
+            views.SetTextViewTextSize(Resource.Id.diary_summary,(int)Android.Util.ComplexUnitType.Sp,appearance.Size - 2);
+        }
         views.SetTextColor(Resource.Id.diary_day, accent);
         views.SetTextColor(Resource.Id.diary_heading, accent);
         views.SetTextColor(Resource.Id.diary_summary, accent);
@@ -179,7 +198,7 @@ public sealed partial class DiaryWidget : BroadcastReceiver
                 start = DateOnly.FromDayNumber(pinned);
         }
         var end = weekly ? start.AddDays(6) : style == "Upcoming" ? today.AddDays(30) : today;
-        var items = store.ReadRange(start, end)
+        var items = store.ReadRange(start, end, skipPrivate: true)
             .Where(e => !alerts.Archived(e.Key) && !e.Carried && !e.Done && (e.Key.EndsWith("/priority", StringComparison.Ordinal)
                 || (style == "To do" && e.Key.EndsWith("/note2", StringComparison.Ordinal))
                 || (e.Key.Length == 16 && e.Key[13] == ':')))

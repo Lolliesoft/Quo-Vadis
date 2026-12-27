@@ -85,9 +85,11 @@ globalThis.DiaryDecor = (() => {
       const date = dates[year - 2026];
       if (date) mark(D.date(year, m, date), name);
     }
+    if(personal)globalThis.Paper8?.regional(days,year,personal,easter);
     return days;
   }
-
+  let personal;
+  function configure(f){personal=f;years.clear();}
   const years = new Map();
   function yearData(year) {
     if (!years.has(year)) years.set(year, calendar(year));
@@ -251,7 +253,7 @@ globalThis.DiaryDecor = (() => {
     for (const [bar,w] of markers) bar.setAttribute("width",w);
     for (const el of constrained) el.setAttribute("textLength", el.dataset.width);
   }
-  return { holidayKeys, holidayLabel, holidayLines, isPublic, isVacation,
+  return { configure, holidayKeys, holidayLabel, holidayLines, isPublic, isVacation,
     sectionIcons, iconPath, glyph, visibleMask, firstHour, sectionTop, sectionSizes,
     resetHours, visibleHours, hourOffset, scrollHours, portraitLayout, fit };
 })();

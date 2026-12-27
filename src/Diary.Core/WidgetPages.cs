@@ -11,7 +11,13 @@ public sealed partial class DiaryStore
     // Alarms and ordinary widgets should not load anyone's writing or photos.
     private static string CompactSettings(SqliteCommand command)
     {
-        command.CommandText = "SELECT prefs FROM diary_info WHERE id=1";
+        // Keep full-size media, selected contacts and private writing out of
+        // routine background reads. The portable backup still reads every field.
+        command.CommandText = """
+            SELECT json_remove(prefs, '$.paper8', '$.planning8', '$.paper7.notes',
+                '$.android8.contacts', '$.journal8.reference', '$.journal8.reflections')
+            FROM diary_info WHERE id=1
+            """;
         return (string)command.ExecuteScalar()!;
     }
 
@@ -69,6 +75,7 @@ public sealed partial class DiaryStore
         {
             if (page.ValueKind != JsonValueKind.Object || Read(page, "id") != id) continue;
             if (selected.ValueKind != JsonValueKind.Undefined || Read(page, "kind") != (shopping ? "list" : "notebook") ||
+                page.TryGetProperty("private", out var privacy) && privacy.ValueKind == JsonValueKind.True ||
                 page.TryGetProperty("deleted", out var deleted) && deleted.ValueKind is not (JsonValueKind.Null or JsonValueKind.False)) return null;
             string date = Read(page, "day");
             if (date.Length == 0) date = Read(page, "week");
@@ -131,7 +138,7 @@ public sealed partial class DiaryStore
         (DateOnly Date, string Name)? best = null;
         foreach (var entry in entries)
         {
-            if (!string.IsNullOrEmpty(id) && entry.Id != id || !(entry.Detail?.Countdown ?? (entry.EventKind != null)) ||
+            if (entry.Detail?.Private == true || !string.IsNullOrEmpty(id) && entry.Id != id || !(entry.Detail?.Countdown ?? (entry.EventKind != null)) ||
                 entry.Key.EndsWith("/month", StringComparison.Ordinal) || entry.Key.Contains("/note", StringComparison.Ordinal)) continue;
             var date = ParseDay(entry.Key[..10]);
             bool Active(DateOnly d) => !archived.Contains(Math.Max(2027, d.Year));

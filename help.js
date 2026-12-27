@@ -116,6 +116,16 @@ globalThis.DiaryHelp = function createHelp(api) {
       ["Recently deleted", "Studio appointment", "Restore"]],
     ["Back up your work", "Choose a folder and schedule in Automatic backups. Use Backup health to verify a copy. In Backup & restore, compare the contents before restoring.", "backup",
       ["Automatic backups", "Every evening", "9 pm"]],
+    ["Compare two weeks", "In Plan, open Compare two weeks to see open hours. Choose a day to move a booking or reserve a time block. Tomorrow’s page lets you choose what to carry.", "week",
+      ["This week and next", "Tuesday · 9 am", "Reserve 45 minutes"]],
+    ["Projects and tasks", "Under Organise, open Projects to bring related tasks, appointments and pages together. Use Someday for ideas without dates.", "todo",
+      ["Weekend trip", "Train tickets", "Pack a camera"]],
+    ["Write on the week", "Choose Write on this week to draw on the time grid. Add notes in the margin or attach a photo or PDF in the appointment editor.", "pen",
+      ["Thursday", "Bring the tickets", "Confirmed"]],
+    ["Track what matters", "In Goals & habits, choose Habits. Tick dates in your weekly review. At year end, choose which memories to include in Year in Review.", "done",
+      ["Reading", "Mon   Tue   Wed", "✓       ✓        ✓"]],
+    ["Keep an entry private", "In the editor, open Privacy, stamps & paper clips and select Make private. You can also lock an individual page in Notebook. Use an encrypted backup for private writing.", "finger",
+      ["Private entries", "Unlock with Android", "Hide when finished"]],
     ["Plan the next year", "Open Diary years for Anno-Planning. When you’re ready, use Year-end refill to preview the new year and choose what to carry forward. You can still read the old year.", "archive",
       ["Year-end refill", "2027  →  2028", "Carry selected items"]]
   ];
@@ -189,9 +199,10 @@ globalThis.DiaryHelp = function createHelp(api) {
     document.querySelector('#sheet [data-action="safe/tip/' + step + '"]').focus();
   }
   function releases(index = 0) {
-    const { version, build } = window.DiaryBuild || { version:"0.7.5", build:15 };
+    const { version, build } = window.DiaryBuild || { version:"0.8.5", build:16 };
     const notes = [
-      [version + " · Build " + build, "Plan the week with free-time suggestions and Quick add. Browse My Diaries, revisit journal memories and recover pages. Try sticky notes, the pencil case, Year Planner layers, new widgets and phone transfer."],
+      [version + " · Build " + build, "Compare two weeks, plan tomorrow and track projects, subtasks and habits. Write on the weekly page, protect individual entries and choose what to recover from a backup."],
+      ["0.7.5 · Build 15", "Plan the week with free-time suggestions and Quick add. Browse My Diaries, revisit journal memories and recover pages. Try sticky notes, the pencil case, Year Planner layers, new widgets and phone transfer."],
       ["0.6.6 · Build 14", "Writing shortcuts, week and time jumps, task templates, weekly totals, layout choices and categories. A refreshed guided tour, themed Recent apps, optional vibration, Dominant badge and overdue backup reminders."],
       ["0.6.5 · Build 13", "PlanMyWeek personal edition. A notebook and daily journal, 15-minute scheduling, follow-ups, custom paper, new widgets and year-end refill. Former Phone and Email entries appear in Notes."],
       ["0.5.5 · Build 12", "Weekly review, day view, repeating tasks and reminder actions. New writing tools, dates and bookmarks, search, weekly routines, Android shortcuts, backup checks and this tour."],

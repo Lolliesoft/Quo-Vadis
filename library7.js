@@ -125,6 +125,7 @@ globalThis.Library7=(()=>{
         panel(row("volumeOpen7/"+y,"year","Open Year Planner")+
         row("volumeWeek7/"+y,"week","Open first week")+
         row("keepsake7/"+y,"archive","Export full year to PDF","Year Planner and weekly pages")+
+        row("j8/keepsake/"+y,"archive","Year in Review","Make a keepsake PDF")+
         row("refill/year/"+y,"moveNext",closed?"Archive options":"Prepare next refill")),shelf);
     }
 

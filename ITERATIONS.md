@@ -259,6 +259,22 @@ Keep the weekly spread, Sunday strip, three portrait writing shortcuts and share
 - [x] Build **Transfer to a new phone** with a preview and a verified restore. Compare entries, attachments, repeat exceptions, reminders and settings on the destination before considering the transfer complete. Leave the original diary intact.
 - [ ] Test fresh install, accessibility, widgets, calendar-provider access, biometric authentication and scheduled notification and backup delivery on Android hardware. Verify the in-place update on the personal phone.
 
+## Iteration 8
+
+[0.8.5 · Personal build 16](ITERATION-8.md) includes the eight extra features. Checkmarks below indicate implementation and software checks.
+
+- [x] **8.0** · Two-week comparison, availability, time blocks, deadlines, subtasks, Someday and Tomorrow’s page. Carry-forward requires confirmation.
+- [x] **8.1** · Colour-coded projects with linked entries and pages, progress and archive. Previous and upcoming appointments grouped by title.
+- [x] **8.2** · Weekly handwriting, margin notes, attachments, corner turns, stamps, additional cover materials and photographs, three configurable shortcuts and regional calendars.
+- [x] **8.3** · Habits, vacation pauses, optional reminders, annual progress, goals, reflection, reference index and Year in Review keepsake.
+- [x] **8.4** · Optional lock screen shortcut, reminder centre, calendar invitations, contact links, camera and scan, widget themes, text size and transparency.
+- [x] **8.5** · Private items, selective recovery, attachment review, fewer media reads for alerts, guided tour, backup validation and signed build checks.
+- [x] Check selective recovery including a linked file and a single notebook page, reject a stale restore preview and restore an encrypted synthetic 24-entry diary into separate storage with byte-for-byte comparison.
+- [x] Verify the previous personal build 15 upgrade on Samsung. The original install date and 24 entries matched the first-load snapshot.
+- [ ] On the Samsung, confirm the new build 16 upgrade count and installed file. Check fingerprint unlock, background privacy, selected providers, camera and contacts, launcher widgets and notification timing. Confirm screen reader and large-text behaviour.
+- [ ] Rehearse encrypted file selection and restore on separate hardware, with mixed notebook pages, drawings, clips, a journal, archived dates and local conflicts. Keep replacement tests off the personal installation.
+- [ ] Profile cold start, long diary navigation and memory on a photo-heavy personal-sized fixture. Verify the iPhone target on a Mac before planning iOS distribution.
+
 ## Optional iPhone build
 
 Keep the pages, storage and reminder rules shared from the first iteration. When a [Mac with Xcode](https://learn.microsoft.com/en-us/dotnet/maui/ios/pair-to-mac) is available, build and sign the iOS target, connect iOS notification delivery and repeat the same phone checks. Verify the type size, keyboard and page turns on an iPhone. Test importing an Android backup separately from any future decision about synchronization.

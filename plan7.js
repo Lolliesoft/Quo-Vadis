@@ -300,7 +300,7 @@ globalThis.Plan7=(()=>{
     };
     function layers(){
       const custom=data().custom||[];
-      panel("Year Planner layers",`<p>Choose marks for Anno-Planning. Tap a date on the year to open its week.</p>
+      panel("Year Planner layers",`<p>Choose marks for Anno-Planning. Tap a date on the year to open its week.</p>${globalThis.Journal8?.annual(ui.settings,state.year)||""}
         ${group(layerTypes.map(([k,name,c])=>`<label class="q5-choice"><i style="background:${c}"></i><span>${name}</span><input type="checkbox" data-layer7="${k}" ${visible(state,k)?"checked":""}></label>`).join(""))}
         <h3>Personal dates</h3>
         <form id="p7-custom"><label>Label<input maxlength="80" placeholder="New milestone" required id="p7-name"></label>
