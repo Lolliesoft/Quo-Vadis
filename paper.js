@@ -120,7 +120,7 @@ globalThis.Paper = (() => {
     return labels.map(({label,publicDay}, i) => {
       const value = label.toUpperCase();
       const y = bottom - (labels.length - 1 - i) * step;
-      const coloured = holidayEnabled(st) && publicDay;
+      const coloured = holidayEnabled(st) && (publicDay || (st.portrait && !st.pdf));
       const fit = value.length * size * .61 > 154 ? 'textLength="152" lengthAdjust="spacingAndGlyphs"' : "";
       return (coloured ? rect(right-156, y-step+4, 159, step, holidayFill, 2) : "") +
         text(right, y, value, size, coloured ? "holiday public" : "holiday blue", "end", fit);
@@ -336,7 +336,7 @@ globalThis.Paper = (() => {
     return s;
   }
 
-  function weeklyLists(st, x, width, layout) {
+  function listBar(st, x, width, layout) {
     const {bottom:y, bar, expanded, blocks} = layout;
     const count = blocks.length;
     const center = y + bar / 2;
@@ -358,36 +358,50 @@ globalThis.Paper = (() => {
       ')" d="M-10 -5L0 5 10 -5" fill="none" stroke="' + blue +
       '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>' +
       hit(x+control,y,width-control,bar,"toggleLists",(expanded?"Collapse":"Expand")+" weekly lists",true,"lists-toggle");
-    if (!expanded) return s;
-    const week = D.key(st.start);
-    for (const {i, col, span, y:top, height, lines, step} of blocks) {
-      const slot = week + "/note" + i;
-      const rows = noteRows(st,slot);
-      const left = x + col*width/2, w = span*width/2;
-      s += line(left,top,left+w,top,"light-rule");
-      if (col) s += line(left,top,left,top+height,"light-rule");
-      s += '<g data-week-icon="' + i + '" transform="translate(' + (left+12) + ' ' + (top+9) +
-        ') scale(1.22)" color="' + blue +
-        '" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">' +
-        A.iconPath(i,st.settings?.glyphs?.[i]) + '</g>' + text(left+51,top+32,categories[i],23,"mark");
-      rows.slice(0,lines).forEach((row,j) => {
-        s += item(st,row,left+13,top+66+j*step,w-29,28,j%2?0:-1,j===lines-1?rows.length-lines:0);
-      });
-      s += hit(left,top,w,height,"edit/"+slot,"Weekly "+categories[i]+" · "+rows.length+" items");
-    }
     return s;
   }
 
+  // An HTML scroll area per section lets Android handle momentum, text
+  // scaling and accessibility. The SVG still owns the shared time ruler.
+  const inset = 21, portraitWidth = 750 - 2*inset;
+  function portraitLists(st) {
+    const {expanded, blocks} = A.portraitLayout(st);
+    if (!expanded) return "";
+    return blocks.map(({i, col, span, y, height}) => {
+      const key = D.key(st.start) + "/note" + i, rows = noteRows(st,key);
+      const name = categories[i], label = "Weekly " + name;
+      const left = inset + col*portraitWidth/2, width = span*portraitWidth/2;
+      const placement = `left:${100*left/750}%;width:${100*width/750}%;top:${100*y/st.h}%;height:${100*height/st.h}%`;
+      const contents = rows.map(row => {
+        const id = escape(row.id ?? "");
+        const check = i === 2 && id ? `<button class="list-check" role="checkbox" aria-checked="${!!row.done}" ` +
+          `aria-label="${row.done ? "Reopen" : "Complete"} ${escape(row.text)}" data-action="checkNote/${key}/${id}"><span></span></button>` : "";
+        const carried = row.carried ? '<span class="list-carried" aria-label="Carried forward">↗</span>' : "";
+        return `<div class="list-row${row.done ? " completed" : ""}">${check}` +
+          `<button class="list-text" data-action="openNote/${key}/${id}"><span>${escape(row.text)}</span>${carried}</button></div>`;
+      }).join("");
+      return `<section class="week-list${col ? " split" : ""}${blocks.length > 2 ? " compact" : ""}" ` +
+        `data-list="${i}" aria-label="${label}" style="${placement}">` +
+        `<div class="list-heading"><button data-action="edit/${key}" data-week-icon="${i}" aria-label="${label} · ${rows.length} items">` +
+        A.glyph(i,st.settings?.glyphs?.[i]) + name + `<small>${rows.length}</small></button>` +
+        `<button class="list-add" data-action="addNote/${key}" aria-label="Add to ${name}">` +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg></button></div>' +
+        `<div class="list-scroll" data-key="${key}" role="group" aria-label="${name} entries">` +
+        (contents || `<button class="list-empty" data-action="newNote/${key}" aria-label="Write in ${name}"></button>`) +
+        '</div></section>';
+    }).join("");
+  }
+
   function portraitWeek(st, side) {
-    const layout = A.portraitLayout(st,side);
+    const layout = A.portraitLayout(st);
     const grid = timetable(st,layout.bottom,layout.hours * 2);
-    const left = 21, width = 750 - 2*left, days = side ? 3 : 4;
+    const left = inset, width = portraitWidth, days = side ? 3 : 4;
     const col = width / days;
     let s = "";
     for (let i = 0; i < days; i++) {
       s += daily(st,D.add(st.start,side*4+i),left+col*i,col,grid,i===days-1);
     }
-    return s + scheduleControls(st,left,width,grid) + (side ? weeklyLists(st,left,width,layout) : "");
+    return s + scheduleControls(st,left,width,grid) + listBar(st,left,width,layout);
   }
 
   function weekPage(st, side) {
@@ -485,12 +499,13 @@ globalThis.Paper = (() => {
   function page(st, side) {
     if (!st.today) st = {...st, today:D.localDate()};
     const {h, annual} = st;
-    const title = annual ? (side ? "July – December" : "January – June") : !side ? "Monday – Thursday" :
+    const title = annual ? (side ? "July – December" : "January – June") : !side ?
+      (st.portrait && !st.pdf ? "Monday – Thursday and weekly lists" : "Monday – Thursday") :
       st.portrait && !st.pdf ? "Friday – Sunday and weekly lists" : "Friday, Saturday & notes";
     return `<svg xmlns="http://www.w3.org/2000/svg" class="page" role="group" aria-label="${title}" viewBox="0 0 750 ${h}" preserveAspectRatio="none">` +
       (annual ? yearPage(st, side) : weekPage(st, side)) +
       (st.pdf ? "" : corner(st, side) + hit(side ? 696 : 0, h-54, 54, 54, side ? "next" : "prev", side ? "Next page" : "Previous page")) +
       "</svg>";
   }
-  return { page, months, categories, time, name, month, label, escape };
+  return { page, portraitLists, months, categories, time, name, month, label, escape };
 })();

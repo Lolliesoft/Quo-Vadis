@@ -37,7 +37,8 @@ async function check(browser, mobile) {
   await corners("torn", mobile ? 1 : 2);
   if (mobile) {
     await act("tab/1");
-    await target("edit/2027-11-08/note0").waitFor();
+    await target("edit/2027-11-08/note2").waitFor();
+    assert.equal(await target("edit/2027-11-08/note0").count(), 0);
     await corners("torn", 1);
     await act("tab/0");
   } else {
@@ -45,6 +46,7 @@ async function check(browser, mobile) {
     await act("portrait");
   }
   assert.equal(await paper.locator(".page").count(), 1);
+  await target("edit/2027-11-08/note3").waitFor();
   await act("edit/2027-11-08/10:30");
   assert.equal(await page.locator("#sheet select").inputValue(), "10:30");
   await save("input", "Art class");

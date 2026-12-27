@@ -140,9 +140,12 @@ globalThis.DiaryDecor = (() => {
   const defaults = [1, 2, 0, 0];
   const iconPath = (i,n) => (sectionIcons[i][n] ?? sectionIcons[i][defaults[i]])[1];
   const glyph = (i,n) => '<svg aria-hidden="true" class="q-icon" viewBox="0 0 24 24">' + iconPath(i,n) + '</svg>';
-  function visibleMask(start, settings) {
-    const mask = settings?.weeks?.[dayKey(start)];
-    return Number.isInteger(mask) && mask >= 0 && mask <= 15 ? mask : 15;
+  function visibleMask(start, settings, portrait = false) {
+    const week = dayKey(start);
+    // A choice made before the split still applies on both pages. New portrait
+    // choices never modify the masks used for the paper spread and printing.
+    const mask = (portrait ? settings?.portraitWeeks?.[week] : undefined) ?? settings?.weeks?.[week];
+    return Number.isInteger(mask) && mask >= 0 && mask <= 15 ? mask : portrait ? 12 : 15;
   }
   const firstHour = st => st.portrait !== false ? 232 : 185;
   const sectionTop = st => st.portrait !== false ? 232 : 196;
@@ -168,27 +171,29 @@ globalThis.DiaryDecor = (() => {
   }
   // Coordinates are in the 750-unit paper viewBox. Use the same window for
   // drawing and for navigation to a particular half-hour from a notification.
-  function portraitLayout(st, side = st.side) {
+  function portraitLayout(st) {
     const h = st.h || 1170;
-    const mask = visibleMask(st.start, st.settings);
-    const visible = side ? [0, 1, 2, 3].filter(i => mask & (1 << i)) : [];
+    const mask = visibleMask(st.start, st.settings, true);
+    const review = st.reviewWeek === dayKey(st.start);
+    const visible = [0, 1, 2, 3].filter(i => (mask & (1 << i)) ||
+      (review && st.noteItems?.(st.reviewWeek + "/note" + i)?.length));
     const expanded = visible.length > 0 && !st.listsCollapsed;
-    const bar = side ? 66 : 0;
+    const bar = 68;
     const rowCount = Math.ceil(visible.length / 2);
-    const lines = rowCount === 1 ? 3 : 2;
-    const step = 36, height = 46 + step * lines;
+    const space = Math.round(Math.min(336, Math.max(260, h * .23)));
+    const height = space / Math.max(1, rowCount);
     const bottom = h - 30 - bar - (expanded ? rowCount * height : 0);
-    const maxHours = expanded ? (rowCount === 2 ? 7 : 8) : 10;
+    const maxHours = expanded ? 7 : 10;
     // Reserve space for both time arrows on small screens and in split view.
     const hours = Math.min(maxHours, Math.max(3, Math.floor((bottom - firstHour(st) - 120) / 72)));
     const blocks = visible.map((i, position) => ({
       i, col:position % 2, span:position === visible.length-1 && !(position % 2) ? 2 : 1,
-      y:bottom + bar + Math.floor(position / 2) * height, height, lines, step
+      y:bottom + bar + Math.floor(position / 2) * height, height
     }));
     return {bottom, bar, expanded, blocks, hours};
   }
   function sectionSizes(st) {
-    if (st.portrait && !st.pdf) return portraitLayout(st, 1).blocks;
+    if (st.portrait && !st.pdf) return portraitLayout(st).blocks;
     const mask = visibleMask(st.start, st.settings);
     const weights = [3, 3, 4, 5];
     const visible = [0, 1, 2, 3].filter(i => mask & (1 << i));

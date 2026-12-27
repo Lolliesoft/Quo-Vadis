@@ -105,6 +105,10 @@
     $("#announcement").textContent = title + (portrait ? " · Page " + ((annual ? half : side)+1) : "");
   }
 
+  // These offsets belong to the week, not to a particular half of the page.
+  // Keep them through page turns, edits, hour changes and screen rotation.
+  const listOffsets = new Map();
+  let revealAddedList;
   function draw() {
     const {width, height} = paper.getBoundingClientRect();
     const {portrait, annual, side, half} = state;
@@ -114,7 +118,22 @@
     state.days = new Set([...(state.samples ? Object.keys(samples) : []), ...edits.keys()]
       .filter(k => state.read(k) && !k.includes("/note")).map(k => k.split("/")[0]));
     if (annual) ui?.markRepeats(state.days, state.year);
-    paper.innerHTML = (portrait ? [annual ? half : side] : [0,1]).map(n => P.page(state, n)).join("");
+    for (const list of paper.querySelectorAll(".list-scroll")) listOffsets.set(list.dataset.key, list.scrollTop);
+    paper.innerHTML = (portrait ? [annual ? half : side] : [0,1]).map(n => P.page(state, n)).join("") +
+      (portrait && !annual ? P.portraitLists(state) : "");
+    for (const list of paper.querySelectorAll(".list-scroll")) {
+      const key = list.dataset.key;
+      list.scrollTop = key === revealAddedList ? list.scrollHeight : listOffsets.get(key) || 0;
+      const height = list.clientHeight;
+      if (height && list.scrollHeight > height) {
+        const style = list.parentElement.style;
+        style.setProperty("--thumb", 100 * height / list.scrollHeight + "%");
+        const track = () => style.setProperty("--shift", 100 * list.scrollTop / height + "%");
+        list.addEventListener("scroll", track, {passive:true});
+        track();
+      }
+    }
+    revealAddedList = null;
     paper.querySelector(".lists-toggle")?.setAttribute("aria-expanded",String(!state.listsCollapsed));
     DiaryDecor.fit(paper);
   }
@@ -197,6 +216,7 @@
   }
 
   function showError(message) {
+    if (overlay.hidden) openSheet("Couldn't save change", "");
     let error = sheet.querySelector("[role=alert]");
     if (!error) {
       error = document.createElement("p");
@@ -300,7 +320,10 @@
       state.annual = false;
       state.start = D.monday(day);
       state.side = Number(slot === "review" || [0,5,6].includes(day.getUTCDay()));
-      if (slot === "review") state.listsCollapsed = false;
+      if (slot === "review") {
+        state.listsCollapsed = false;
+        state.reviewWeek = D.key(state.start);
+      }
       if (slot.includes(":")) revealTime(slot);
     }
     closeSheet();
@@ -418,6 +441,14 @@
     update();
   }
 
+  async function toggleDone(row) {
+    const {key, id, text, done, priority} = row;
+    if (!await request({op:"save", key, id, text, done:!done, priority})) return false;
+    draw();
+    if (queuedReminder && overlay.hidden) followReminder();
+    return true;
+  }
+
   function itemList(id, slot, scroll = 0) {
     const key = id + "/" + slot;
     const note = slot.startsWith("note");
@@ -443,11 +474,7 @@
       const check = li.querySelector(".check-item");
       check.setAttribute("aria-label", (row.done ? "Reopen " : "Complete ") + row.text);
       check.onclick = async () => {
-        const saved = await request({op:"save", key, id:row.id, text:row.text, done:!row.done, priority:row.priority});
-        if (saved) {
-          draw();
-          itemList(id, slot, sheet.scrollTop);
-        }
+        if (await toggleDone(row)) itemList(id, slot, sheet.scrollTop);
       };
       const edit = li.querySelector(".edit-item");
       edit.textContent = row.text;
@@ -558,6 +585,7 @@
           if (!command) return;
         }
         if (await request(command)) {
+          if (note && !row) revealAddedList = key;
           if (command.dest) {
             const [date,time] = command.dest.split("/");
             const target = pageDate(date);
@@ -598,10 +626,18 @@
 
   function act(action) {
     if (pending || (!ready && action !== "retry")) return;
-    const [kind, arg, slot] = action.split("/");
+    const [kind, arg, slot, rowId] = action.split("/");
     if (ui?.handle(kind,arg,slot)) return;
     switch (kind) {
       case "edit": return editor(arg, slot);
+      case "addNote": case "newNote": return editor(arg, slot, null);
+      case "openNote": case "checkNote": {
+        if (!native) return editor(arg, slot);
+        const row = state.noteItems(arg + "/" + slot).find(r => String(r.id) === rowId);
+        if (!row) return;
+        if (kind === "openNote") return editor(arg, slot, row);
+        return toggleDone(row);
+      }
       case "menu": return menu();
       case "reminders": return reminders();
       case "dismiss": return dismiss();
@@ -660,6 +696,7 @@
 
   let origin, suppress = 0;
   paper.addEventListener("pointerdown", e => {
+    if (e.target.closest(".list-scroll")) { origin = null; return; }
     if (e.isPrimary) {
       origin = [e.clientX, e.clientY];
       origin.timed = !!e.target.closest(".hour-slot");
@@ -683,7 +720,7 @@
     if (DiaryDecor.scrollHours(state,target - DiaryDecor.hourOffset(state))) draw();
   });
   paper.addEventListener("wheel", e => {
-    if (state.annual || !overlay.hidden || e.ctrlKey || !e.deltaY) return;
+    if (state.annual || !overlay.hidden || e.ctrlKey || !e.deltaY || e.target.closest(".week-list")) return;
     e.preventDefault();
     if (DiaryDecor.scrollHours(state,Math.sign(e.deltaY))) draw();
   }, {passive:false});
@@ -710,7 +747,7 @@
   });
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") return dismiss();
-    if (!overlay.hidden || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (!overlay.hidden || e.ctrlKey || e.altKey || e.metaKey || e.target.closest(".list-scroll")) return;
     if (e.key === "ArrowUp" || e.key === "ArrowDown") {
       if (DiaryDecor.scrollHours(state,e.key === "ArrowUp" ? -1 : 1)) draw();
     }

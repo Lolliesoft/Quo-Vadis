@@ -155,21 +155,31 @@ internal static class IterationThreeTests
         finally
         {
             foreach(var path in new[]{file,other})
-                foreach (var suffix in new[]{"",".before-v3.json",".before-restore.json",".before-0.3.1.json"})
+                foreach (var suffix in new[]{"",".before-v3.json",".before-restore.json",".before-0.3.2.json"})
                     File.Delete(path+suffix);
         }
     }
 
     private static void CheckPortraitUpgrade(string source, TimeProvider clock)
     {
-        // Simulate 0.3.0 with entries added since the old seven-row migration.
+        // Simulate 0.3.1 with entries added since the old seven-row migration.
         // The fixture closes every connection before copying the database.
         string file = source + ".portrait";
-        string backup = file + ".before-0.3.1.json";
+        string previous = file + ".before-0.3.1.json";
+        string backup = file + ".before-0.3.2.json";
         File.Copy(source, file);
         try
         {
             var store = new DiaryStore(file, clock);
+            byte[] earlier = store.ExportBackup();
+            File.WriteAllBytes(previous, earlier);
+            // A note and preferences can change between updates with no change in row count.
+            const string prefs = """{"mode":"Dark","hidden":["2027-01-04"]}""";
+            using var edit = JsonDocument.Parse(store.Handle(
+                """{"op":"save","key":"2027-01-04/note3","id":"11","text":"Revised note"}"""));
+            using var settings = JsonDocument.Parse(store.Handle(JsonSerializer.Serialize(new { op = "prefs", prefs })));
+            Check(edit.RootElement.GetProperty("ok").GetBoolean() && settings.RootElement.GetProperty("ok").GetBoolean(),
+                "Could not prepare 0.3.1 edits.");
             store.GetReminders(clock.GetUtcNow(), TimeZoneInfo.Utc);
             store.MarkDelivered("2027-01-10/05:00");
             Check(!File.Exists(backup), "A background refresh consumed the layout check.");
@@ -189,6 +199,9 @@ internal static class IterationThreeTests
             using var response = JsonDocument.Parse(store.Handle(load));
             var root = response.RootElement;
             var check = root.GetProperty("layoutCheck");
+            Check(root.GetProperty("prefs").GetString()==prefs && root.GetProperty("entries").EnumerateArray()
+                .Single(row=>row.GetProperty("id").GetString()=="11").GetProperty("text").GetString()=="Revised note",
+                "The layout update missed changes made after the previous backup.");
             Check(count > 7 && root.GetProperty("migratedCount").GetInt32()==7 &&
                 check.GetProperty("snapshotSaved").GetBoolean() && check.GetProperty("count").GetInt32()==count &&
                 root.GetProperty("entries").GetArrayLength()==count, "Layout check used a stale migration count.");
@@ -200,11 +213,13 @@ internal static class IterationThreeTests
                 reopen.RootElement.GetProperty("entries").GetArrayLength()==count+1 &&
                 !reopen.RootElement.TryGetProperty("layoutCheck", out _) && original.SequenceEqual(File.ReadAllBytes(backup)),
                 "A later launch replaced the original snapshot or lost a new entry.");
-            Console.WriteLine("Passed one-time portrait release snapshot, alarm-first launch, retry and reopen.");
+            Check(earlier.SequenceEqual(File.ReadAllBytes(previous)), "The previous release's recovery copy changed.");
+            Console.WriteLine("Passed 0.3.1 to 0.3.2 snapshots, recent edits, alarm-first launch, retry and reopen.");
         }
         finally
         {
             if (Directory.Exists(backup)) Directory.Delete(backup);
+            File.Delete(previous);
             File.Delete(backup);
             File.Delete(file);
         }

@@ -12,8 +12,17 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   const $ = (s) => sheet.querySelector(s);
   const glyph = decor.glyph,
     sectionIcons = decor.sectionIcons;
-  const visibleMask = (start) => decor.visibleMask(start, settings);
-  const sectionSizes = (start) => decor.sectionSizes({ ...state, start, settings });
+  const visibleMask = (start) => decor.visibleMask(start, settings, state.portrait);
+  // A notification can temporarily reveal a hidden list. The switches always
+  // reflect the saved visibility, even while reviewing that notification.
+  const sectionSizes = (start) => decor.sectionSizes({ ...state, start, settings, reviewWeek: null });
+  function setVisibleMask(mask) {
+    const id = key(state.start);
+    state.reviewWeek = null;
+    if (state.portrait) settings.portraitWeeks[id] = mask;
+    else if (mask === 15) delete settings.weeks[id];
+    else settings.weeks[id] = mask;
+  }
   const isVacation = (day) => decor.isVacation(day, settings);
   let focus = state.start,
     today = D.localDate(),
@@ -68,6 +77,8 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     forwardGroups: [true, true, true, true, true],
     colorHolidays: true,
     holidayTint: 0,
+    portraitHolidayTint: 1,
+    portraitWeeks: {},
     vacationTint: 1,
     breaks: [],
   });
@@ -77,7 +88,8 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     for (const k of ["forward", "widgetPrivate", "colorHolidays"])
       if (typeof v[k] === "boolean") settings[k] = v[k];
     if (["Today", "This week", "Dominant"].includes(v.widget)) settings.widget = v.widget;
-    for (const k of ["holidayTint", "vacationTint"]) if ([0, 1, 2, 3].includes(v[k])) settings[k] = v[k];
+    for (const k of ["holidayTint", "portraitHolidayTint", "vacationTint"])
+      if ([0, 1, 2, 3].includes(v[k])) settings[k] = v[k];
     if (
       Array.isArray(v.forwardGroups) &&
       v.forwardGroups.length === 5 &&
@@ -90,10 +102,12 @@ globalThis.DiaryUI = function createDiaryUI(api) {
         .map((b) => b.slice(0, 2));
     if (Array.isArray(v.glyphs) && v.glyphs.length === 4 && v.glyphs.every((n) => [0, 1, 2].includes(n)))
       settings.glyphs = v.glyphs.slice();
-    if (v.weeks && typeof v.weeks === "object")
-      settings.weeks = Object.fromEntries(
-        Object.entries(v.weeks).filter(([k, n]) => validDate(k) && Number.isInteger(n) && n >= 0 && n <= 15)
+    for (const group of ["weeks", "portraitWeeks"]) {
+      if (!v[group] || typeof v[group] !== "object") continue;
+      settings[group] = Object.fromEntries(
+        Object.entries(v[group]).filter(([k, n]) => validDate(k) && Number.isInteger(n) && n >= 0 && n <= 15)
       );
+    }
     if (["System", "Light", "Dark"].includes(v.mode)) settings.mode = v.mode;
     for (const [k, items] of [
       ["scheme", palettes],
@@ -277,7 +291,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       year: buildYear,
       version,
       build,
-    } = window.DiaryBuild || { year: 2026, version: "0.3.1", build: "8" };
+    } = window.DiaryBuild || { year: 2026, version: "0.3.2", build: "9" };
     const logo = '<img class="q-studio-logo" alt="Chunky Corduroy Studios" src="studio.webp">';
     return (
       '<div class="q-inner q-about">' +
@@ -342,7 +356,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
         const b = sizes.find((v) => v.i === i),
           n = rows(key(start) + "/note" + i).length;
         const saved = n + " " + (n === 1 ? "item" : "items");
-        const detail = b ? saved + " · " + b.lines + " lines" : saved + " saved";
+        const detail = !b ? saved + " saved" : state.portrait ? saved : saved + " · " + b.lines + " lines";
         const header =
           '<label class="q-showline"><span class="q-label">' +
           title +
@@ -395,7 +409,9 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       "</div>" +
       '<div class="q-settings-foot"><div class="q-info">' +
       icon("info") +
-      "<span>Hide a section for this week only. Its entries stay saved. Icon choices apply to every week.</span></div>" +
+      (state.portrait
+        ? "<span>These lists appear on both portrait pages this week. Hidden entries stay saved. Icons apply to every week.</span></div>"
+        : "<span>Hide a section for this week only. Its entries stay saved. Icon choices apply to every week.</span></div>") +
       primary("closeSections", "Done") +
       "</div></div>"
     );
@@ -469,6 +485,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   function applyTints() {
     for (const [name, idx] of [
       ["hol", settings.holidayTint],
+      ["portrait-hol", settings.portraitHolidayTint],
       ["vac", settings.vacationTint],
     ]) {
       const [, l, d] = tints[idx];
@@ -554,7 +571,9 @@ globalThis.DiaryUI = function createDiaryUI(api) {
             settings.colorHolidays,
             "Canada and the United States"
           ) +
-          (settings.colorHolidays ? vacationSwatches("Public holidays", "holidayTint") : "") +
+          (settings.colorHolidays ? (state.portrait
+            ? vacationSwatches("Holidays in portrait", "portraitHolidayTint")
+            : vacationSwatches("Public holidays", "holidayTint")) : "") +
           vacationSwatches("Vacation", "vacationTint") +
           '</div><div class="qt-legend">' +
           (settings.colorHolidays ? "<span>Christmas Day</span>" : "") +
@@ -899,6 +918,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     today = D.localDate();
     focus = state.start;
     state.settings = settings;
+    if (state.reviewWeek !== key(state.start) || state.annual) state.reviewWeek = null;
   }
   function navigate(d, which) {
     if (!Number.isFinite(+d) || D.monday(d) < first || D.monday(d) > last) return;
@@ -925,7 +945,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     ]
       .map(([a, i, t, s]) => entryRow(a, i, t, s))
       .join("");
-    const { version, build } = window.DiaryBuild || { version: "0.3.1", build: 8 };
+    const { version, build } = window.DiaryBuild || { version: "0.3.2", build: 9 };
     panel(
       "menu",
       "Quo Vadis",
@@ -1101,7 +1121,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       const d = date(id);
       navigate(d, slot.startsWith("note") ? 1 : undefined);
       if (slot.includes(":")) {
-          api.revealTime(slot);
+        api.revealTime(slot);
         render();
       }
     }
@@ -1308,7 +1328,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
         printing.entries,
         "Clear to print blank writing space."
       ) +
-      "<p>Uses the visible sections and a light paper background. In Android’s print screen, choose Save as PDF and landscape orientation.</p>" +
+      "<p>Uses the landscape sections and a light paper background. In Android’s print screen, choose Save as PDF and landscape orientation.</p>" +
       primary("print", "Print or save PDF") +
       "</div>"
     );
@@ -1460,7 +1480,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       return persist();
     }
     if (cmd === "showAll") {
-      delete settings.weeks[key(state.start)];
+      setVisibleMask(15);
       state.listsCollapsed = false;
       return persist("sections");
     }
@@ -1612,12 +1632,10 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   sheet.addEventListener("change", (e) => {
     const el = e.target;
     if (el.hasAttribute("data-section")) {
-      const id = key(state.start),
-        bit = 1 << Number(el.dataset.section);
+      const bit = 1 << Number(el.dataset.section);
       const mask = visibleMask(state.start);
-      settings.weeks[id] = el.checked ? mask | bit : mask & ~bit;
+      setVisibleMask(el.checked ? mask | bit : mask & ~bit);
       if (el.checked) state.listsCollapsed = false;
-      if (settings.weeks[id] === 15) delete settings.weeks[id];
       persist();
       return;
     }

@@ -1,6 +1,6 @@
 # Quo Vadis · 2027
 
-An English-language .NET MAUI diary for Android, based on the Business weekly refill. In portrait, **Mon–Thu** shows four full-height days. **Fri–Sun** gives Friday, Saturday and Sunday equal columns above the weekly lists. In landscape and print, Sunday spans the bottom of the two-page spread.
+An English-language .NET MAUI diary for Android, based on the Business weekly refill. In portrait, **Mon–Thu** and **Fri–Sun** show the same weekly lists underneath the days. Sunday has its own column on Fri–Sun. In landscape and print, Sunday spans the bottom of the two-page spread.
 
 ## Android diary · Iteration 3
 
@@ -8,13 +8,15 @@ Tap **Today** to open the current week with today’s date highlighted. Turn the
 
 The current week opens at the current hour, with a 5 am start for early mornings. Other weeks start at 5 am. Swipe up or down over an appointment column to scroll the whole week together. Tap **Earlier hours** or **Later hours** to jump three hours. The printed spread always includes the full day.
 
-Tap **Weekly lists** to collapse or expand Phone, Email, To do and Notes. Collapsing the lists makes room for more appointment times. The sliders button opens the section settings. The Monday review expands the lists automatically.
+**To do** and **Notes** sit side by side. Swipe inside either list to scroll it independently. Tap **+** to add an item, tap its text to edit it, or check the box to finish a task. Tap the list title for the full list and carry-forward actions.
+
+Tap **Weekly lists** to make more room for appointments. Use the sliders to show **Phone** or **Email** for the week. Both start hidden in portrait unless the week has saved settings. A Monday review can temporarily reveal hidden lists with entries.
 
 [Mon–Thu](mockups/iteration3/diary.png) · [Fri–Sun](mockups/iteration3/weekend.png) · [Lists collapsed](mockups/iteration3/collapsed.png) · [Landscape spread](mockups/iteration3/spread.png) · [Nine leather covers](mockups/iteration3/covers.png) · [Weekly sections](mockups/iteration3/sections.png) · [Diary tools](mockups/iteration3/tools.png)
 
 - **Appointments** run from 5 am to midnight every day, including Sunday. The last half-hour starts at 11:30 pm. Tap a line to write or move an appointment. Repeat daily, weekly, monthly or yearly. Edit the first appointment to change the series, or a later occurrence to change just that date.
 - **Dominant** is the new name for Priority. Daily and Anno-Planning boxes still hold multiple items. Check off individual items or tap their text to edit them.
-- **Weekly sections** lets you change the Phone, Email, To do and Notes icons. Hide a section for one week to give the others more room. Its entries stay saved.
+- **Weekly sections** lets you change the Phone, Email, To do and Notes icons. Hiding a section leaves its entries intact. Portrait visibility choices apply to both tabs and leave landscape and print unchanged.
 - **Themes & writing** offers System, Light and Dark modes, colour palettes, covers, three handwriting fonts and two typing fonts. **About** shows the version, build and Chunky Corduroy Studios Inc. credit.
 - **Leather cover** previews Navy, Burgundy, Cognac, Forest, Black, Plum, Red, Raspberry and Steel Blue. Choose a cover independently of the page colours.
 
@@ -25,14 +27,14 @@ Open **☰ → Diary tools** for these actions.
 | Tool | How it works |
 | --- | --- |
 | Carry forward | Off by default. Enable it, choose sections and review individual items before copying. Send unfinished daily Dominants to the same weekday or Monday next week. Weekly items stay in their sections. Originals get an arrow. Completed and previously carried items are skipped. Nothing moves automatically. |
-| Holidays & vacation | Choose separate colours for Canadian and US holidays and vacation ranges. Equinoxes and solstices appear on the pages too. Vacation leaves appointments and reminders in place. |
+| Holidays & vacation | Portrait starts with teal holiday labels and an orange Today marker. Choose holiday and vacation colours separately. Equinoxes and solstices appear on the pages too. Vacation leaves appointments and reminders in place. |
 | Calendar import | Read up to 12 months from the phone calendar or an `.ics` file. Review the selection before copying. All-day events become Dominant items. Timed events need a free half-hour start. Duplicates are skipped. The source calendar stays unchanged. |
 | Export to PDF | Choose the week or Anno-Planning and Letter or A4. In Android’s print screen, select **Save as PDF** and landscape orientation. |
 | Android widgets | Choose Today, This week or Dominant. **Hide entry details** shows counts only. Add the widget to the home screen and tap it to open today’s page. |
 
 ### Keep your entries
 
-**Update in place using the same app ID and signing key.** The diary stores entries in private SQLite storage. The upgrade takes a private recovery copy and verifies the migrated records against the original before committing. Uninstalling or clearing app data can remove both.
+**Update in place using the same app ID and signing key.** The diary stores entries in private SQLite storage. On first load, 0.3.2 verifies the entries and preferences and saves a separate private recovery copy. Uninstalling or clearing app data can remove both.
 
 Under **☰ → Backup & restore**, choose **Save backup** to keep a separate copy of all years, lists, appointments, repeat exceptions, reminders and preferences. The JSON contains readable entries, so choose a private location. **Restore from backup** checks the file and asks before replacing your diary. Save a current backup first if you want to keep both versions.
 

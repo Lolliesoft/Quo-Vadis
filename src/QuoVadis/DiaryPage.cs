@@ -69,9 +69,9 @@ public sealed partial class DiaryPage : ContentPage
                     int loadedCount = data.GetProperty("entries").GetArrayLength();
                     if (check.GetProperty("snapshotSaved").GetBoolean() && before == loadedCount)
                         global::Android.Util.Log.Info("DiaryUpgrade",
-                            $"Verified layout 0.3.1 snapshot rows={before} loaded={loadedCount}");
+                            $"Verified layout {app.VersionString} snapshot rows={before} loaded={loadedCount}");
                     else
-                        global::Android.Util.Log.Warn("DiaryUpgrade", "Layout 0.3.1 safety copy unavailable.");
+                        global::Android.Util.Log.Warn("DiaryUpgrade", $"Layout {app.VersionString} safety copy unavailable.");
                 }
             }
 #endif

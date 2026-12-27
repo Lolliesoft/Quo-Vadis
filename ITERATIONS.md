@@ -49,12 +49,14 @@ Request [notification permission](https://developer.android.com/develop/ui/compo
 - [x] Show Canadian and US holidays, equinoxes and solstices. Allow separate holiday and vacation colours.
 - [x] Add calendar import with review, PDF output through Android printing and a home-screen widget with Today, This week, Dominant and privacy options.
 - [x] In portrait, give Sunday a full column on Fri–Sun only. Place the collapsible weekly lists below the three days.
+- [x] Share weekly lists across both portrait tabs. Show To do and Notes side by side with independent scrolling. Keep Phone and Email available in Weekly sections. Distinguish teal holidays from Today.
 
 ### Device checks
 
 - [ ] Save a backup and restore it into a clean test installation. Verify appointments, lists, repeat exceptions, vacation dates, section visibility and preferences. Check future reminders for duplicates.
 - [x] Update version 0.2.3 to 0.3.0 on a physical Android phone. Confirm that the original install time stays unchanged and all existing records match the pre-upgrade snapshot. Keep backups, live data and signing keys outside this repository.
 - [x] Update 0.3.0 to 0.3.1 in place on Android and verify all entries against the private recovery copy. Compare landscape and print previews from both packages pixel for pixel in light and dark modes with sample entries.
+- [x] Update 0.3.1 to 0.3.2 in place on Android. Verify entries and preferences on first launch and check the installed APK against the signed release. Test independent list swipes with sample entries and repeat the light and dark landscape and print comparisons.
 - [ ] On a test diary, try a Sunday at 5 am and 11:30 pm, edit one repeating occurrence, carry selected items and repeat the same calendar import. Inspect the saved PDF and confirm the widget can hide details.
 - [ ] Use the diary alongside the paper version for one week. Review missed taps, small text, Sunday navigation and any unwanted alerts before adding features.
 
