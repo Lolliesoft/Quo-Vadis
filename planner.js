@@ -49,7 +49,10 @@
     rows(k) { return native ? ui.rows(k) : []; },
     noteItems(k) { return native ? ui.rows(k) : null; },
     priorityItems(k) {
-      return native ? [...ui.rows(k)].sort((a,b) => Number(!!(a.done || a.carried)) - Number(!!(b.done || b.carried))) : null;
+      if (!native) return null;
+      const entries=ui.rows(k);
+      return entries.some(r=>r.detail?.order!=null) ? entries :
+        [...entries].sort((a,b) => Number(!!(a.done || a.carried)) - Number(!!(b.done || b.carried)));
     }
   };
   if (native) {
@@ -64,7 +67,9 @@
   const ui = native && DiaryUI({state, items, request, openSheet, closeSheet, render, sheet, showError,
     first, last, button, editor, revealTime, verifiedCount: () => migratedCount});
   const mobileApi = {state,items,request,openSheet,closeSheet,render,sheet,showError,first,last,ui,editor,revealTime,draw,paper,overlay};
+  const books = native && Notebook6.attach(mobileApi);
   const tools = native && globalThis.AndroidTools?.(mobileApi);
+  if (native) ui.planning = Planning6(mobileApi);
   const five = native && DiaryFive(mobileApi);
   const sampleButton = () => button("samples", icon("edit")+'Sample entries<i class="toggle"></i>', "Sample entries",
     `class="option" role="switch" aria-checked="${state.samples}"`);
@@ -196,6 +201,7 @@
     sheet.className = cls;
     overlay.classList.toggle("drawer",cls.includes("navigation"));
     if (overlay.hidden) lastFocus = document.activeElement;
+    books?.detachEditor();
     onDismiss = back;
     overlay.hidden = false;
     const dismissButton = button("dismiss", icon(back ? "prev" : "close"), back ? "Back" : "Close");
@@ -206,6 +212,7 @@
   }
   function closeSheet() {
     if (overlay.hidden || pending) return;
+    books?.detachEditor();
     onDismiss = null;
     overlay.hidden = true;
     sheet.replaceChildren();
@@ -219,6 +226,7 @@
 
   function dismiss() {
     if (pending || !ready) return;
+    books?.clearEditor();
     if (onDismiss && !queuedReminder) onDismiss();
     else closeSheet();
   }
@@ -290,6 +298,7 @@
       } catch {}
     }
     ready = true;
+    queueMicrotask(() => { if (overlay.hidden && !queuedReminder) books.offerDraft(); });
     closeSheet();
     render();
   }
@@ -390,7 +399,7 @@
       const blockedMonday = monday && prefs.mondayBlocked;
       blocked.hidden = morning.disabled || (prefs.allowed && !blockedPriorities && !blockedMonday);
       blocked.querySelector("p").textContent = !prefs.allowed || (blockedPriorities && blockedMonday) ?
-        "Android notifications are off for Quo Vadis." : blockedPriorities ?
+        "Android notifications are off for PlanMyWeek." : blockedPriorities ?
           "Android is blocking Dominant reminders." : "Android is blocking Monday reviews.";
       timing.hidden = morning.disabled || !prefs.allowed || prefs.exact;
       test.hidden = !prefs.allowed || (prefs.priorityBlocked && prefs.mondayBlocked);
@@ -454,6 +463,11 @@
 
   async function toggleDone(row) {
     const {key, id, text, done, priority} = row;
+    if (DiaryRefill.isArchived(ui.settings,key)) {
+      const [day,slot]=key.split("/");
+      editor(day,slot,row);
+      return false;
+    }
     if (!await request({op:"save", key, id, seriesId:row.seriesId, text, done:!done, priority})) return false;
     draw();
     if (queuedReminder && overlay.hidden) followReminder();
@@ -505,6 +519,7 @@
       }
       list.append(li);
     }
+    ui.planning.list(list,rows,key,()=>itemList(id,slot,sheet.scrollTop));
     sheet.querySelector("[data-action=addItem]").onclick = () => editor(id, slot, null);
     sheet.scrollTop = scroll;
   }
@@ -512,8 +527,27 @@
   function editor(id, slot, listRow) {
     const annual = slot === "month", note = slot.startsWith("note");
     let key = id + "/" + slot;
+    if (native && DiaryRefill.isArchived(ui.settings, id)) {
+      const rows = listRow ? [listRow] : ui.rows(key);
+      const label = note ? P.categories[Number(slot[4])] : annual || slot === "priority" ? "Dominant" : slot;
+      const body = rows.map(row=>{
+        const detail=row.detail||{};
+        const lines=[row.eventKind,detail.location,detail.notes,row.duration ? row.duration+" min" : "",
+          row.done ? "Completed" : row.carried ? "Carried forward" : ""].filter(Boolean);
+        return '<div class="yr6-read"><b>'+P.escape(row.text)+'</b>'+
+          lines.map(text=>'<p>'+P.escape(text)+'</p>').join("")+'</div>';
+      }).join("");
+      openSheet("Archive · "+P.escape(id.slice(0,4)),
+        '<div class="q-inner yr6"><h3>'+P.escape(id+" · "+label)+'</h3>'+
+        (body||"<p>No entries on this line.</p>")+
+        '<p>This diary is read-only. You can reopen it in Year-end refill.</p>'+
+        button("refill/year/"+id.slice(0,4),"Year-end refill","Year-end refill",'class="q-secondary"')+
+        button("dismiss","Done","Done",'class="q-primary"')+"</div>",null,"panel");
+      return;
+    }
     const hasList = native && (note || annual || slot === "priority") && ui.rows(key).length > 0;
     if (hasList && listRow === undefined) return itemList(id, slot);
+    if (native && note && listRow?.key) key = listRow.key;
     const day = annual ? null : pageDate(id);
     const title = annual ? P.months[Number(id.slice(5))-1] + " Dominant" :
       note ? P.categories[Number(slot[4])] + " · Week " + D.week(day) :
@@ -522,7 +556,7 @@
       '<input aria-label="Entry" type="text" placeholder="Write an entry" maxlength="80" autocomplete="off">';
     let selector = "";
     if (!annual && !note && !hasList) {
-      const slots = ["priority", ...(native && slot !== "priority" ? [slot] : Array.from({length:38}, (_,i) => P.time(10+i)))];
+      const slots = ["priority", ...(native ? slot !== "priority" ? [slot] : Planning6.times() : Array.from({length:38}, (_,i) => P.time(10+i)))];
       selector = '<select aria-label="Time or Dominant">' + slots.map(k => {
         const target = id + "/" + k;
         const count = k === "priority" && items.get(target)?.length;
@@ -592,6 +626,7 @@
           return;
         }
         if (await request({op:"delete", key, id:row.id, seriesId:row.seriesId})) {
+          books.clearEditor();
           draw();
           dismiss();
         }
@@ -606,21 +641,27 @@
           command = ui.appointmentCommand(command,row);
           if (!command) return;
         }
-        command = five.values({...command, ...DiaryWriting.values(sheet), seriesId:row?.seriesId}, row, event.submitter);
+        command = await five.values({...command, ...DiaryWriting.values(sheet), seriesId:row?.seriesId}, row, event.submitter);
         if (!command) return;
         if (await request(command)) {
+          books.clearEditor();
           if (note && !row) revealAddedList = key;
           if (command.dest) {
             const [date,time] = command.dest.split("/");
             const target = pageDate(date);
             state.start = D.monday(target);
             state.side = Number([0,5,6].includes(target.getUTCDay()));
-            revealTime(time);
+            if (time.includes(":")) revealTime(time);
+            else if (time.startsWith("note")) {
+              state.listsCollapsed=false;
+              revealAddedList=command.dest;
+            }
           }
           closeSheet();
           render();
         }
       };
+      books.watchEntry(field, () => ({key, original:row || null}));
       field.focus({preventScroll:true});
       return;
     }
@@ -640,7 +681,7 @@
   }
 
   function revealTime(slot) {
-    const t = Number(slot.slice(0,2)) + (slot.endsWith("30") ? .5 : 0);
+    const t = Number(slot.slice(0,2)) + Number(slot.slice(3))/60;
     const hours = DiaryDecor.visibleHours(state);
     const start = DiaryDecor.hourOffset(state, hours);
     if (t < start || t >= start + hours) {
@@ -652,6 +693,7 @@
     if (pending || (!ready && action !== "retry")) return;
     const [kind, arg, slot, rowId] = action.split("/");
     if (kind === "quickAdd" || kind === "voiceAdd") return tools?.quick(kind === "voiceAdd" ? "voice" : "quick");
+    if (books?.handle(kind,arg,slot)) return;
     if (five?.handle(kind,arg,slot)) return;
     if (ui?.handle(kind,arg,slot)) return;
     switch (kind) {
@@ -724,7 +766,11 @@
 
   let origin, suppress = 0;
   paper.addEventListener("pointerdown", e => {
-    if (e.target.closest(".list-scroll")) { origin = null; return; }
+    if (e.target.closest(".list-scroll")) {
+      origin = null;
+      five?.hold(e,()=>{suppress=performance.now()+400;});
+      return;
+    }
     if (e.isPrimary) {
       five?.hold(e, () => { origin = null; suppress = performance.now() + 400; });
       origin = [e.clientX, e.clientY];
@@ -798,7 +844,24 @@
   addEventListener("resize", render);
   document.addEventListener("visibilitychange", refreshDate);
   if (native) {
-    window.diaryResume = () => {
+    // A private widget action can finish a To do while the diary is in
+    // the background. Refresh the underlying rows without replacing an
+    // open editor or discarding typed text. Defer while a save is pending.
+    let seenWidgetChange = 0, widgetTimer;
+    async function checkWidget(change) {
+      if (!change || change === seenWidgetChange) return;
+      clearTimeout(widgetTimer);
+      if (pending || !ready) {
+        widgetTimer = setTimeout(() => checkWidget(change), 250);
+        return;
+      }
+      seenWidgetChange = change;
+      if (!await request({op:"load"})) return;
+      render();
+      if (queuedReminder) followReminder();
+    }
+    window.diaryResume = change => {
+      checkWidget(change);
       refreshDate();
       five.refresh();
       $("#reminders")?.refreshPermissions();
@@ -809,6 +872,8 @@
       followReminder();
     };
     window.diaryBack = () => {
+      const warning = document.querySelector(".q6-dialog[open]");
+      if (warning) { warning.close("cancel"); return true; }
       if (!overlay.hidden && ready) dismiss();
       else if (state.annual) act("week");
       else return false;

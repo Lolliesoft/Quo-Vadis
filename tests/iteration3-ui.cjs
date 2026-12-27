@@ -106,12 +106,12 @@ async function check(browser) {
   await shot("menu");
   await page.locator('#sheet [data-action="sections"]').tap();
   await shot("sections");
-  await page.locator('input[data-section="0"]').tap();
+  await page.locator('input[data-section="2"]').tap();
   const prefs = () => page.evaluate(() => window.prefs);
-  assert.equal((await prefs()).portraitWeeks["2027-11-08"], 13);
+  assert.equal((await prefs()).portraitWeeks["2027-11-08"], 8);
   assert.equal((await prefs()).weeks["2027-11-08"], undefined);
-  await tap("glyph/1/1");
-  assert.equal((await prefs()).glyphs[1], 1);
+  await tap("glyph/3/1");
+  assert.equal((await prefs()).glyphs[3], 1);
   await close();
   await tap("themes");
   await tap("mode/Dark");

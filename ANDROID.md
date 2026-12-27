@@ -1,4 +1,4 @@
-# Quo Vadis for Android
+# PlanMyWeek for Android
 
 The Android app packages the paper layout, typefaces and calendar locally in .NET MAUI. `src/QuoVadis` contains the mobile project and `src/Diary.Core` handles the SQLite database. The app uses the [MAUI HybridWebView](https://learn.microsoft.com/en-us/dotnet/maui/user-interface/controls/hybridwebview) messaging adapter included in the .NET 11 runtime. The browser demo has separate sample data.
 
@@ -11,21 +11,21 @@ dotnet build src/QuoVadis/QuoVadis.csproj -f net11.0-android -c Release -p:Andro
 ./tools/Sign-Android.ps1
 ```
 
-The signing script creates `artifacts/QuoVadis-2027.apk` and verifies the signature. On its first run it generates a private signing identity under `%LOCALAPPDATA%\Lolliesoft\QuoVadis\Signing`. The password is protected by Windows for the current user. Keep that identity and Windows account available for future updates. Do not share the signing folder or check it into Git. The APK produced directly by the build may use a different development signature. Install the one from **artifacts**.
+The signing script creates `artifacts/PlanMyWeek-Personal.apk` and verifies the signature. On its first run it generates a private signing identity under `%LOCALAPPDATA%\Lolliesoft\QuoVadis\Signing`. The password is protected by Windows for the current user. Keep that identity and Windows account available for future updates. Do not share the signing folder or check it into Git. The APK produced directly by the build may use a different development signature. Install the one from **artifacts**.
 
 ## Install or update over USB
 
-For an existing installation on one phone, use `./tools/Update-Android.ps1` after signing. The updater checks the original install date, verifies the installed APK against the release, opens Quo Vadis and looks for the count-only first-load check in Android’s recent log. Repeating the command on the same build skips installation. The original check may have aged out of the log.
+For an existing installation on one phone, use `./tools/Update-Android.ps1` after signing. The updater checks the original install date, verifies the installed APK against the release, opens PlanMyWeek and looks for the count-only first-load check in Android’s recent log. Repeating the command on the same build skips installation. The original check may have aged out of the log.
 
-With the phone connected and authorized for USB debugging, the following installs the signed build on the single physical device. Select **Quo Vadis** in the app drawer to launch.
+With the phone connected and authorized for USB debugging, the following installs the signed build on the single physical device. Select **PlanMyWeek** in the app drawer to launch.
 
 ```powershell
-adb -d install -r artifacts/QuoVadis-2027.apk
+adb -d install -r artifacts/PlanMyWeek-Personal.apk
 ```
 
 Keep the same package ID and signing key for every update. If Android reports an incompatible signature, stop and check the signing identity. **Uninstalling the app or clearing its storage can erase your entries and private snapshots.**
 
-[Version 0.5.5 (build 12)](ITERATION-5.md) saves and verifies a private copy of the existing 0.4.0 diary before adding seven optional columns. Schema 5 retains the earlier recovery tables and keeps the previous safety copies. The new backup reader accepts earlier archives. A failed snapshot or mismatch stops the upgrade transaction. The app compares all entries, IDs, preferences, reminders and delivery records before committing. On first screen load, it makes a second private copy and checks the displayed data. The Android upgrade log contains counts only. Keep an independent backup outside the app as well.
+[Version 0.6.5 (build 13)](ITERATION-6.md) makes a verified private recovery copy before upgrading to schema 6. The transaction validates all records before and after moving old Phone and Email items into Notes. A failed snapshot or mismatch stops the upgrade. First load checks a second copy. Android logs counts only. Keep an independent backup outside the app.
 
 In portrait, Sunday appears only on **Fri–Sun**. Both tabs share the same weekly entries and scroll positions. Swipe vertically inside **To do** or **Notes** to scroll just that list. The **+** button adds an item, the checkbox marks it done and the text opens the editor. Tap the list title to see all items. Tap **Weekly lists** to collapse or expand the area. Rotation preserves the position of the shared schedule. Landscape and PDF keep the original Sunday strip.
 
@@ -33,7 +33,7 @@ In portrait, Sunday appears only on **Fri–Sun**. Both tabs share the same week
 
 Open **☰ → Backup & restore → Save backup** and choose a private location in Android's file picker. The JSON file includes all diary years, entries, repeats, carried items, imported events, reminder settings, vacations and appearance preferences. Anyone with access to the file can read it. There is no automatic cloud sync.
 
-**Restore from backup** checks the file and shows its entry count before asking for confirmation. **Restore replaces the whole diary and its settings.** Save a separate backup of your current diary first if you want to keep both versions. The app takes a private snapshot before replacing data in a transaction and recalculates future reminders. The backup size limit is 16 MiB.
+**Restore from backup** checks the file and shows its entry count before asking for confirmation. **Merge keeps local conflicts. Replace all replaces the whole diary and its settings.** Save a separate backup of your current diary first if you want to keep both versions. The app takes a private snapshot before replacing data in a transaction and recalculates future reminders. The backup size limit is 16 MiB.
 
 ## Encrypted automatic backups
 
@@ -59,11 +59,11 @@ Items expire 30 days after deletion. This history stays on the phone. A full bac
 
 ## Using the diary
 
-- Tap **Today** to open the week and page containing the highlighted date. The diary starts on Monday, 21 December 2026. Scroll the schedule vertically from 5 AM to midnight. Every day, including Sunday, has half-hour starts from 5 AM through 11:30 PM.
+- Tap **Today** to open the current week with today highlighted. The diary starts on Monday, 21 December 2026. Day view supports quarter-hour starts from 5 am through 11:45 pm.
 - Scrolling stops with midnight at the bottom. On a late start the diary fills the screen with the preceding hours. If you scroll to the end and then rotate the phone or collapse the weekly lists, midnight stays in view.
 - Tap a time to add an appointment. Change its date or time to reschedule, or choose a daily, weekly, monthly or yearly repeat. Tap a **Dominant** box to keep several items on the same day.
 - Open **Year** for the Anno-Planning spread. Use **☰ → Diary years** to revisit another year. Search the diary to find an entry across years.
-- Open **☰ → Weekly sections** or tap the sliders next to **Weekly lists**. Phone and Email start hidden in portrait unless the week has saved visibility settings. Turning a list back on reveals its saved items. Portrait choices are stored separately and leave the landscape and print layout intact. A Monday review temporarily reveals filled hidden lists for that week.
+- Open **☰ → Weekly sections** to choose To do, Notes or both. Both portrait tabs share the lists and scroll positions.
 - In **☰ → Themes & writing**, choose System, Light or Dark, a colour scheme, a cover and a typed or handwritten font. **☰ → About** shows the installed version, build and studio credit.
 
 ## Diary tools
@@ -72,7 +72,7 @@ Open **☰ → Diary tools** to use the following features.
 
 ### Carry forward
 
-Enable **Carry forward** and choose which unfinished Dominant, Phone, Email, To do and Notes items to include. Review the selection for the displayed week and confirm the move. Dominant items can go to the same weekday next week or to Monday. The originals stay marked in the old week. Completed and already carried items stay behind. Enabling the option never moves items automatically.
+Enable **Carry forward** and choose which unfinished Dominant, To do and Notes items to include. Review the selection for the displayed week and confirm the move. Dominant items can go to the same weekday next week or to Monday. The originals stay marked in the old week. Completed and already carried items stay behind. Enabling the option never moves items automatically.
 
 ### Holidays & vacation
 
@@ -92,11 +92,11 @@ Choose **This week** or **Anno-Planning**, then Letter or A4. Turn off **Include
 
 ### Android widgets
 
-Choose **Today**, **This week** or **Dominant**. Turn on privacy to show counts and hide entry text. These settings apply to all copies of the Quo Vadis widget. Add the widget from the app on supported launchers, or long-press a blank part of the home screen and select **Widgets → Quo Vadis**. Tap the widget to return to today. The diary refreshes widgets after changes and requests a 30-minute refresh interval from Android. Android can delay background updates.
+Choose **Today**, **This week**, **Dominant**, **To do** or **Upcoming**. Turn on privacy to show counts and hide entry text. These settings apply to all copies of the PlanMyWeek widget. Add the widget from the app on supported launchers, or long-press a blank part of the home screen and select **Widgets → PlanMyWeek**. Tap the widget to return to today. The diary refreshes widgets after changes and requests a 30-minute refresh interval from Android. Android can delay background updates.
 
 ## Fingerprint lock
 
-The lock starts off. On Android 11 or later, set a PIN, pattern or password in Android settings and enrol a fingerprint if you want to use one. Open **☰ → Fingerprint lock**, enable **Use fingerprint** and confirm in the [Android authentication prompt](https://developer.android.com/identity/sign-in/biometric-auth). Android accepts a strong biometric or the phone’s screen lock. Anyone who can authenticate with those methods can open the diary. Quo Vadis receives the result, never the fingerprint or PIN.
+The lock starts off. On Android 11 or later, set a PIN, pattern or password in Android settings and enrol a fingerprint if you want to use one. Open **☰ → Fingerprint lock**, enable **Use fingerprint** and confirm in the [Android authentication prompt](https://developer.android.com/identity/sign-in/biometric-auth). Android accepts a strong biometric or the phone’s screen lock. Anyone who can authenticate with those methods can open the diary. PlanMyWeek receives the result, never the fingerprint or PIN.
 
 Choose **Immediately**, **After 1 minute** (default), **After 5 minutes** or **After 15 minutes**. Leaving the app covers the page straight away. A quick return within the selected delay reveals the same page and draft. After the delay, a cold start or **Lock diary now**, tap **Unlock diary** or **Use phone screen lock**. A reminder or widget tap waits for authentication before opening the requested page. If you remove the phone’s screen lock, set one up again in Android settings to regain access.
 

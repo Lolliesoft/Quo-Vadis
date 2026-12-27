@@ -80,7 +80,7 @@ public partial class MainActivity
                 case "email" when Regex.IsMatch(value, @"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"):
                     StartActivity(new PhoneIntent(PhoneIntent.ActionSendto, PhoneUri.FromParts("mailto", value, null)));
                     return ok;
-                case "map" when value.Length is > 0 and <= 240:
+                case "map" when value.Length is > 0 and <= 300:
                     StartActivity(new PhoneIntent(PhoneIntent.ActionView, PhoneUri.Parse("geo:0,0?q=" + PhoneUri.Encode(value))));
                     return ok;
                 case "delay":

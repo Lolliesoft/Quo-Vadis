@@ -29,8 +29,20 @@ Check(NoticePlan.Delay(dst, east, -1, 150) ==
     new DateTimeOffset(2027, 3, 14, 3, 0, 0, TimeSpan.FromHours(-4)), "Skip missing hour");
 Check(NoticePlan.Date("2027-11/month") == new DateOnly(2027, 11, 1), "Monthly item");
 Check(NoticePlan.Date("2027-11-08/priority") == monday, "Daily items");
-Check(NoticePlan.Date("2027-11-08/23:30") == monday, "Last appointment");
+Check(NoticePlan.Date("2027-11-08/23:30") == monday, "Existing half-hour appointment");
+Check(NoticePlan.Date("2027-11-08/23:45") == monday, "Last quarter-hour appointment");
+Check(NoticePlan.Date("2027-11-08/alert239-0515-30") == monday, "Custom reminder date");
+Check(NoticePlan.AlertSlot("2027-11-08/alert239-0515-30") == ("2027-11-08/05:15", "239"), "Correct custom reminder target");
+Check(!NoticePlan.IsDominant("2027-11-08/alert239-2415-30"), "No next-day clock");
+Check(!NoticePlan.IsDominant("2027-11-08/alert239-0517-30"), "Reject non-quarter alert");
+Check(!NoticePlan.IsDominant("2027-11-08/alert239-0515-10081"), "Reject malformed alert lead");
+Check(NoticePlan.IsQuiet(1320, 1320, 420), "Quiet at the start of an overnight window");
+Check(NoticePlan.IsQuiet(0, 1320, 420), "Still quiet at midnight");
+Check(!NoticePlan.IsQuiet(420, 1320, 420), "Normal sound at the end of a quiet window");
+Check(!NoticePlan.IsQuiet(540, 1320, 420), "Normal morning reminder");
+Check(NoticePlan.IsQuiet(730, 720, 780), "Daytime quiet period");
+Check(!NoticePlan.IsQuiet(720, 720, 720), "Equal times leave sound alone");
 foreach (var key in new[] { "test", "2027-11-08/event5", "2027-11-08/note0", "2027-11-08/review",
     "2027-11-08/24:00", "2027-11-08/04:30", "2027-11-08/12:01", "2027-02-29/priority" })
     Check(!NoticePlan.IsDominant(key), "Not eligible for a reminder action: " + key);
-Console.WriteLine("Passed weekly review, local-time snoozes, DST and reminder action targets.");
+Console.WriteLine("Passed weekly review, local-time snoozes, DST, quiet windows and reminder action targets.");

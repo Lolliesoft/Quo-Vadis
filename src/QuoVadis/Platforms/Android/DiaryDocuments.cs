@@ -3,6 +3,9 @@ using Android.Content;
 using Android.Content.PM;
 using Android.OS;
 using Android.Print;
+using Diary.Core;
+using Microsoft.Maui.ApplicationModel.DataTransfer;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Uri = Android.Net.Uri;
 using PermissionsResult = Android.Content.PM.Permission;
@@ -17,7 +20,7 @@ public partial class MainActivity
     private TaskCompletionSource<Uri?>? pendingDocument;
     private TaskCompletionSource<bool>? calendarAccess;
 
-    internal async Task<Uri?> PickDocumentAsync(bool save, bool calendar)
+    internal async Task<Uri?> PickDocumentAsync(bool save, bool calendar, string? name = null, string? mime = null)
     {
         if (pendingDocument != null) throw new InvalidOperationException("A picker is already open.");
         pendingDocument = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -27,8 +30,8 @@ public partial class MainActivity
             request.AddCategory(Intent.CategoryOpenable);
             if (save)
             {
-                request.SetType("application/json");
-                request.PutExtra(Intent.ExtraTitle, $"Quo-Vadis-{DateTime.Now:yyyy-MM-dd-HHmmss}.json");
+                request.SetType(mime ?? "application/json");
+                request.PutExtra(Intent.ExtraTitle, name ?? $"PlanMyWeek-{DateTime.Now:yyyy-MM-dd-HHmmss}.json");
             }
             else
             {
@@ -112,10 +115,62 @@ public sealed partial class DiaryPage
                 return await MainThread.InvokeOnMainThreadAsync(() => PrintDiaryAsync(
                     request.TryGetProperty("size", out var size) && size.GetString() == "A4"));
 
-            if (op == "pinWidget")
+            if (op == "calendarExport")
             {
-                bool pinned = await MainThread.InvokeOnMainThreadAsync(DiaryWidget.Pin);
-                return pinned ? Success : Failed("Long-press your home screen, choose Widgets, then add Quo Vadis.");
+                int year = request.GetProperty("year").GetInt32();
+                var content = await Task.Run(() => store.ExportAppointments(year));
+                using var target = await MainThread.InvokeOnMainThreadAsync(() =>
+                    Current.PickDocumentAsync(true, false, $"PlanMyWeek-{year}.ics", "text/calendar"));
+                if (target == null) return Failed("Export cancelled.");
+                try { await Task.Run(() => WriteDocument(target, content)); }
+                finally { CryptographicOperations.ZeroMemory(content); }
+                return Success;
+            }
+
+            if (op == "cloudCopy")
+            {
+                var key = await BackupPlan.ReadKeyAsync();
+                try
+                {
+                    if (key == null)
+                    {
+                        var password = await MainThread.InvokeOnMainThreadAsync(() => Current.BackupPromptAsync(setup: true));
+                        key = await Task.Run(() => ProtectedBackup.CreateKey(password));
+                    }
+                    var content = await Task.Run(() =>
+                    {
+                        var archive = store.ExportBackup();
+                        try
+                        {
+                            store.InspectBackup(archive);
+                            return ProtectedBackup.Protect(archive, key);
+                        }
+                        finally { CryptographicOperations.ZeroMemory(archive); }
+                    });
+                    var name = $"PlanMyWeek-{DateTime.Now:yyyy-MM-dd-HHmmss}.qvb";
+                    if (request.TryGetProperty("share", out var share) && share.GetBoolean())
+                    {
+                        // Share only ciphertext. The user explicitly picks the receiving app.
+                        string dir = System.IO.Path.Combine(FileSystem.CacheDirectory, "encrypted-exports");
+                        Directory.CreateDirectory(dir);
+                        foreach (var path in Directory.EnumerateFiles(dir, "PlanMyWeek-*.qvb"))
+                            if (File.GetLastWriteTimeUtc(path) < DateTime.UtcNow.AddDays(-1)) File.Delete(path);
+                        var pathToCopy = System.IO.Path.Combine(dir, name);
+                        await File.WriteAllBytesAsync(pathToCopy, content);
+                        await MainThread.InvokeOnMainThreadAsync(() => Share.Default.RequestAsync(new ShareFileRequest
+                        {
+                            Title = "Save encrypted diary to your cloud drive",
+                            File = new ShareFile(pathToCopy, "application/octet-stream")
+                        }));
+                        return Success;
+                    }
+                    using var target = await MainThread.InvokeOnMainThreadAsync(() =>
+                        Current.PickDocumentAsync(true, false, name, "application/octet-stream"));
+                    if (target == null) return Failed("Backup cancelled.");
+                    await Task.Run(() => WriteDocument(target, content));
+                    return Success;
+                }
+                finally { if (key != null) CryptographicOperations.ZeroMemory(key); }
             }
 
             if (op == "calendar")
@@ -156,11 +211,8 @@ public sealed partial class DiaryPage
             using var uri = await MainThread.InvokeOnMainThreadAsync(() => Current.PickDocumentAsync(false, false));
             if (uri == null) return Failed("Restore cancelled.");
             byte[] restore = await Task.Run(() => ReadFile(uri, 16 * 1024 * 1024));
-            int count = await Task.Run(() => store.InspectBackup(restore));
-            await MainThread.InvokeOnMainThreadAsync(() =>
-                Current.BackupPromptAsync(confirmation: $"This backup contains {count} entries. Restoring replaces the current diary and settings. " +
-                    "Back up your current diary first if you need a separate copy."));
-            await Task.Run(() => AndroidReminders.Current.Restore(restore));
+            try { await ReviewBackupAsync(restore); }
+            finally { CryptographicOperations.ZeroMemory(restore); }
             return Success;
         }
         catch (System.OperationCanceledException) { return Failed("Cancelled. Your diary is unchanged."); }
@@ -171,12 +223,21 @@ public sealed partial class DiaryPage
             return Failed(op switch
             {
                 "calendar" => "Couldn’t read this calendar. Check the date range, calendar access or .ics format (maximum 4 MB).",
-                "restore" => "Couldn’t restore the file. Choose a valid Quo Vadis JSON backup (maximum 16 MB).",
+                "restore" => "Couldn’t restore the file. Compare again with a valid diary JSON backup (maximum 16 MB).",
+                "calendarExport" => "Couldn’t save your calendar. Try another location.",
+                "cloudCopy" => "Couldn’t save the encrypted backup. Check the password and your storage provider.",
                 "backup" => "Couldn’t save your backup. Check storage and try another location.",
                 "print" => "Couldn’t open Android printing. Check the print service and try again.",
-                _ => "Long-press your home screen, choose Widgets, then add Quo Vadis."
+                _ => "Long-press your home screen, choose Widgets, then add PlanMyWeek."
             });
         }
+    }
+
+    private static void WriteDocument(Uri target, byte[] bytes)
+    {
+        using var output = Resolver.OpenOutputStream(target, "w") ?? throw new IOException();
+        output.Write(bytes);
+        output.Flush();
     }
 
     private async Task<string> PrintDiaryAsync(bool a4)
@@ -185,7 +246,7 @@ public sealed partial class DiaryPage
             Current.GetSystemService(Context.PrintService) is not PrintManager manager)
             return Failed("Printing is unavailable. Please reopen your diary and try again.");
 
-        var title = $"Quo Vadis {DateTime.Now:yyyy-MM-dd}";
+        var title = $"PlanMyWeek {DateTime.Now:yyyy-MM-dd}";
         using var inner = web.CreatePrintDocumentAdapter(title);
         using var adapter = new DiaryPrintAdapter(inner!);
         using var builder = new PrintAttributes.Builder();

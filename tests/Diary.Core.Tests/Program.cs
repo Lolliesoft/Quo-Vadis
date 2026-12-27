@@ -96,7 +96,7 @@ try
 
     var before = Load();
     foreach (var key in new[] { "2026-12/month", "2027-13/month", "2027-02-29/priority", "2027-11-09/note0",
-        "2027-11-08/note4", "2027-11-10/24:00", "2027-11-10/08:15", "2027-11-14/04:30", "2100-01-04/priority" })
+        "2027-11-08/note4", "2027-11-10/24:00", "2027-11-10/08:17", "2027-11-14/04:30", "2100-01-04/priority" })
         Send(new { op = "save", key, text = "Bad date or slot" }, false);
     Send(new { op = "save", key = timed, text = "  " }, false);
     Send(new { op = "save", key = timed, text = new string('x', 81) }, false);
@@ -114,7 +114,7 @@ try
 finally
 {
     File.Delete(path);
-    File.Delete(path + ".before-0.5.5.json");
+    File.Delete(path + ".before-0.6.5.json");
 }
 
 ReminderTests.Run();
@@ -124,3 +124,5 @@ ProtectedBackupTests.Run();
 LockTests.Run();
 BackupHealthTests.Run();
 FiveTests.Run();
+SixTests.Run();
+RefillTests.Run();

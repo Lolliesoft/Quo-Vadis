@@ -20,7 +20,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     const id = key(state.start);
     state.reviewWeek = null;
     if (state.portrait) settings.portraitWeeks[id] = mask;
-    else if (mask === 15) delete settings.weeks[id];
+    else if (mask === 12) delete settings.weeks[id];
     else settings.weeks[id] = mask;
   }
   const isVacation = (day) => decor.isVacation(day, settings);
@@ -67,6 +67,8 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     ["Dancing Script", "QVDance", 0.92],
     ["Sans serif", "Arial, sans-serif", 0.76],
     ["Serif", "Georgia, serif", 0.8],
+    ["Kalam", "Kalam", 0.9],
+    ["Architects Daughter", "ArchitectsDaughter", 0.88],
   ];
   const settings = { mode: "System", scheme: 0, pen: 3, cover: 5, open: true, glyphs: [1, 2, 0, 0], weeks: {} };
   Object.assign(settings, {
@@ -79,20 +81,24 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     portraitHolidayTint: 1,
     portraitWeeks: {},
     vacationTint: 1,
-    breaks: [], reviewTime: "off", showNow: true, bookmark: "",
+    breaks: [], reviewTime: "off", showNow: true, bookmark: "", overlapWarning: true, countdowns: true,
   });
   DiaryWriting.load(settings, {});
+  DiaryRefill.load(settings, {});
+  Notebook6.load(settings, {});
   function loadPrefs(s) {
     const v = s;
     if (!v) return;
     DiaryWriting.load(settings, v);
+    DiaryRefill.load(settings, v);
+    Notebook6.load(settings, v);
     if (["off", "sun18", "sun20", "mon07"].includes(v.reviewTime)) settings.reviewTime = v.reviewTime;
     if (typeof v.showNow === "boolean") settings.showNow = v.showNow;
     if (typeof v.bookmark === "string" && /^\d{4}-\d\d-\d\d\/[01]$/.test(v.bookmark) &&
         validDate(v.bookmark.slice(0,10))) settings.bookmark = v.bookmark;
-    for (const k of ["forward", "widgetPrivate", "colorHolidays"])
+    for (const k of ["forward", "widgetPrivate", "colorHolidays", "overlapWarning", "countdowns"])
       if (typeof v[k] === "boolean") settings[k] = v[k];
-    if (["Today", "This week", "Dominant"].includes(v.widget)) settings.widget = v.widget;
+    Mobile6.load(settings, v);
     for (const k of ["holidayTint", "portraitHolidayTint", "vacationTint"])
       if ([0, 1, 2, 3].includes(v[k])) settings[k] = v[k];
     if (
@@ -148,6 +154,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     for (const [k, v] of Object.entries(vars)) phone.style.setProperty("--q-" + k, v);
     applyTints();
     DiaryWriting.apply(settings, pen[2]);
+    Notebook6.style(settings,phone);
   }
   const paths = {
     sections:
@@ -211,7 +218,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   const primary = (a, t, c = "") => btn(a, t, "q-primary " + c);
   const entryRow = (a, n, t, sub = "") =>
     btn(a, icon(n) + "<span>" + esc(t) + (sub ? subtitle(esc(sub)) : "") + "</span>" + icon("next"), "q-row");
-  const book = () => '<div class="q-book"><small>Quo Vadis</small><strong>2027</strong><i></i></div>';
+  const book = () => Notebook6.book(settings,state.year);
   function range(start) {
     const end = D.add(start, 6);
     return (
@@ -247,11 +254,11 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     );
   }
   function themes() {
-    const samples = ["Meet at the lake", "Call Mum", "Lunch with Anna", "Return books", "Book train"];
+    const samples = ["Meet at the lake", "Call Mum", "Lunch with Anna", "Return books", "Book train", "Tennis at six", "Take a walk"];
     const penRows = fonts
       .map(
         ([n, f, size], i) =>
-          (i === 3 ? "<h3>Typing</h3>" : "") +
+          (i === 3 ? "<h3>Typing</h3>" : i === 5 ? "<h3>More handwriting</h3>" : "") +
           btn(
             "pen/" + i,
             "<span>" +
@@ -288,13 +295,13 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       ["Colours", "Writing", "Cover"].map((n) => btn("tab/" + n, n, "", "", tab === n)).join("") +
       "</div>" +
       (tab === "Colours"
-        ? choices(true)
+        ? choices(true) + entryRow("paperOptions", "style", "Paper & sound", "Finish, colour and sound effects")
         : tab === "Writing"
         ? DiaryWriting.controls(settings,btn,icon) + '<div class="q-group"><h3>Handwriting</h3>' +
           penRows +
           "</div>" +
           subtitle("Only your entries change. The printed dates and hours stay the same.")
-        : book() + choices(false) + DiaryWriting.cover(settings,btn)) +
+        : book() + entryRow("paperOptions", "style", "Embossing & ribbons", "Personalise this cover") + choices(false) + DiaryWriting.cover(settings,btn)) +
       primary("return", "Back to diary", "q-end") +
       "</div>"
     );
@@ -304,18 +311,20 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       year: buildYear,
       version,
       build,
-    } = window.DiaryBuild || { year: 2026, version: "0.5.5", build: "12" };
-    const logo = '<img class="q-studio-logo" alt="Chunky Corduroy Studios" src="studio.webp">';
+    } = window.DiaryBuild || { year: 2026, version: "0.6.5", build: "13" };
+    const studioPath=document.querySelector('script[src="bridge.js"]')?"":"src/QuoVadis/Resources/Raw/wwwroot/";
+    const logo = '<img class="q-studio-logo" alt="Chunky Corduroy Studios" src="'+studioPath+'studio.webp">';
     return (
       '<div class="q-inner q-about">' +
-      '<div class="q-product"><span class="q-applogo">' +
-      icon("week") +
-      "</span><div><h1>Quo Vadis</h1>" +
+      '<div class="q-product"><span class="q-applogo s6-logo">' +
+      Notebook6.mark(settings) +
+      "</span><div><h1>PlanMyWeek</h1>" +
       subtitle("Android · v" + version + " · Build " + build) +
       "</div></div>" +
       '<div class="q-bookarea">' +
-      book() +
+      btn("previewCover", book(), "s6-zoom", "Enlarge this cover") +
       "</div>" +
+      entryRow("personalInfo", "info", "Personal edition", "Permanently unlocked · Privacy & credits") +
       entryRow("safe/historyAbout", "archive", "Version history", "What’s new") +
       entryRow("safe/replay", "week", "Replay guided tour") +
       '<div class="q-studio">' +
@@ -358,7 +367,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     attrs +
     "></label>";
   function slots(day) {
-    return Array.from({ length: 38 }, (_, i) => P.time(10 + i));
+    return Planning6.times();
   }
   function validDate(d) {
     return /^\d{4}-\d\d-\d\d$/.test(d) && Number.isFinite(+date(d)) && key(date(d)) === d;
@@ -368,6 +377,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       sizes = sectionSizes(start);
     const rowsHtml = P.categories
       .map((title, i) => {
+        if (i < 2) return "";
         const b = sizes.find((v) => v.i === i),
           n = rows(key(start) + "/note" + i).length;
         const saved = n + " " + (n === 1 ? "item" : "items");
@@ -415,9 +425,9 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       sub +
       "</h3>" +
       '<div class="q-summary"><h3 aria-live="polite">' +
-      (sizes.length === 4 ? "All sections visible" : sizes.length + " of 4 visible") +
+      (sizes.length === 2 ? "All sections visible" : sizes.length + " of 2 visible") +
       "</h3>" +
-      (sizes.length === 4 ? "" : btn("showAll", "Show all", "q-textact")) +
+      (sizes.length === 2 ? "" : btn("showAll", "Show all", "q-textact")) +
       "</div>" +
       '<div class="q-setting-rows">' +
       rowsHtml +
@@ -446,7 +456,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     holiday: "Holidays & vacation",
     calendar: "Calendar import",
     pdf: "Export to PDF",
-    widgets: "Android widgets",
+    widgets: "Home screen & alerts",
     forward: "Carry forward",
     review: "Review items",
     carried: "Carry forward",
@@ -491,7 +501,8 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       ) +
       entryRow("holiday", "vacation", "Holidays & vacation", "Choose colours and mark time off") +
       entryRow("calendar", "importCal", "Calendar import", "Phone calendar or .ics file") +
-      entryRow("pdf", "pdf", "Export to PDF", "Weekly spread or Anno-Planning") +
+      entryRow("pdf", "pdf", "Export to PDF", "One week, Anno-Planning or the full year") +
+      entryRow("refill/calendar", "year", "Export appointments", state.year+" calendar file (.ics)") +
       "</div>" +
       primary("hideTools", "Back to diary", "q-end") +
       "</div>"
@@ -621,6 +632,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       items = allCandidates(),
       on = settings.forward;
     const choices = groupNames.map((title, i) => {
+      if (i === 1 || i === 2) return "";
       const n = items.filter((r) => r.cat === i).length;
       const hidden = i && !(visibleMask(start) & (1 << (i - 1)));
       const caption = n + " open" + (hidden ? " · Section hidden" : "");
@@ -739,7 +751,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   }
 
   function diaryWidgetPreview(large) {
-    const mode = ["Today", "This week", "Dominant"].includes(settings.widget) ? settings.widget : "Today";
+    const mode = Mobile6.modes.includes(settings.widget) ? settings.widget : "Today";
     const hidden = !!settings.widgetPrivate,
       mon = D.monday(today),
       day = key(today);
@@ -755,7 +767,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     const starred = active.filter((a) => a.entry.priority);
     const count = (n, s) => n + " " + s + (n === 1 ? "" : "s");
     const label =
-      mode === "This week"
+      mode === "This week" || mode === "To do"
         ? range(mon)
         : P.name(today).slice(0, 3) + " " + today.getUTCDate() + " " + short(today);
     const status =
@@ -785,7 +797,16 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     const open = priorities.length + starred.length;
     let body = "",
       foot = "";
-    if (mode === "This week") {
+    if (mode === "To do" || mode === "Upcoming") {
+      const todo = mode === "To do";
+      const visible = todo ? rows(key(mon) + "/note2").filter(r => !r.done && !r.carried) :
+        Mobile6.upcoming(rows, settings);
+      const lines = visible.slice(0, large ? 2 : 1).map(r =>
+        todo ? line(r) : '<span class="q6-next">' + r.date + ' · ' + r.time + '  ' + esc(r.entry.text) + '</span>');
+      body = '<span class="q-aw-agenda">' + (hidden ? "Details hidden" : lines.join("") ||
+        (todo ? "No open To do items" : "No upcoming appointments")) + '</span>';
+      foot = todo ? count(visible.length, "open item") : count(visible.length, "appointment");
+    } else if (mode === "This week") {
       const days = Array.from({ length: 7 }, (_, i) => D.add(mon, i));
       let events = 0,
         items = 0;
@@ -854,7 +875,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       body +
       '<span class="q-aw-foot"><span>' +
       foot +
-      '</span><span class="q-aw-brand">Quo Vadis</span></span></span>';
+      '</span><span class="q-aw-brand">PlanMyWeek</span></span></span>';
     return btn(
       "widgets", sheet, "q-aw-wall", "Choose an Android widget, currently " + mode
     );
@@ -862,7 +883,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
 
   function widgetsPage() {
     const mode = settings.widget || "Today";
-    const choices = ["Today", "This week", "Dominant"]
+    const choices = Mobile6.modes
       .map((n) => btn("widget/" + n, n, "", "", mode === n))
       .join("");
     const privacy = btn(
@@ -875,7 +896,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       !!settings.widgetPrivate
     );
     return (
-      '<div class="q-aw-settings"><div class="q-segments" role="group" aria-label="Widget style">' +
+      '<div class="q-aw-settings"><div class="q-segments q6-widget-modes" role="group" aria-label="Widget style">' +
       choices +
       "</div>" +
       '<div class="q-aw-demo">' +
@@ -883,9 +904,11 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       "</div>" +
       '<div class="q-aw-tip">' +
       icon("info") +
-      "<span>Tap the date to open today. Use Quick add or the microphone to draft an entry, then tap Save.</span></div>" +
+      (mode === "To do" ? "<span>Tap a task on the home screen to check it off. With fingerprint lock on, open the diary to finish it.</span>" :
+        "<span>Use Quick add or the microphone to draft an entry. Add separate To do, Dominant and Upcoming widgets to keep them side by side.</span>") + "</div>" +
       privacy +
       primary("pinWidget", "Add to home screen", "q-end") +
+      Mobile6.controls(settings, btn, subtitle) +
       btn("tools", "Done", "q-textact") +
       "</div>"
     );
@@ -898,7 +921,15 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       .sort((a, b) => Number(a.id) - Number(b.id));
     indexed.clear();
   }
+  // Keep original IDs, source keys and repeat histories intact, including old backups.
   function rows(k) {
+    if (k.endsWith("/note3")) {
+      const prefix = k.slice(0, -1);
+      return Planning6.ordered([...sourceRows(k), ...sourceRows(prefix + "0"), ...sourceRows(prefix + "1")]);
+    }
+    return Planning6.ordered(sourceRows(k));
+  }
+  function sourceRows(k) {
     const actual = items.get(k) || [];
     const [day, slot] = k.split("/");
     if (!series.length || slot === "month" || (actual.length && slot?.includes(":"))) return actual;
@@ -906,17 +937,11 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     const d = date(day);
     const found = series.filter((r) => {
       const start = r.key.slice(0, 10);
-      if (!r.key.endsWith("/" + slot) || start >= day || r.skip?.includes(day)) return false;
-      return (
-        r.repeat === "Daily" ||
-        (r.repeat === "Fortnightly" && (d - date(start)) % 1209600000 === 0) ||
-        (r.repeat === "Weekly" && (d - date(start)) % 604800000 === 0) ||
-        (r.repeat === "Monthly" && day.slice(8) === start.slice(8)) ||
-        (r.repeat === "Yearly" && day.slice(5) === start.slice(5))
-      );
+      return r.key.endsWith("/" + slot) && start < day && Planning6.occurs(r, day, d);
     });
     const result = actual.concat((slot.includes(":") ? found.slice(0,1) : found).map(r => ({
-      ...r, key:k, seriesId:r.id, id:undefined, repeat:null, skip:null, done:false, carried:false, carriedTo:null
+      ...r, key:k, seriesId:r.id, id:undefined, repeat:null, skip:null, done:false, carried:false, carriedTo:null,
+      detail:r.detail && {...r.detail, until:null, waiting:null, follow:null, trail:null}
     })));
     indexed.set(k, result);
     return result;
@@ -961,21 +986,31 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     ...api, menu, settings, recordTitle, icon, btn, book, primary, entryRow, toolButton, toolSwitch, about: () => show("about"),
   });
   const find = DiarySearch({...api,settings,recordTitle,rows,icon,btn,navigate,openYear,menu,range,entryRow,primary});
+  const refill = DiaryRefill.attach({...api,settings,menu,entryRow,covers,primary,btn,show,persist,hydrate,navigate,openYear});
   function menu() {
     updatePage();
     const rowsHtml = [
       ["quickAdd", "pen", "Quick add", "Type or dictate an entry"],
       ["weeklyReview", "done", "Weekly review", "Carry, complete or leave unfinished items"],
       ["dayView", "today", "Day view", "Appointments and Dominant items"],
+      ["drafts", "pen", "Unfinished drafts", "Resume a draft after an interruption"],
+      ["notebook", "week", "Notebook", "Pages, sketches, shopping lists and templates"],
+      ["scratch", "pen", "Weekly scratchpad", "A page for this week"],
+      ["journal", "today", "Daily journal", "Memories, accomplishments and reflections"],
+      ["waiting", "clock", "Waiting for", "Follow-ups and elapsed days"],
+      ["countdowns", "year", "Countdowns", "Important dates"],
       ["events", "year", "Dates & events", "Birthdays, anniversaries and multi-day plans"],
       ["bookmark", "week", "Bookmark ribbon", settings.bookmark ? "Week of " + settings.bookmark.slice(0,10) : "Mark this page"],
       ["routine", "archive", "Copy weekly routine", "Choose entries and a destination week"],
       ["tools", "toolbox", "Diary tools", "Import, PDF, widgets and planning"],
       ["sections", "sections", "Weekly sections", "Visibility and icons"],
       ["themes", "style", "Themes & writing", palettes[settings.scheme][0] + " · " + fonts[settings.pen][0]],
+      ["paperOptions", "style", "Paper, embossing & sound"],
       ["cover", "week", "Leather cover", covers[settings.cover][0]],
       ["reminders", "bell", "Reminders", "Dominant and Monday review"],
+      ["widgets", "widgets", "Home screen & alerts", "Widgets, sound and quiet hours"],
       ["years", "archive", "Diary years", "Anno-Planning and archives"],
+      ["refill", "moveNext", "Year-end refill", "Preview a new diary or reopen an archive"],
       ["safe/auto", "backup", "Automatic backups", "Schedule and backup history"],
       ["safe/health", "done", "Backup health", "Alerts and verification"],
       ["safe/tour", "week", "Guided tour"],
@@ -985,10 +1020,10 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     ]
       .map(([a, i, t, s]) => entryRow(a, i, t, s))
       .join("");
-    const { version, build } = window.DiaryBuild || { version: "0.5.5", build: "12" };
+    const { version, build } = window.DiaryBuild || { version: "0.6.5", build: "13" };
     panel(
       "menu",
-      "Quo Vadis",
+      "PlanMyWeek",
       '<div class="q-diary-menu">' +
         (!state.portrait
           ? entryRow("today", "today", "Today") + entryRow("search", "search", "Search diary")
@@ -1082,10 +1117,10 @@ globalThis.DiaryUI = function createDiaryUI(api) {
         "annual/" + i,
         "year",
         String(i),
-        i === 2026
+        DiaryRefill.isArchived(settings,i) ? "Archived · Read-only" : i === 2026
           ? "From 21 December"
           : i < today.getUTCFullYear()
-          ? "Archive"
+          ? "Previous diary"
           : i === today.getUTCFullYear()
           ? "Current year"
           : ""
@@ -1109,7 +1144,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   }
   function allCandidates() {
     const items = [];
-    for (let i = 0; i < 5; i++)
+    for (const i of [0, 3, 4])
       for (let n = 0; n < (i === 0 ? 7 : 1); n++) {
         const d = D.add(state.start, n);
         const k = key(d) + "/" + (i === 0 ? "priority" : "note" + (i - 1));
@@ -1151,7 +1186,8 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     return (
       '<div class="q-inner">' +
       entryRow("safe/auto", "lock", "Automatic backups", "Encrypted copies and backup history") +
-      entryRow("safe/open", "folder", "Open encrypted backup", "Restore a .qvb file with your backup password") +
+      entryRow("refill/cloud", "backup", "Encrypted cloud copy", "Google Drive, OneDrive or local storage") +
+      entryRow("safe/open", "folder", "Open encrypted backup", "Compare, merge or replace from a .qvb file") +
       entryRow("safe/bin", "bin", "Recently deleted", "Restore individual items") +
       "<h3>Manual JSON file</h3>" +
       "<p>Includes all years, appointments, lists, reminders, carried items, repeats, imported events, vacations, appearance and widget preferences.</p>" +
@@ -1162,8 +1198,8 @@ globalThis.DiaryUI = function createDiaryUI(api) {
           " original entries. A recovery copy stays in the app.</p>"
         : "") +
       primary("exportData", "Save backup") +
-      btn("restoreData", "Restore from backup", "q-secondary") +
-      "<p>Restore asks before replacing entries and keeps a private copy of the previous diary. Future reminders are recalculated.</p>" +
+      btn("restoreData", "Compare & restore JSON", "q-secondary") +
+      "<p>Merge adds missing entries and notebook pages. Conflicts stay as they are on this phone. Replace all requires a second confirmation. A private safety copy is saved before either change.</p>" +
       '<p class="result" role="status"></p></div>'
     );
   }
@@ -1304,7 +1340,9 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       '<div class="q-inner qt-print"><div class="q-segments">' +
       opts("period", "Week", "This week") +
       opts("period", "Year", "Anno-Planning") +
+      opts("period", "Full", "Full year") +
       "</div>" +
+      (printing.period==="Full" ? "<p>"+state.year+" · Anno-Planning followed by each weekly spread. The first and last spreads include adjacent diary days. The preview shows the opening page.</p>" : "")+
       '<div id="pdf-preview"></div><div class="q-segments">' +
       opts("size", "Letter") +
       opts("size", "A4") +
@@ -1317,13 +1355,17 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       ) +
       "<p>Uses the landscape sections and a light paper background. In Android’s print screen, choose Save as PDF and landscape orientation.</p>" +
       primary("print", "Print or save PDF") +
+      '<p class="yr6-progress" role="status"></p>'+
       "</div>"
     );
   }
-  async function drawPrint(host) {
-    const annual = printing.period === "Year",
-      year = state.year;
-    const printState = { ...state, h: 1170, pdf: true, portrait: true, annual, year };
+  async function drawPrint(host, start = state.start, annual = printing.period !== "Week") {
+    const year = state.year;
+    const printState = { ...state, start, h: 1170, pdf: true, portrait: true, annual, year };
+    if (annual && printing.entries) {
+      printState.days = new Set(state.days);
+      markRepeats(printState.days,year);
+    }
     if (!printing.entries) {
       Object.assign(printState, {
         rows: () => [], eventsFor: () => [],
@@ -1335,39 +1377,59 @@ globalThis.DiaryUI = function createDiaryUI(api) {
         settings: { ...settings, breaks: [] },
       });
     }
+    const end = D.add(start, 6);
+    const dates = start.getUTCFullYear()===end.getUTCFullYear()
+      ? range(start)+" "+end.getUTCFullYear()
+      : toolDate(start)+" – "+toolDate(end);
     const caption = annual
       ? "Anno-Planning · " + year
-      : "Week " +
-        D.week(state.start) +
-        " · " +
-        range(state.start) +
-        " " +
-        D.add(state.start, 3).getUTCFullYear();
-    host.innerHTML =
+      : "Week " + D.week(start) + " · " + dates;
+    host.insertAdjacentHTML("beforeend",
       '<div class="print-page ' +
       printing.size +
-      '"><div class="print-caption"><strong>QUO VADIS</strong><span>' +
+      '"><div class="print-caption"><strong>PlanMyWeek</strong><span>' +
       caption +
       "</span></div>" +
       '<div class="spread">' +
       P.page(printState, 0) +
       P.page(printState, 1) +
-      "</div></div>";
-    host.querySelectorAll(".hit,.corner").forEach((e) => e.remove());
-    await decor.fit(host);
+      "</div></div>");
+    const page=host.lastElementChild;
+    page.querySelectorAll(".hit,.corner").forEach((e) => e.remove());
+    if (host.id !== "print-pages") await decor.fit(page);
   }
   async function printDiary() {
+    if (document.getElementById("print-pages")) return;
     const host = document.createElement("div");
     host.id = "print-pages";
     document.body.appendChild(host);
     const format = document.createElement("style");
     format.textContent = "@media print{@page{size:" + printing.size + " landscape;margin:0}}";
     document.head.appendChild(format);
+    const progress=$(".yr6-progress");
+    sheet.inert=true;
     try {
       await drawPrint(host);
+      if (printing.period==="Full") {
+        const begin=D.monday(D.date(state.year,0,1)), end=D.date(state.year+1,0,1);
+        for(let d=begin<first?first:begin;d<end;d=D.add(d,7)){
+          if(!progress?.isConnected)return;
+          if(host.childElementCount%4===1) {
+            progress.textContent="Preparing week "+host.childElementCount+"…";
+            await new Promise(resolve=>setTimeout(resolve,0));
+          }
+          state.indexEvents?.(d);
+          await drawPrint(host,d,false);
+        }
+      }
+      if(progress)progress.textContent="Ready to print · "+host.childElementCount+" pages";
+      await decor.fit(host);
       await document.fonts.ready;
       await request({ op: "print", size: printing.size }, false);
     } finally {
+      sheet.inert=false;
+      if(progress)progress.textContent="";
+      state.indexEvents?.();
       host.remove();
       format.remove();
     }
@@ -1378,6 +1440,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     "widget",
     "widgetOpen",
     "widgetPrivate",
+    "alert6",
     "pinWidget",
     "calendar",
     "calSource",
@@ -1456,7 +1519,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       return persist();
     }
     if (cmd === "showAll") {
-      setVisibleMask(15);
+      setVisibleMask(12);
       state.listsCollapsed = false;
       return persist("sections");
     }
@@ -1491,6 +1554,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       draftBreak = null;
       return persist();
     }
+    if (cmd === "alert6") return Mobile6.change(v, settings, request, persist);
     if (cmd === "widget") {
       settings.widget = v;
       return persist();
@@ -1500,11 +1564,12 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       return persist();
     }
     if (cmd === "widgetOpen") {
+      if (settings.widget === "Upcoming") return Mobile6.showUpcoming({rows, settings}, openSheet, closeSheet);
       state.hourDate = null;
       return navigate(D.localDate());
     }
     if (cmd === "pinWidget") {
-      const r = await request({ op: "pinWidget" }, false);
+      const r = await request({ op: "pinWidget", style: settings.widget }, false);
       if (r) closeSheet();
       return;
     }
@@ -1622,7 +1687,8 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   function controls() {
     const { annual, start, side, half, year } = state;
     const title = annual ? String(year) : range(start);
-    const kicker = annual
+    const archived=DiaryRefill.isArchived(settings,annual?year:key(start));
+    const kicker = archived ? "Archive · "+(annual ? "Anno-Planning" : "Week "+D.week(start)) : annual
       ? "Anno-Planning"
       : "Week " + D.week(start) + " · " + D.add(start, 3).getUTCFullYear();
     const unit = annual ? "year" : "week";
@@ -1645,8 +1711,13 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       "</div>" +
       btn(annual ? "week" : "year", icon(annual ? "week" : "year") + (annual ? "Week" : "Year"), "shortcut");
   }
+  Mobile6.listen(sheet, settings, persist, showError);
   function handle(cmd, v, w) {
     if ($("#reminders")) return false;
+    if (cmd === "refill") {
+      refill.dispatch(v,w).catch(() => showError("Couldn’t complete this diary action. Please try again."));
+      return true;
+    }
     if (["search","routine","find","found"].includes(cmd)) return find.dispatch(cmd,v,w);
     if (cmd === "ink") { DiaryWriting.dispatch(v,w,settings,persist); return true; }
     if (cmd === "safe") {
@@ -1690,7 +1761,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     return (
       '<div id="appointment-dest" hidden><div class="date-time"><label>Date<input type="date" id="appointment-date" min="2026-12-21" max="2099-12-31"></label>' +
       '<label>Time<select id="appointment-time"></select></label></div><label>Repeat<select id="appointment-repeat">' +
-      ["Never", "Daily", "Weekly", "Monthly", "Yearly"].map((v) => "<option>" + v + "</option>").join("") +
+      ["Never", "Daily", "Weekly", "Fortnightly", "Monthly", "Yearly", ...Planning6.ordinals].map((v) => '<option value="'+v+'">' + v + "</option>").join("") +
       '</select></label><p id="series-note"></p></div>'
     );
   }
@@ -1734,6 +1805,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   }
   return {
     recovery,
+    about: () => show("about"),
     menu,
     handle,
     controls,

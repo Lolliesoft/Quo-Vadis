@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 152 116" role="img" aria-label="Weekfold in gold foil">
+ <defs>
+  <linearGradient id="foliofoil" x1="0" x2=".35" y1="0" y2="1">
+   <stop stop-color="#f1c77c"/><stop offset=".28" stop-color="#fff3cc"/><stop offset=".58" stop-color="#e2ab57"/><stop offset=".85" stop-color="#ffdc9d"/><stop offset="1" stop-color="#c79046"/>
+  </linearGradient>
+ </defs>
+ <g fill="none" stroke="url(#foliofoil)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M83 19Q52 4 14 11L14 88Q53 84 83 99Q98 91 113 89Q129 85 138 69L138 11Q110 4 83 19V99"/>
+  <path d="M112 89Q122 86 121 77Q120 69 128 69Q135 69 138 63"/>
+  <path d="M5 24V98Q45 92 80 108H86Q111 95 147 98V24"/>
+ </g>
+ <g fill="url(#foliofoil)">
+  <path d="M23 26h8v32h-8zm15 18h8v28h-8zm15-9h8v29h-8zm15-3h8v18h-8zm23 21h8v23h-8zm15-16h8v27h-8zm15-12h8v22h-8z"/>
+  <circle cx="57" cy="25" r="5"/>
+ </g>
+</svg>

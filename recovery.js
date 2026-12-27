@@ -102,6 +102,9 @@ globalThis.DiaryRecovery = function createRecovery(api) {
       else if (c.op === "pin") message = c.pinned ? "Pinned to search" : "Unpinned";
       else if (c.op === "review") message = "Weekly review saved";
       else if (c.op === "copy") message = "Appointment copied";
+      else if (c.op === "duplicate") message = "Item duplicated";
+      else if (c.op === "reorder") message = "List reordered";
+      else if (c.op === "convert") message = "Item moved";
       else message = count(result.changed ?? 1) + " carried forward";
       last = { token, op, message, original:message, reversed, fresh:true,
         from:moved ? c.key : null, to:moved ? c.dest : null };

@@ -93,9 +93,8 @@ globalThis.AndroidTools = function AndroidTools(api) {
   async function quick(from = "quick") {
     const today = D.localDate(), date = today < first || D.monday(today) > last ? state.start : today;
     const shared = from === "shared";
-    const choices = [["note2","To do"],["note3","Notes"],["priority","Dominant"],["time","Appointment"],
-      ["note0","Phone"],["note1","Email"]];
-    const times = Array.from({length:38}, (_,i) => "<option>" + P.time(10+i) + "</option>").join("");
+    const choices = [["note2","To do"],["note3","Notes"],["priority","Dominant"],["time","Appointment"]];
+    const times = Planning6.times().map(t => "<option>" + t + "</option>").join("");
     openSheet(shared ? "Add from Android" : "Quick add",
       '<form id="qa-add"><textarea aria-label="Entry" placeholder="Write an entry" rows="3"></textarea>' +
       '<div class="date-time"><label>Save to<select id="qa-type">' +
@@ -108,9 +107,9 @@ globalThis.AndroidTools = function AndroidTools(api) {
       '<button class="save" type="submit">Save</button></div></form>');
     const form = $("#qa-add"), field = $("textarea"), day = $("#qa-date"),
       type = $("#qa-type"), time = $("#qa-time"), save = $(".save");
-    type.value = shared ? "note3" : "note2";
+    type.value = shared ? "note3" : from === "dominant" ? "priority" : "note2";
     const now = new Date();
-    time.selectedIndex = Math.min(37, Math.max(0, Math.ceil((now.getHours()*60 + now.getMinutes())/30)-10));
+    time.selectedIndex = Math.min(75, Math.max(0, Math.ceil((now.getHours()*60 + now.getMinutes())/15)-20));
     const note = () => type.value.startsWith("note");
     const picked = () => new Date(day.value + "T00:00:00Z");
     const update = () => {
@@ -149,8 +148,11 @@ globalThis.AndroidTools = function AndroidTools(api) {
     } else field.focus({preventScroll:true});
   }
 
-  function reminder(mode, key) {
-    const rows = ui.rows(key).filter(r => r.priority && !r.done && !r.carried && !r.eventKind);
+  function reminder(mode, source) {
+    const alert = /^(\d{4}-\d\d-\d\d)\/alert(\d+)-(\d\d)(\d\d)-\d+$/.exec(source);
+    const key = alert ? alert[1] + "/" + alert[3] + ":" + alert[4] : source;
+    const rows = ui.rows(key).filter(r => !r.done && !r.carried && !r.eventKind &&
+      (alert ? String(r.id ?? r.seriesId) === alert[2] : r.priority));
     if (!rows.length) {
       openSheet("Dominant", "<p>No unfinished items remain here.</p>");
       return;
@@ -175,12 +177,12 @@ globalThis.AndroidTools = function AndroidTools(api) {
         window.openReminder(key);
       } else if (done) {
         const row = rows[Number(id)];
-        if (!await request({op:"save",key,id:row.id,seriesId:row.seriesId,text:row.text,priority:true,done:true})) return;
+        if (!await request({op:"save",key,id:row.id,seriesId:row.seriesId,text:row.text,priority:row.priority,done:true})) return;
         visit(key);
         if (rows.length > 1) return reminder(mode, key);
-        await send("dismissReminder", key);
+        await send("dismissReminder", source);
         closeSheet();
-      } else if (await send("delay", key, Number(id))) {
+      } else if (await send("delay", source, Number(id))) {
         const text = id === "-1" ? "tomorrow morning" : "in " + id + " minutes";
         openSheet("Reminder set", '<p role="status">You’ll be reminded ' + text +
           '.</p><div class="actions"><button type="button" class="save" data-action="dismiss">Done</button></div>');
@@ -189,11 +191,15 @@ globalThis.AndroidTools = function AndroidTools(api) {
   }
 
   function handle(key) {
-    if (["quick","voice","shared"].includes(key)) {
+    if (key === "upcoming") {
+      Mobile6.showUpcoming(ui, openSheet, closeSheet);
+      return true;
+    }
+    if (["quick","voice","shared","todo","dominant"].includes(key)) {
       quick(key);
       return true;
     }
-    const match = /^(done|snooze|tomorrow)\.(\d{4}-\d\d(?:\/month|-\d\d\/(?:priority|\d\d:\d\d)))$/.exec(key);
+    const match = /^(done|snooze|tomorrow)\.(\d{4}-\d\d(?:\/month|-\d\d\/(?:priority|\d\d:\d\d|alert\d+-\d{4}-\d+)))$/.exec(key);
     if (!match) return false;
     reminder(match[1], match[2]);
     return true;

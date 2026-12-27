@@ -33,12 +33,17 @@ public sealed partial class DiaryPage
                 return (await MainThread.InvokeOnMainThreadAsync(() => Current.LockRequestAsync(command)), false);
             case "autoBackup":
                 return (await AutoBackupAsync(command), false);
+            case "calendarExport":
+            case "cloudCopy":
             case "backup":
             case "restore":
             case "print":
             case "calendar":
-            case "pinWidget":
                 return (await DocumentsAsync(op, command), false);
+            case "pinWidget":
+                var style = command.TryGetProperty("style", out var field) ? field.GetString() : null;
+                return (await MainThread.InvokeOnMainThreadAsync(() => DiaryWidget.Pin(style)) ? ok :
+                    """{"ok":false,"error":"Long-press your home screen, choose Widgets, then add PlanMyWeek."}""", false);
             case "reminders":
             case "setReminders":
                 try
@@ -73,7 +78,7 @@ public sealed partial class DiaryPage
     internal async Task ResumeDiaryAsync(string? key)
     {
         if (!IsDiaryReady || paper.Handler is null) return;
-        var callback = "window.diaryResume?.()";
+        var callback = $"window.diaryResume?.({AndroidReminders.WidgetChange})";
         if (key != null)
             callback += $";window.openReminder?.(\"{JsonEncodedText.Encode(key)}\")";
         await MainThread.InvokeOnMainThreadAsync(() => paper.EvaluateJavaScriptAsync(callback));

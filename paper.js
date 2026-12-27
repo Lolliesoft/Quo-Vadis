@@ -4,7 +4,7 @@ globalThis.Paper = (() => {
   const D = DiaryDates, A = DiaryDecor;
   const months = "January February March April May June July August September October November December".split(" ");
   const weekdays = "Sunday Monday Tuesday Wednesday Thursday Friday Saturday".split(" ");
-  const categories = ["Phone", "Email", "To do", "Notes"];
+  const categories = ["Notes", "Notes", "To do", "Notes"];
   const pad = n => String(n).padStart(2, "0");
   const name = d => weekdays[d.getUTCDay()];
   const month = d => months[d.getUTCMonth()];
@@ -20,7 +20,7 @@ globalThis.Paper = (() => {
     `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="hit ${cls}" data-action="${action}" ` +
     (focus ? `role="button" tabindex="0" aria-label="${escape(title)}"` : 'aria-hidden="true"') + '/>';
   const counter = d => String(D.ordinal(d)).padStart(3, "0") + "•" + pad(D.remaining(d));
-  const time = half => pad(Math.floor(half / 2)) + (half % 2 ? ":30" : ":00");
+  const time = half => pad(Math.floor(half / 2)) + ":" + pad((half%2)*30);
   const civil = h => (h % 12 || 12) + (h >= 12 ? " pm" : " am");
   const pageBox = side => {
     const left = side ? 29 : 39, right = side ? 711 : 721;
@@ -53,12 +53,17 @@ globalThis.Paper = (() => {
     const mark = st.isPriority(slot);
     const star = mark ? '<path transform="translate(' + x + " " + (y-12) + ')" fill="' + todayInk +
       '" d="M6 0 7.6 4.1 12 4.6 8.6 7.5 9.7 12 6 9.4 2.3 12 3.4 7.5 0 4.6 4.4 4.1Z"/>' : "";
-    const gap = mark ? 15 : 0;
     const row = st.rows?.(slot)?.[0] ?? {text:st.read(slot)};
+    const color = globalThis.Planning6?.palette[row.detail?.category];
+    const tag = color ? rect(x+(mark?14:0),y-12,5,14,color,2) : "";
+    const quarter = slot.endsWith("15")||slot.endsWith("45");
+    const indent=(mark?15:0)+(color?8:0);
+    const prefix=quarter?text(x+indent,y,":"+slot.slice(-2),Math.min(size,14),"blue"):"";
+    const gap=indent+(quarter?19:0);
     let ink = globalThis.DiaryWriting ? DiaryWriting.svg(st,row,x+gap,y,w-gap,size,tilt,writing)
       : writing(st, x + gap, y, row.text, w - gap, size, tilt);
     if (row.done) ink = '<g class="crossed">'+ink+'</g>';
-    return star + ink;
+    return star + tag + prefix + ink;
   }
 
   function dominant(st, x, y, w) {
@@ -187,7 +192,7 @@ globalThis.Paper = (() => {
     if (top>9) s += hit(x,9,col,top-9,"dayView/"+key,"Open "+label(d));
     s += hit(x, top, col, A.firstHour(st)-6-top, "edit/" + key + "/priority", dayLabel(st,d) + " · Dominant or appointment");
     if (st.rows) {
-      for (let h=10;h<start+count;h++) {
+      for (let h=10;h<start+count;h+=.5) {
         const length=st.rows(key+"/"+time(h))[0]?.duration;
         if (!length || length<=30 || h+length/30<=start) continue;
         const y=first+Math.max(h-start,0)*step;
@@ -207,15 +212,20 @@ globalThis.Paper = (() => {
       } else {
         s += text(x+6, y+3, i ? "30" : slot, i && !handset ? size*.7 : size*.76, "", i ? "middle" : "start");
       }
-      if (st.read(slotKey)) {
+      const later=key+"/"+time(half+.5), hasLater=!!st.read(later), both=hasLater && !!st.read(slotKey);
+      if (st.read(slotKey) || hasLater) {
         const crowded = (i+1 < count && st.read(key+"/"+time(half+1))) ||
           (i && st.read(key+"/"+time(half-1)));
         const left = !i && !full ? 48 : handset ? 24 : 21;
         const inkSize = Math.min(28, step*(crowded ? 1 : 1.36), i ? 28 : 23);
-        s += appointment(st, slotKey, x+left, y, col-left-(endCol && full ? endWidth+1 : 10),
-          inkSize, full ? -1.1 : .6);
+        const width=col-left-(endCol && full ? endWidth+1 : 10);
+        if (st.read(slotKey)) s += appointment(st,slotKey,x+left,y-(both?step*.25:0),width,
+          both?step*.55:inkSize, full ? -1.1 : .6);
+        if (hasLater) s += appointment(st,later,x+left,y+(both?step*.25:0),width,both?step*.55:inkSize,.6);
       }
-      s += hit(x, y-Math.min(17,.6*step), col, step, "edit/"+slotKey, label(d)+" "+slot, true, "hour-slot");
+      const hitTop=y-Math.min(17,.6*step);
+      if (!hasLater || both) s += hit(x, hitTop, col, both?step/2:step, "edit/"+slotKey, label(d)+" "+slot, true, "hour-slot");
+      if (hasLater) s += hit(x, hitTop+(both?step/2:0), col, both?step/2:step, "edit/"+later, label(d)+" "+time(half+.5), true, "hour-slot");
     }
     if (st.settings && st.settings.showNow!==false && isToday(st,d)) {
       s+='<g class="q5-now" data-start="'+start+'" data-count="'+count+'" data-top="'+first+'" data-step="'+step+
@@ -278,7 +288,7 @@ globalThis.Paper = (() => {
       s += '<path d="M3 6h3M10 6h11M3 12h11m4 0h3M3 18h3m4 0h11M10 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM18 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM10 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z" transform="translate(' +
         (x + 7) + ' ' + (center-12) + ')" fill="none" stroke="' + blue + '" stroke-width="2"/>' +
         text(x+40, center+size*.35, "Sections", size, "mark") +
-        text(x+w-6, center+size*.35, blocks.length + "/4", size-1, "mark", "end") +
+        text(x+w-6, center+size*.35, blocks.length + "/2", size-1, "mark", "end") +
         hit(x, start, w, top-start, "sections", "Weekly sections and icons");
     }
     for (const block of blocks) {
@@ -298,6 +308,10 @@ globalThis.Paper = (() => {
         s += item(st, row, left, yy, right-left, size, j % 2 ? 0 : -1.2, j === lines-1 ? rows.length-lines : 0);
       });
       s += hit(x, y, w, height, "edit/" + slot, "Weekly " + categories[i] + " · " + rows.length + " items");
+      if(i===2 && !st.pdf) rows.slice(0,lines).forEach((r,j)=>{
+        if(r.done||r.carried||!(r.id||r.seriesId))return;
+        s+=`<rect x="${left}" y="${y+j*step}" width="${right-left}" height="${step}" class="hit" data-task="${escape(r.id??"s"+r.seriesId)}" data-action="edit/${slot}"/>`;
+      });
     }
     if (!blocks.length && !st.pdf) {
       const center = (h+top-30)/2;
@@ -352,9 +366,12 @@ globalThis.Paper = (() => {
       } else {
         s += text(x+6, y+2, explicit ? time(half) : "30", size*.75, "", explicit ? "start" : "middle");
       }
-      if (st.read(slot)) s += appointment(st, slot, x+indent, y,
-        col-indent-(full ? 43 : 13), Math.min(22,step*1.03), -1);
-      s += hit(x-3, y-step*.7, col, step, "edit/"+slot, label(d)+" "+time(half), true, "hour-slot");
+      const quarter=key+"/"+time(half+.5), hasLater=!!st.read(quarter), both=hasLater && !!st.read(slot);
+      const font=Math.min(22,step*(both?.55:1.03)), width=col-indent-(full ? 43 : 13);
+      if(st.read(slot)) s+=appointment(st,slot,x+indent,y-(both?step*.25:0),width,font,-1);
+      if(hasLater) s+=appointment(st,quarter,x+indent,y+(both?step*.25:0),width,font,-1);
+      if(!hasLater||both) s+=hit(x-3, y-step*.7, col, both?step/2:step, "edit/"+slot, label(d)+" "+time(half), true, "hour-slot");
+      if(hasLater) s+=hit(x-3, y-step*.7+(both?step/2:0), col, both?step/2:step, "edit/"+quarter, label(d)+" "+time(half+.5), true, "hour-slot");
     }
     return s;
   }
@@ -373,7 +390,7 @@ globalThis.Paper = (() => {
         hit(x,y,control,bar,"sections","Choose weekly sections and icons");
     }
     s += text(x+control+15,center+8,"Weekly lists",24,"mark") +
-      text(x+width-60,center+8,count+"/4",23,"mark","end");
+      text(x+width-60,center+8,count+"/2",23,"mark","end");
     if (!count) {
       return s + hit(x+control,y,width-control,bar,"sections","All lists hidden. Choose weekly sections");
     }
@@ -400,8 +417,10 @@ globalThis.Paper = (() => {
         const check = i === 2 && id ? `<button class="list-check" role="checkbox" aria-checked="${!!row.done}" ` +
           `aria-label="${row.done ? "Reopen" : "Complete"} ${escape(row.text)}" data-action="checkNote/${key}/${id}"><span></span></button>` : "";
         const carried = row.carried ? '<span class="list-carried" aria-label="Carried forward">↗</span>' : "";
+        const grip=i===2 && id && !row.done && !row.carried?
+          `<button class="q6-grip" data-task="${id}" data-action="openNote/${key}/${id}" aria-label="Drag ${escape(row.text)} to a time or tap to edit">⠿</button>`:"";
         return `<div class="list-row${row.done ? " completed" : ""}">${check}` +
-          `<button class="list-text" ${globalThis.DiaryWriting?.attr(row,st.settings)??""} data-action="openNote/${key}/${id}"><span>${escape(row.text)}</span>${carried}</button></div>`;
+          `<button class="list-text" ${globalThis.DiaryWriting?.attr(row,st.settings)??""} data-action="openNote/${key}/${id}"><span>${escape(row.text)}</span>${carried}</button>${grip}</div>`;
       }).join("");
       return `<section class="week-list${col ? " split" : ""}${blocks.length > 2 ? " compact" : ""}" ` +
         `data-list="${i}" aria-label="${label}" style="${placement}">` +

@@ -108,6 +108,7 @@ globalThis.DiaryWriting = (() => {
       </div>`;
   }
   function turn(dir, el = document.getElementById("paper")) {
+    globalThis.Notebook6?.sound("flip");
     if (!el?.animate || document.documentElement.dataset.pageTurn !== "true" ||
         matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     // Turn a lightweight paper leaf above the already positioned page.

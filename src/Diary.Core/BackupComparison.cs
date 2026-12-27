@@ -1,0 +1,149 @@
+using Microsoft.Data.Sqlite;
+using System.Text.Json.Nodes;
+
+namespace Diary.Core;
+
+public sealed record BackupComparison(int Total, int NewEntries, int Matching, int Conflicts,
+    int LocalOnly, int NewPages, int PageConflicts, bool SettingsDiffer, string[] Additions, string[] Differences,
+    string Revision, string FileRevision);
+
+public sealed partial class DiaryStore
+{
+    private sealed record MergePlan(BackupComparison Preview, List<Entry> Entries, string Preferences);
+
+    public BackupComparison CompareBackup(byte[] bytes)
+    {
+        var source = Decode(bytes);
+        return Transact(cmd => Compare(Capture(cmd, 6), source).Preview);
+    }
+
+    // No edit timestamps exist for older entries. Never assume a copy is more
+    // recent based on its export date. Every ambiguous row stays on the phone.
+    private static MergePlan Compare(Archive local, Archive source)
+    {
+        var prefs = PreferencesObject(local.Prefs);
+        var previous = PreferencesObject(source.Prefs);
+        var years = prefs["archives"] as JsonObject;
+        var ids = local.Entries.ToDictionary(e => e.Id);
+        var uids = local.Entries.Where(e => e.CalendarUid != null).ToDictionary(e => e.CalendarUid!);
+        var known = local.Entries.ToLookup(e => (e.Key, e.Text));
+        var incoming = new List<Entry>();
+        var timed = local.Entries.Where(e => e.Key.Contains(':')).ToList();
+        var additions = new List<string>();
+        var conflicts = new List<string>();
+        int same = 0, overlap = 0, newPages = 0, pageConflicts = 0;
+        static string Short(string text) => text.Length > 70 ? text[..70] + "…" : text;
+        static string Describe(Entry e) => e.Key.Replace("/note2"," · To do").Replace("/note3"," · Notes")
+            .Replace("/priority"," · Dominant").Replace('/', ' ') + " · " + Short(e.Text);
+        foreach (var item in source.Entries)
+        {
+            ids.TryGetValue(item.Id, out var here);
+            if (here == null && item.CalendarUid != null) uids.TryGetValue(item.CalendarUid, out here);
+            here ??= known[(item.Key, item.Text)].FirstOrDefault();
+            if (here != null && SameEntry(here, item with { Id = here.Id }))
+            {
+                same++;
+                continue;
+            }
+            bool archived = Archived(years, item.Key);
+            if (!archived && here == null && item.Key.Contains(':'))
+            {
+                var day = ParseDay(item.Key[..10]);
+                // Keep appointments already on this phone, including generated occurrences.
+                here = timed.FirstOrDefault(e =>
+                    (e.Key[..10] == item.Key[..10] || Occurs(e, day, e.Key[10..]) ||
+                     item.Repeat != null && Occurs(item, ParseDay(e.Key[..10]), item.Key[10..])) &&
+                    Minutes(e.Key) < Minutes(item.Key) + (item.Duration ?? 30) &&
+                    Minutes(item.Key) < Minutes(e.Key) + (e.Duration ?? 30));
+            }
+            if (archived || here != null)
+            {
+                overlap++;
+                if (conflicts.Count < 10) conflicts.Add("Backup · " + Describe(item) + "\n" +
+                    (archived ? "This year is archived" : "Phone · " + Describe(here!)));
+                continue;
+            }
+            incoming.Add(item);
+            if (additions.Count < 10) additions.Add(Describe(item));
+        }
+
+        // A notebook/journal is stored in portable preferences. Never replace a
+        // local page, especially an edited sketch, during an additive merge.
+        if (previous["pages"] is JsonArray other)
+        {
+            var pages = prefs["pages"] as JsonArray ?? new JsonArray();
+            var all = pages.OfType<JsonObject>().ToLookup(p => p["id"]?.ToString());
+            var seen = new HashSet<string>();
+            var days = pages.OfType<JsonObject>().Select(PageKey).Where(k => k != null).ToHashSet();
+            foreach (var page in other.OfType<JsonObject>())
+            {
+                var id = page["id"]?.ToString();
+                if (string.IsNullOrEmpty(id) || !seen.Add(id)) continue;
+                var current = all[id].FirstOrDefault();
+                if (current != null && JsonNode.DeepEquals(current, page)) continue;
+                var date = (page["day"] ?? page["week"])?.ToString() ?? "";
+                var title = Short(page["title"]?.ToString() ?? "Untitled");
+                if (current != null || Archived(years, date) || PageKey(page) is string k && !days.Add(k))
+                {
+                    pageConflicts++;
+                    if (conflicts.Count < 10) conflicts.Add("Page · " + title + " · kept on this phone");
+                    continue;
+                }
+                pages.Add(page.DeepClone());
+                if (additions.Count < 10) additions.Add("Page · " + title);
+                newPages++;
+            }
+            if (newPages > 0 && prefs["pages"] == null) prefs["pages"] = pages;
+        }
+
+        static string? PageKey(JsonObject x) => x["kind"]?.ToString() switch
+        {
+            "journal" when x["day"] != null => "journal/" + x["day"],
+            "scratch" when x["week"] != null => "scratch/" + x["week"],
+            _ => null
+        };
+
+        var preview = new BackupComparison(source.Entries.Count, incoming.Count, same, overlap,
+            ids.Keys.Except(source.Entries.Select(e => e.Id)).Count(), newPages, pageConflicts,
+            local.Reminders != source.Reminders || local.Prefs != source.Prefs,
+            additions.ToArray(), conflicts.ToArray(), Checksum(local), Checksum(source));
+        return new MergePlan(preview, incoming, newPages == 0 ? local.Prefs : prefs.ToJsonString());
+    }
+
+    public int MergeBackup(byte[] bytes, BackupComparison comparison)
+    {
+        var source = Decode(bytes);
+        return Transact(command =>
+        {
+            var current = Capture(command, 6);
+            var plan = Compare(current, source);
+            if (comparison.Revision != plan.Preview.Revision || comparison.FileRevision != plan.Preview.FileRevision)
+                throw new InvalidDataException("The diary changed. Compare the backup again.");
+            int count = plan.Entries.Count + plan.Preview.NewPages;
+            if (count == 0) return 0;
+            var merged = current with
+            {
+                Entries = current.Entries.Concat(plan.Entries).OrderBy(e => long.Parse(e.Id, System.Globalization.CultureInfo.InvariantCulture)).ToList(),
+                Prefs = plan.Preferences,
+                Delivered = current.Delivered.Union(source.Delivered).Order(StringComparer.Ordinal).ToArray()
+            };
+            // Refuse a merge that would make the combined diary impossible to back up.
+            Decode(Encode(merged));
+            Snapshot(command, current, "before-merge");
+            InsertEntries(command, plan.Entries);
+            if (current.Prefs != merged.Prefs) WritePrefs(command, merged.Prefs);
+            using var put = Mutation(command);
+            put.CommandText = "INSERT OR IGNORE INTO delivered(slot) VALUES ($slot)";
+            var key = put.Parameters.Add("$slot", SqliteType.Text);
+            foreach (string item in source.Delivered)
+            {
+                key.Value = item;
+                put.ExecuteNonQuery();
+            }
+            command.CommandText = "DELETE FROM entry_change";
+            command.ExecuteNonQuery();
+            VerifyUpgrade(merged, Capture(command, 6));
+            return count;
+        });
+    }
+}

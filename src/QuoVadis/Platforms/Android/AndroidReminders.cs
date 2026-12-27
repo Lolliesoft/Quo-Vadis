@@ -30,9 +30,9 @@ internal sealed partial class AndroidReminders(DiaryStore store)
     {
         if (!OperatingSystem.IsAndroidVersionAtLeast(26)) return;
         Notifications.CreateNotificationChannel(new NotificationChannel(Priority, "Dominant reminders",
-            NotificationImportance.High) { Description = "Dominant appointments, days and months" });
+            NotificationImportance.High) { Description = "Appointments, follow-ups, Dominant items and events" });
         Notifications.CreateNotificationChannel(new NotificationChannel(Monday, "Monday review",
-            NotificationImportance.Default) { Description = "One review of the week’s four note sections" });
+            NotificationImportance.Default) { Description = "One review of the week’s To do and Notes lists" });
         Notifications.CreateNotificationChannel(new NotificationChannel(Review, "Weekly review",
             NotificationImportance.Default) { Description = "Optional reminder to review unfinished items" });
     }
@@ -41,11 +41,11 @@ internal sealed partial class AndroidReminders(DiaryStore store)
         Notifications.GetNotificationChannel(channel)?.Importance == NotificationImportance.None;
     private static bool Exact => !OperatingSystem.IsAndroidVersionAtLeast(31) || Alarms.CanScheduleExactAlarms();
 
-    private static void Show(string key, string title, string body, string channel)
+    private void Show(string key, string title, string body, string channel)
     {
-        if (DiaryProtection.HideReminders)
+        if (options.Hidden)
         {
-            title = "Quo Vadis";
+            title = "PlanMyWeek";
             body = "Diary reminder";
         }
         // Distinct actions keep simultaneous Monday, monthly and daily taps independent.
@@ -53,7 +53,9 @@ internal sealed partial class AndroidReminders(DiaryStore store)
         intent.SetAction(Open + key);
         intent.SetFlags(ActivityFlags.ClearTop | ActivityFlags.SingleTop);
         using var tap = PendingIntent.GetActivity(Context, 0, intent, Flags);
-        using var builder = new NotificationCompat.Builder(Context, channel);
+        bool quiet = options.SilentNow;
+        using var builder = new NotificationCompat.Builder(Context, ChannelFor(channel, quiet));
+        Tune(builder, quiet);
         builder.SetSmallIcon(Resource.Drawable.ic_diary);
         builder.SetColor(unchecked((int)0xff006494));
         builder.SetContentTitle(title);
@@ -90,7 +92,8 @@ internal sealed partial class AndroidReminders(DiaryStore store)
         lock (gate)
         {
             // Redact reminders already in the shade, preserving their original tap targets.
-            if (DiaryProtection.HideReminders)
+            options = AlertOptions.Read(store);
+            if (options.Hidden)
             {
                 try
                 {
@@ -99,7 +102,7 @@ internal sealed partial class AndroidReminders(DiaryStore store)
                         if (alert.Id != 1 || alert.Tag is not { } key) continue;
                         string channel = key.EndsWith("/review", StringComparison.Ordinal) ? Monday :
                             key.EndsWith("/weeklyReview", StringComparison.Ordinal) ? Review : Priority;
-                        Show(key, "Quo Vadis", "Diary reminder", channel);
+                        Show(key, "PlanMyWeek", "Diary reminder", channel);
                     }
                 }
                 catch (Exception)
@@ -108,6 +111,8 @@ internal sealed partial class AndroidReminders(DiaryStore store)
                     catch (Exception) { Log.Warn("QuoVadis", "Could not clear previous reminders."); }
                 }
             }
+            try { ShowNext(DateTimeOffset.UtcNow); }
+            catch (Exception) { Notifications.Cancel(Pinned, 2); }
             DiaryWidget.Refresh(store);
         }
     }
@@ -147,18 +152,34 @@ internal sealed partial class AndroidReminders(DiaryStore store)
 
     private void Schedule()
     {
+        bool priorPrivate = options.Private;
+        options = AlertOptions.Read(store);
+        Weekfold.Sync(options.Scheme);
+        if (!priorPrivate && options.Private) RefreshPrivacy();
         CreateChannels();
         if (!Notifications.AreNotificationsEnabled())
         {
+            Notifications.Cancel(Pinned, 2);
             Arm(null);
             return;
         }
         var now = DateTimeOffset.UtcNow;
         bool mondayBlocked = Blocked(Monday), priorityBlocked = Blocked(Priority);
         var next = ReviewAndSnoozes(now, priorityBlocked);
+        try
+        {
+            var rollover = ShowNext(now);
+            if (rollover.HasValue && (!next.HasValue || rollover < next)) next = rollover;
+        }
+        catch (Exception ex)
+        {
+            Notifications.Cancel(Pinned, 2);
+            Log.Warn("PlanMyWeek", "Unable to update next appointment: " + ex.GetType().Name);
+        }
         var reminders = store.GetReminders(now, TimeZoneInfo.Local);
         foreach (var reminder in reminders)
         {
+            if (options.Archived(reminder.Key)) continue;
             bool review = reminder.Key.EndsWith("/review", StringComparison.Ordinal);
             if (review ? mondayBlocked : priorityBlocked) continue;
             if (reminder.When > now)
@@ -170,12 +191,20 @@ internal sealed partial class AndroidReminders(DiaryStore store)
             store.MarkDelivered(reminder.Key);
         }
         Arm(next);
+        if (checkAfterUpgrade)
+        {
+            checkAfterUpgrade = false;
+            Log.Info("DiaryUpgrade", $"Reminder plan verified candidates={reminders.Count} alarm={next.HasValue}");
+        }
     }
 
-    internal void Refresh()
+    private bool checkAfterUpgrade;
+
+    internal void Refresh(bool upgraded = false)
     {
         lock (gate)
         {
+            checkAfterUpgrade |= upgraded;
             try { Schedule(); }
             catch (Exception ex)
             {
@@ -188,10 +217,16 @@ internal sealed partial class AndroidReminders(DiaryStore store)
         }
     }
 
-    internal int Restore(byte[] data)
+    internal int Restore(byte[] data, BackupComparison? merge = null)
     {
         lock (gate)
         {
+            if (merge != null)
+            {
+                int added = store.MergeBackup(data, merge);
+                Refresh();
+                return added;
+            }
             int count = store.RestoreBackup(data);
             try { AlertState.Edit()!.Clear()!.Commit(); }
             catch (Exception) { Log.Warn("QuoVadis", "Could not clear postponed alerts."); }
@@ -232,7 +267,7 @@ internal sealed partial class AndroidReminders(DiaryStore store)
     {
         CreateChannels();
         if (!Notifications.AreNotificationsEnabled() || (Blocked(Priority) && Blocked(Monday))) return false;
-        Show("test", "Quo Vadis", "Test reminder · Your diary can send notifications.",
+        Show("test", "PlanMyWeek", "Test reminder · Your diary can send notifications.",
             Blocked(Priority) ? Monday : Priority);
         return true;
     }
@@ -269,13 +304,14 @@ public sealed class ReminderReceiver : BroadcastReceiver
     public override void OnReceive(Context? context, Intent? intent)
     {
         var pending = GoAsync();
+        bool upgraded = intent?.Action == Intent.ActionMyPackageReplaced;
         _ = Task.Run(() =>
         {
             try
             {
                 // Android may have changed zones while the .NET runtime was alive.
                 TimeZoneInfo.ClearCachedData();
-                AndroidReminders.Current.Refresh();
+                AndroidReminders.Current.Refresh(upgraded);
             }
             finally { pending?.Finish(); }
         });

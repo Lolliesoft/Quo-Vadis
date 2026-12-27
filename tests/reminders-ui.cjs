@@ -60,7 +60,7 @@ async function check(browser) {
   await open("2027-11-08/review");
   assert.equal(await field.inputValue(), "Revised draft");
   await save();
-  await target("edit/2027-11-08/note0").waitFor();
+  await target("edit/2027-11-08/note3").waitFor();
   assert.ok((await page.locator("#paper").textContent()).includes("Call Ana"));
   for (const [key, text] of [["2027-11-14/10:00","Brunch"], ["2027-11-14/16:00","Train"]]) {
     await open(key);

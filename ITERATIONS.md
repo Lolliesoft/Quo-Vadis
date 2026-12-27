@@ -84,6 +84,72 @@ Request [notification permission](https://developer.android.com/develop/ui/compo
 - [x] Verify the in-place Android upgrade to build 12, the original installation date, signed APK match and the first-load record comparison.
 - [ ] Check real notification timing, speech service availability and a scheduled backup in the owner's chosen folder.
 
+## 6 · Planning, notebooks and the next diary
+
+**[Implemented in PlanMyWeek 0.6.5, personal build 13](ITERATION-6.md).** Keep the familiar weekly spread, the landscape Sunday strip, side-by-side scrolling lists, orange Today and teal holiday labels. Keep the monthly view out. Put optional tools in the menu, Day view or the entry editor so they leave the weekly writing space intact.
+
+### 6.0 · Move and follow up
+
+- [x] **Protect drafts first.** After an interruption, app restart or phone restart, offer to resume or discard an unfinished edit. Keep the saved entry intact until the user saves. Respect fingerprint lock.
+- [x] Choose the **PlanMyWeek** identity. Use [Weekfold](mockups/iteration6/weekfold.svg) with the turned-up lower-right corner from **Day Tabs**. Keep the seven day columns and highlighted Wednesday.
+- [x] Prepare the [twelve Weekfold colour schemes](mockups/iteration6/). The default artwork is Ocean Blue. Use [Deep Teal](mockups/iteration6/weekfold-deep-teal.svg) with Steel Blue leather for the About preview.
+- [x] Rename the app **PlanMyWeek**. Match the Android launcher, Recents, widgets and in-app icon to the selected colour scheme, as in CalorieContext. Keep the leather cover and System, Light or Dark appearance independent of the colour scheme.
+- [x] Keep the personalised diary in About. Preview a [gold Weekfold imprint](mockups/iteration6/weekfold-foil.svg), **PlanMyWeek** and the active diary year on the user's chosen cover. Keep the studio artwork and **© [build year] Chunky Corduroy Studios Inc.** The build year can differ from the diary year.
+- [x] Keep the personal APK permanently unlocked. Update it in place with the existing application ID, signing key and database. Save a recovery copy before migration and verify the entries after the update.
+- [x] Drag appointments between days and weeks. Drag To do items onto a time. Support the same changes through the editor, with an optional overlap warning.
+- [x] Convert Dominant items to To do items, appointments or notes. Duplicate individual entries, reorder each list and undo changes.
+- [x] Show the original date and the weeks an item was carried through. Keep carry-forward a deliberate choice.
+- [x] Add **Waiting for** with elapsed days and optional follow-up reminders.
+- [x] Attach a **weekly scratchpad** to one week. Allow moving or dismissing it without changing the weekly lists.
+
+- [x] Retain To do and Notes as the only weekly lists. Preserve items from both retired sections in Notes.
+
+### 6.1 · Notebook and daily journal
+
+- [x] Add notebook pages without a fixed page limit. Support titles, folders, favourites, and links to a week or appointment.
+- [x] Offer ruled, blank, dotted and graph paper, typed text, finger or stylus handwriting and sketches.
+- [x] Provide shopping lists and reusable checklists. Starting a fresh copy keeps the template intact.
+- [x] Add an optional **daily journal** in Day view for memories, accomplishments and reflections.
+
+### 6.2 · Appointments and countdowns
+
+- [x] Set start and end times in 15-minute steps. Keep existing half-hour entries at their exact times. Include notes, location, directions, colour categories and multiple reminders.
+- [x] Support repeat rules such as first Monday or last Friday, with an optional end date. Preserve single-date exceptions.
+- [x] Offer **important date countdowns** for vacations, birthdays, anniversaries and other chosen events.
+
+### 6.3 · Personalize the diary
+
+- [x] Offer white, ivory, cream, parchment and dark paper in smooth, lightly grained and recycled finishes.
+- [x] Emboss initials or a name in gold or silver. Offer multiple coloured bookmark ribbons. Changing the cover must leave the selected icon colour scheme intact.
+- [x] Add handwriting fonts, pen thicknesses and optional page-turn and writing sounds.
+
+### 6.4 · Android at a glance
+
+- [x] Check off To do items in the home-screen widget. Offer dedicated Dominant and upcoming appointment widgets.
+- [x] Add app-icon shortcuts, an optional ongoing next-appointment notification, custom sounds, vibration and quiet hours. Honour existing lock and privacy choices.
+
+### 6.5 · Backups and the year-end refill
+
+- [x] Preview differences before restoring. Merge without overwriting newer entries, flag conflicts and keep a recovery copy.
+- [x] Offer opt-in encrypted export to OneDrive or Google Drive through the Android provider picker or share sheet. Keep local backups available. Export a full year as a printable PDF and appointments as a calendar file.
+- [x] Add a **year-end refill** that previews the next diary, carries only selected unfinished items, retains birthdays and recurring events, archives the previous year for reading and lets the owner choose a new cover. Repeating the process must avoid duplicates.
+- [x] Keep the diary model and portable backup format shared for a future iPhone build.
+
+### Checks before release
+
+- [ ] Test fingerprint unlock, reminder timing, voice input and scheduled backup delivery on the Android phone. Verify recovery on a separate test installation.
+- [x] Upgrade a populated 0.5.5 test diary in place and verify entries, settings, reminder history, deleted items, repeat exceptions and prior backups. Test the daylight-saving and year boundaries.
+- [x] Verify local draft recovery after reload. Check that notebook pages, journal entries, sketches, bookmarks, follow-ups, countdowns and links survive restart and backup recovery. Check the print layout and both screen orientations.
+
+## 6.6 · Final polish and Google Play readiness
+
+This separate iteration prepares the store edition. The personal APK stays independent of subscriptions.
+
+- [ ] Polish the chosen icon, About screen, accessibility, onboarding and store screenshots. Confirm incorporation and the studio name before publication. Review branding, privacy, terms, licences and support details.
+- [ ] Show **$4.99 per year** in each market, billed in CAD in Canada and USD in the US. Start the subscription only after purchase confirmation and renew automatically each year until cancelled.
+- [ ] Preview the proposed access schedule from first launch. Days 1–4 give full access. On days 5–34, show the offer on day 5 and when editing Dominant, weekly lists or Year Planner. Keep appointments editable. From day 35, make the diary read-only without a subscription. Preserve every entry and allow reading and personal data export throughout.
+- [ ] After Google Play registration, configure both market prices and test purchases, renewals, cancellation, expiry and purchase restoration in a separate store build.
+
 ## Optional iPhone build
 
 Keep the pages, storage and reminder rules shared from the first iteration. When a [Mac with Xcode](https://learn.microsoft.com/en-us/dotnet/maui/ios/pair-to-mac) is available, build and sign the iOS target, connect iOS notification delivery and repeat the same phone checks. Verify the type size, keyboard and page turns on an iPhone. Test importing an Android backup separately from any future decision about synchronization.

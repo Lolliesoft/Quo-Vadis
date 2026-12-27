@@ -1,11 +1,14 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Data.Sqlite;
 
 namespace Diary.Core;
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record Archive(List<Entry> Entries, string Prefs, ReminderSettings Reminders, string[] Delivered);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record BackupFile(string Format, int Version, Archive Data, string Sha256);
 
 public sealed partial class DiaryStore
@@ -16,7 +19,7 @@ public sealed partial class DiaryStore
 
     public byte[] ExportBackup() => Transact(command =>
     {
-        byte[] bytes = Encode(Capture(command, 5));
+        byte[] bytes = Encode(Capture(command, 6));
         if (bytes.Length > MaxBackupBytes)
             throw new InvalidDataException("This diary is too large for the backup format.");
         return bytes;
@@ -31,7 +34,7 @@ public sealed partial class DiaryStore
         var archive = Decode(data);
         return Transact(command =>
         {
-            var current = Capture(command, 5);
+            var current = Capture(command, 6);
             if (current.Entries.Count > 0 || current.Prefs != "{}" || current.Delivered.Length > 0 ||
                 current.Reminders != new ReminderSettings())
                 Snapshot(command, current, "before-restore");
@@ -55,7 +58,7 @@ public sealed partial class DiaryStore
                 slot.Value = key;
                 command.ExecuteNonQuery();
             }
-            VerifyUpgrade(archive with { Delivered = delivered }, Capture(command, 5));
+            VerifyUpgrade(archive with { Delivered = delivered }, Capture(command, 6));
             return archive.Entries.Count;
         });
     }
@@ -64,8 +67,8 @@ public sealed partial class DiaryStore
     {
         using var command = Mutation(parent);
         command.CommandText = """
-            INSERT INTO entries (id,slot,body,priority,done,carried,reminder_since_ms,repeat_rule,skip_json,carried_to,calendar_uid,pinned,ink,highlight,duration,event_kind,span_days,alert_days)
-            VALUES ($id,$slot,$text,$priority,$done,$carried,$since,$repeat,$skip,$target,$uid,$pin,$ink,$highlight,$duration,$kind,$span,$alert)
+            INSERT INTO entries (id,slot,body,priority,done,carried,reminder_since_ms,repeat_rule,skip_json,carried_to,calendar_uid,pinned,ink,highlight,duration,event_kind,span_days,alert_days,detail_json)
+            VALUES ($id,$slot,$text,$priority,$done,$carried,$since,$repeat,$skip,$target,$uid,$pin,$ink,$highlight,$duration,$kind,$span,$alert,$detail)
             """;
         foreach (var row in entries)
         {
@@ -102,14 +105,14 @@ public sealed partial class DiaryStore
 
     // The recovery tables are additive. Verify the original diary independently
     // on first UI load, even when an alarm or widget opened the database first.
-    private const string LayoutLabel = "before-0.5.5";
+    private const string LayoutLabel = "before-0.6.5";
     private static string SnapshotPath(SqliteCommand command, string label) =>
         command.Connection!.DataSource + "." + label + ".json";
 
     private static LayoutCheck? CheckLayoutLoad(SqliteCommand command, List<Entry> entries, string prefs)
     {
         if (File.Exists(SnapshotPath(command, LayoutLabel))) return null;
-        var original = Capture(command, 5);
+        var original = Capture(command, 6);
         // Compare the exact rows and preferences returned to the UI against a
         // second read under the same lock, including all IDs, flags and exceptions.
         VerifyUpgrade(original, original with { Entries = entries, Prefs = prefs });
@@ -187,7 +190,7 @@ public sealed partial class DiaryStore
 
     private static void CheckPrefs(string? prefs)
     {
-        if (prefs is not { Length: > 0 and <= 524288 })
+        if (prefs is not { Length: > 0 and <= 4194304 })
             throw new InputError("Check the diary preferences.");
         using var json = JsonDocument.Parse(prefs, new JsonDocumentOptions { MaxDepth = 16 });
         if (json.RootElement.ValueKind != JsonValueKind.Object)
@@ -255,6 +258,7 @@ public sealed partial class DiaryStore
             {
                 if (key is null || !history.Add(key)) throw new InvalidDataException("Invalid reminder history.");
                 if (key.EndsWith("/review", StringComparison.Ordinal)) ParseDay(key[..^7]);
+                else if (ValidDetailReminder(key)) ParseDay(key[..10]);
                 else if (key.Length > 16 && key.AsSpan(10).StartsWith("/event") && long.TryParse(key[16..], out _))
                     ParseDay(key[..10]);
                 else ParseKey(key);

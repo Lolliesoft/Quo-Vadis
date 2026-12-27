@@ -21,8 +21,10 @@ async function check(browser) {
       ["2027-11-10/priority","Call Jo"]
     ].map(([key,text],i) => ({id:String(1+i),key,text,priority:true,done:false,carried:false}));
     window.toolsSent = [];
+    window.mobilePrefs = {};
     window.entries = rows;
     window.DiaryNative = { async request(cmd) {
+      if (cmd.op === "prefs") window.mobilePrefs = JSON.parse(cmd.prefs);
       if (cmd.op === "androidTool") {
         window.toolsSent.push(cmd);
         if (cmd.tool === "voice") return {ok:true,text:"Order a frame"};
@@ -34,7 +36,7 @@ async function check(browser) {
         if (!cmd.id) rows.push({...cmd,id:String(rows.length+1)});
         else Object.assign(rows.find(r => r.id === cmd.id),cmd);
       }
-      return {ok:true,entries:rows,prefs:"{}"};
+      return {ok:true,entries:rows,prefs:JSON.stringify(window.mobilePrefs)};
     }};
   });
   const act = a => page.locator('[data-action="' + a + '"]:visible').first().tap();
@@ -54,6 +56,18 @@ async function check(browser) {
   await act("menu");
   await act("tools");
   await act("widgets");
+  await act("widget/Upcoming");
+  assert.match(await page.locator(".qa-widget-open").innerText(), /Pick up prints/);
+  await act("widget/To do");
+  await act("alert6/ongoingAlert");
+  await act("alert6/quietHours");
+  await page.locator('[data-mobile6="alertSound"]').selectOption("fountain_pen");
+  await page.waitForFunction(() => window.mobilePrefs.alertSound === "fountain_pen");
+  const saved = await page.evaluate(() => window.mobilePrefs);
+  assert.equal(saved.widget,"To do");
+  assert.equal(saved.ongoingAlert,true);
+  assert.equal(saved.quietHours,true);
+  await act("widget/Today");
   await shot("widget");
   await act("voiceAdd");
   assert.equal(await field.inputValue(),"Order a frame");
@@ -103,6 +117,21 @@ async function check(browser) {
   assert.equal((await entries())[2].done,false);
   await tool("0");
   assert.equal((await entries())[2].done,true);
+  await open("dominant");
+  assert.equal(await page.locator("#qa-type").inputValue(),"priority");
+  assert.equal(await page.locator("#qa-time option").count(),76);
+  assert.deepEqual(await page.locator("#qa-type option").allTextContents(),["To do","Notes","Dominant","Appointment"]);
+  await back();
+  await open("todo");
+  assert.equal(await page.locator("#qa-type").inputValue(),"note2");
+  await back();
+  await open("upcoming");
+  assert.match(await page.locator(".q6-upcoming").innerText(),/Pick up prints/);
+  await back();
+  await open("snooze.2027-11-10/alert1-1030-15");
+  await tool("10");
+  assert.equal((await last()).value,"2027-11-10/alert1-1030-15");
+  await back();
   await open("done.2027-11-10/10:30");
   await tool("0");
   assert.equal((await entries())[0].done,true);

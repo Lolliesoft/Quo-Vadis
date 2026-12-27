@@ -20,6 +20,8 @@ internal sealed partial class AndroidReminders
     private List<DiaryItem> OpenItems(string key)
     {
         if (NoticePlan.Date(key) is not { } day) return [];
+        if (NoticePlan.AlertSlot(key) is { } alert)
+            return store.ReadRange(day, day).Where(e => e.Key == alert.Key && e.Id == alert.Id && !e.Done && !e.Carried).ToList();
         return store.ReadRange(day, day)
             .Where(e => e.Key == key && e.Priority && !e.Carried && !e.Done && !e.IsEvent).ToList();
     }
@@ -63,7 +65,7 @@ internal sealed partial class AndroidReminders
                 int count = store.ReadRange(monday, monday.AddDays(6)).Count(item =>
                     !item.Carried && !item.Done && !item.IsEvent && (item.Key.EndsWith("/priority", StringComparison.Ordinal) ||
                         item.Key.Contains("/note", StringComparison.Ordinal)));
-                if (count > 0)
+                if (count > 0 && !options.Archives.Contains(Math.Max(2027, monday.Year)))
                 {
                     string key = monday.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "/weeklyReview";
                     Show(key, "Weekly review", count == 1 ? "1 unfinished item" : $"{count} unfinished items", Review);
@@ -85,7 +87,7 @@ internal sealed partial class AndroidReminders
         {
             string key = name[Wait.Length..];
             string[] parts = (state.GetString(name, "") ?? "").Split('|');
-            if (enabled && parts.Length == 2 && long.TryParse(parts[0], CultureInfo.InvariantCulture, out long at))
+            if (enabled && !options.Archived(key) && parts.Length == 2 && long.TryParse(parts[0], CultureInfo.InvariantCulture, out long at))
             {
                 var due = DateTimeOffset.FromUnixTimeMilliseconds(at);
                 var ids = parts[1].Split(',').ToHashSet(StringComparer.Ordinal);
@@ -96,7 +98,8 @@ internal sealed partial class AndroidReminders
                     continue;
                 }
                 if (!blocked && items.Count > 0 && due.AddHours(4) >= now)
-                    Show(key, "Dominant · Reminder", string.Join("\n", items.Select(i => i.Text)), Priority);
+                    Show(key, NoticePlan.AlertSlot(key) == null ? "Dominant · Reminder" : "Appointment · Reminder",
+                        string.Join("\n", items.Select(i => i.Text)), Priority);
             }
             changes.Remove(name);
             dirty = true;

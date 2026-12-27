@@ -9,7 +9,7 @@ namespace QuoVadis;
 
 [IntentFilter(new[] { Android.Content.Intent.ActionSend },
     Categories = new[] { Android.Content.Intent.CategoryDefault }, DataMimeType = "text/plain")]
-[Activity(Theme = "@style/Maui.SplashTheme", MainLauncher = true, LaunchMode = LaunchMode.SingleTop,
+[Activity(Name = "com.lolliesoft.quovadis.MainActivity", Theme = "@style/Maui.SplashTheme", Exported = true, LaunchMode = LaunchMode.SingleTop,
     WindowSoftInputMode = SoftInput.AdjustResize,
     ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode |
                            ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
@@ -61,6 +61,7 @@ public partial class MainActivity : MauiAppCompatActivity
     protected override void OnResume()
     {
         base.OnResume();
+        Weekfold.DecorateTask();
         ResumeDiaryLock();
         ResumeDiary();
     }

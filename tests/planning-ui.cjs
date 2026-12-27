@@ -56,14 +56,17 @@ async function test(browser) {
   await tap("today");
   await tap("dayView/2027-11-10");await shot("day");
   const grip=page.locator("[data-grip]").first();
+  await page.locator(".q5-hours").evaluate(el=>el.scrollTop=46*23);
   const pos=await grip.boundingBox();
   await page.mouse.move(pos.x+12,pos.y+20);await page.mouse.down();
-  await page.mouse.move(pos.x+12,pos.y+20+46*3,{steps:6});await page.mouse.up();
+  await page.mouse.move(pos.x+12,pos.y+20+46*6,{steps:6});await page.mouse.up();
   assert.equal((await cmd()).dest,"2027-11-10/12:30");
   await back();
   const moved=await target("edit/2027-11-10/12:30").boundingBox();
   await page.mouse.move(moved.x+30,moved.y+5);await page.mouse.down();
   await page.waitForTimeout(440);await page.mouse.move(moved.x+30,moved.y+5-moved.height*2,{steps:6});await page.mouse.up();
+  await page.locator(".q6-dialog [value=keep]").tap();
+  await page.waitForFunction(()=>window.commands.some(c=>c.dest==="2027-11-10/11:30"));
   assert.equal((await cmd()).dest,"2027-11-10/11:30");
   await page.waitForTimeout(350);
   await tap("edit/2027-11-10/11:30");await shot("edit");

@@ -69,7 +69,7 @@ globalThis.DiaryHelp = function createHelp(api) {
       btn("safe/failed", "Failed backup", "", "", failed) +
       btn("safe/overdue", "Overdue backup", "", "", !failed) + '</div>' +
       '<div class="qr-title">Notification preview</div>' +
-      '<div class="qr-group qh-preview"><div>' + icon("week") + ' Quo Vadis · now</div><strong>' +
+      '<div class="qr-group qh-preview"><div>' + icon("week") + ' PlanMyWeek · now</div><strong>' +
       (failed ? "Backup interrupted" : "Your backup is overdue") +
       '</strong><span>Open Backup health to check your diary and try again.</span></div>' +
       alertFields(b) +
@@ -150,9 +150,10 @@ globalThis.DiaryHelp = function createHelp(api) {
       step ? () => guide(step-1) : guideBack);
   }
   function releases(index = 0) {
-    const { version, build } = window.DiaryBuild || { version:"0.5.5", build:12 };
+    const { version, build } = window.DiaryBuild || { version:"0.6.5", build:13 };
     const notes = [
-      [version + " · Build " + build, "Weekly review, day view, repeating tasks and reminder actions. New writing tools, dates and bookmarks, search, weekly routines, Android shortcuts, backup checks and this tour."],
+      [version + " · Build " + build, "PlanMyWeek personal edition. A notebook and daily journal, 15-minute scheduling, follow-ups, custom paper, new widgets and year-end refill. Former Phone and Email entries appear in Notes."],
+      ["0.5.5 · Build 12", "Weekly review, day view, repeating tasks and reminder actions. New writing tools, dates and bookmarks, search, weekly routines, Android shortcuts, backup checks and this tour."],
       ["0.4.0 · Build 11", "Encrypted backups, Recently deleted, Undo and fingerprint lock."],
       ["0.3.3 · Build 10", "The schedule stops at midnight in portrait and landscape."],
       ["0.3.2 · Build 9", "Shared weekly lists, side by side in portrait, with a separate colour for holidays."],

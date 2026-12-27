@@ -1,0 +1,32 @@
+#sheet.panel .yr6-pair {
+  background: color-mix(in srgb, var(--q-ink) 5%, var(--q-paper));
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  gap: 6px;
+  border-radius: 16px;
+  padding: 12px 3px;
+  text-align: center;
+  margin-bottom: 10px;
+}
+#sheet.panel .yr6-pair b { font-size:22px; color:var(--q-ink); }
+#sheet.panel .yr6-pair span { font-size:14px; }
+#sheet.panel .yr6-leather { display:grid; justify-items:center; margin-bottom:8px; }
+#sheet.panel .yr6-leather .q-book { width:clamp(88px,24vw,114px); gap:4px; margin-bottom:11px; }
+#sheet.panel .yr6-leather .q-book strong { font-size:22px; }
+#sheet.panel .yr6-leather .q-book small { font-size:9px; letter-spacing:0; }
+#sheet.panel .yr6-palette { display:grid; grid-template-columns:repeat(5,1fr); margin:6px 0 14px; }
+#sheet.panel .yr6-palette button { display:grid; justify-content:center; align-items:center; border:none; background:transparent; min-height:49px; }
+#sheet.panel .yr6-palette i {
+  display:grid; place-items:center; color:white; width:27px; height:35px; border-radius:3px 6px 6px 3px;
+  box-shadow:inset 3px 0 #0003,0 2px #d4b880; font: bold 18px sans-serif;
+}
+#sheet.panel .yr6-palette [aria-pressed="true"] i { outline:2px solid var(--q-ink); outline-offset:3px; }
+#sheet.panel .yr6 label.q-row { overflow-wrap:anywhere; }
+#sheet.panel .yr6-read { white-space:pre-wrap; overflow-wrap:anywhere; padding:16px 0; border-bottom:1px solid var(--q-line); }
+#sheet.panel .yr6 label input[type="checkbox"] { flex:none; width:22px; height:22px; accent-color:var(--q-ink); }
+#sheet.panel .yr6 p, #sheet.panel .yr6-result { margin:14px 0; }
+#sheet.panel .qt-print .q-segments button { min-width:0; white-space:normal; }
+@media print {
+  #print-pages .print-page + .print-page { break-before:page; page-break-before:always; }
+}

@@ -60,7 +60,11 @@ internal static class IterationThreeTests
             var saved = File.ReadAllBytes(file+".before-v3.json");
             Check(migrated.GetProperty("migrationVerified").GetBoolean() &&
                 migrated.GetProperty("migratedCount").GetInt32()==7, "No upgrade verification.");
-            Check(store.ExportBackup().SequenceEqual(saved), "Version 2 changed entries on upgrade.");
+            Check(File.ReadAllBytes(file+".before-v6.json").SequenceEqual(saved), "Version 2 changed entries before list consolidation.");
+            var phoneNote=Rows().Single(r=>r.GetProperty("id").GetString()=="9");
+            Check(phoneNote.GetProperty("key").GetString()=="2027-01-04/note3" &&
+                phoneNote.GetProperty("text").GetString()=="Jo" && phoneNote.GetProperty("carried").GetBoolean(),
+                "Phone item was not preserved in Notes.");
             Check(store.InspectBackup(saved)==7 && Id("2027-01-05/priority")=="8", "Legacy IDs lost.");
             Check(store.GetReminderSettings()==new ReminderSettings(true,true,501,30)
                 && !store.MarkDelivered("2027-01-04/review"), "Legacy reminder state lost.");
@@ -155,7 +159,7 @@ internal static class IterationThreeTests
         finally
         {
             foreach(var path in new[]{file,other})
-                foreach (var suffix in new[]{"",".before-v3.json",".before-restore.json",".before-0.5.5.json"})
+                foreach (var suffix in new[]{"",".before-v3.json",".before-v6.json",".before-restore.json",".before-0.6.5.json"})
                     File.Delete(path+suffix);
         }
     }
@@ -167,10 +171,18 @@ internal static class IterationThreeTests
         string file = source + ".portrait";
         string first = file + ".before-0.3.2.json";
         string previous = file + ".before-0.3.3.json";
-        string backup = file + ".before-0.5.5.json";
+        string backup = file + ".before-0.6.5.json";
         File.Copy(source, file);
         try
         {
+            // An actual version 3 installation predates carry-trail metadata.
+            using (var fixture = new SqliteConnection($"Data Source={file};Pooling=False"))
+            {
+                fixture.Open();
+                using var clear = fixture.CreateCommand();
+                clear.CommandText = "UPDATE entries SET detail_json = NULL";
+                clear.ExecuteNonQuery();
+            }
             var store = new DiaryStore(file, clock);
             byte[] oldest = store.ExportBackup();
             File.WriteAllBytes(first, oldest);
@@ -192,7 +204,7 @@ internal static class IterationThreeTests
             {
                 db.Open();
                 using var command = db.CreateCommand();
-                command.CommandText = "ALTER TABLE entries DROP COLUMN pinned; ALTER TABLE entries DROP COLUMN ink; ALTER TABLE entries DROP COLUMN highlight; ALTER TABLE entries DROP COLUMN duration; ALTER TABLE entries DROP COLUMN event_kind; ALTER TABLE entries DROP COLUMN span_days; ALTER TABLE entries DROP COLUMN alert_days; DROP TABLE entry_change; DROP TABLE recently_deleted; PRAGMA user_version = 3;";
+                command.CommandText = "ALTER TABLE entries DROP COLUMN detail_json; ALTER TABLE entries DROP COLUMN pinned; ALTER TABLE entries DROP COLUMN ink; ALTER TABLE entries DROP COLUMN highlight; ALTER TABLE entries DROP COLUMN duration; ALTER TABLE entries DROP COLUMN event_kind; ALTER TABLE entries DROP COLUMN span_days; ALTER TABLE entries DROP COLUMN alert_days; DROP TABLE entry_change; DROP TABLE recently_deleted; PRAGMA user_version = 3;";
                 command.ExecuteNonQuery();
             }
             store.GetReminders(clock.GetUtcNow(), TimeZoneInfo.Utc);
@@ -230,7 +242,7 @@ internal static class IterationThreeTests
                 "A later launch replaced the original snapshot or lost a new entry.");
             Check(oldest.SequenceEqual(File.ReadAllBytes(first)) && earlier.SequenceEqual(File.ReadAllBytes(previous)),
                 "A previous release's recovery copy changed.");
-            Console.WriteLine("Passed 0.3.3 to 0.5.5 snapshots, recent edits, alarm-first launch, retry and reopen.");
+            Console.WriteLine("Passed 0.3.3 to 0.6.5 snapshots, recent edits, alarm-first launch, retry and reopen.");
         }
         finally
         {
@@ -240,6 +252,7 @@ internal static class IterationThreeTests
             File.Delete(backup);
             File.Delete(file + ".before-v4.json");
             File.Delete(file + ".before-v5.json");
+            File.Delete(file + ".before-v6.json");
             File.Delete(file);
         }
     }

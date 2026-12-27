@@ -1,0 +1,16 @@
+#sheet.panel .q-aw-settings .q-segments.q6-widget-modes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+#sheet.panel .q6-widget-modes button{grid-column:span 2;min-height:42px}
+#sheet.panel .q6-widget-modes button:nth-child(n+4){grid-column:span 3}
+#sheet.panel .q6-alert{display:grid;gap:10px;color:var(--q-ink);margin-top:8px}
+#sheet.panel .q6-alert h3{margin:4px 0 0;font-size:18px}
+#sheet.panel .q6-alert label{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+#sheet.panel .q6-alert select,#sheet.panel .q6-alert input{padding:8px;border-radius:8px;min-height:44px;max-width:56%;border:1px solid color-mix(in srgb,var(--q-ink) 32%,transparent);color:var(--q-ink);font:inherit;background:var(--q-paper)}
+#sheet.panel .q6-alert .q6-times{display:flex;gap:10px;flex-wrap:wrap}
+#sheet.panel .q6-alert .q6-times label{align-items:stretch;flex:1 1 120px;flex-direction:column;gap:4px}
+#sheet.panel .q6-alert .q6-times input{max-width:100%;width:100%}
+#sheet.panel .q6-alert .q-aw-privacy{margin:0}
+#sheet .q6-upcoming{display:grid;gap:8px}
+#sheet .q6-upcoming button{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;min-height:52px;color:var(--q-ink);text-align:left;font-size:16px;padding:8px 12px;background:color-mix(in srgb,var(--q-ink) 6%,var(--q-paper));border:0;border-radius:12px}
+#sheet .q6-upcoming button span{overflow-wrap:anywhere}
+#sheet .q6-upcoming button small{font-size:13px;line-height:1.4}
+#sheet.panel .q-aw-agenda .q6-next{font-variant-numeric:tabular-nums;font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}

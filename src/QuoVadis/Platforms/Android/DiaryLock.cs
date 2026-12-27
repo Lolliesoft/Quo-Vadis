@@ -129,7 +129,7 @@ public partial class MainActivity
             using var json = JsonDocument.Parse(prefs);
             var settings = json.RootElement;
             string[] covers = ["#18374f", "#79253c", "#96512e", "#264b3a", "#28282d",
-                "#583859", "#a81e1b", "#c65979", "#184e6d"];
+                "#583859", "#a81e1b", "#c65979", "#184e6d", "#087d83"];
             int index = settings.TryGetProperty("cover", out var cover) && cover.ValueKind == JsonValueKind.Number &&
                 cover.TryGetInt32(out int i) && i >= 0 && i < covers.Length ? i : 5;
             float density = Resources!.DisplayMetrics!.Density;
@@ -137,12 +137,32 @@ public partial class MainActivity
             book.SetColor(NativeColor.ParseColor(covers[index]));
             book.SetCornerRadius(10 * density);
             book.SetStroke((int)Math.Ceiling(density), NativeColor.ParseColor("#88ffdaa4"), 3 * density, 3 * density);
-            current.FindViewById(Resource.Id.diary_cover)!.Background = book;
+            var year = Math.Clamp(DateTime.Today.Year, 2027, 2099);
+            if (settings.TryGetProperty("archives", out var archives) && archives.ValueKind == JsonValueKind.Object)
+                while (year < 2099 && archives.TryGetProperty(year.ToString(System.Globalization.CultureInfo.InvariantCulture), out _)) year++;
+            var face = current.FindViewById<TextView>(Resource.Id.diary_cover)!;
+            face.Background = book;
+            face.Text = year.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (settings.TryGetProperty("six", out var detail) && detail.ValueKind == JsonValueKind.Object)
+            {
+                string? Read(string key) => detail.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String
+                    ? v.GetString() : null;
+                var foil = NativeColor.ParseColor(Read("metal") == "Silver" ? "#DFEAF2" : "#FFDAA4");
+                face.SetTextColor(foil);
+                current.FindViewById<TextView>(Resource.Id.lock_name)!.SetTextColor(foil);
+                current.FindViewById<ImageView>(Resource.Id.lock_foil)!.ImageTintList = ColorStateList.ValueOf(foil);
+                var ribbon = Read("ribbon") switch
+                {
+                    "Gold" => "#cda162", "Burgundy" => "#a1284d", "Ocean" => "#05a4a6",
+                    "Plum" => "#976ba3", "Forest" => "#33734f", _ => "#00000000"
+                };
+                current.FindViewById(Resource.Id.lock_ribbon)!.SetBackgroundColor(NativeColor.ParseColor(ribbon));
+            }
             string? mode = settings.TryGetProperty("mode", out var value) && value.ValueKind == JsonValueKind.String
                 ? value.GetString() : null;
             bool dark = mode == "Dark" || (mode != "Light" &&
                 (Resources.Configuration!.UiMode & UiMode.NightMask) == UiMode.NightYes);
-            var accent = NativeColor.ParseColor(dark ? "#D0B6EE" : "#493267");
+            var accent = DiaryWidget.Accent(AlertOptions.Parse(settings).Scheme, dark);
             var ink = NativeColor.ParseColor(dark ? "#FFFBFE" : "#211E24");
             current.SetBackgroundColor(NativeColor.ParseColor(dark ? "#211E24" : "#FAF8FC"));
             current.FindViewById<TextView>(Resource.Id.diary_locked)!.SetTextColor(ink);
@@ -185,7 +205,7 @@ public partial class MainActivity
         try
         {
             using var builder = new BiometricPrompt.Builder(this);
-            builder.SetTitle("Quo Vadis");
+            builder.SetTitle("PlanMyWeek");
             builder.SetSubtitle(reason);
             builder.SetAllowedAuthenticators(methods);
             using var prompt = builder.Build()!;

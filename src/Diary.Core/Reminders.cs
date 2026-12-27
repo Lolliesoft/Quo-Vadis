@@ -1,8 +1,10 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
 using Microsoft.Data.Sqlite;
 
 namespace Diary.Core;
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ReminderSettings(bool Priorities = true, bool Monday = true,
     int MorningMinutes = 480, int LeadMinutes = 15);
 
@@ -10,7 +12,7 @@ public sealed record Reminder(string Key, DateTimeOffset When, string Title, str
 
 public sealed partial class DiaryStore
 {
-    private static readonly string[] Categories = ["Phone", "Email", "To do", "Notes"];
+    private static readonly string[] Categories = ["Notes", "Notes", "To do", "Notes"];
 
     public ReminderSettings GetReminderSettings() => Transact(ReadSettings);
 
@@ -60,6 +62,18 @@ public sealed partial class DiaryStore
         return command.ExecuteNonQuery() == 1;
     });
 
+    private static bool ValidDetailReminder(string key)
+    {
+        if (key.Length <= 16) return false;
+        static bool Id(string id) => long.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out long n) && n > 0;
+        if (key[10..].StartsWith("/follow", StringComparison.Ordinal)) return Id(key[17..]);
+        if (!key[10..].StartsWith("/alert", StringComparison.Ordinal)) return false;
+        var parts = key[16..].Split('-');
+        return parts.Length == 3 && Id(parts[0]) &&
+            TimeOnly.TryParseExact(parts[1], "HHmm", CultureInfo.InvariantCulture, DateTimeStyles.None, out _) &&
+            int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out int lead) && lead <= 10080;
+    }
+
     /// <summary>Rebuild from the current pages and local clock, including recent alerts delayed by Android.</summary>
     public List<Reminder> GetReminders(DateTimeOffset now, TimeZoneInfo zone) => Transact(command =>
     {
@@ -78,12 +92,24 @@ public sealed partial class DiaryStore
         var reviews = new Dictionary<string, List<string>>();
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
         var entries = ReadEntries(command);
+        if (settings.Priorities)
+        {
+            foreach (var row in entries)
+            {
+                if (row.Done || row.Carried || row.Detail?.Follow is not string follow) continue;
+                var at = LocalTime(ParseDay(follow), TimeOnly.MinValue.AddMinutes(settings.MorningMinutes), zone);
+                string token = follow + "/follow" + row.Id;
+                if (!delivered.Contains(token) && now <= at.AddHours(2) && DateTimeOffset.FromUnixTimeMilliseconds(row.Since) <= at)
+                    result.Add(new Reminder(token, at, "Follow up", row.Text));
+            }
+        }
         var occurrences = UpcomingOccurrences(entries, today, delivered, settings);
         foreach (var row in entries.Concat(occurrences).OrderBy(e => e.Key, StringComparer.Ordinal))
         {
             var key = row.Key;
-            if (row.Carried || row.Done || !row.Priority && !key.Contains("/note", StringComparison.Ordinal)) continue;
-            if (row.EventKind == null && delivered.Contains(key)) continue;
+            bool custom = row.Detail?.Alerts is { Length: > 0 };
+            if (row.Carried || row.Done || !row.Priority && !custom && !key.Contains("/note", StringComparison.Ordinal)) continue;
+            if (row.EventKind == null && !custom && delivered.Contains(key)) continue;
             var (kind, date) = ParseKey(key);
             if (kind == Slot.Note ? !settings.Monday : !settings.Priorities) continue;
             var since = DateTimeOffset.FromUnixTimeMilliseconds(row.Since);
@@ -102,6 +128,18 @@ public sealed partial class DiaryStore
                 var time = TimeOnly.ParseExact(key[11..], "HH:mm", CultureInfo.InvariantCulture);
                 var start = LocalTime(date, time, zone);
                 if (since > start || now > start.AddMinutes(15)) continue;
+                if (custom)
+                {
+                    foreach (var lead in row.Detail!.Alerts!)
+                    {
+                        string token = key[..10] + "/alert" + row.Id + "-" + key[11..13] + key[14..] + "-" +
+                            lead.ToString(CultureInfo.InvariantCulture);
+                        var at = start.AddMinutes(-lead);
+                        if (delivered.Contains(token) || since > at || now > at.AddMinutes(15)) continue;
+                        result.Add(new Reminder(token, at, "Appointment · " + time.ToString("h:mm tt", CultureInfo.InvariantCulture), row.Text));
+                    }
+                    continue;
+                }
                 var when = start.AddMinutes(-settings.LeadMinutes);
                 // Marking an imminent appointment Priority still gives a timely reminder.
                 if (since > when) when = TimeZoneInfo.ConvertTime(since, zone);
@@ -140,7 +178,7 @@ public sealed partial class DiaryStore
         foreach (var (key, categories) in reviews)
         {
             var when = LocalTime(ParseDay(key[..10]), TimeOnly.MinValue.AddMinutes(settings.MorningMinutes), zone);
-            result.Add(new Reminder(key, when, "This week", string.Join(", ", categories)));
+            result.Add(new Reminder(key, when, "This week", string.Join(", ", categories.OrderBy(c => c == "To do" ? 0 : 1))));
         }
         result.Sort((a, b) => a.When == b.When ? string.CompareOrdinal(a.Key, b.Key) : a.When.CompareTo(b.When));
         return result;
@@ -152,10 +190,10 @@ public sealed partial class DiaryStore
         HashSet<string> delivered, ReminderSettings settings)
     {
         var series = entries.Where(e => e.Repeat != null).ToList();
-        if (!series.Any(e => (e.Priority && settings.Priorities || e.Key.Contains("/note") && settings.Monday)
+        if (!series.Any(e => ((e.Priority || e.Detail?.Alerts?.Length > 0) && settings.Priorities || e.Key.Contains("/note") && settings.Monday)
             && ParseDay(e.Key[..10]) <= today)) yield break;
         var occupied = entries.Select(e => e.Key).ToHashSet();
-        var last = LastMonday.AddDays(6);
+        var last = series.Max(e => e.Detail?.Until == null ? LastMonday.AddDays(6) : ParseDay(e.Detail.Until));
         // A birthday can alert a week ahead. Look past the next booked time
         // until even the longest lead cannot precede the next alarm.
         for (var day = today < FirstMonday ? FirstMonday : today; day <= last; day = day.AddDays(1))
@@ -167,9 +205,10 @@ public sealed partial class DiaryStore
                 var key = Day(day) + suffix;
                 if (suffix.Contains(':') && !occupied.Add(key)) continue;
                 bool note = suffix.StartsWith("/note", StringComparison.Ordinal);
-                if (note ? !settings.Monday : !row.Priority || !settings.Priorities) continue;
+                bool custom = row.Detail?.Alerts is { Length: > 0 };
+                if (note ? !settings.Monday : !row.Priority && !custom || !settings.Priorities) continue;
                 string token = note ? Day(day) + "/review" : row.EventKind == null ? key : Day(day) + "/event" + row.Id;
-                if (delivered.Contains(token) || row.AlertDays == -1) continue;
+                if (!custom && delivered.Contains(token) || row.AlertDays == -1) continue;
                 yield return row with { Key = key, Done = false, Carried = false, CarriedTo = null };
                 var due = day.AddDays(-(row.AlertDays ?? 0));
                 if (due > today && due.AddDays(7) < last) last = due.AddDays(7);

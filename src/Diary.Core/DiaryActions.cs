@@ -33,7 +33,7 @@ public sealed partial class DiaryStore
         var row = Resolve(ReadEntries(parent), new Selection(key,id));
         if (row.Done || row.Carried) return 0;
         if (!Occurs(row,target,key[10..]))
-            WriteEntry(parent,Detached(row, Day(target)+key[10..], Now(parent)));
+            WriteEntry(parent,CarriedCopy(row, key[..10], Day(target)+key[10..], Now(parent)));
         WriteEntry(parent,row with { Carried=true, CarriedTo=Day(target) });
         return 1;
     }
@@ -102,7 +102,8 @@ public sealed partial class DiaryStore
     private static string? Rule(string? value) => value switch
     {
         null or "" or "Never" => null,
-        "Daily" or "Weekly" or "Fortnightly" or "Monthly" or "Yearly" => value,
+        "Daily" or "Weekly" or "Fortnightly" or "Monthly" or "Yearly" or
+            "First" or "Second" or "Third" or "Fourth" or "Last" => value,
         _ => throw new InputError("Choose a valid repeat interval.")
     };
 
@@ -112,13 +113,19 @@ public sealed partial class DiaryStore
     {
         if (series.Repeat == null || !series.Key.EndsWith(suffix, StringComparison.Ordinal)) return false;
         var start = ParseDay(series.Key[..10]);
-        if (day <= start || day > LastMonday.AddDays(6)) return false;
+        if (day <= start || day > LastMonday.AddDays(6) ||
+            series.Detail?.Until is string until && day > ParseDay(until)) return false;
         bool matches = series.Repeat switch
         {
             "Daily" => true,
             "Weekly" => day.DayOfWeek == start.DayOfWeek,
             "Fortnightly" => (day.DayNumber - start.DayNumber) % 14 == 0,
             "Monthly" => day.Day == start.Day,
+            "First" => day.DayOfWeek == start.DayOfWeek && day.Day <= 7,
+            "Second" => day.DayOfWeek == start.DayOfWeek && day.Day is >= 8 and <= 14,
+            "Third" => day.DayOfWeek == start.DayOfWeek && day.Day is >= 15 and <= 21,
+            "Fourth" => day.DayOfWeek == start.DayOfWeek && day.Day is >= 22 and <= 28,
+            "Last" => day.DayOfWeek == start.DayOfWeek && day.AddDays(7).Month != day.Month,
             "Yearly" => day.Day == start.Day && day.Month == start.Month,
             _ => false
         };

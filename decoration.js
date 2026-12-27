@@ -145,7 +145,7 @@ globalThis.DiaryDecor = (() => {
     // A choice made before the split still applies on both pages. New portrait
     // choices never modify the masks used for the paper spread and printing.
     const mask = (portrait ? settings?.portraitWeeks?.[week] : undefined) ?? settings?.weeks?.[week];
-    return Number.isInteger(mask) && mask >= 0 && mask <= 15 ? mask : portrait ? 12 : 15;
+    return Number.isInteger(mask) && mask >= 0 && mask <= 15 ? (mask & 12) | (mask & 3 ? 8 : 0) : 12;
   }
   const firstHour = st => st.portrait !== false ? 232 : 185;
   const sectionTop = st => st.portrait !== false ? 232 : 196;
@@ -182,7 +182,7 @@ globalThis.DiaryDecor = (() => {
     const h = st.h || 1170;
     const mask = visibleMask(st.start, st.settings, true);
     const review = st.reviewWeek === dayKey(st.start);
-    const visible = [0, 1, 2, 3].filter(i => (mask & (1 << i)) ||
+    const visible = [2, 3].filter(i => (mask & (1 << i)) ||
       (review && st.noteItems?.(st.reviewWeek + "/note" + i)?.length));
     const expanded = visible.length > 0 && !st.listsCollapsed;
     const bar = 68;
@@ -203,7 +203,7 @@ globalThis.DiaryDecor = (() => {
     if (st.portrait && !st.pdf) return portraitLayout(st).blocks;
     const mask = visibleMask(st.start, st.settings);
     const weights = [3, 3, 4, 5];
-    const visible = [0, 1, 2, 3].filter(i => mask & (1 << i));
+    const visible = [2, 3].filter(i => mask & (1 << i));
     const sum = visible.reduce((total, i) => total + weights[i], 0);
     const step = st.portrait === false ? 25 : st.pdf ? 29 : 39;
     const available = (st.h || 1170) - 30 - sectionTop(st);

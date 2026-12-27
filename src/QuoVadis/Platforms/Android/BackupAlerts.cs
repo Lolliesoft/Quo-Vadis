@@ -47,7 +47,7 @@ internal static class BackupAlerts
                     PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent);
                 using var builder = new NotificationCompat.Builder(App, Channel);
                 builder.SetSmallIcon(Resource.Drawable.ic_diary);
-                builder.SetContentTitle(DiaryProtection.HideReminders ? "Quo Vadis" :
+                builder.SetContentTitle(DiaryProtection.HideReminders ? "PlanMyWeek" :
                     kind == "overdue" ? "Your backup is overdue" : "Backup interrupted");
                 builder.SetContentText(DiaryProtection.HideReminders ? "Diary reminder" :
                     "Open Backup health to check your diary and try again.");

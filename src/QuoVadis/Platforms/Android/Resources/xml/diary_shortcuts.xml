@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="plan_todo" android:icon="@drawable/shortcut_todo"
+              android:shortcutShortLabel="@string/shortcut_todo">
+        <intent android:action="com.lolliesoft.quovadis.OPEN.todo" android:targetPackage="com.lolliesoft.quovadis"
+                android:targetClass="com.lolliesoft.quovadis.LauncherActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="plan_dominant" android:icon="@drawable/shortcut_dominant"
+              android:shortcutShortLabel="@string/shortcut_dominant">
+        <intent android:action="com.lolliesoft.quovadis.OPEN.dominant" android:targetPackage="com.lolliesoft.quovadis"
+                android:targetClass="com.lolliesoft.quovadis.LauncherActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="plan_upcoming" android:icon="@drawable/shortcut_upcoming"
+              android:shortcutShortLabel="@string/shortcut_upcoming">
+        <intent android:action="com.lolliesoft.quovadis.OPEN.upcoming" android:targetPackage="com.lolliesoft.quovadis"
+                android:targetClass="com.lolliesoft.quovadis.LauncherActivity" />
+    </shortcut>
+</shortcuts>

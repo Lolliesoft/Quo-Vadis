@@ -13,7 +13,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $package = 'com.lolliesoft.quovadis'
 $unsigned = Join-Path $root "src\QuoVadis\bin\Release\net11.0-android\$package.apk"
 $release = Join-Path $root 'artifacts'
-$signed = Join-Path $release 'QuoVadis-2027.apk'
+$signed = Join-Path $release 'PlanMyWeek-Personal.apk'
 $tools = Get-ChildItem (Join-Path $AndroidSdk 'build-tools') -Directory |
     Where-Object { $_.Name -match '^\d+\.\d+\.\d+$' } |
     Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1

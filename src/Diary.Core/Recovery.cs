@@ -52,6 +52,7 @@ public sealed partial class DiaryStore
     private static Response ApplyWithRecovery(SqliteCommand command, Request request)
     {
         long now = (long)command.Parameters["$now"].Value!;
+        if (request.Op == "refill") return Refill(command, request);
         if (request.Op is "undo" or "redo") return Replay(command, request, now);
         if (request.Op is "load" or "prefs" or "recentlyDeleted")
         {
@@ -86,6 +87,7 @@ public sealed partial class DiaryStore
 
         var after = ReadEntries(command);
         var change = new EntryChange(Differences(before, after), Differences(after, before), added, removed);
+        CheckArchive(command, change.Before, change.After);
         string? token = null;
         long? expires = null;
         if (change.Before.Count != 0 || change.After.Count != 0)
@@ -98,7 +100,9 @@ public sealed partial class DiaryStore
     }
 
     private static bool SameEntry(Entry a, Entry b) =>
-        a with { Skip = b.Skip } == b && (a.Skip ?? []).SequenceEqual(b.Skip ?? []);
+        a with { Skip = b.Skip, Detail = b.Detail } == b && (a.Skip ?? []).SequenceEqual(b.Skip ?? []) &&
+        (a.Detail == b.Detail || JsonSerializer.Serialize(a.Detail, DiaryJson.Default.EntryDetail!) ==
+            JsonSerializer.Serialize(b.Detail, DiaryJson.Default.EntryDetail!));
 
     private static List<Entry> Differences(List<Entry> source, List<Entry> other)
     {
@@ -141,6 +145,7 @@ public sealed partial class DiaryStore
         }
         var current = redo ? change.Before : change.After;
         var replacement = redo ? change.After : change.Before;
+        CheckArchive(command, current, replacement);
         var rows = ReadEntries(command);
         if (Differences(current, rows).Count > 0)
             throw new InputError("The entry has changed. Reopen the diary.");

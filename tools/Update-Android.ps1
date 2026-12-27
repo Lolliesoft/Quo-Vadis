@@ -4,7 +4,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Apk = (Join-Path (Split-Path -Parent $PSScriptRoot) 'artifacts\QuoVadis-2027.apk'),
+    [string]$Apk = (Join-Path (Split-Path -Parent $PSScriptRoot) 'artifacts\PlanMyWeek-Personal.apk'),
     [ValidatePattern('^emulator-\d+$')][string]$TestEmulator
 )
 $ErrorActionPreference = 'Stop'
@@ -34,7 +34,7 @@ function Invoke-DiaryDevice {
 }
 function Get-DiaryInstall {
     $details = (Invoke-DiaryDevice shell dumpsys package $package) -join [Environment]::NewLine
-    if ($details -notmatch 'versionCode=(\d+)') { throw 'An installed Quo Vadis diary was not found. No update attempted.' }
+    if ($details -notmatch 'versionCode=(\d+)') { throw 'An installed diary was not found. No update attempted.' }
     $installed = [int]$Matches[1]
     if ($details -notmatch 'firstInstallTime=([^\r\n]+)') { throw 'Could not check the original installation date.' }
     return @{ Code = $installed; First = $Matches[1].Trim() }

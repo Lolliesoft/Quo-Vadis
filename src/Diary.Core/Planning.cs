@@ -16,15 +16,34 @@ public sealed partial class DiaryStore
         Set("$kind", row.EventKind);
         Set("$span", row.Span);
         Set("$alert", row.AlertDays);
+        Set("$detail", row.Detail == null ? null : JsonSerializer.Serialize(row.Detail, DiaryJson.Default.EntryDetail));
     }
 
     private static void ValidateEntry(Entry row, Slot kind, DateOnly day)
     {
         if (row.Ink is < 1 or > 6 || row.Highlight is < 1 or > 6)
             throw new InputError("Choose an ink and highlighter from the palette.");
-        if (row.Duration is int duration && (kind != Slot.Appointment || duration is < 30 or > 1140 ||
-            duration % 30 != 0 || Minutes(row.Key) + duration > 1440))
+        if (row.Duration is int duration && (kind != Slot.Appointment || duration is < 15 or > 1140 ||
+            duration % 15 != 0 || Minutes(row.Key) + duration > 1440))
             throw new InputError("Choose a duration that ends by midnight.");
+        if (row.Detail is { } d)
+        {
+            if (d.Notes?.Length > 4000 || d.Location?.Length > 240 || d.Notes?.Contains('\0') == true ||
+                d.Location?.Contains('\0') == true || d.Order < 0 ||
+                d.Category is not (null or "Personal" or "Work" or "Family" or "Health" or "Travel" or "Other"))
+                throw new InputError("Check the entry details.");
+            if (d.Until != null && (row.Repeat == null || ParseDay(d.Until) < day))
+                throw new InputError("Choose a repeat end date on or after the first date.");
+            if (d.Waiting != null && (kind == Slot.Appointment || row.Key.EndsWith("/month")))
+                throw new InputError("Use Waiting for on a daily or weekly item.");
+            if (d.Follow != null && (d.Waiting == null || ParseDay(d.Follow) < ParseDay(d.Waiting)))
+                throw new InputError("Follow-up cannot come before the waiting date.");
+            if (d.Waiting != null) ParseDay(d.Waiting);
+            if (d.Trail != null) foreach (var date in d.Trail) ParseDay(date);
+            if (d.Alerts is { } alerts && (kind != Slot.Appointment || alerts.Length > 10 ||
+                alerts.Any(m => m is < 0 or > 10080) || alerts.Distinct().Count() != alerts.Length))
+                throw new InputError("Choose distinct appointment reminders up to one week before.");
+        }
         if (row.EventKind != null)
         {
             if (!row.Key.EndsWith("/priority", StringComparison.Ordinal) ||
@@ -44,7 +63,8 @@ public sealed partial class DiaryStore
         int.Parse(key.AsSpan(11, 2), CultureInfo.InvariantCulture) * 60 +
         int.Parse(key.AsSpan(14, 2), CultureInfo.InvariantCulture);
 
-    private static bool Booked(IEnumerable<Entry> entries, Entry target, DateOnly day, string? ignore = null)
+    private static bool Booked(IEnumerable<Entry> entries, Entry target, DateOnly day, string? ignore = null,
+        bool allowOverlap = false)
     {
         int start = Minutes(target.Key);
         foreach (var e in entries)
@@ -52,7 +72,7 @@ public sealed partial class DiaryStore
             if (e.Id == ignore || e.Key.Length != 16 || e.Key[13] != ':') continue;
             if (!e.Key.StartsWith(target.Key[..10], StringComparison.Ordinal) && !Occurs(e, day, e.Key[10..])) continue;
             int time = Minutes(e.Key);
-            if (time < start + (target.Duration ?? 30) && start < time + (e.Duration ?? 30)) return true;
+            if (time == start || !allowOverlap && time < start + (target.Duration ?? 30) && start < time + (e.Duration ?? 30)) return true;
         }
         return false;
     }
@@ -65,12 +85,13 @@ public sealed partial class DiaryStore
         using var sql = Mutation(parent);
         sql.CommandText = e.Id == "" ? """
             INSERT INTO entries(slot,body,priority,done,carried,reminder_since_ms,repeat_rule,skip_json,
-                carried_to,pinned,ink,highlight,duration,event_kind,span_days,alert_days)
-            VALUES($slot,$body,$priority,$done,$carried,$since,$rule,$skip,$target,$pin,$ink,$highlight,$duration,$kind,$span,$alert)
+                carried_to,pinned,ink,highlight,duration,event_kind,span_days,alert_days,detail_json)
+            VALUES($slot,$body,$priority,$done,$carried,$since,$rule,$skip,$target,$pin,$ink,$highlight,$duration,$kind,$span,$alert,$detail)
             """ : """
             UPDATE entries SET slot=$slot,body=$body,priority=$priority,done=$done,carried=$carried,
                 reminder_since_ms=$since,repeat_rule=$rule,skip_json=$skip,carried_to=$target,pinned=$pin,
-                ink=$ink,highlight=$highlight,duration=$duration,event_kind=$kind,span_days=$span,alert_days=$alert
+                ink=$ink,highlight=$highlight,duration=$duration,event_kind=$kind,span_days=$span,alert_days=$alert,
+                detail_json=$detail
             WHERE id=$id
             """;
         sql.Parameters.AddWithValue("$id", e.Id);
@@ -91,7 +112,15 @@ public sealed partial class DiaryStore
     private static long Now(SqliteCommand command) => (long)command.Parameters["$now"].Value!;
     private static Entry Detached(Entry e, string key, long since) =>
         e with { Id = "", Key = key, CalendarUid = null, Since = since, Repeat = null, Skip = null,
-            Done = false, Carried = false, CarriedTo = null };
+            Done = false, Carried = false, CarriedTo = null,
+            Detail = e.Detail == null ? null : e.Detail with { Until = null, Order = null } };
+
+    private static Entry CarriedCopy(Entry e, string fromDate, string key, long since)
+    {
+        var copy = Detached(e, key, since);
+        var detail = copy.Detail ?? new();
+        return copy with { Detail = detail with { Trail = [.. detail.Trail ?? [], fromDate] } };
+    }
 
     private static Entry Resolve(List<Entry> rows, Selection choice)
     {
@@ -136,18 +165,23 @@ public sealed partial class DiaryStore
         string? ev = (r.EventKind ?? row.EventKind) is { Length: > 0 } value ? value : null;
         bool priority = kind == Slot.Priority || (r.Priority ?? row.Priority);
         bool done = r.Done ?? row.Done;
+        var details = r.Detail ?? row.Detail;
+        if (details != null) details = details with { Until = rule == null ? null : details.Until,
+            Order = row.Detail?.Order, Trail = row.Detail?.Trail };
         var change = row with
         {
             Key = dest, Text = CheckBody(r.Text, kind), Priority = priority, Done = done,
             Since = row.Key != dest || !row.Priority && priority || row.Done && !done ? Now(command) : row.Since,
             Repeat = rule, Skip = rule == null ? null : row.Skip, Pinned = r.Pinned ?? row.Pinned,
             Ink = r.Ink == 0 ? null : r.Ink ?? row.Ink, Highlight = r.Highlight == 0 ? null : r.Highlight ?? row.Highlight,
-            Duration = r.Duration ?? row.Duration, EventKind = ev, Span = ev == null ? null : r.Span ?? row.Span,
+            Detail = details == new EntryDetail() ? null : details,
+            Duration = r.Duration ?? row.Duration ?? (kind == Slot.Appointment && Minutes(dest) == 1425 ? 15 : (int?)null),
+            EventKind = ev, Span = ev == null ? null : r.Span ?? row.Span,
             AlertDays = ev == null ? null : r.AlertDays ?? row.AlertDays
         };
         ValidateEntry(change, kind, day);
         if (kind == Slot.Appointment && (row.Id == "" || dest != row.Key || change.Duration != row.Duration) &&
-            Booked(entries, change, day, row.Id)) throw new InputError("This time is already booked.");
+            Booked(entries, change, day, row.Id, r.AllowOverlap)) throw new InputError("This time is already booked.");
         WriteEntry(command, change);
         return 1;
     }
@@ -166,7 +200,7 @@ public sealed partial class DiaryStore
             var copy = Detached(source, r.Key!, Now(command));
             WriteEntry(command, copy with { Carried = true, CarriedTo = Day(to) });
             if (!Occurs(source, to, r.Key![10..]))
-                WriteEntry(command, copy with { Key = Day(to) + r.Key![10..] });
+                WriteEntry(command, CarriedCopy(copy, r.Key![..10], Day(to) + r.Key![10..], Now(command)));
             return 1;
         }
         if (r.Op != "save") throw new InputError("Choose a repeating entry.");
@@ -190,6 +224,63 @@ public sealed partial class DiaryStore
         if (ParseKey(r.Dest ?? "").Kind != Slot.Appointment || ParseKey(r.Key!).Kind != Slot.Appointment) throw Stale();
         return SaveDraft(command, rows, r with { Text = r.Text ?? source.Text, Repeat = "Never", Done = false },
             Detached(source, r.Key!, Now(command)), r.Dest!, Slot.Appointment, ParseDay(r.Dest![..10]));
+    }
+
+    private static int Reorder(SqliteCommand command, Request request)
+    {
+        if (request.Selection is not { Length: >= 2 } selected ||
+            request.Key == null || ParseKey(request.Key).Kind == Slot.Appointment)
+            throw new InputError("Choose a list to reorder.");
+        var rows = ReadEntries(command);
+        var seen = new HashSet<string>();
+        int order = 0;
+        foreach (var item in selected)
+        {
+            if (string.IsNullOrEmpty(item?.Key) || item.Key != request.Key && !(request.Key.EndsWith("/note3") &&
+                item.Key[..^1] == request.Key[..^1] && item.Key[^1] is '0' or '1')) throw Stale();
+            var row = Resolve(rows, item);
+            if (!seen.Add(row.Id)) throw Stale();
+            var detail = row.Detail ?? new EntryDetail();
+            WriteEntry(command, row with { Detail = detail with { Order = order++ } });
+        }
+        return seen.Count;
+    }
+
+    // Conversions keep the original identifier, edits and carry history. A converted
+    // virtual occurrence becomes a single exception. The undo journal captures both.
+    private static int Transfer(SqliteCommand command, Request r)
+    {
+        var rows = ReadEntries(command);
+        var source = Resolve(rows, new(r.Key!, r.Id, r.SeriesId));
+        bool copy = r.Op == "duplicate";
+        var dest = r.Dest ?? r.Key!;
+        var (kind, day) = ParseKey(dest);
+        var (from, _) = ParseKey(r.Key!);
+        if (copy && from != kind || !copy && (source.Carried || source.EventKind != null ||
+            source.Repeat != null && r.SeriesId == null || from == Slot.Appointment ||
+            r.Key!.EndsWith("/month") || dest == r.Key || dest.EndsWith("/month")))
+            throw new InputError("Only a single unfinished list item can be converted.");
+        if (copy)
+            source = Detached(source, r.Key!, Now(command)) with { Detail = source.Detail == null ? null :
+                source.Detail with { Trail = null, Order = null, Until = null } };
+        else if (r.SeriesId != null)
+        {
+            Exclude(command, source, r.Key!);
+            source = Detached(source, r.Key!, Now(command));
+        }
+        var detail = r.Detail ?? source.Detail ?? new EntryDetail();
+        var next = detail with
+        {
+            Waiting = kind == Slot.Appointment ? null : detail.Waiting,
+            Follow = kind == Slot.Appointment ? null : detail.Follow,
+            Order = null, Until = null, Trail = source.Detail?.Trail
+        };
+        source = source with { Detail = next, Priority = kind == Slot.Priority };
+        return SaveDraft(command, rows, r with
+        {
+            Text = r.Text ?? source.Text, Repeat = "Never", Done = !copy && (r.Done ?? source.Done),
+            Priority = copy ? r.Priority ?? source.Priority : kind == Slot.Priority, Detail = next
+        }, source, dest, kind, day);
     }
 
     private static int Batch(SqliteCommand command, Request request)
@@ -220,7 +311,7 @@ public sealed partial class DiaryStore
                 {
                     if (target > LastMonday.AddDays(6)) throw new InputError("No following week is available.");
                     if (!Occurs(source, target, selected.Key[10..]))
-                        WriteEntry(command, Detached(entry, key, Now(command)));
+                        WriteEntry(command, CarriedCopy(entry, selected.Key[..10], key, Now(command)));
                 }
                 if (selected.SeriesId != null)
                 {

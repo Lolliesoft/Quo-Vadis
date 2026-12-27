@@ -24,7 +24,7 @@ public sealed partial class DiaryPage : ContentPage
     private async void OnRequest(object? sender, HybridWebViewRawMessageReceivedEventArgs e)
     {
         var message = e.Message;
-        if (string.IsNullOrEmpty(message) || message.Length > 2097152) return;
+        if (string.IsNullOrEmpty(message) || message.Length > 10485760) return;
         var split = message.IndexOf(':');
         if (split < 1 || !int.TryParse(message.AsSpan(0, split), NumberStyles.None,
             CultureInfo.InvariantCulture, out int id)) return;

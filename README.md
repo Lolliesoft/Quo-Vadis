@@ -1,8 +1,12 @@
-# Quo Vadis · 2027
+# PlanMyWeek · personal edition
 
 An English-language .NET MAUI diary for Android, based on the Business weekly refill. In portrait, **Mon–Thu** and **Fri–Sun** show the same weekly lists underneath the days. Sunday has its own column on Fri–Sun. In landscape and print, Sunday spans the bottom of the two-page spread.
 
-## [Iteration 5.0–5.5 on Android](ITERATION-5.md)
+## [Iteration 6.0–6.5 on Android](ITERATION-6.md)
+
+**0.6.5 · Build 13** is permanently unlocked. The Weekfold icon follows your colour scheme. The notebook, scratchpad, journal, quarter-hour appointments, countdowns, new widgets, backup comparison and year-end refill are available from the diary menu.
+
+## [Previous release · 5.0–5.5](ITERATION-5.md)
 
 **0.5.5 · Build 12** brings all six milestones into one update. Tap a date for Day view, hold and drag a booked time to move it, or open **☰ → Weekly review** to decide which items to finish, carry or leave. No items move until you confirm.
 
@@ -23,20 +27,20 @@ Find these controls in **☰**. Both automatic backups and fingerprint lock star
 
 Tap **Today** to open the current week with today’s date highlighted. Turn the phone sideways to see both pages. Past weeks have torn corners. Use **☰ → Diary years** to browse Anno-Planning from December 21, 2026 through 2099, or **Search diary** to find an entry, date or holiday.
 
-The current week opens with the current hour in view. Other weeks and early mornings start at 5 am. Swipe vertically over an appointment column to scroll the week or tap **Earlier hours** or **Later hours** to move up to three hours. Scrolling stops with midnight at the bottom and 11:30 pm as the last editable slot. Late in the day, earlier hours fill the rest of the page. The printed spread always includes the full day.
+The current week opens with the current hour in view. Other weeks and early mornings start at 5 am. Swipe vertically over an appointment column to scroll the week or tap **Earlier hours** or **Later hours** to move up to three hours. Scrolling stops with midnight at the bottom and 11:45 pm as the last start in Day view. Late in the day, earlier hours fill the rest of the page. The printed spread always includes the full day.
 
 **To do** and **Notes** sit side by side. Swipe inside either list to scroll it independently. Tap **+** to add an item, tap its text to edit it, or check the box to finish a task. Tap the list title for the full list and carry-forward actions.
 
-Tap **Weekly lists** to make more room for appointments. Use the sliders to show **Phone** or **Email** for the week. Both start hidden in portrait unless the week has saved settings. A Monday review can temporarily reveal hidden lists with entries.
+Tap **Weekly lists** to make more room for appointments. The sliders control To do and Notes. The upgrade keeps any former Phone and Email entries in Notes. A Monday review can temporarily reveal hidden lists with entries.
 
 [Mon–Thu](mockups/iteration3/diary.png) · [Fri–Sun](mockups/iteration3/weekend.png) · [Lists collapsed](mockups/iteration3/collapsed.png) · [Landscape spread](mockups/iteration3/spread.png) · [Nine leather covers](mockups/iteration3/covers.png) · [Weekly sections](mockups/iteration3/sections.png) · [Diary tools](mockups/iteration3/tools.png)
 
 See the last appointment slots in [portrait](mockups/iteration3/midnight-portrait.png) and [landscape](mockups/iteration3/midnight-landscape.png) with sample entries.
 
-- **Appointments** run from 5 am to midnight every day, including Sunday. The last half-hour starts at 11:30 pm. Tap a line to write or move an appointment. Repeat daily, weekly, monthly or yearly. Edit the first appointment to change the series, or a later occurrence to change just that date.
+- **Appointments** run from 5 am to midnight every day, including Sunday. Day view supports quarter-hour starts. Tap a line to write or move an appointment. Repeat daily, weekly, monthly or yearly. Edit the first appointment to change the series, or a later occurrence to change just that date.
 - **Dominant** is the new name for Priority. Daily and Anno-Planning boxes still hold multiple items. Check off individual items or tap their text to edit them.
-- **Weekly sections** lets you change the Phone, Email, To do and Notes icons. Hiding a section leaves its entries intact. Portrait visibility choices apply to both tabs and leave landscape and print unchanged.
-- **Themes & writing** offers System, Light and Dark modes, colour palettes, covers, three handwriting fonts and two typing fonts. **About** shows the version, build and Chunky Corduroy Studios Inc. credit.
+- **Weekly sections** lets you change the To do and Notes icons. Hiding a section leaves its entries intact. Portrait visibility choices apply to both tabs and leave landscape and print unchanged.
+- **Themes & writing** offers System, Light and Dark modes, colour palettes, covers, five handwriting fonts and two typing fonts. **About** shows the version, build and Chunky Corduroy Studios Inc. credit.
 - **Leather cover** previews Navy, Burgundy, Cognac, Forest, Black, Plum, Red, Raspberry and Steel Blue. Choose a cover independently of the page colours.
 
 ### Diary tools
@@ -49,11 +53,11 @@ Open **☰ → Diary tools** for these actions.
 | Holidays & vacation | Portrait starts with teal holiday labels and an orange Today marker. Choose holiday and vacation colours separately. Equinoxes and solstices appear on the pages too. Vacation leaves appointments and reminders in place. |
 | Calendar import | Read up to 12 months from the phone calendar or an `.ics` file. Review the selection before copying. All-day events become Dominant items. Timed events need a free half-hour start. Duplicates are skipped. The source calendar stays unchanged. |
 | Export to PDF | Choose the week or Anno-Planning and Letter or A4. In Android’s print screen, select **Save as PDF** and landscape orientation. |
-| Android widgets | Choose Today, This week or Dominant. **Hide entry details** shows counts only. Add the widget to the home screen and tap it to open today’s page. |
+| Android widgets | Choose Today, This week, Dominant, To do or Upcoming. **Hide entry details** shows counts only. Add the widget to the home screen and tap it to open today’s page. |
 
 ### Keep your entries
 
-**Update in place using the same app ID and signing key.** The diary stores entries in private SQLite storage. Version 0.5.5 saves a verified copy before adding new optional planning fields and checks the original records in the same transaction. Uninstalling or clearing app data can remove both your entries and private copies.
+**Update in place using the same app ID and signing key.** The diary stores entries in private SQLite storage. Version 0.6.5 saves a verified copy before adding new optional planning fields and checks the original records in the same transaction. Uninstalling or clearing app data can remove both your entries and private copies.
 
 Under **☰ → Backup & restore**, choose **Save backup** to keep a separate copy of all years, lists, appointments, repeat exceptions, reminders and preferences. The JSON contains readable entries, so choose a private location. **Restore from backup** checks the file and asks before replacing your diary. Save a current backup first if you want to keep both versions.
 
@@ -68,7 +72,7 @@ Allow Android notifications when the diary opens. Go to **☰ → Reminders** to
 | Appointment marked Dominant | 15 minutes before it starts |
 | Daily Dominant | One alert for unfinished items at 8 am that day |
 | Anno-Planning Dominant | One alert for unfinished items at 8 am on the first day of the month |
-| Phone, Email, To do and Notes | One Monday review at 8 am listing the filled sections |
+| To do and Notes | One Monday review at 8 am listing the filled sections |
 
 Tap a Dominant alert to open the entry. A Monday review takes you to the weekly sections. A week with no notes stays quiet. Add items or carry them forward before the review time. Changes after a review won’t send it again. Unmarked appointments stay quiet.
 

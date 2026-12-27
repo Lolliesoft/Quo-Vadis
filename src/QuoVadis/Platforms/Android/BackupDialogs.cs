@@ -41,6 +41,40 @@ public partial class MainActivity
         finally { pendingBackupFolder = null; }
     }
 
+    internal async Task<bool> CompareBackupAsync(BackupComparison p)
+    {
+        await WaitForDiaryAsync();
+        var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var builder = new NativeDialog.Builder(this);
+        builder.SetTitle("Compare with this phone");
+        var text = $"{p.Total} saved entries · {p.Matching} matching\n" +
+            $"{p.NewEntries} missing entries · {p.NewPages} missing pages\n" +
+            $"{p.Conflicts} entry conflicts · {p.PageConflicts} page conflicts\n" +
+            $"{p.LocalOnly} entries only on this phone\n" +
+            (p.SettingsDiffer ? "Settings or notebook data also differ.\n" : "") +
+            "\nMerge adds missing items and keeps this phone’s versions, settings and archives. A recovery copy is saved first.";
+        if (p.Additions.Length > 0) text += "\n\nTo add\n" + string.Join("\n", p.Additions) +
+            (p.NewEntries + p.NewPages > p.Additions.Length ? "\n… and more" : "");
+        if (p.Differences.Length > 0) text += "\n\nKept on this phone\n" + string.Join("\n\n", p.Differences) +
+            (p.Conflicts + p.PageConflicts > p.Differences.Length ? "\n… and more" : "");
+        builder.SetMessage(text);
+        builder.SetNegativeButton("Cancel", (_, _) => answer.TrySetCanceled());
+        builder.SetNeutralButton("Replace all…", (_, _) => answer.TrySetResult(false));
+        if (p.NewEntries + p.NewPages > 0)
+            builder.SetPositiveButton("Merge", (_, _) => answer.TrySetResult(true));
+        using var dialog = builder.Create()!;
+        dialog.Window?.AddFlags(WindowManagerFlags.Secure);
+        dialog.DismissEvent += (_, _) => answer.TrySetCanceled();
+        void Hide()
+        {
+            answer.TrySetCanceled();
+            dialog.Dismiss();
+        }
+        DiaryHidden += Hide;
+        try { dialog.Show(); return await answer.Task; }
+        finally { DiaryHidden -= Hide; dialog.Dismiss(); }
+    }
+
     // Passwords never enter the WebView, its message bridge or the diary.
     // A backgrounded, locked diary must also hide an open native dialog.
     internal async Task<string> BackupPromptAsync(bool setup = false, string? confirmation = null)
@@ -190,7 +224,7 @@ public sealed partial class DiaryPage
             if (action is "verify" or "verifyOpen")
                 return Failed("Couldn’t verify this copy. Check the file, folder access and password. Your diary is unchanged.");
             return Failed(action is "open" or "restore"
-                ? "Couldn’t open this backup. Choose a complete Quo Vadis .qvb file and check your password."
+                ? "Couldn’t open this backup. Choose a complete .qvb file and check your password."
                 : "Couldn’t save the backup. Check storage, then select a writable folder and try again.");
         }
         finally { if (key != null) CryptographicOperations.ZeroMemory(key); }
@@ -226,21 +260,23 @@ public sealed partial class DiaryPage
         }
         try
         {
-            int count = store.InspectBackup(data);
             if (!restore)
-                return new Verification(id, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), count);
-            var message = $"This copy contains {count} entries. Restoring replaces your diary and diary settings. " +
-                "A private safety copy of the current diary will be saved first.";
-            await MainThread.InvokeOnMainThreadAsync(() => Current.BackupPromptAsync(confirmation: message));
-            await AndroidRestoreAsync(data);
+                return new Verification(id, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), store.InspectBackup(data));
+            await ReviewBackupAsync(data);
             return null;
         }
         finally { CryptographicOperations.ZeroMemory(data); }
     }
 
-    private static async Task AndroidRestoreAsync(byte[] data)
+    private async Task ReviewBackupAsync(byte[] data)
     {
+        var plan = await Task.Run(() => store.CompareBackup(data));
+        var merge = await MainThread.InvokeOnMainThreadAsync(() => Current.CompareBackupAsync(plan));
+        if (!merge)
+            await MainThread.InvokeOnMainThreadAsync(() => Current.BackupPromptAsync(confirmation:
+                $"Replace all entries and settings with this backup of {plan.Total} entries? " +
+                "Newer entries on this phone will be replaced. A recovery copy will be saved first."));
         await MainThread.InvokeOnMainThreadAsync(() => Current.WaitForDiaryAsync());
-        AndroidReminders.Current.Restore(data);
+        await Task.Run(() => AndroidReminders.Current.Restore(data, merge ? plan : null));
     }
 }

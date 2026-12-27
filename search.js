@@ -54,7 +54,7 @@ globalThis.DiarySearch = function createSearch(api) {
     query = { text: "", range: "", type: "", status: "all", from: key(state.start), to: key(add(state.start, 6)), page: 0 };
     const dates = [["", "All dates"], ["week", range(state.start)], ["last", "Previous week"],
       ["next", "Next week"], ["year", String(state.year)], ["custom", "Date range…"]];
-    const types = ["Dominant", "Appointment", ...P.categories, "Birthday", "Anniversary", "Event", "Holiday"];
+    const types = ["Dominant", "Appointment", ...P.categories.slice(2), "Birthday", "Anniversary", "Event", "Holiday"];
     openSheet("Search diary", `<div class="q-inner qf-search">
       <label class="qf-bar">${icon("search")}<input id="find-entry" type="search" aria-label="Search diary"
         autocomplete="off" placeholder="Text, date or holiday"></label>
@@ -165,7 +165,7 @@ globalThis.DiarySearch = function createSearch(api) {
       if (query.type && section(row) !== query.type &&
           !(query.type === "Dominant" && row.priority && !row.eventKind)) return false;
       if (!text) return true;
-      const words = slug([row.text, row.key, description(row), section(row),
+      const words = slug([row.text, row.detail?.notes, row.detail?.location, row.detail?.category, row.key, description(row), section(row),
         slot(row) === "month" ? "" : P.label(date(day(row)))].join(" "));
       return terms.every(term => words.includes(term));
     });
@@ -216,7 +216,7 @@ globalThis.DiarySearch = function createSearch(api) {
     for (let i = 0; i < 7; i++) {
       const dayKey = key(add(start,i));
       output.push(...rows(dayKey + "/priority"));
-      for (let j = 10; j < 48; j++) output.push(...rows(dayKey + "/" + P.time(j)));
+      for (const time of Planning6.times()) output.push(...rows(dayKey + "/" + time));
       if (!i) for (let j = 0; j < 4; j++) output.push(...rows(dayKey + "/note" + j));
     }
     return output;

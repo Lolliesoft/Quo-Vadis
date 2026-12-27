@@ -1,13 +1,129 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.VIBRATE" />
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <uses-permission android:name="android.permission.READ_CALENDAR" />
   <uses-permission android:name="android.permission.USE_BIOMETRIC" />
   <!-- This calendar relies on precise, user-scheduled appointment alerts. -->
   <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
   <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-  <application android:allowBackup="false" android:icon="@mipmap/appicon"
-               android:roundIcon="@mipmap/appicon_round" android:supportsRtl="true"
-               android:usesCleartextTraffic="false" />
+  <application android:allowBackup="false" android:icon="@drawable/launcher_ocean_blue"
+               android:roundIcon="@drawable/launcher_ocean_blue" android:supportsRtl="true"
+               android:usesCleartextTraffic="false">
+    <!-- Keep the diary in a separate task from replaceable launcher aliases.
+         Alias zero retains the original 0.5.5 launcher component name. -->
+    <activity android:name="com.lolliesoft.quovadis.LauncherActivity"
+              android:exported="true" android:noHistory="true" android:excludeFromRecents="true"
+              android:taskAffinity="com.lolliesoft.quovadis.launcher"
+              android:theme="@android:style/Theme.NoDisplay" />
+    <activity-alias android:name="crc643a3dd15664f70c6c.MainActivity"
+                    android:targetActivity="com.lolliesoft.quovadis.LauncherActivity"
+                    android:icon="@drawable/launcher_ocean_blue" android:enabled="true" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/diary_shortcuts" />
+    </activity-alias>
+    <activity-alias android:name=".launcher.dark_plum"
+                    android:targetActivity="com.lolliesoft.quovadis.LauncherActivity"
+                    android:icon="@drawable/launcher_dark_plum" android:enabled="false" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/diary_shortcuts" />
+    </activity-alias>
+    <activity-alias android:name=".launcher.soft_blush"
+                    android:targetActivity="com.lolliesoft.quovadis.LauncherActivity"
+                    android:icon="@drawable/launcher_soft_blush" android:enabled="false" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/diary_shortcuts" />
+    </activity-alias>
+    <activity-alias android:name=".launcher.deep_teal"
+                    android:targetActivity="com.lolliesoft.quovadis.LauncherActivity"
+                    android:icon="@drawable/launcher_deep_teal" android:enabled="false" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/diary_shortcuts" />
+    </activity-alias>
+    <activity-alias android:name=".launcher.midnight_blue"
+                    android:targetActivity="com.lolliesoft.quovadis.LauncherActivity"
+                    android:icon="@drawable/launcher_midnight_blue" android:enabled="false" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/diary_shortcuts" />
+    </activity-alias>
+    <activity-alias android:name=".launcher.royal_purple"
+                    android:targetActivity="com.lolliesoft.quovadis.LauncherActivity"
+                    android:icon="@drawable/launcher_royal_purple" android:enabled="false" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/diary_shortcuts" />
+    </activity-alias>
+    <activity-alias android:name=".launcher.forest_green"
+                    android:targetActivity="com.lolliesoft.quovadis.LauncherActivity"
+                    android:icon="@drawable/launcher_forest_green" android:enabled="false" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/diary_shortcuts" />
+    </activity-alias>
+    <activity-alias android:name=".launcher.sage_cream"
+                    android:targetActivity="com.lolliesoft.quovadis.LauncherActivity"
+                    android:icon="@drawable/launcher_sage_cream" android:enabled="false" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/diary_shortcuts" />
+    </activity-alias>
+    <activity-alias android:name=".launcher.charcoal_gold"
+                    android:targetActivity="com.lolliesoft.quovadis.LauncherActivity"
+                    android:icon="@drawable/launcher_charcoal_gold" android:enabled="false" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/diary_shortcuts" />
+    </activity-alias>
+    <activity-alias android:name=".launcher.terracotta"
+                    android:targetActivity="com.lolliesoft.quovadis.LauncherActivity"
+                    android:icon="@drawable/launcher_terracotta" android:enabled="false" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/diary_shortcuts" />
+    </activity-alias>
+    <activity-alias android:name=".launcher.cyber_yellow"
+                    android:targetActivity="com.lolliesoft.quovadis.LauncherActivity"
+                    android:icon="@drawable/launcher_cyber_yellow" android:enabled="false" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/diary_shortcuts" />
+    </activity-alias>
+    <activity-alias android:name=".launcher.neon_synth"
+                    android:targetActivity="com.lolliesoft.quovadis.LauncherActivity"
+                    android:icon="@drawable/launcher_neon_synth" android:enabled="false" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/diary_shortcuts" />
+    </activity-alias>
+  </application>
 </manifest>

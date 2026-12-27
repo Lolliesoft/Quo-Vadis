@@ -16,9 +16,25 @@ internal static class NoticePlan
             !DateOnly.TryParseExact(key[..10], "yyyy-MM-dd", CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var day)) return null;
         if (key[11..] == "priority") return day;
+        if (AlertSlot(key) != null) return day;
         return TimeOnly.TryParseExact(key[11..], "HH:mm", CultureInfo.InvariantCulture,
-            DateTimeStyles.None, out var time) && time.Hour >= 5 && time.Minute is 0 or 30 ? day : null;
+            DateTimeStyles.None, out var time) && time.Hour >= 5 && time.Minute % 15 == 0 ? day : null;
     }
+
+    internal static (string Key, string Id)? AlertSlot(string key)
+    {
+        if (key.Length < 24 || !key.AsSpan(10).StartsWith("/alert", StringComparison.Ordinal)) return null;
+        var parts = key[16..].Split('-');
+        if (parts.Length != 3 || !long.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out long row) || row <= 0 ||
+            !TimeOnly.TryParseExact(parts[1], "HHmm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time) ||
+            time.Hour < 5 || time.Minute % 15 != 0 ||
+            !int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out int lead) || lead > 10080) return null;
+        return (key[..11] + parts[1].Insert(2, ":"), parts[0]);
+    }
+
+    internal static bool IsQuiet(int minutes, int start, int stop) =>
+        start < stop ? minutes >= start && minutes < stop :
+        start > stop && (minutes >= start || minutes < stop);
 
     private static DateTimeOffset Local(DateOnly day, int minutes, TimeZoneInfo zone)
     {

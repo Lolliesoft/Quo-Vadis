@@ -176,7 +176,7 @@ internal sealed class BackupPlan
             using var parent = DocumentsContract.BuildDocumentUriUsingTree(tree, DocumentsContract.GetTreeDocumentId(tree))
                 ?? throw new IOException();
             var id = Guid.NewGuid().ToString("N");
-            string name = $"Quo-Vadis-{DateTime.Now:yyyy-MM-dd-HHmmss}-{id[..8]}.qvb";
+            string name = $"PlanMyWeek-{DateTime.Now:yyyy-MM-dd-HHmmss}-{id[..8]}.qvb";
             using var file = DocumentsContract.CreateDocument(Resolver, parent, "application/octet-stream", name)
                 ?? throw new IOException();
             if (History.Exists(c => c.Document == file.ToString())) throw new IOException();

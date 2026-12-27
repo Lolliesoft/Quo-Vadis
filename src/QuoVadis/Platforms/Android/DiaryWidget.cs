@@ -10,7 +10,7 @@ using WidgetColor = Android.Graphics.Color;
 
 namespace QuoVadis;
 
-[BroadcastReceiver(Name = "com.lolliesoft.quovadis.DiaryWidget", Label = "Quo Vadis", Enabled = true, Exported = false)]
+[BroadcastReceiver(Name = "com.lolliesoft.quovadis.DiaryWidget", Label = "PlanMyWeek", Enabled = true, Exported = false)]
 [IntentFilter(new[] { "android.appwidget.action.APPWIDGET_UPDATE" })]
 [MetaData("android.appwidget.provider", Resource = "@xml/diary_widget_info")]
 public sealed class DiaryWidget : BroadcastReceiver
@@ -19,8 +19,14 @@ public sealed class DiaryWidget : BroadcastReceiver
         "#294936", "#38553C", "#25272C", "#984D3E", "#880425", "#001EFF"];
     private static readonly string[] Dark = ["#6EDDD7", "#FFB4C1", "#F9CED3", "#95DFC9", "#88C8EF", "#D0B6EE",
         "#BAD5A5", "#FFF5DE", "#D8B471", "#F4BE9F", "#F3E600", "#00FFFF"];
+    internal static WidgetColor Accent(int scheme, bool dark) =>
+        WidgetColor.ParseColor(dark ? Dark[scheme] : Light[scheme]);
     private static Context App => Android.App.Application.Context;
-    private static ComponentName Component => new(App, Java.Lang.Class.FromType(typeof(DiaryWidget)));
+    private static readonly (Type Receiver, string? Style)[] Providers =
+    [
+        (typeof(DiaryWidget), null), (typeof(DominantWidget), "Dominant"),
+        (typeof(UpcomingWidget), "Upcoming"), (typeof(TodoWidget), "To do")
+    ];
     private static readonly object WidgetGate = new();
     private const string VoicePermit = "quickVoicePermit";
 
@@ -55,18 +61,22 @@ public sealed class DiaryWidget : BroadcastReceiver
         views.SetOnClickPendingIntent(view, tap);
     }
 
-    internal static bool Pin()
+    internal static bool Pin(string? style = null)
     {
         if (!OperatingSystem.IsAndroidVersionAtLeast(26)) return false;
         var manager = AppWidgetManager.GetInstance(App);
-        using var component = Component;
+        var receiver = Providers.FirstOrDefault(p => p.Style == style).Receiver ?? typeof(DiaryWidget);
+        using var component = new ComponentName(App, Java.Lang.Class.FromType(receiver));
         return manager?.IsRequestPinAppWidgetSupported == true && manager.RequestPinAppWidget(component, null, null);
     }
 
     public override void OnReceive(Context? context, Intent? intent)
     {
-        // Even if the diary is closed, redraw from the local records on each update.
-        var pending = GoAsync();
+        Redraw(GoAsync());
+    }
+
+    internal static void Redraw(PendingResult? pending)
+    {
         _ = Task.Run(() =>
         {
             try { Refresh(IPlatformApplication.Current!.Services.GetRequiredService<DiaryStore>()); }
@@ -81,22 +91,26 @@ public sealed class DiaryWidget : BroadcastReceiver
             lock (WidgetGate)
             {
                 var manager = AppWidgetManager.GetInstance(App);
-                using var component = Component;
-                if (manager?.GetAppWidgetIds(component) is not { Length: > 0 } ids) return;
-                using var views = new RemoteViews(App.PackageName, Resource.Layout.diary_widget);
-                Shortcut(views, Resource.Id.diary_frame, "today");
-                Shortcut(views, Resource.Id.diary_quick, "quick");
-                Shortcut(views, Resource.Id.diary_voice, "voice");
-
-                try { Populate(views, store); }
-                catch (Exception ex)
+                foreach (var (receiver, style) in Providers)
                 {
-                    // Never leave a stale diary entry displayed on a failed or private update.
-                    Android.Util.Log.Warn("QuoVadis", "Widget data unavailable: " + ex.GetType().Name);
-                    views.SetTextViewText(Resource.Id.diary_agenda, "Open Quo Vadis to refresh your diary");
-                    views.SetTextViewText(Resource.Id.diary_summary, "Quo Vadis");
+                    using var component = new ComponentName(App, Java.Lang.Class.FromType(receiver));
+                    if (manager?.GetAppWidgetIds(component) is not { Length: > 0 } ids) continue;
+                    using var views = new RemoteViews(App.PackageName, Resource.Layout.diary_widget);
+                    Shortcut(views, Resource.Id.diary_frame, "today");
+                    Shortcut(views, Resource.Id.diary_quick, "quick");
+                    Shortcut(views, Resource.Id.diary_voice, "voice");
+                    try { Populate(views, store, style); }
+                    catch (Exception ex)
+                    {
+                        // Never leave a stale diary entry displayed on a failed or private update.
+                        Android.Util.Log.Warn("PlanMyWeek", "Widget data unavailable: " + ex.GetType().Name);
+                        views.SetViewVisibility(Resource.Id.diary_todos, Android.Views.ViewStates.Gone);
+                        views.SetViewVisibility(Resource.Id.diary_agenda, Android.Views.ViewStates.Visible);
+                        views.SetTextViewText(Resource.Id.diary_agenda, "Open PlanMyWeek to refresh your diary");
+                        views.SetTextViewText(Resource.Id.diary_summary, "PlanMyWeek");
+                    }
+                    manager.UpdateAppWidget(ids, views);
                 }
-                manager.UpdateAppWidget(ids, views);
             }
         }
         catch (Exception ex)
@@ -105,20 +119,22 @@ public sealed class DiaryWidget : BroadcastReceiver
         }
     }
 
-    private static void Populate(RemoteViews views, DiaryStore store)
+    private static void Populate(RemoteViews views, DiaryStore store, string? fixedStyle)
     {
         using var document = JsonDocument.Parse(store.GetPreferences());
         var p = document.RootElement;
         string? Option(string key) => p.TryGetProperty(key, out var property) && property.ValueKind == JsonValueKind.String
             ? property.GetString() : null;
-        var scheme = p.TryGetProperty("scheme", out var index) && index.TryGetInt32(out var n) && n >= 0 && n < Light.Length ? n : 0;
+        var alerts = AlertOptions.Parse(p);
+        var scheme = alerts.Scheme;
         var dark = Option("mode") switch
         {
             "Light" => false,
             "Dark" => true,
             _ => (Android.Content.Res.Resources.System?.Configuration?.UiMode & UiMode.NightMask) == UiMode.NightYes
         };
-        var accent = WidgetColor.ParseColor(dark ? Dark[scheme] : Light[scheme]);
+        var accent = Accent(scheme, dark);
+        views.SetImageViewResource(Resource.Id.diary_logo, Weekfold.Image(scheme));
         views.SetInt(Resource.Id.diary_frame, "setBackgroundResource",
             dark ? Resource.Drawable.diary_widget_dark : Resource.Drawable.diary_widget_light);
         views.SetTextColor(Resource.Id.diary_day, accent);
@@ -127,18 +143,23 @@ public sealed class DiaryWidget : BroadcastReceiver
         views.SetTextColor(Resource.Id.diary_quick, accent);
         views.SetTextColor(Resource.Id.diary_agenda, WidgetColor.ParseColor(dark ? "#FFFBFE" : "#261C28"));
 
-        var style = Option("widget") switch { "Dominant" => "Dominant", "This week" => "This week", _ => "Today" };
-        bool weekly = style == "This week";
+        var style = fixedStyle ?? (Option("widget") switch
+        {
+            "Dominant" => "Dominant", "This week" => "This week", "Upcoming" => "Upcoming",
+            "To do" => "To do", _ => "Today"
+        });
+        bool weekly = style is "This week" or "To do";
         bool hide = DiaryProtection.PrivateWidget ||
             (p.TryGetProperty("widgetPrivate", out var privacy) && privacy.ValueKind == JsonValueKind.True);
         var today = DateOnly.FromDateTime(DateTime.Now);
         var start = weekly ? today.AddDays(-(((int)today.DayOfWeek + 6) % 7)) : today;
-        var end = weekly ? start.AddDays(6) : today;
+        var end = weekly ? start.AddDays(6) : style == "Upcoming" ? today.AddDays(30) : today;
         var items = store.ReadRange(start, end)
-            .Where(e => !e.Carried && !e.Done && (e.Key.EndsWith("/priority", StringComparison.Ordinal)
+            .Where(e => !alerts.Archived(e.Key) && !e.Carried && !e.Done && (e.Key.EndsWith("/priority", StringComparison.Ordinal)
+                || (style == "To do" && e.Key.EndsWith("/note2", StringComparison.Ordinal))
                 || (e.Key.Length == 16 && e.Key[13] == ':')))
             .OrderBy(e => e.Key, StringComparer.Ordinal).ToList();
-        var appointments = items.Count(e => e.Key.Length == 16);
+        var appointments = items.Count(e => e.Key.Length == 16 && e.Key[13] == ':');
         var marked = items.Count(e => e.Priority || e.Key.EndsWith("/priority", StringComparison.Ordinal));
         var dayKey = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var away = !hide && !weekly && p.TryGetProperty("breaks", out var vacations) &&
@@ -154,7 +175,50 @@ public sealed class DiaryWidget : BroadcastReceiver
         static string Count(int number, string noun) => $"{number} {noun}" + (number == 1 ? "" : "s");
         var summary = style == "Dominant" ? Count(marked, "open item") : $"{marked} Dominant";
         string body;
-        if (hide)
+        views.SetViewVisibility(Resource.Id.diary_agenda, Android.Views.ViewStates.Visible);
+        views.SetViewVisibility(Resource.Id.diary_todos, Android.Views.ViewStates.Gone);
+        if (style == "To do")
+        {
+            var tasks = items.Where(e => e.Key.EndsWith("/note2", StringComparison.Ordinal)).ToList();
+            summary = Count(tasks.Count, "open item");
+            body = hide ? "Details hidden" : "No open To do items";
+            if (!hide && tasks.Count > 0)
+            {
+                views.SetViewVisibility(Resource.Id.diary_agenda, Android.Views.ViewStates.Gone);
+                views.SetViewVisibility(Resource.Id.diary_todos, Android.Views.ViewStates.Visible);
+                int[] taskViews = [Resource.Id.diary_task1, Resource.Id.diary_task2];
+                bool locked = DiaryProtection.Read().Enabled;
+                for (int i = 0; i < taskViews.Length; i++)
+                {
+                    int row = taskViews[i];
+                    views.SetViewVisibility(row, tasks.Count > i ? Android.Views.ViewStates.Visible : Android.Views.ViewStates.Gone);
+                    if (tasks.Count <= i) continue;
+                    var task = tasks[i];
+                    views.SetTextColor(row, accent);
+                    views.SetTextViewText(row, (locked ? "›   " : "☐   ") + task.Text.Replace('\n', ' '));
+                    if (locked) Shortcut(views, row, task.Key[..11] + "review");
+                    else
+                    {
+                        using var done = new Intent(App, typeof(CheckTaskReceiver));
+                        done.SetAction(task.Key[..10] + "/" + task.Id);
+                        using var tap = PendingIntent.GetBroadcast(App, 719, done, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent);
+                        views.SetOnClickPendingIntent(row, tap);
+                    }
+                }
+            }
+            Shortcut(views, Resource.Id.diary_frame, start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "/review");
+        }
+        else if (style == "Upcoming")
+        {
+            var now = DateTime.Now.ToString("yyyy-MM-dd/HH:mm", CultureInfo.InvariantCulture);
+            var next = items.Where(e => e.Key.Length == 16 && string.CompareOrdinal(e.Key, now) > 0).ToList();
+            summary = "Next 30 days";
+            body = hide ? Count(next.Count, "appointment") : next.Count == 0 ? "No upcoming appointments" :
+                string.Join("\n", next.Take(3).Select(e => DateTime.ParseExact(e.Key, "yyyy-MM-dd/HH:mm",
+                    CultureInfo.InvariantCulture).ToString("ddd d · HH:mm", CultureInfo.InvariantCulture) + "  " + e.Text.Replace('\n', ' ')));
+            Shortcut(views, Resource.Id.diary_frame, "upcoming");
+        }
+        else if (hide)
         {
             body = style == "Dominant" ? summary : Count(appointments, "appointment");
             if (style == "Dominant") summary = "Details hidden";
