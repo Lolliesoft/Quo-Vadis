@@ -17,9 +17,11 @@ public sealed partial class DiaryPage
     {
         string? action=request.GetProperty("action").GetString();
         bool auto=request.TryGetProperty("background",out var background) && background.ValueKind==JsonValueKind.True;
-        if (auto && action!="sync")return Failed("Use Devices & sync for this action.");
+        if (auto && action!="sync")return Failed("Use Sync Centre for this action.");
         if (action=="scan") return await ScanCode10Async();
         if (action is "kit" or "sync" or "export" or "disconnect" or "driveConnect" or "driveJoin"
+            or "rotate12" or "versions12" or "preview12" or "restore12" or "pending12" or "rename12"
+            or "driveTest" or "drivePreview" or "driveSwitch"
             or "driveStart" or "driveRevert" or "driveCleanup" or "driveStorage" or "relay")
         {
             bool privateData=await Task.Run(store.HasPrivateData);
@@ -39,13 +41,19 @@ public sealed partial class DiaryPage
             verified=result.RootElement.TryGetProperty("ok",out var ok) && ok.ValueKind==JsonValueKind.True &&
                 result.RootElement.TryGetProperty("connected",out var linked) && linked.ValueKind==JsonValueKind.True;
             SyncJobs11.Configure(result.RootElement);
+            if (verified && result.RootElement.TryGetProperty("completed",out var done) && done.ValueKind==JsonValueKind.True &&
+                result.RootElement.TryGetProperty("link",out var link) && link.GetProperty("direct").GetBoolean())
+            {
+                int confirmed=link.GetProperty("seen").GetArrayLength();
+                global::Android.Util.Log.Info("DiaryUpgrade",$"Cloud sync verified. Confirmed devices={confirmed}");
+            }
             if (result.RootElement.TryGetProperty("reload",out var reload) && reload.ValueKind==JsonValueKind.True)
                 await Task.Run(()=>AndroidReminders.Current.Refresh());
             return response;
         }
         finally
         {
-            if(action is "driveStart" or "driveJoin" or "driveConnect" or "driveRevert")
+            if(action is "driveStart" or "driveJoin" or "driveConnect" or "driveRevert" or "driveSwitch")
                 await syncHost.FinishGoogleConsent(verified);
         }
     }

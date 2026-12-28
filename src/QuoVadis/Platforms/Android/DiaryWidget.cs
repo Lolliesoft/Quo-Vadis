@@ -214,11 +214,11 @@ public sealed partial class DiaryWidget : BroadcastReceiver
         string date = weekly ? start.ToString("d MMM", CultureInfo.InvariantCulture) + " – " + end.ToString("d MMM", CultureInfo.InvariantCulture)
             : today.ToString("ddd d MMM", CultureInfo.InvariantCulture);
         views.SetTextViewText(Resource.Id.diary_heading,
-            style == "This week" && (today < start || today > end) ? "Week" : style + (away ? " · Vacation" : ""));
+            style == "This week" && (today < start || today > end) ? "Week" : (style == "Dominant" ? "Focus" : style) + (away ? " · Vacation" : ""));
         views.SetTextViewText(Resource.Id.diary_day, date);
 
         static string Count(int number, string noun) => $"{number} {noun}" + (number == 1 ? "" : "s");
-        var summary = style == "Dominant" ? Count(marked, "open item") : $"{marked} Dominant";
+        var summary = style == "Dominant" ? Count(marked, "open item") : $"{marked} Focus";
         string body;
         views.SetViewVisibility(Resource.Id.diary_agenda, Android.Views.ViewStates.Visible);
         views.SetViewVisibility(Resource.Id.diary_todos, Android.Views.ViewStates.Gone);
@@ -277,7 +277,7 @@ public sealed partial class DiaryWidget : BroadcastReceiver
             SetWeek(views, Resource.Id.diary_next, widgetId, start.DayNumber + 7);
             SetWeek(views, Resource.Id.diary_day, widgetId, 0);
             Shortcut(views, Resource.Id.diary_frame, start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "/widgetWeek");
-            summary = $"{appointments} appt · {marked} Dominant";
+            summary = $"{appointments} appt · {marked} Focus";
             body = "";
         }
         else if (hide)
@@ -289,7 +289,7 @@ public sealed partial class DiaryWidget : BroadcastReceiver
         {
             var visible = items.Where(e => style == "Dominant"
                 ? e.Priority || e.Key.EndsWith("/priority", StringComparison.Ordinal) : e.Key.Length == 16).ToList();
-            if (visible.Count == 0) body = style == "Dominant" ? "No open Dominant items" : "No appointments today";
+            if (visible.Count == 0) body = style == "Dominant" ? "No open Focus items" : "No appointments today";
             else
             {
                 var lines = visible.Take(3).Select(e =>

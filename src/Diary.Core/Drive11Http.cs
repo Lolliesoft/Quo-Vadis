@@ -52,7 +52,7 @@ public sealed partial class Drive11
         _ => "corrupt"
     },after);
 
-    private static async Task<byte[]> Limited(HttpContent content,int cap,CancellationToken ct)
+    internal static async Task<byte[]> Limited(HttpContent content,int cap,CancellationToken ct)
     {
         long? length=content.Headers.ContentLength;
         if (length>cap) throw new DriveException11("limit");

@@ -2,7 +2,7 @@
 globalThis.Android8=(()=>{
   const backgrounds={theme:"Follow diary",paper:"Ivory",ink:"Charcoal",sage:"Sage",navy:"Midnight blue"};
   const colors={theme:"var(--q-paper)",paper:"#fff7e7",ink:"#241f29",sage:"#ddeee3",navy:"#102e48"};
-  const shortcuts={off:"Off",quick:"Quick add",todo:"Add a To do",dominant:"Add a Dominant"};
+  const shortcuts={off:"Off",quick:"Quick add",todo:"Add a To do",dominant:"Add Focus item"};
   const esc=v=>Paper.escape(String(v??""));
   const dateOf=v=>new Date(v+"T00:00:00Z");
   const choose=(obj,value)=>Object.entries(obj).map(([k,label])=>`<option value="${k}" ${value===k?"selected":""}>${label}</option>`).join("");

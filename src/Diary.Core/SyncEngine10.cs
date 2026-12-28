@@ -29,6 +29,9 @@ internal sealed class Link10
     public bool Review { get; set; }
     public string? Account { get; set; }
     public string? DriveFolder { get; set; }
+    public string? MicrosoftClientId { get; set; }
+    public string? OriginalProvider { get; set; }
+    public Dictionary<string,long> Receipts { get; set; } = [];
     public string[] Seen { get; set; } = [];
     public long Uploaded { get; set; }
     public long Received { get; set; }
@@ -60,7 +63,8 @@ public interface IExchange10
     Task SaveAsync(string name, byte[] data, CancellationToken token);
 }
 
-public sealed partial class SyncEngine10(DiaryStore store, string root, ISyncHost10 host, Func<ICloudDrive11>? testDrive=null)
+public sealed partial class SyncEngine10(DiaryStore store, string root, ISyncHost10 host, Func<ICloudDrive11>? testDrive=null,
+    Func<ICloudDrive11>? testOneDrive=null)
 {
     private const string KeyName = "PlanMyWeekSync10";
     private const int Limit = ProtectedBackup.MaxBytes;
@@ -154,6 +158,8 @@ public sealed partial class SyncEngine10(DiaryStore store, string root, ISyncHos
         await gate.WaitAsync(token);
         byte[]? key=null;
         cloud=null;
+        activeProvider="";
+        requestedClientId=Str(command,"clientId").Trim();
         try
         {
             var action=Str(command,"action");
@@ -163,6 +169,8 @@ public sealed partial class SyncEngine10(DiaryStore store, string root, ISyncHos
                 if (!Flag(command,"confirm")) return Error("Confirm disconnection first.");
                 File.Delete(Local);
                 if(host is IGoogleHost11 native){try{await native.RevokeAsync(token);}catch(Exception){/* clear the device key even if provider is offline */}}
+                if(host is IMicrosoftHost12)await microsoft.DisconnectAsync();
+                await host.WriteSecretAsync(PendingKey,null);
                 await host.WriteSecretAsync(KeyName,null);
                 return Status(null);
             }
@@ -202,11 +210,15 @@ public sealed partial class SyncEngine10(DiaryStore store, string root, ISyncHos
             if(action is "join" or "create") return Error("Disconnect this device before choosing a new diary.");
             var saved=await host.ReadSecretAsync(KeyName);
             if(saved==null) return Error("The device key is unavailable. Reconnect using the recovery kit. Your local diary is intact.");
-            key=Convert.FromBase64String(saved);
+            key=await ReadPairingKey(saved);
             var (head,body)=Unpack(2,File.ReadAllBytes(Local),key);
             var link=JsonSerializer.Deserialize(head,LinkJson10.Default.Link10) ?? throw new InvalidDataException();
             byte[]? baseline=body.Length==0?null:body;
             if (action=="status") return Status(link, check:Flag(command,"check"));
+            if(action is "rename12" or "rotate12" or "pending12" or "versions12" or "preview12" or "restore12")
+                return await Manage12(command,action,link,baseline,key,token);
+            if(action is "driveTest" or "drivePreview" or "driveSwitch")
+                return await ProviderCommand(command,action,link,baseline,key,token);
             if (action is "driveStart" or "driveJoin" or "driveConnect" or "driveRevert" or "driveStorage" or "driveCleanup" or "pause" or "relay")
                 return await Configure(command,action,link,baseline,key,token);
             if (action=="kit")
@@ -252,19 +264,22 @@ public sealed partial class SyncEngine10(DiaryStore store, string root, ISyncHos
             return await RunSync(command,link,baseline,key,token);
         }
         catch(GoogleConsent11Exception e){return Error(e.Message);}
-        catch(DriveException11 e){return Error(e.Message);}
-        catch (OperationCanceledException) {return Error("Cancelled. Reopen Devices & sync to check the last successful sync.");}
+        catch(MicrosoftConsent12Exception e){return Error(e.Message);}
+        catch(DriveException11 e){return Error(ProviderMessage(e));}
+        catch (OperationCanceledException) {return Error("Cancelled. Reopen Sync Centre to check the last successful sync.");}
         catch (CryptographicException) {return Error("Couldn’t verify this encrypted diary. Check the recovery code or try another copy.");}
         catch (UnauthorizedAccessException) {return Error("Folder access was lost. Reconnect with your recovery kit.");}
         catch (InvalidDataException) {return Error("Check the recovery code and file. Use a complete PlanMyWeek revision under 64 MB.");}
         catch (IOException) {return Error("Couldn’t verify the folder or file. Check available space, folder permissions and your connection, then try again.");}
         catch (Exception) {return Error("Sync paused. Reopen the diary, review your changes and try again.");}
-        finally { cloud=null; if(key!=null) CryptographicOperations.ZeroMemory(key); gate.Release(); }
+        finally { cloud=null; microsoft.CancelPending(); if(key!=null) CryptographicOperations.ZeroMemory(key); gate.Release(); }
     }
     private string Status(Link10? link, string message="", bool check=false)
     {
         var result=new JsonObject {
             ["ok"]=true,["connected"]=link!=null,["online"]=host.IsOnline,["onWifi"]=host.IsWifi,
+            ["oneDriveAvailable"]=host is IMicrosoftHost12 || testOneDrive!=null,
+            ["oneDriveClientId"]=link?.MicrosoftClientId??"",
             ["device"]=host.DeviceName,["googleAvailable"]=host is IGoogleHost11 || testDrive!=null,["relayAvailable"]=host is IRelayHost11,["message"]=message,["manualAvailable"]=host is IExchange10
         };
         if (link!=null)
@@ -274,6 +289,8 @@ public sealed partial class SyncEngine10(DiaryStore store, string root, ISyncHos
             fields.Remove("check");
             fields.Remove("account");
             fields.Remove("driveFolder");
+            fields.Remove("microsoftClientId");
+            fields.Remove("originalProvider");
             fields.Remove("inventory");
             result["link"]=fields;
             result["canRevert"]=link.Direct && link.Folder!="drive11";
@@ -324,6 +341,7 @@ public sealed partial class SyncEngine10(DiaryStore store, string root, ISyncHos
             // Frequent idle checks should not unpack large photographs,
             // re-compress the baseline or rewrite the encrypted link.
             var seen=link.Seen;
+            link.Last=Now;
             await cloud.Acknowledge(link,token);
             if(!seen.SequenceEqual(link.Seen) || link.Notice!="")
             {
@@ -402,7 +420,7 @@ public sealed partial class SyncEngine10(DiaryStore store, string root, ISyncHos
             place=local;
             moved=Now;
         }
-        bool publish=heads.Count!=1 || !heads[0].Data.AsSpan().SequenceEqual(merged) ||
+        bool publish=peers.Any(p=>p.Id==link.Id && p.Name!=link.Name) || heads.Count!=1 || !heads[0].Data.AsSpan().SequenceEqual(merged) ||
             Sequence(peers.ToArray(),link.Id)==0 || latest?.Place!=place;
         bool applied=!original.AsSpan().SequenceEqual(current);
         // Accept conflict choices only for the exact values compared by the
@@ -446,7 +464,7 @@ public sealed partial class SyncEngine10(DiaryStore store, string root, ISyncHos
         link.Moved=link.Position?moved:0;
         link.Check=Hash(current);
         link.Inventory=cloud?.InventoryStamp()??"";
-        string summary=(publish?(cloud!=null?"Uploaded to Google Drive. ":"Encrypted file verified. "):applied?"Diary updated. ":"No changes. ")+
+        string summary=(publish?(cloud!=null?$"Uploaded to {link.Provider}. ":"Encrypted file verified. "):applied?"Diary updated. ":"No changes. ")+
             (add+edit+remove+pages==0?"":$"{add} added · {edit} updated · {remove} removed · {pages} pages changed");
         if(publish||applied||!Flag(command,"background"))Record(link,summary.Trim());
         link.Notice="";

@@ -216,10 +216,15 @@ public sealed partial class SyncEngine10
                 }
                 var data=Unpack(5,await Fetch(name,ct),key);
                 if(!data.Data.AsSpan().SequenceEqual(body))throw new InvalidDataException();
+                if(index.TryGetValue(name,out var receipt) && receipt.Modified>0)
+                    link.Receipts[peer.Id]=receipt.Modified;
                 seen.Add(peer.Id);
             }
             link.Seen=seen.ToArray();
         }
+        public (string Name,long When,long Size)[] Versions12() => index.Values
+            .Where(x=>x.Name.StartsWith("PMW11-"+vault+"-",StringComparison.Ordinal) && x.Name.EndsWith(".pmw",StringComparison.Ordinal))
+            .OrderByDescending(x=>x.Modified).Select(x=>(LegacyName(x.Name),x.Modified,x.Size)).ToArray();
         public async Task<string> Storage(bool cleanup,CancellationToken ct)
         {
             var old=index.Values.Where(x=>x.Name.EndsWith(".pmw",StringComparison.Ordinal)&&x.Name.StartsWith("PMW11-"+vault+"-",StringComparison.Ordinal))

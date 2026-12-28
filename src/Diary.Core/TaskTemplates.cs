@@ -14,10 +14,10 @@ public sealed partial class DiaryStore
         var (kind, start) = ParseKey(key);
         if (key.Length < 11 || key[10..] is not ("/priority" or "/note2" or "/note3") ||
             request.Tasks is not { Length: > 0 and <= 100 })
-            throw new InputError("Choose Dominant, To do or Notes and enter up to 100 tasks.");
+            throw new InputError("Choose Focus, To do or Notes and enter up to 100 tasks.");
         string? repeat = Rule(request.Repeat);
         if (repeat is not (null or "Daily" or "Weekly") || repeat == "Daily" && kind != Slot.Priority)
-            throw new InputError("Use daily repeats for Dominant or weekly repeats for a weekly list.");
+            throw new InputError("Use daily repeats for Focus or weekly repeats for a weekly list.");
         DateOnly end = repeat == null ? start : LastMonday.AddDays(6);
         if (request.Detail?.Until is string until)
         {

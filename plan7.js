@@ -135,7 +135,7 @@ globalThis.Plan7=(()=>{
       const list=c=>tasks.filter(x=>x.c===c).map(x=>x.row);
       const groups=[
         ["Appointments",ids.flatMap(appointments)],
-        ["Dominants",list(0),true],["To do",list(3),true],
+        ["Focus items",list(0),true],["To do",list(3),true],
         ["Carried forward",tasks.filter(x=>x.row.carried).map(x=>x.row)],
         ...(window.DiaryJournalLocked===true?[]:[["Days journalled",[...new Map(journal.map(p=>[p.day,p])).values()]]]),
         ["Birthdays · 30 days",birthdays]
@@ -311,7 +311,7 @@ globalThis.Plan7=(()=>{
     };
     function layers(){
       const custom=data().custom||[];
-      panel("Year Planner layers",`<p>Choose marks for Anno-Planning. Tap a date on the year to open its week.</p>${globalThis.Journal8?.annual(ui.settings,state.year)||""}
+      panel("Year in View layers",`<p>Choose marks for Year in View. Tap a date on the year to open its week.</p>${globalThis.Journal8?.annual(ui.settings,state.year)||""}
         ${group(layerTypes.map(([k,name,c])=>`<label class="q5-choice"><i style="background:${c}"></i><span>${name}</span><input type="checkbox" data-layer7="${k}" ${visible(state,k)?"checked":""}></label>`).join(""))}
         <h3>Personal dates</h3>
         <form id="p7-custom"><label>Label<input maxlength="80" placeholder="New milestone" required id="p7-name"></label>
@@ -321,7 +321,7 @@ globalThis.Plan7=(()=>{
         <button class="q-secondary">Add date</button></form>
         ${group(custom.map((c,i)=>`<div class="q5-choice"><i style="background:${c.colour}"></i><span>${esc(c.name)}<small>${pretty(c.day)}</small></span>
         ${archived(c.day)?"":`<button data-del7="${i}" type="button">Remove</button>`}</div>`).join("")||"<p>Add a coloured date to the year without booking a time.</p>")}
-        ${button("p7-year-open","View Anno-Planning","q-primary")}`,state.annual?closeSheet:ui.menu);
+        ${button("p7-year-open","View Year in View","q-primary")}`,state.annual?closeSheet:ui.menu);
       for(const el of all("[data-layer7]"))el.onchange=async()=>{
         (data().layers??={})[el.dataset.layer7]=el.checked;
         if(!await ui.persist(null))el.checked=visible(state,el.dataset.layer7);

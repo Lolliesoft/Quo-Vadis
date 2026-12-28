@@ -64,7 +64,7 @@ public sealed partial class DiaryStore
 
     private static bool ValidDetailReminder(string key)
     {
-        if (key.Length >= 17 && key[10..] is "/money9" or "/digest9") return true;
+        if (key.Length >= 17 && key[10..] is "/money9" or "/digest9" or "/brief12") return true;
         if (key.Length <= 16) return false;
         static bool Id(string id) => long.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out long n) && n > 0;
         if (key[10..].StartsWith("/follow", StringComparison.Ordinal)) return Id(key[17..]);
@@ -154,7 +154,7 @@ public sealed partial class DiaryStore
                 var when = start.AddMinutes(-settings.LeadMinutes);
                 // Marking an imminent appointment Priority still gives a timely reminder.
                 if (since > when) when = TimeZoneInfo.ConvertTime(since, zone);
-                var title = "Dominant · " + clock;
+                var title = "Focus · " + clock;
                 result.Add(new Reminder(key, when, title, row.Text));
                 continue;
             }
@@ -184,7 +184,7 @@ public sealed partial class DiaryStore
 
         foreach (var (key, group) in priorities)
         {
-            var title = group.Prefix + (group.Items.Count == 1 ? " Dominant" : $" Dominant · {group.Items.Count}");
+            var title = group.Prefix + (group.Items.Count == 1 ? " Focus" : $" Focus · {group.Items.Count}");
             result.Add(new Reminder(key, group.When, title, string.Join("\n", group.Items)));
         }
         foreach (var (key, categories) in reviews)

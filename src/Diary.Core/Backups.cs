@@ -44,7 +44,8 @@ public sealed partial class DiaryStore
                 .Order(StringComparer.Ordinal).ToArray();
             // A full replacement invalidates pending undo tokens. Keep the phone's
             // 30-day bin local and recheck every restore against the new diary.
-            command.CommandText = "DELETE FROM entries; DELETE FROM delivered; DELETE FROM entry_change;";
+            HistoryTable(command);
+            command.CommandText = "DELETE FROM history12; DELETE FROM entries; DELETE FROM delivered; DELETE FROM entry_change;";
             command.ExecuteNonQuery();
             InsertEntries(command, archive.Entries);
             command.Parameters.Clear();
@@ -105,7 +106,7 @@ public sealed partial class DiaryStore
 
     // The recovery tables are additive. Verify the original diary independently
     // on first UI load, even when an alarm or widget opened the database first.
-    private const string LayoutLabel = "before-0.11.5";
+    private const string LayoutLabel = "before-0.12.5-build21";
     private static string SnapshotPath(SqliteCommand command, string label) =>
         command.Connection!.DataSource + "." + label + ".json";
 

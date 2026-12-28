@@ -147,7 +147,7 @@ globalThis.Schedule9=(()=>{
         const dominants=rows(key(d)+"/priority").filter(r=>!locked(r));
         const row=(r,when)=>`<span class="s9-memory"><b>${when}</b> ${esc(r.text)}</span>`;
         return `<button type="button" data-past9="${key(d)}"><b>${short(d)}</b>
-          ${dominants.map(r=>row(r,"Dominant")).join("")}${daily.map(r=>row(r,r.key.slice(11))).join("")}
+          ${dominants.map(r=>row(r,"Focus")).join("")}${daily.map(r=>row(r,r.key.slice(11))).join("")}
           ${daily.length||dominants.length?"":"<small>—</small>"}</button>`;
       }
       const header=a=>`<div><strong>Week ${D.week(a)} · ${D.add(a,3).getUTCFullYear()}</strong><small>${ui.range(a)}</small></div>`;

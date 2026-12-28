@@ -48,7 +48,7 @@ public sealed partial class DiaryStore
         int same = 0, overlap = 0, newPages = 0, pageConflicts = 0;
         static string Short(string text) => text.Length > 70 ? text[..70] + "…" : text;
         static string Describe(Entry e) => e.Key.Replace("/note2"," · To do").Replace("/note3"," · Notes")
-            .Replace("/priority"," · Dominant").Replace('/', ' ') + " · " + Short(e.Text);
+            .Replace("/priority"," · Focus").Replace('/', ' ') + " · " + Short(e.Text);
         foreach (var item in source.Entries)
         {
             ids.TryGetValue(item.Id, out var here);

@@ -64,7 +64,7 @@ async function test(browser){
   assert.deepEqual(await page.evaluate(()=>Diary9.occurrences([{date:"2028-01-31",cadence:"month",paid:[]}],"2028-01-01","2028-04-30").map(x=>x.d)),["2028-01-31","2028-02-29","2028-03-31","2028-04-30"]);
   await back();await route("d9/digest");await tap('[name=digest]');await tap('[name=open]');
   await page.fill('[name=at]',"07:45");await shot("digest");await tap("#digest9 button");
-  assert.deepEqual((await prefs()).alerts9,{digest:true,open:true,at:465});
+  assert.deepEqual((await prefs()).alerts9,{digest:true,open:true,at:465,briefing:false,briefOpen:false,briefAt:480});
   await route("edit/2027-11-10/11:15");
   if(!await page.isVisible("#min9"))await page.locator("#time9").evaluate(e=>e.closest("details").open=true);
   await page.fill("#min9","37");await tap("#plus9");await tap("#q6-lead15");

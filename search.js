@@ -22,13 +22,13 @@ globalThis.DiarySearch = function createSearch(api) {
   const dayLabel = d => P.name(d).slice(0, 3) + " " + d.getUTCDate() + " " + P.month(d).slice(0, 3);
   const slug = text => text.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const section = row => row.holiday ? "Holiday" : row.eventKind ||
-    (note(row) ? P.categories[Number(slot(row).at(-1))] : timed(row) ? "Appointment" : "Dominant");
+    (note(row) ? P.categories[Number(slot(row).at(-1))] : timed(row) ? "Appointment" : "Focus");
   const stamp = row => {
     if (note(row)) {
       const i = Number(slot(row).at(-1));
       return A.glyph(i, settings.glyphs[i]);
     }
-    if (section(row) === "Dominant") {
+    if (section(row) === "Focus") {
       return '<svg class="q-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3.1 6.6 7 1-5.1 5 1.2 7-6.2-3.4-6.2 3.4 1.2-7-5.1-5 7-1Z"/></svg>';
     }
     return icon(timed(row) ? "clock" : "today");
@@ -54,7 +54,7 @@ globalThis.DiarySearch = function createSearch(api) {
     query = { text: "", range: "", type: "", status: "all", from: key(state.start), to: key(add(state.start, 6)), page: 0 };
     const dates = [["", "All dates"], ["week", range(state.start)], ["last", "Previous week"],
       ["next", "Next week"], ["year", String(state.year)], ["custom", "Date range…"]];
-    const types = ["Dominant", "Appointment", ...P.categories.slice(2), "Birthday", "Anniversary", "Event", "Holiday"];
+    const types = ["Focus", "Appointment", ...P.categories.slice(2), "Birthday", "Anniversary", "Event", "Holiday"];
     openSheet("Search diary", `<div class="q-inner qf-search">
       <label class="qf-bar">${icon("search")}<input id="find-entry" type="search" aria-label="Search diary"
         autocomplete="off" placeholder="Text, date or holiday"></label>
@@ -139,7 +139,7 @@ globalThis.DiarySearch = function createSearch(api) {
   }
   function description(row) {
     const flags = [recordTitle(row.key)];
-    if (row.holiday || row.eventKind) flags[0] = flags[0].replace(/Dominant$/, section(row));
+    if (row.holiday || row.eventKind) flags[0] = flags[0].replace(/Focus$/, section(row));
     if (row.done) flags.push("Done");
     if (row.carried) flags.push("Carried");
     if (repeating(row)) flags.push(row.seriesId ? "Repeats" : row.repeat);
@@ -163,7 +163,7 @@ globalThis.DiarySearch = function createSearch(api) {
       if (query.status === "open" && (row.done || row.carried)) return false;
       if (query.status === "pins" && !row.pinned) return false;
       if (query.type && section(row) !== query.type &&
-          !(query.type === "Dominant" && row.priority && !row.eventKind)) return false;
+          !(query.type === "Focus" && row.priority && !row.eventKind)) return false;
       if (!text) return true;
       const words = slug([row.text, row.detail?.notes, row.detail?.location, row.detail?.category, row.key, description(row), section(row),
         slot(row) === "month" ? "" : P.label(date(day(row)))].join(" "));

@@ -72,7 +72,8 @@ async function check(browser, mobile) {
     assert.equal((await paper.textContent()).includes("Team meeting"), enabled);
     await checkInk("Buy paper");
   }
-  await act("year/2027-11-01");
+  assert.equal(await paper.locator(".wf-calendar").count(),1);
+  await act("year/2027-11-11"); // Thursday anchors the current month for a past week.
   assert.equal(await paper.locator(".day-link").count(), 365);
   await corners("intact", 2);
   await act("date/2027-01-01");

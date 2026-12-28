@@ -18,10 +18,21 @@ public sealed partial class SyncEngine10
     }
     private async Task OpenDrive(Link10 link,byte[] key,bool interactive,bool create,CancellationToken ct)
     {
+        activeProvider=link.Provider;
         if(!host.IsOnline || (link.Wifi&&!host.IsWifi))
             throw new DriveException11("offline");
         ICloudDrive11 drive;
-        if(testDrive!=null)drive=testDrive();
+        if(link.Provider=="OneDrive")
+        {
+            if(testOneDrive!=null)drive=testOneDrive();
+            else
+            {
+                link.MicrosoftClientId=await microsoft.ConnectAsync(
+                    interactive && requestedClientId.Length!=0 ? requestedClientId : link.MicrosoftClientId,interactive,ct);
+                drive=new OneDrive12(microsoft.TokenAsync);
+            }
+        }
+        else if(testDrive!=null)drive=testDrive();
         else
         {
             if(host is not IGoogleHost11 google)throw new DriveException11("auth");
@@ -41,7 +52,10 @@ public sealed partial class SyncEngine10
     {
         string name=Str(command,"name").Trim();
         if(name.Length is 0 or >60)return Error("Enter a device name of up to 60 characters.");
-        var link=new Link10 {Provider="Google Drive",Folder="drive11",Name=name,New=create,Direct=true,Auto=false};
+        string provider=Str(command,"provider");
+        if(provider=="")provider="Google Drive";
+        if(provider is not ("Google Drive" or "OneDrive"))return Error("Choose a provider.");
+        var link=new Link10 {Provider=provider,Folder="drive11",Name=name,New=create,Direct=true,Auto=false};
         await OpenDrive(link,key,true,create,ct);
         var names=Files(cloud!.Names(),key);
         if(create && names.Length!=0)return Error("A diary already exists here. Join it with its code.");
@@ -50,7 +64,8 @@ public sealed partial class SyncEngine10
             if(names.Length==0)return Error("Sync the first device before pairing this one.");
             await Read(link,key,names[0],ct);
         }
-        Record(link,"Google Drive connected. Choose what to share before the first sync.");
+        Record(link,$"{provider} connected. Choose what to share before the first sync.");
+        await microsoft.CommitAsync();
         await host.WriteSecretAsync(KeyName,Convert.ToBase64String(key));
         Save(link,null,key);
         return Status(link);
@@ -105,10 +120,11 @@ public sealed partial class SyncEngine10
             Save(link,baseline,key);
             return Status(link);
         }
-        if(link.Provider!="Google Drive")return Error("This device uses a different provider. Its folder is unchanged.");
+        if(action is "driveStart" or "driveJoin" && Str(command,"provider") is {Length:>0} target && target!=link.Provider)
+            return Error("Preview the provider switch before changing this connection.");
         if(action=="relay")
         {
-            if(link.Direct||host is not IRelayHost11||link.Folder=="drive11")return Error("USB exchange isn’t available for this link.");
+            if(link.Provider!="Google Drive"||link.Direct||host is not IRelayHost11||link.Folder=="drive11")return Error("USB exchange isn’t available for this link.");
             bool enable=Flag(command,"enabled");
             if(enable&&!link.Relay)GuardMigration(key);
             link.Relay=enable;
@@ -121,7 +137,7 @@ public sealed partial class SyncEngine10
         }
         if(action is "driveStorage" or "driveCleanup")
         {
-            if(!link.Direct)return Error("Connect Google Drive first.");
+            if(!link.Direct)return Error("Connect a cloud provider first.");
             if(action=="driveCleanup"&&!Flag(command,"confirm"))return Error("Review older files before continuing.");
             await OpenDrive(link,key,false,false,token);
             return await cloud!.Storage(action=="driveCleanup",token);
@@ -144,6 +160,12 @@ public sealed partial class SyncEngine10
                 if(!revision.AsSpan().SequenceEqual(verified))throw new IOException();
             }
             link.Direct=false;
+            if(link.OriginalProvider is { } original&&original!=link.Provider)
+            {
+                link.Provider=original;
+                link.Account=link.DriveFolder=null;
+            }
+            link.OriginalProvider=null;
             link.Auto=false;
             link.Notice="";
             link.Problem="";
@@ -157,12 +179,13 @@ public sealed partial class SyncEngine10
             await OpenDrive(link,key,true,false,token);
             link.Problem="";
             link.Retry=0;
-            Record(link,"Verified Google Drive access.");
+            Record(link,$"Verified {link.Provider} access.");
+            await microsoft.CommitAsync();
             Save(link,baseline,key);
             return Status(link);
         }
         if(action is not ("driveStart" or "driveJoin"))return Error("Choose the first or second device.");
-        if(link.Review)return Error("Review pending changes before switching to Google Drive.");
+        if(link.Review)return Error("Review pending changes before switching to automatic sync.");
         if(link.Until<0||link.Until>Now)return Error("Resume sync before changing the connection.");
         if(!Flag(command,"confirm"))return Error("Confirm migration before starting.");
         GuardMigration(key);
@@ -207,9 +230,10 @@ public sealed partial class SyncEngine10
         link.Notice="";
         link.Retry=0;
         if(cloud.Uploaded!=0)link.Uploaded=Now;
-        Record(link,"Connected to Google Drive. Original pairing and recovery copy retained.");
+        Record(link,$"Connected to {link.Provider}. Original pairing and recovery copy retained.");
+        await microsoft.CommitAsync();
         Save(link,baseline,key);
-        return Status(link,"Google Drive connected. Checking both diaries.");
+        return Status(link,$"{link.Provider} connected. Checking both diaries.");
     }
 
     private async Task<string> RunSync(JsonElement command,Link10 link,byte[]? baseline,byte[] key,CancellationToken ct)
@@ -227,11 +251,12 @@ public sealed partial class SyncEngine10
         }
         catch(DriveException11 e)
         {
-            if(link.Problem!=e.Message)Record(link,e.Message);
-            link.Problem=e.Message;
+            string message=ProviderMessage(e);
+            if(link.Problem!=message)Record(link,message);
+            link.Problem=message;
             link.Retry=Now+1000L*Math.Clamp(e.RetryAfterSeconds>0?e.RetryAfterSeconds:e.Retry?60:300,30,3600);
             Save(link,baseline,key);
-            return Error(e.Message);
+            return Error(message);
         }
     }
 

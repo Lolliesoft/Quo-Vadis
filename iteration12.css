@@ -1,0 +1,22 @@
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-style:normal;src:url("fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Montserrat";font-weight:700;font-style:normal;src:url("fonts/montserrat-latin-700-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Lato";font-weight:400;font-style:normal;src:url("fonts/lato-latin-400-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Lato";font-weight:700;font-style:normal;src:url("fonts/lato-latin-700-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Lato";font-weight:700;font-style:italic;src:url("fonts/lato-latin-700-italic.woff2") format("woff2");font-display:swap}
+.page .year12-title,.page .year12-month{font-family:"Barlow Condensed",sans-serif;font-weight:600}
+.page .year12-number{font-family:"Montserrat",sans-serif;font-weight:700}
+.page .year12-now{fill:var(--q-paper,#fffefa);font:italic 700 15px "Lato",sans-serif}
+.page .year12-frame{fill:none;stroke:var(--q-ink,#5245be);stroke-opacity:.5;stroke-width:1.25}
+#sheet .day12-row{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--q-line);font-size:1rem}
+#sheet .day12-row strong{text-align:end;color:var(--q-ink)}
+#sheet .day12 .s10-head .day12-row{padding:8px 0}
+#sheet .day12 .day12-period{display:flex;gap:4px;border-radius:14px;background:var(--q-wash);padding:4px}
+#sheet .day12-period button{min-height:44px;flex:1;border-radius:10px;text-transform:capitalize}
+#sheet .day12-period [aria-pressed=true]{background:var(--q-ink);color:var(--q-on,#fff)}
+#sheet .day12-muted{padding:0 16px}
+#sheet .day12 :is(.q-row,.s10-option,.s10-log){min-height:46px;height:auto;overflow-wrap:anywhere;white-space:normal}
+#sheet #history12{font-size:1rem;margin:10px 0;color:var(--q-ink);overflow-wrap:anywhere}
+#history12 summary,#history12 button{padding:12px 4px;min-height:44px;cursor:pointer}
+#history12 article{border-top:1px solid var(--q-line);padding:10px 4px}
+#history12 article button{display:block;font-weight:600}
+#sheet :is(.day12,.s10) :focus-visible{outline:2px solid currentColor;outline-offset:-3px}

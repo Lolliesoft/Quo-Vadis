@@ -92,7 +92,7 @@ internal static class ReminderTests
             Check(!store.MarkDelivered("2027-01-25/review"), "Upgrade lost delivered history");
             store.SaveReminderSettings(new());
         }
-        Check(Plan().Single() == new Reminder(month, morning, "February Dominant", "Holiday"), "Migration lost priority");
+        Check(Plan().Single() == new Reminder(month, morning, "February Focus", "Holiday"), "Migration lost priority");
         Check(Send(new { op = "load" }).Single().GetProperty("id").GetString() == "42", "Migration changed an ID");
         Check(store.GetReminderSettings() == new ReminderSettings(true, true, 480, 15), "Unexpected defaults");
         var pass = Save(daily, "Boarding pass");
@@ -100,9 +100,9 @@ internal static class ReminderTests
         var bags = Save(daily, "Bags");
         var ride = Save(daily, "Taxi");
         store = new DiaryStore(path, clock);
-        Check(Plan().Single(r => r.Key == month) == new Reminder(month, morning, "February Dominant · 2", "Holiday\nHotel"),
+        Check(Plan().Single(r => r.Key == month) == new Reminder(month, morning, "February Focus · 2", "Holiday\nHotel"),
             "Monthly items missing or split into duplicate alerts");
-        Check(Plan().Single(r => r.Key == daily) == new Reminder(daily, morning, "Daily Dominant · 3", "Boarding pass\nBags\nTaxi"),
+        Check(Plan().Single(r => r.Key == daily) == new Reminder(daily, morning, "Daily Focus · 3", "Boarding pass\nBags\nTaxi"),
             "Daily items missing, reordered or split into duplicate alerts");
         Send(new { op = "save", key = month, id = hotel, text = "Hotel", done = true });
         Send(new { op = "save", key = daily, id = bags, text = "Luggage", done = true });

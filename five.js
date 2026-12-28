@@ -20,7 +20,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
     return D.add(state.start, state.side && state.portrait ? 4 : 0);
   };
   const typeLabel = type => type==="Event" ? "All-day event" : type;
-  const categories = ["Dominant", ...P.categories];
+  const categories = ["Focus", ...P.categories];
   const symbols = ["done","system","carry","todo","pen"];
   let selection, reviewWeek, eventRows, dayRows, currentDay;
   let destination;
@@ -68,7 +68,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
     };
     const n=destination;
     panel("Weekly review",`<div class="q5-lead"><div class="q5-date"><b>${P.month(week).slice(0,3)}</b>${week.getUTCDate()}</div>
-      <div><h3>Week ${D.week(week)} · ${ui.range(week)}</h3><small>Dominant · To do · Notes</small></div></div>
+      <div><h3>Week ${D.week(week)} · ${ui.range(week)}</h3><small>Focus · To do · Notes</small></div></div>
       <div class="q66-counts" role="group" aria-label="Weekly completion">
         <span><b>${done}</b>Completed</span><span><b>${open}</b>Open</span><span><b>${carried}</b>Carried forward</span>
       </div>
@@ -132,7 +132,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
 
   // Template definitions are portable diary preferences. Applying one writes
   // normal entries in a single undoable transaction after an explicit preview.
-  const listNames = {priority:"Dominant",note2:"To do",note3:"Notes"};
+  const listNames = {priority:"Focus",note2:"To do",note3:"Notes"};
   const countTasks = n => n+" "+(n===1?"task":"tasks");
   const interval = r => r==="Never"?"Once":r;
   const taskDate = id => P.label(date(id))+" "+id.slice(0,4);
@@ -171,7 +171,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
     const recount=()=>{
       const all=readTasks(lines.value);
       $("#tpl-count").textContent=countTasks(all.length)+" · Up to 100 tasks · "+(list.value==="priority"?80:240)+" characters each";
-      $("#tpl-hint").textContent=list.value==="priority"?"Choose a date for daily or weekly tasks.":"Weekly lists start on Monday. For daily tasks, choose Dominant.";
+      $("#tpl-hint").textContent=list.value==="priority"?"Choose a date for daily or weekly tasks.":"Weekly lists start on Monday. For daily tasks, choose Focus.";
     };
     list.onchange=()=>{
       const previous=repeat.value;
@@ -407,7 +407,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
       const rules=daily?["Never","Daily","Weekly","Fortnightly","Monthly","Yearly",...Planning6.ordinals]:["Never","Weekly","Fortnightly"];
       const type=row?.eventKind||"";
       const start=date(k.slice(0,10));
-      box.innerHTML=(daily?`<label>Entry type<select id="q5-kind">${options([["","Dominant"],"Birthday","Anniversary",["Event","All-day event"]],type)}</select></label>
+      box.innerHTML=(daily?`<label>Entry type<select id="q5-kind">${options([["","Focus"],"Birthday","Anniversary",["Event","All-day event"]],type)}</select></label>
         <div id="q5-eventopts" ${type?"":"hidden"}><label>Through<input type="date" id="q5-end" min="${key(start)}" max="${key(D.add(start,365))}" value="${key(D.add(start,(row?.span||1)-1))}"></label>
         <label>Remind me<select id="q5-alert">${options([[0,"On the day"],[1,"1 day before"],[7,"1 week before"],[-1,"Never"]],row?.alertDays??0)}</select></label></div>`:"")+
         (row?.seriesId ? '<small>Changes apply to this occurrence only.</small>':
@@ -467,7 +467,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
     dayRows=[...list,...state.eventsFor(id).filter(r=>!list.includes(r))];
     const entries=dayRows.map((r,i)=>`<button type="button" data-action="q5/item/${i}" class="q5-dom ${r.done?"completed":""}">
       ${icon(r.done?"done":r.eventKind?"year":"todo")}<span ${DiaryWriting.attr(r,settings)}>${esc(r.text+Plan7.age(r))}</span>${r.repeat||r.seriesId?icon("redo"):""}</button>`).join("");
-    const dom=`<div class="q5-dominant">${btn("addNote/"+id+"/priority","Dominant"+icon("plus"),"q5-head","Add Dominant")}${entries}
+    const dom=`<div class="q5-dominant">${btn("addNote/"+id+"/priority","Focus"+icon("plus"),"q5-head","Add Focus item")}${entries}
       <small>${esc(labels.join(" · "))}</small></div>`;
     const slots=Planning6.times().map((slot,i)=>{
       const k=id+"/"+slot, row=rows(k)[0];

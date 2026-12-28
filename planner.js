@@ -86,6 +86,7 @@
   const desktop10 = native && globalThis.Desktop10?.attach(mobileApi);
   const sync10 = native && globalThis.Sync10?.attach(mobileApi);
   mobileApi.sync10 = sync10;
+  const day12 = native && globalThis.Day12?.attach(mobileApi);
   mobileApi.canSync11 = () => ready && !pending && !queuedReminder && !state.glasses &&
     !origin && !folio?.writing() && overlay.hidden;
   const sampleButton = () => button("samples", icon("edit")+'Sample entries<i class="toggle"></i>', "Sample entries",
@@ -102,7 +103,7 @@
 
   function controls() {
     const {annual, portrait, start, side, half} = state;
-    const title = annual ? "Anno-Planning " + state.year : dateRange();
+    const title = annual ? "Year in View " + state.year : dateRange();
     if (native) {
       $("#announcement").textContent = title;
       return ui.controls();
@@ -112,7 +113,7 @@
     const more = button("menu", icon("dots"), "Planner menu");
     const active = on => `aria-pressed="${on}"`;
     const jump = annual ? ["week", icon("book") + "Week", "Weekly planner"] :
-      ["year", icon("calendar") + "Year", "Anno-Planning 2027"];
+      ["year", icon("calendar") + "Year", "Year in View 2027"];
     const tab = (n, txt) => button("tab/" + n, txt, txt, active(n === (annual ? half : side)));
 
     $("#phone-header").innerHTML = annual ? button("week", icon("prev"), "Back to week") + "<span>" + title + "</span>" + more :
@@ -149,9 +150,10 @@
       .filter(k => state.read(k) && !k.includes("/note")).map(k => k.split("/")[0]));
     state.indexEvents?.();
     if (annual) ui?.markRepeats(state.days, state.year);
+    paper.classList.toggle("weekfold", !annual);
     for (const list of paper.querySelectorAll(".list-scroll")) listOffsets.set(list.dataset.key, list.scrollTop);
     paper.innerHTML = (portrait ? [annual ? half : side] : [0,1]).map(n => P.page(state, n)).join("") +
-      (portrait && !annual ? P.portraitLists(state) : "");
+      (annual ? "" : P.weeklyLists(state));
     for (const list of paper.querySelectorAll(".list-scroll")) {
       const key = list.dataset.key;
       list.scrollTop = key === revealAddedList ? list.scrollHeight : listOffsets.get(key) || 0;
@@ -360,15 +362,16 @@
     render();
     if (position?.toMenu && !queuedReminder) ui.menu();
     sync10?.resume(true);
+    day12?.onOpen();
   }
 
   function menu() {
     if (native) return ui.menu();
     const submenu = state.annual ? button("week", icon("book") + "Weekly planner", "Weekly planner", 'class="option"') :
-      button("year", icon("calendar") + "Anno-Planning 2027", "Year planner", 'class="option"');
-    openSheet(state.annual ? "Anno-Planning 2027" : "Week " + D.week(state.start) + " · " + dateRange(),
+      button("year", icon("calendar") + "Year in View 2027", "Year planner", 'class="option"');
+    openSheet(state.annual ? "Year in View 2027" : "Week " + D.week(state.start) + " · " + dateRange(),
       submenu + sampleButton() +
-      '<p>Swipe to turn pages. Tap a time, Dominant box or note to write. Tap a mini calendar for the year.</p>' +
+      '<p>Swipe to turn pages. Tap a time, Focus box or note to write. Tap a mini calendar for the year.</p>' +
       '<p>Sample entries appear on 8–14 November. Changes last until you reload this preview.</p>');
   }
 
@@ -383,6 +386,7 @@
     }
     const key = queuedReminder;
     queuedReminder = null;
+    if (key.endsWith("/brief12")) return day12?.handle("morning");
     if (/\/(money9|digest9)$/.test(key)) return diary9?.handle(key.endsWith("/money9")?"d9/money":"d9/today");
     if (key==="tomorrow8") return plan8?.handle("p8/tomorrow");
     if (key==="habits"||key.startsWith("habits/")) return journal8?.handle("j8/"+key);
@@ -435,7 +439,7 @@
     const leads = [0,5,10,15,30,60].map(min => '<option value="' + min + '">' +
       (min ? min + " min before" : "At start") + "</option>").join("");
     openSheet("Reminders", '<form id="reminders">' +
-      toggle("priorities", "Dominant reminders", "Daily Dominant items, marked appointments and the monthly Dominant on the 1st.") +
+      toggle("priorities", "Focus reminders", "Daily Focus items, marked appointments and the monthly Focus on the 1st.") +
       toggle("monday", "Monday review", "One alert if you’ve added a call, email, to-do or note for the week.") +
       '<label>Morning time<input type="time" required name="morning"></label>' +
       '<label>Appointments<select name="lead">' + leads + '</select></label>' +
@@ -465,7 +469,7 @@
       blocked.querySelector("p").textContent = window.DiaryDesktop ? "Enable Windows notifications in Desktop settings." :
         !prefs.allowed || (blockedPriorities && blockedMonday) ?
         "Android notifications are off for PlanMyWeek." : blockedPriorities ?
-          "Android is blocking Dominant reminders." : "Android is blocking Monday reviews.";
+          "Android is blocking Focus reminders." : "Android is blocking Monday reviews.";
       timing.hidden = morning.disabled || !prefs.allowed || prefs.exact;
       test.hidden = !prefs.allowed || (prefs.priorityBlocked && prefs.mondayBlocked);
     }
@@ -551,8 +555,8 @@
     const rows = note ? state.noteItems(key) : state.priorityItems(key);
     if (!rows.length) return closeSheet();
     const title = note ? P.categories[Number(slot[4])] + " · Week " + D.week(pageDate(id)) :
-      slot === "month" ? P.months[Number(id.slice(5))-1] + " Dominant items" : "Dominant items · " + P.label(pageDate(id));
-    const add = note ? "Add item" : "Add Dominant";
+      slot === "month" ? P.months[Number(id.slice(5))-1] + " Focus items" : "Focus items · " + P.label(pageDate(id));
+    const add = note ? "Add item" : "Add Focus item";
     const allowCarry = slot !== "month" && state.start < last && ui.settings.forward &&
       ui.settings.forwardGroups[note ? Number(slot[4])+1 : 0];
     const hint = allowCarry ? "Carry an unfinished item forward and keep the original here." :
@@ -603,7 +607,7 @@
     if (protectedRow?.locked) return folio.openRow(protectedRow);
     if (native && DiaryRefill.isArchived(ui.settings, id)) {
       const rows = listRow ? [listRow] : ui.rows(key);
-      const label = note ? P.categories[Number(slot[4])] : annual || slot === "priority" ? "Dominant" : slot;
+      const label = note ? P.categories[Number(slot[4])] : annual || slot === "priority" ? "Focus" : slot;
       const body = rows.map(row=>{
         const detail=row.detail||{};
         const lines=[row.eventKind,detail.location,detail.notes,row.duration ? row.duration+" min" : "",
@@ -623,24 +627,24 @@
     if (hasList && listRow === undefined) return itemList(id, slot);
     if (native && note && listRow?.key) key = listRow.key;
     const day = annual ? null : pageDate(id);
-    const title = annual ? P.months[Number(id.slice(5))-1] + " Dominant" :
+    const title = annual ? P.months[Number(id.slice(5))-1] + " Focus" :
       note ? P.categories[Number(slot[4])] + " · Week " + D.week(day) :
-      hasList ? "Dominant · " + P.label(day) : P.label(day);
+      hasList ? "Focus · " + P.label(day) : P.label(day);
     const fields = note ? '<textarea aria-label="Note" placeholder="Write a note" rows="3" maxlength="240"></textarea>' :
       '<input aria-label="Entry" type="text" placeholder="Write an entry" maxlength="80" autocomplete="off">';
     let selector = "";
     if (!annual && !note && !hasList) {
       const slots = ["priority", ...(native ? slot !== "priority" ? [slot] : Planning6.times() : Array.from({length:38}, (_,i) => P.time(10+i)))];
-      selector = '<select aria-label="Time or Dominant">' + slots.map(k => {
+      selector = '<select aria-label="Time or Focus">' + slots.map(k => {
         const target = id + "/" + k;
         const count = k === "priority" && items.get(target)?.length;
-        const label = count ? "Dominant items (" + count + ")" : k === "priority" ? "Dominant" : slots.length === 2 ? "Timed appointment" : k;
+        const label = count ? "Focus items (" + count + ")" : k === "priority" ? "Focus" : slots.length === 2 ? "Timed appointment" : k;
         const preview = !count && state.read(target) ? "  ·  " + P.escape(state.read(target).slice(0,25)) : "";
         return `<option value="${k}" ${k === slot ? "selected" : ""}>${label}${preview}</option>`;
       }).join("") + "</select>";
     }
     const del = native ? button("delete", "Delete", "Delete", 'class="delete" hidden') : "";
-    const flag = native && selector ? '<label class="flag"><input id="priority-flag" type="checkbox">Dominant</label>' : "";
+    const flag = native && selector ? '<label class="flag"><input id="priority-flag" type="checkbox">Focus</label>' : "";
     openSheet(title, '<form>' + selector + fields + flag + (native && selector ? ui.appointmentFields() : "") +
       '<div class="actions">' + del + button("dismiss", "Cancel", "Cancel") +
       '<button class="save" type="submit">Save</button></div></form>', hasList ? () => itemList(id,slot) : null);
@@ -664,6 +668,7 @@
         organise9?.fields(row,key);
         folio?.fields(row,key);
         diary9?.fields(row,key);
+        day12?.history(row,field);
         DiaryWriting.edit(sheet,row,ui.settings);
         if (priority) {
           priority.parentElement.hidden = times.value === "priority";
@@ -710,6 +715,7 @@
           books.clearEditor();
           draw();
           dismiss();
+          day12?.cancelled(row);
         }
       };
       sheet.querySelector("form").onsubmit = async event => {
@@ -795,7 +801,7 @@
       row=selected;
       if (row.locked) return folio.openRow(row);
       const category=row.detail?.category;
-      const label=slot==="priority"?"Dominant":slot.startsWith("note")?P.categories[+slot[4]]:slot;
+      const label=slot==="priority"?"Focus":slot.startsWith("note")?P.categories[+slot[4]]:slot;
       const lines=[
         ["edit","pen",slot.includes(":")?"Edit or reschedule":"Edit entry"],
         ...(schedule9?.movable(row)?[["schedule9","today",slot==="note2"?"Schedule To do":"Move & resize"]]:[]),
@@ -833,6 +839,7 @@
     if (schedule9?.handle(kind)) return;
     if (kind==="j8") return journal8?.handle(action);
     if (kind==="desktop10") return desktop10?.handle(arg);
+    if (kind==="day12") return day12?.handle(arg,slot);
     if (kind==="s10") return sync10?.handle(action);
     if (kind==="d9") return diary9?.handle(action);
     if (kind==="a8") return android8?.handle(action);

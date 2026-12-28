@@ -20,11 +20,12 @@ internal static class Build16Tests
             Send(original,new{op="save",key="2028-02-28/priority",text="Week",priority=true});
             Send(original,new{op="save",key="2028-02-29/12:30",text="Visit",duration=30});
             var initial = original.ExportBackup();
-            File.WriteAllBytes(path+".before-0.10.5.json",initial);
+            File.WriteAllBytes(path+".before-0.11.5.json",initial);
+            File.WriteAllBytes(path+".before-0.12.5.json",initial);
             var db = new DiaryStore(path);
             var load=Send(db,new{op="load"},true);
             Check(load.GetProperty("layoutCheck").GetProperty("count").GetInt32()==2);
-            foreach (var version in new[]{"0.10.5","0.11.5"})
+            foreach (var version in new[]{"0.11.5","0.12.5","0.12.5-build21"})
                 Check(initial.SequenceEqual(File.ReadAllBytes(path+".before-"+version+".json")));
             const string prefs = """
                 {"pages":[{"kind":"notebook","id":"p","body":"private writing","title":"Travel","private":true},
@@ -72,7 +73,7 @@ internal static class Build16Tests
             Check(newPhone.RestoreBackup(ProtectedBackup.Open(transfer,sample))==24);
             Check(newPhone.ExportBackup().SequenceEqual(populated));
             Check(newPhone.HasPrivateData());
-            Console.WriteLine("Passed build 18 to 19 snapshot, locked update rollback, attachments, selective merge and encrypted 24-entry recovery into a separate diary.");
+            Console.WriteLine("Passed builds 19 and 20 to 21 snapshot, locked update rollback, attachments, selective merge and encrypted 24-entry recovery into a separate diary.");
         }
         finally {dir.Delete(true);}
     }

@@ -18,7 +18,7 @@ globalThis.Diary9=(()=>{
   function load(s,v){
     s.favourites9=Array.isArray(v.favourites9)?[...new Set(v.favourites9.filter(a=>typeof a==="string"))].slice(0,10):[];
     const a=v.alerts9||{};
-    s.alerts9={digest:a.digest===true,open:a.open===true,at:integer(a.at,0,1439,480)};
+    s.alerts9={briefing:a.briefing===true,briefAt:integer(a.briefAt,0,719,480),briefOpen:a.briefOpen===true,digest:a.digest===true,open:a.open===true,at:integer(a.at,0,1439,480)};
     const rows=Array.isArray(v.money9?.rows)?v.money9.rows:[];
     s.money9={rows:rows.filter(r=>r&&typeof r.id==="string"&&/^[a-z0-9_-]{1,80}$/i.test(r.id)&&valid(r.date)&&
       typeof r.name==="string"&&r.name.trim()&&Object.hasOwn(types,r.kind)&&Object.hasOwn(repeats,r.cadence)&&
@@ -181,7 +181,7 @@ globalThis.Diary9=(()=>{
         <label>Repeat<select name="cadence">${options(repeats,base.cadence)}</select></label>
         <label id="until9">Last date (optional)<input name="until" ${attributes} value="${base.until||""}"></label>
         <label>Morning reminder<select name="lead">${options({"-1":"Off",0:"On the day",1:"One day before",3:"Three days before",7:"A week before"},base.lead)}</select></label>
-        <small>Uses the morning time in Reminders. Dominant notifications must be on. Amounts stay off the notification.</small>
+        <small>Uses the morning time in Reminders. Focus notifications must be on. Amounts stay off the notification.</small>
         ${freeze?"<p>Past payments are preserved. End this series and add a new payment to change the amount or timing.</p>":r?"<p>Changes apply to this whole series.</p>":""}
         <button class="q-primary">Save payment</button></form>`;
       page(r?"Payment details":"New payment",edit+(r&&!freeze?btn("d9/delete","Delete payment","q-textact"):""),money);
@@ -212,16 +212,16 @@ globalThis.Diary9=(()=>{
       const a=s.alerts9,time=String(Math.floor(a.at/60)).padStart(2,"0")+":"+String(a.at%60).padStart(2,"0");
       page("Daily digest",`<form id="digest9">
         <p>Choose one time for your daily planning reminders. Timed appointments, travel alerts and Monday review keep their own times.</p>
-        ${choice("digest","Combine today’s Dominants and follow-ups",a.digest)}
+        ${choice("digest","Combine today’s Focus items and follow-ups",a.digest)}
         ${choice("open","Include overdue deadlines and follow up again each day",a.open)}
         <label>Digest time<input type="time" name="at" value="${time}" required></label>
-        <p>Requires Dominant reminders. Private entries are excluded. No notification is sent on an empty day.</p>
+        <p>Requires Focus reminders. Private entries are excluded. No notification is sent on an empty day.</p>
         <button class="q-primary">Save digest</button></form>${entryRow("reminders","bell","Reminders","Delivery and notification settings")}
-        ${entryRow("d9/today","today","Review today’s items","Dominants, deadlines and follow-ups")}`);
+        ${entryRow("d9/today","today","Review today’s items","Focus items, deadlines and follow-ups")}`);
       q("#digest9").onsubmit=async e=>{
         e.preventDefault();
         const f=e.target.elements,[h,m]=f.at.value.split(":").map(Number);
-        s.alerts9={at:h*60+m,digest:f.digest.checked,open:f.open.checked};
+        s.alerts9={...a,at:h*60+m,digest:f.digest.checked,open:f.open.checked};
         if(await persist(null,true))closeSheet();
       };
     }
@@ -232,7 +232,7 @@ globalThis.Diary9=(()=>{
         if(!open(r)||archived(r.key)||list.some(x=>x.key===r.key&&x.id===r.id))continue;
         if(r.detail?.follow<=d||r.detail?.deadline<=d)list.push(r);
       }
-      page("Today’s follow-ups",list.map((r,i)=>btn("d9/focus/"+i,`<span>${esc(r.text)}<small>${esc(r.detail?.follow||r.detail?.deadline||d)}</small></span>`,"d9-plain")).join("")||"<p>No open Dominants, deadlines or follow-ups today.</p>");
+      page("Today’s follow-ups",list.map((r,i)=>btn("d9/focus/"+i,`<span>${esc(r.text)}<small>${esc(r.detail?.follow||r.detail?.deadline||d)}</small></span>`,"d9-plain")).join("")||"<p>No open Focus items, deadlines or follow-ups today.</p>");
       selected=list;
     }
     async function health(){
@@ -258,8 +258,8 @@ globalThis.Diary9=(()=>{
         stamp?"Last saved "+new Date(stamp).toLocaleDateString():backup.enabled?"First copy pending":"No automatic copies yet";
       const size=n=>(n/1048576).toFixed(1)+" MB";
       const text=space?.ok&&Number.isFinite(space.bytes)?size(space.bytes)+" in backup · "+size(space.available)+" free":"Unavailable";
-      const notice=!notify?.ok?"Unavailable":!notify.allowed?"Permission off":notify.priorityBlocked?"Dominant channel blocked":
-        !notify.priorities?"Dominant reminders off":notify.exact?"Enabled · precise alarms":"Enabled · timing may vary";
+      const notice=!notify?.ok?"Unavailable":!notify.allowed?"Permission off":notify.priorityBlocked?"Focus channel blocked":
+        !notify.priorities?"Focus reminders off":notify.exact?"Enabled · precise alarms":"Enabled · timing may vary";
       selected=[...broken,...duplicates];
       page("Diary health check",
         entryRow("safe/health","backup","Automatic backups",copy)+entryRow("folio/storage","archive","Storage & attachments",text)+

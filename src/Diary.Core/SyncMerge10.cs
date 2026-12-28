@@ -107,6 +107,7 @@ public sealed partial class DiaryStore
             if (expected.AsSpan().SequenceEqual(replacement)) return current.Entries.Count;
             var additions = Differences(merged.Entries, current.Entries);
             var previous = Differences(current.Entries, merged.Entries);
+            Remember12(command,previous,additions);
             command.CommandText = "SELECT seq FROM sqlite_sequence WHERE name='entries'";
             var seq = (long?)command.ExecuteScalar() ?? 0;
             var oldIds = previous.Select(e => e.Id).ToHashSet();

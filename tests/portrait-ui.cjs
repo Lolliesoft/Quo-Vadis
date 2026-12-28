@@ -95,7 +95,7 @@ async function check(browser) {
   assert.equal(await action("tab/1").getAttribute("aria-pressed"), "true");
   assert.deepEqual(await priorities(), ["25", "26", "27"]);
   assert.equal((await times(27))[0], "09:00");
-  assert.match(await action(sunday + "priority").getAttribute("aria-label"), /Sunday 27 December.*Today.*Dominant/);
+  assert.match(await action(sunday + "priority").getAttribute("aria-label"), /Sunday 27 December.*Today.*Focus/);
   assert.match(await paper.textContent(), /Plan January/);
   for (const colorScheme of ["dark", "light"]) {
     await page.emulateMedia({ colorScheme });
@@ -290,7 +290,7 @@ async function check(browser) {
   assert.equal(writes.at(-1).key, "2026-12-27/10:30");
   assert.equal(writes.at(-1).dest, writes.at(-1).key);
 
-  // Rotation still uses the original bottom strip split across the two pages.
+  // Rotation places Sunday once, as a full column directly after Saturday.
   await tap("toggleLists");
   await page.setViewportSize({ width: 844, height: 390 });
   const pages = paper.locator(".page");
@@ -298,13 +298,12 @@ async function check(browser) {
   assert.equal(await action("toggleLists").count(), 0);
   assert.equal(await action(note(0)).count(), 0);
   assert.equal(await action(note(3)).count(), 1);
-  assert.equal(await pages.nth(0).locator(`[data-action="${sunday}priority"]`).count(), 1);
-  assert.equal(await pages.nth(1).locator(`[data-action="${sunday}priority"]`).count(), 0);
-  for (const spread of [pages.nth(0), pages.nth(1)]) {
-    const sundaySlot = await spread.locator(`.hour-slot[data-action^="${sunday}"]`).first().boundingBox();
-    const box = await spread.boundingBox();
-    assert(sundaySlot.y > box.y + box.height * .7);
-  }
+  assert.equal(await pages.nth(0).locator(`[data-action^="${sunday}"]`).count(), 0);
+  assert.equal(await pages.nth(1).locator(`[data-action="${sunday}priority"]`).count(), 1);
+  assert.deepEqual(await times(26),await times(27));
+  const saturday=await bounds("edit/2026-12-26/10:30"), sundaySlot=await bounds(sunday+"10:30");
+  assert(Math.abs(sundaySlot.y-saturday.y)<1);
+  assert(Math.abs(sundaySlot.x-saturday.x-saturday.width)<1);
   await page.setViewportSize({ width: 320, height: 700 });
   await action("tab/1").waitFor();
   assert.deepEqual(await priorities(), ["25", "26", "27"]);

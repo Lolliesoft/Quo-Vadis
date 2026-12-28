@@ -1,6 +1,12 @@
 # PlanMyWeek · personal edition
 
-An English-language .NET MAUI diary for Android, based on the Business weekly refill. In portrait, **Mon–Thu** and **Fri–Sun** show the same weekly lists underneath the days. Sunday has its own column on Fri–Sun. In landscape and print, Sunday spans the bottom of the two-page spread.
+PlanMyWeek is a personal weekly diary for Android and Windows. In portrait, **Mon–Thu** and **Fri–Sun** share the same scrollable weekly lists. In landscape, all seven days have full columns alongside a compact month and the open-book week number.
+
+## [Iteration 12 · Connected devices and daily planning](ITERATION-12.md)
+
+**0.12.5 · Build 21** introduces Weekfold, Focus, Year in View, My Day, optional briefings, evening review, offline appointment parsing, text history, Insights and Diary keepsake. Sync Centre includes My Devices, connection tests, encrypted recovery and optional [OneDrive](release/ONEDRIVE.md). The personal editions remain permanently unlocked. The [commercial preview](release/COMMERCIAL-PREVIEW.md) is isolated.
+
+[Weekfold](release/iteration12/spread.png) · [My Day](release/iteration12/today.png) · [Year in View](release/iteration12/year.png) · [Android](ANDROID.md) · [Windows](WINDOWS.md)
 
 ## [Automatic sync on Android and Windows](ITERATION-11.md)
 
@@ -30,7 +36,7 @@ An English-language .NET MAUI diary for Android, based on the Business weekly re
 
 **0.7.5 · Build 15** is permanently unlocked. Start with **☰ → Plan → My Week at a Glance**. Try typing an appointment into **Quick add**, then review the suggested time before saving. Look under **Write** for sticky notes, **Organise** for My Diaries and **Protect & recover** for phone transfer and journal privacy.
 
-[Weekly summary](release/iteration7/plan7-glance.png) · [Pencil case](release/iteration7/notebook7-pens.png) · [Year Planner layers](release/iteration7/plan7-layers.png) · [My Diaries](release/iteration7/7-shelf.png)
+[Weekly summary](release/iteration7/plan7-glance.png) · [Pencil case](release/iteration7/notebook7-pens.png) · [Year in View layers](release/iteration7/plan7-layers.png) · [My Diaries](release/iteration7/7-shelf.png)
 
 ## [Previous release · 6.6](ITERATION-6.6.md)
 
@@ -51,7 +57,7 @@ Tap the week heading for a date or **Current time**. Try **Diary layout** for yo
 - Choose individual inks and highlights, change the writing size and preview cover textures or a page turn.
 - Add birthdays, anniversaries and multi-day events. Set an appointment duration, see the current time and bookmark a page.
 - Filter search results, pin important entries and copy a routine into another week with a check for conflicts.
-- Use Quick add and dictation from the Android widget, share text into the diary and open contact links. Dominant reminders have Done, Snooze and Tomorrow actions.
+- Use Quick add and dictation from the Android widget, share text into the diary and open contact links. Focus reminders have Done, Snooze and Tomorrow actions.
 - Check **Backup health**, verify an encrypted copy without restoring it, or use **Guided tour** and **About → Version history**.
 
 ## Recovery and privacy
@@ -63,7 +69,7 @@ Tap the week heading for a date or **Current time**. Try **Diary layout** for yo
 
 Find these controls in **☰**. Both automatic backups and fingerprint lock start off. Your phone handles the password and authentication prompts.
 
-Tap **Today** to open the current week with today’s date highlighted. Turn the phone sideways to see both pages. Past weeks have torn corners. Use **☰ → Diary years** to browse Anno-Planning from December 21, 2026 through 2099, or **Search diary** to find an entry, date or holiday.
+Tap **Today** to open the current week with today’s date highlighted. Turn the phone sideways to see both pages. Past weeks have torn corners. Use **☰ → Diary years** to browse Year in View from December 21, 2026 through 2099, or **Search diary** to find an entry, date or holiday.
 
 The current week opens with the current hour in view. Other weeks and early mornings start at 5 am. Swipe vertically over an appointment column to scroll the week or tap **Earlier hours** or **Later hours** to move up to three hours. Scrolling stops with midnight at the bottom and 11:45 pm as the last start in Day view. Late in the day, earlier hours fill the rest of the page. The printed spread always includes the full day.
 
@@ -76,7 +82,7 @@ Tap the arrow to the right of **Journal** to make more room for appointments. Th
 See the last appointment slots in [portrait](mockups/iteration3/midnight-portrait.png) and [landscape](mockups/iteration3/midnight-landscape.png) with sample entries.
 
 - **Appointments** run from 5 am to midnight every day, including Sunday. Day view supports quarter-hour starts. Tap a line to write or move an appointment. Repeat daily, weekly, monthly or yearly. Edit the first appointment to change the series, or a later occurrence to change just that date.
-- **Dominant** is the new name for Priority. Daily and Anno-Planning boxes still hold multiple items. Check off individual items or tap their text to edit them.
+- Add several **Focus** items to each day or month in **Year in View**. Check off individual items or tap their text to edit them.
 - **Weekly sections** lets you change the To do and Notes icons. Hiding a section leaves its entries intact. Portrait visibility choices apply to both tabs and leave landscape and print unchanged.
 - **Themes & writing** offers System, Light and Dark modes, colour palettes, covers, five handwriting fonts and two typing fonts. **About** shows the version, build and Chunky Corduroy Studios Inc. credit.
 - **Leather cover** previews Navy, Burgundy, Cognac, Forest, Black, Plum, Red, Raspberry and Steel Blue. Choose a cover independently of the page colours.
@@ -87,11 +93,11 @@ Open **☰ → Diary tools** for these actions.
 
 | Tool | How it works |
 | --- | --- |
-| Carry forward | Off by default. Enable it, choose sections and review individual items before copying. Send unfinished daily Dominants to the same weekday or Monday next week. Weekly items stay in their sections. Originals get an arrow. Completed and previously carried items are skipped. Nothing moves automatically. |
+| Carry forward | Off by default. Enable it, choose sections and review individual items before copying. Send unfinished daily Focus items to the same weekday or Monday next week. Weekly items stay in their sections. Originals get an arrow. Completed and previously carried items are skipped. Nothing moves automatically. |
 | Holidays & vacation | Portrait starts with teal holiday labels and an orange Today marker. Choose holiday and vacation colours separately. Equinoxes and solstices appear on the pages too. Vacation leaves appointments and reminders in place. |
-| Calendar import | Read up to 12 months from the phone calendar or an `.ics` file. Review the selection before copying. All-day events become Dominant items. Timed events need a free half-hour start. Duplicates are skipped. The source calendar stays unchanged. |
-| Export to PDF | Choose the week or Anno-Planning and Letter or A4. In Android’s print screen, select **Save as PDF** and landscape orientation. |
-| Android widgets | Choose Today, This week, Dominant, To do or Upcoming. **Hide entry details** shows counts only. Add the widget to the home screen and tap it to open today’s page. |
+| Calendar import | Read up to 12 months from the phone calendar or an `.ics` file. Review the selection before copying. All-day events become Focus items. Timed events need a free half-hour start. Duplicates are skipped. The source calendar stays unchanged. |
+| Export to PDF | Choose the week or Year in View and Letter or A4. In Android’s print screen, select **Save as PDF** and landscape orientation. |
+| Android widgets | Choose Today, This week, Focus, To do or Upcoming. **Hide entry details** shows counts only. Add the widget to the home screen and tap it to open today’s page. |
 
 ### Keep your entries
 
@@ -107,12 +113,12 @@ Allow Android notifications when the diary opens. Go to **☰ → Reminders** to
 
 | Entry | Default alert in local time |
 | --- | --- |
-| Appointment marked Dominant | 15 minutes before it starts |
-| Daily Dominant | One alert for unfinished items at 8 am that day |
-| Anno-Planning Dominant | One alert for unfinished items at 8 am on the first day of the month |
+| Appointment marked Focus | 15 minutes before it starts |
+| Daily Focus | One alert for unfinished items at 8 am that day |
+| Monthly Focus | One alert for unfinished items at 8 am on the first day of the month |
 | To do and Notes | One Monday review at 8 am listing the filled sections |
 
-Tap a Dominant alert to open the entry. A Monday review takes you to the weekly sections. A week with no notes stays quiet. Add items or carry them forward before the review time. Changes after a review won’t send it again. Unmarked appointments stay quiet.
+Tap a Focus alert to open the entry. A Monday review takes you to the weekly sections. A week with no notes stays quiet. Add items or carry them forward before the review time. Changes after a review won’t send it again. Unmarked appointments stay quiet.
 
 The diary schedules reminders locally. New morning entries added after the chosen time do not trigger a late alert. If you mark an upcoming appointment inside its lead time, the reminder appears right away. If a reminder opens while you’re writing, save or close the draft first.
 
@@ -132,9 +138,9 @@ Open **Planner-2027.html** in a browser. All fonts and dates are in this one fil
 - Swipe across the paper to turn pages. In portrait, use the top arrows to jump a week or the bottom tabs to change pages. A desktop keyboard also supports the left and right arrows.
 - Tap a time, a priority area or a note to write. The time selector lets you pick a half-hour precisely. Erase the text and tap **Save** to clear an entry.
 - Tap the week number in landscape or the three dots in portrait to switch on **Sample entries** for November 8–14.
-- Tap **Year** in portrait or one of the three miniature calendars in landscape to open Anno-Planning. Select any date to go straight to that week.
+- Tap **Year** in portrait or one of the three miniature calendars in landscape to open Year in View. Select any date to go straight to that week.
 
-### Anno-Planning in the 2027 preview
+### Year in View in the 2027 preview
 
 ![Full-year spread for 2027](mockups/anno-planning.png)
 

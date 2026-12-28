@@ -15,12 +15,13 @@ globalThis.Desktop10 = (() => {
     const button = (action,icon,text,tip=text) => '<button type="button" data-action="'+esc(action)+'" title="'+esc(tip)+'" aria-label="'+esc(tip)+'">'+
       (icon ? ui.icon(icon) : "")+(text ? '<span>'+esc(text)+'</span>' : "")+'</button>';
     const nav = [
-      ["today","today","Today","Today · Home"],["week","week","Weekly planner"],["year","year","Anno-Planning"],
+      ["today","today","Today","Today · Home"],["week","week","Weekly planner"],["year","year","Year in View"],
       ["notebook","bookmark","Notebook","Notebook · Ctrl+B"],["journal","pen","Journal","Daily journal · Ctrl+J"],
       ["scratch","week","Scratchpad"],["p8/projects","folder","Projects"],["d9/money","archive","Money planner"]
     ];
     const tools = [
-      ["desktop10/sticky","bookmark","Pin weekly lists"],["s10/home","devices10","Devices & sync"],
+      ["desktop10/desk","devices10","Desktop tools"],["desktop10/split","bookmark","Split notebook"],
+      ["desktop10/sticky","bookmark","Pin weekly lists"],["s10/home","devices10","Sync Centre"],
       ["themes","style","Themes & writing"],["desktop10/settings","sections","Desktop settings"],["menu","menu","All tools"]
     ];
     const shell = document.createElement("div");
@@ -32,7 +33,7 @@ globalThis.Desktop10 = (() => {
       '<header>'+button("prevWeek","prev","","Previous week · Alt+Left")+
       '<strong id="w10-range"></strong>'+button("nextWeek","next","","Next week · Alt+Right")+
       '<div></div>'+button("search","search","Search","Search diary · Ctrl+F")+button("pdf","backup","Print","Print · Ctrl+P")+
-      button("desktop10/full","year","Focus","Full screen · F11")+'</header>'+
+      button("desktop10/full","year","Full screen","Full screen · F11")+'</header>'+
       '<aside aria-label="Selected day"></aside><div id="w10-status" role="status" hidden></div>';
     document.body.prepend(shell);
     const link = shell.querySelector('nav [data-action="s10/home"]');
@@ -42,7 +43,7 @@ globalThis.Desktop10 = (() => {
     function updateLink() {
       const state = root.dataset.sync10 || "";
       label.textContent = state;
-      link.title = state ? "Devices & sync · "+state : "Devices & sync";
+      link.title = state ? "Sync Centre · "+state : "Sync Centre";
       link.setAttribute("aria-label",link.title);
     }
     new MutationObserver(updateLink).observe(root,{attributes:true,attributeFilter:["data-sync10"]});
@@ -63,6 +64,7 @@ globalThis.Desktop10 = (() => {
     // The private text, including the title of an unlocked private entry,
     // never leaves the main window for the topmost list or day preview.
     const visible = row => !row.locked && !row.detail?.private;
+    const desk = globalThis.Desktop12?.attach(api,{shell,host,status,visible,caption});
     function details() {
       const key = dayKey(), date = new Date(key+"T00:00:00Z");
       const pick = days.map((name,i)=>{
@@ -74,8 +76,8 @@ globalThis.Desktop10 = (() => {
       const dominant = ui.rows(key+"/priority").filter(visible);
       const label = date.toLocaleDateString("en",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"});
       const lines = dominant.map(row=>'<button data-action="edit/'+key+'/priority">'+ui.icon(row.done?"done":"todo")+'<span>'+esc(row.text)+'</span></button>').join("");
-      return '<h3>'+esc(label)+'</h3><div class="w10-days">'+pick+'</div><h4>Dominant</h4>'+
-        (lines || '<p>No items for this day</p>') + button("newNote/"+key+"/priority","plus","Add Dominant") +
+      return '<h3>'+esc(label)+'</h3><div class="w10-days">'+pick+'</div><h4>Focus</h4>'+
+        (lines || '<p>No items for this day</p>') + button("newNote/"+key+"/priority","plus","Add Focus item") +
         '<h4>Appointments</h4>'+(selected||'<p>Choose a time on the page to write an appointment.</p>')+
         '<h4>Reminders</h4><div id="w10-next"></div>'+button("reminders","bell","Reminder settings");
     }
@@ -101,11 +103,12 @@ globalThis.Desktop10 = (() => {
     }
     function refresh() {
       syncModal();
+      desk?.refresh();
       const brand = $(".w10-brand i");
       if (brand.dataset.scheme !== String(ui.settings.scheme)) {
         brand.dataset.scheme = ui.settings.scheme; brand.innerHTML = Notebook6.mark(ui.settings);
       }
-      $("#w10-range").textContent = state.annual ? "Anno-Planning · "+state.year : caption();
+      $("#w10-range").textContent = state.annual ? "Year in View · "+state.year : caption();
       for(const el of shell.querySelectorAll('nav [data-action="week"],nav [data-action="year"]'))
         el.setAttribute("aria-current",el.dataset.action===(state.annual?"year":"week")?"page":"false");
       const right=$("#desk10 aside");
@@ -131,21 +134,26 @@ globalThis.Desktop10 = (() => {
       if (!r?.ok) return showError("Couldn’t read desktop settings.");
       const field = (id,title,help) => '<label><input type="checkbox" name="'+id+'" '+(r[id]?"checked":"")+'><span>'+title+'<small>'+help+'</small></span></label>';
       openSheet("Desktop settings",'<form id="w10-settings">'+
-        field("notifications","Windows notifications",r.remindersHere===false?"Reminders are paused on this PC in Devices & sync.":"Receive discreet reminders while the app is running. Your writing stays hidden.")+
+        field("notifications","Windows notifications",r.remindersHere===false?"Reminders are paused on this PC in Sync Centre.":"Receive discreet reminders while the app is running. Your writing stays hidden.")+
         field("tray","Keep running in the system tray","Close the window to keep automatic sync and reminders active when enabled. Right-click the tray icon to exit.")+
+        field("agenda","Show agenda in the tray menu","Include upcoming appointments and today’s unfinished Focus items when the tray is enabled. Private entries stay hidden.")+
+        field("capture","Quick capture · Ctrl+Alt+N","Open Quick add from any app while PlanMyWeek is running." +
+          (r.capture && !r.registered ? " This shortcut is in use by another app." : ""))+
         field("startup","Launch when I sign in","Start this copy of PlanMyWeek with Windows.")+
         '<button class="save" type="submit">Save settings</button>'+
         '<details><summary>Keyboard and mouse</summary><p>Ctrl+N New entry · Ctrl+S Save · Ctrl+Z Undo<br>Ctrl+F Search · Ctrl+B Notebook · Ctrl+J Journal<br>Home Today · Alt+Left / Right Change week<br>Ctrl+P Print · F11 Focus mode</p>'+
-        '<p>Drag an appointment to move it. Point at an appointment and press Ctrl+C, then point at an empty time and press Ctrl+V. You can turn pages in between.</p>'+
+        '<p>Drag an appointment over a week arrow and pause to turn the page. Drop it on a free time to move it. Hold Ctrl when dropping to copy. You can also use Ctrl+C and Ctrl+V while pointing at a time.</p>'+
         '<p>Drop a JPEG, PNG or PDF on an appointment and review it before saving. Scroll the hours with your mouse wheel.</p></details></form>');
       const form=$("#w10-settings");
       form.onsubmit=async e=>{
         e.preventDefault();
         const values=Object.fromEntries([...form.querySelectorAll("input")].map(el=>[el.name,el.checked]));
-        if(await request({op:"desktop10",action:"save",...values},false)) {closeSheet();status("Desktop settings saved");}
+        const saved=await request({op:"desktop10",action:"save",...values},false);
+        if(saved) {desk?.configure(saved);closeSheet();status("Desktop settings saved");}
       };
     }
     async function handle(action) {
+      if(action==="desk"||action==="split")return desk?.handle(action);
       if (action==="settings") return settings();
       if (action==="full") {
         const r=await host("fullscreen");
@@ -165,7 +173,9 @@ globalThis.Desktop10 = (() => {
       if(action==="new") api.editor(dayKey(),"priority",null);
     }
     show = target=>{
+      if(target==="refresh12")return desk?.refresh(true);
       if (!overlay.hidden || api.folio?.writing()) return;
+      if(desk?.show(target))return;
       if (target==="newTask"||target==="newNote") act("newNote/"+D.key(state.start)+(target==="newTask"?"/note2":"/note3"));
       else if (/^openNote\/\d{4}-\d\d-\d\d\/note[23]\/s?\d+$/.test(target)) act(target);
     };
@@ -206,20 +216,40 @@ globalThis.Desktop10 = (() => {
       const target=el?.closest(".hour-slot");
       if (dropped!==target) {dropped?.classList.remove("w10-drop");target?.classList.add("w10-drop");dropped=target;}
     }
+    // Keep the original row ID across page turns. A drop still uses the usual
+    // conflict, repeat, archive and availability checks in transfer().
+    let turning=null, turnTimer;
+    function turn(arrow) {
+      if(arrow===turning)return;
+      clearTimeout(turnTimer);
+      turning?.classList.remove("w12-turn");
+      turning=arrow;
+      if(!arrow)return;
+      arrow.classList.add("w12-turn");
+      turnTimer=setTimeout(()=>{
+        if(!drag?.moving || !editable() || !turning)return;
+        act(arrow.dataset.action);
+        status(caption()+" · Drop on a free time");
+      },550);
+    }
     document.addEventListener("pointermove",e=>{
       if(!drag || Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6) return;
       drag.moving=true;mark(e.target);
+      turn(e.target.closest('#desk10 header [data-action="prevWeek"],#desk10 header [data-action="nextWeek"]'));
     });
     document.addEventListener("pointerup",e=>{
       const old=drag;drag=null;
       if (!old?.moving) return;
-      mark();
+      turn(null);mark();
       e.preventDefault();e.stopPropagation();
-      transfer(old.row,slot(e.target),e.ctrlKey);
+      if(editable())transfer(old.row,slot(e.target),e.ctrlKey);
     },true);
-    document.addEventListener("pointercancel",()=>{mark();drag=null;});
+    function cancelDrag(){turn(null);mark();drag=null;}
+    document.addEventListener("pointercancel",cancelDrag);
+    window.addEventListener("blur",cancelDrag);
     document.addEventListener("keydown",e=>{
       const k=e.key.toLowerCase();
+      if(drag&&k==="escape"){cancelDrag();e.preventDefault();e.stopPropagation();return;}
       let action;
       if (k==="f11") action="desktop10/full";
       else if (e.ctrlKey && k==="s" && !overlay.hidden && !$("dialog[open]")) {

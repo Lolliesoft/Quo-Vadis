@@ -116,15 +116,15 @@ globalThis.Library7=(()=>{
       }).join("");
       page("My Diaries",`<div class="l7-shelf">${books}</div>`+
         panel(row("search","search","Search across years","Find entries in the diary")+
-        row("years","year","Browse all years","Open Anno-Planning")+
+        row("years","year","Browse all years","Open Year in View")+
         row("refill","moveNext","Year-end refill","Archive this year and choose the next cover")));
     }
     function volume(y){
       const closed=DiaryRefill.isArchived(s,y);
       page("Diary · "+y,'<p>'+(closed?"Archived · Read-only":"Choose a page or a printable keepsake.")+'</p>'+
-        panel(row("volumeOpen7/"+y,"year","Open Year Planner")+
+        panel(row("volumeOpen7/"+y,"year","Open Year in View")+
         row("volumeWeek7/"+y,"week","Open first week")+
-        row("keepsake7/"+y,"archive","Export full year to PDF","Year Planner and weekly pages")+
+        row("keepsake7/"+y,"archive","Export full year to PDF","Year in View and weekly pages")+
         row("j8/keepsake/"+y,"archive","Year in Review","Make a keepsake PDF")+
         row("refill/year/"+y,"moveNext",closed?"Archive options":"Prepare next refill")),shelf);
     }

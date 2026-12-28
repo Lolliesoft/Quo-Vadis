@@ -57,8 +57,8 @@ internal sealed partial class AndroidReminders(DiaryStore store)
     private static void CreateChannels()
     {
         if (!OperatingSystem.IsAndroidVersionAtLeast(26)) return;
-        Notifications.CreateNotificationChannel(new NotificationChannel(Priority, "Dominant reminders",
-            NotificationImportance.High) { Description = "Appointments, follow-ups, Dominant items and events" });
+        Notifications.CreateNotificationChannel(new NotificationChannel(Priority, "Focus reminders",
+            NotificationImportance.High) { Description = "Appointments, follow-ups, Focus items and events" });
         Notifications.CreateNotificationChannel(new NotificationChannel(Monday, "Monday review",
             NotificationImportance.Default) { Description = "One review of the week’s To do and Notes lists" });
         Notifications.CreateNotificationChannel(new NotificationChannel(Review, "Weekly review",

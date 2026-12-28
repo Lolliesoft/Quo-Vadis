@@ -634,7 +634,7 @@ globalThis.Notebook6 = (() => {
       const days=Array.from({length:7},(_,i)=>D.add(date(page.week),i)).map(d=>[key(d),Paper.label(d)]);
       panel("Copy to the diary",hint("The scratchpad keeps the original text.")+
         group(`<label>Task<textarea rows="3" id="n7-task">${esc(text)}</textarea></label>`+
-        select("where","Add to",[["note2","Weekly To do"],...days.map(([d,t])=>[d,"Dominant · "+t])],"note2"))+
+        select("where","Add to",[["note2","Weekly To do"],...days.map(([d,t])=>[d,"Focus · "+t])],"note2"))+
         primary("nb/createTask","Review task"),view);
     }
     async function createTask(){

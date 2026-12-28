@@ -175,6 +175,10 @@ public sealed partial class Drive11(Func<bool,CancellationToken,Task<string?>> a
     private void ValidateName(string name)
     {
         EnsureOpen();
+        ValidateName(name,vault);
+    }
+    internal static void ValidateName(string name,string vault)
+    {
         bool Valid()
         {
             if (name.Length is < 40 or > 160) return false;

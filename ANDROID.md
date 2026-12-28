@@ -15,6 +15,8 @@ The signing script creates `artifacts/PlanMyWeek-Personal.apk` and verifies the 
 
 ## Build 19 · Personal APK
 
+[0.12.5](ITERATION-12.md) preserves the package, schema, app data, signing identity and existing provider. Use the signed personal APK with `./tools/Update-Android.ps1`. Unlock the diary for the recovery check. Keep your installed copy and existing data if an update fails.
+
 [0.11.5](ITERATION-11.md) keeps the existing package, schema, app data and signing identity. Install `artifacts/PlanMyWeek-Personal-0.11.5-build19.apk` with `./tools/Update-Android.ps1` and unlock the diary for the recovery check. Do not uninstall first.
 
 Direct Google Drive requires the Android and desktop OAuth clients in one project. The Android client uses the installed signing certificate, package name and Google Play services. No OAuth JSON or desktop secret is bundled. Android requests internet access and schedules checks after opt-in. The Google account chooser opens only for a user-initiated connection. A protected session can defer automatic checks until unlock. Existing manual and folder connections are preserved until changed.
@@ -101,8 +103,8 @@ Items expire 30 days after deletion. This history stays on the phone. A full bac
 
 - Tap **Today** to open the current week with today highlighted. The diary starts on Monday, 21 December 2026. Day view supports quarter-hour starts from 5 am through 11:45 pm.
 - Scrolling stops with midnight at the bottom. On a late start the diary fills the screen with the preceding hours. If you scroll to the end and then rotate the phone or collapse the weekly lists, midnight stays in view.
-- Tap a time to add an appointment. Change its date or time to reschedule, or choose a daily, weekly, monthly or yearly repeat. Tap a **Dominant** box to keep several items on the same day.
-- Open **Year** for the Anno-Planning spread. Use **☰ → Diary years** to revisit another year. Search the diary to find an entry across years.
+- Tap a time to add an appointment. Change its date or time to reschedule, or choose a daily, weekly, monthly or yearly repeat. Tap a **Focus** box to keep several items on the same day.
+- Open **Year** for the Year in View spread. Use **☰ → Diary years** to revisit another year. Search the diary to find an entry across years.
 - Open **☰ → Weekly sections** to choose To do, Notes or both. Both portrait tabs share the lists and scroll positions.
 - In **☰ → Themes & writing**, choose System, Light or Dark, a colour scheme, a cover and a typed or handwritten font. **☰ → About** shows the installed version, build and studio credit.
 
@@ -112,27 +114,27 @@ Open **☰ → Diary tools** to use the following features.
 
 ### Carry forward
 
-Enable **Carry forward** and choose which unfinished Dominant, To do and Notes items to include. Review the selection for the displayed week and confirm the move. Dominant items can go to the same weekday next week or to Monday. The originals stay marked in the old week. Completed and already carried items stay behind. Enabling the option never moves items automatically.
+Enable **Carry forward** and choose which unfinished Focus, To do and Notes items to include. Review the selection for the displayed week and confirm the move. Focus items can go to the same weekday next week or to Monday. The originals stay marked in the old week. Completed and already carried items stay behind. Enabling the option never moves items automatically.
 
 ### Holidays & vacation
 
-Portrait uses teal holiday labels and an orange Today marker. Choose the holiday colour while holding the phone in the orientation you want to customize. Landscape and print share the original holiday colour setting. The daily Dominant boxes show Canadian and US observances and seasonal dates. Mark a personal vacation by choosing the first and last dates. Removing the range keeps diary entries intact.
+Portrait uses teal holiday labels and an orange Today marker. Choose the holiday colour while holding the phone in the orientation you want to customize. Landscape and print share the original holiday colour setting. The daily Focus boxes show Canadian and US observances and seasonal dates. Mark a personal vacation by choosing the first and last dates. Removing the range keeps diary entries intact.
 
 ### Calendar import
 
 1. Select **Phone calendar** for a read-only Android calendar request, or select an `.ics` file through the system picker (UTF-8, up to 4 MiB).
-2. Choose a date range of up to 12 months and review the event list. All-day events become Dominant items. Timed events keep their local start time. The review flags duplicates, occupied slots, times outside the half-hour grid and titles outside the 1–80 character limit.
+2. Choose a date range of up to 12 months and review the event list. All-day events become Focus items. Timed events keep their local start time. The review flags duplicates, occupied slots, times outside the half-hour grid and titles outside the 1–80 character limit.
 3. Check the events you want and tap **Import**. Each occurrence becomes a separate diary entry. Subsequent edits stay in the diary. The source calendar is unchanged.
 
 The preview accepts up to 2,000 events. Split large calendars into shorter date ranges. The file reader handles floating times, UTC, recognized time zones and common daily, weekly, monthly and yearly recurrences. Check the preview for skipped events, especially with complex recurrence rules.
 
 ### Export to PDF
 
-Choose **This week** or **Anno-Planning**, then Letter or A4. Turn off **Include personal entries** for blank writing space. The output uses the visible weekly sections and light paper. Tap **Print or save PDF**, select **Save as PDF** in Android's print dialog, check landscape orientation and choose where to save. Use a JSON backup for a restorable diary.
+Choose **This week** or **Year in View**, then Letter or A4. Turn off **Include personal entries** for blank writing space. The output uses the visible weekly sections and light paper. Tap **Print or save PDF**, select **Save as PDF** in Android's print dialog, check landscape orientation and choose where to save. Use a JSON backup for a restorable diary.
 
 ### Android widgets
 
-Choose **Today**, **This week**, **Dominant**, **To do** or **Upcoming**. Turn on privacy to show counts and hide entry text. These settings apply to all copies of the PlanMyWeek widget. Add the widget from the app on supported launchers, or long-press a blank part of the home screen and select **Widgets → PlanMyWeek**. Tap the widget to return to today. The diary refreshes widgets after changes and requests a 30-minute refresh interval from Android. Android can delay background updates.
+Choose **Today**, **This week**, **Focus**, **To do** or **Upcoming**. Turn on privacy to show counts and hide entry text. These settings apply to all copies of the PlanMyWeek widget. Add the widget from the app on supported launchers, or long-press a blank part of the home screen and select **Widgets → PlanMyWeek**. Tap the widget to return to today. The diary refreshes widgets after changes and requests a 30-minute refresh interval from Android. Android can delay background updates.
 
 ## Fingerprint lock
 
@@ -148,7 +150,7 @@ These controls protect access to this app on this phone. Restoring a backup leav
 
 On Android 13 and later, allow notifications when the diary first opens. If you decline, you can still write in the diary and return to **☰ → Reminders → Notification settings** later. **Send test** checks Android delivery without adding a diary entry.
 
-Android has separate channels for Dominant alerts and the Monday review. When details are visible, Dominant alerts include the entry text, subject to Android’s lock-screen privacy settings. Reviews list only the category names. Tapping an alert opens the entry or weekly page, waiting for any draft to be saved or closed.
+Android has separate channels for Focus alerts and the Monday review. When details are visible, Focus alerts include the entry text, subject to Android’s lock-screen privacy settings. Reviews list only the category names. Tapping an alert opens the entry or weekly page, waiting for any draft to be saved or closed.
 
 The shared reminder rules use local time. Android keeps one pending alarm for the next deadline. The receiver reads the latest diary, posts any due alerts, records delivered slots and schedules the next deadline. The app recalculates after writes, launch, reboot, an app update, clock and time-zone changes. After a manual force-stop, reopen the diary. The calendar uses [Android exact alarms](https://developer.android.com/develop/background-work/services/alarms) for appointment timing. If precise scheduling is unavailable, the settings screen warns about possible delays. Delayed morning reminders expire after two hours and appointment alerts expire 15 minutes after the start.
 
@@ -174,10 +176,10 @@ node tests/help-ui.cjs
 
 The calendar parser tests run without Android. The reminder UI test uses Chrome and playwright-core with a simulated native bridge. Use a test device or emulator for practice entries and restore checks.
 
-1. Upgrade a populated 0.2.3 diary in place. Check existing items under Dominant and verify a saved appointment, weekly list and reminder settings after relaunch.
+1. Upgrade a populated 0.2.3 diary in place. Check existing items under Focus and verify a saved appointment, weekly list and reminder settings after relaunch.
 2. Check 5 AM and 11:30 PM on Sunday. Move an appointment, repeat it, then review unfinished items. Confirm selected items appear once next week and completed items stay behind.
 3. Import a small calendar twice and check the duplicate warnings. Save a PDF and a JSON backup. On the test device, restore the backup and compare entries and preferences.
-4. Check widget privacy, tap-through, Android Back, keyboard visibility, both orientations and both halves of Anno-Planning. For alarm delivery checks, see [iteration 2](ITERATIONS.md).
+4. Check widget privacy, tap-through, Android Back, keyboard visibility, both orientations and both halves of Year in View. For alarm delivery checks, see [iteration 2](ITERATIONS.md).
 
 ## iPhone target
 

@@ -5,10 +5,10 @@
   const app = $("#app"), notice = $("#notice");
   const entries = {
     appointment: ["Appointment · 10:30 am","Coffee with Alex"],
-    dominant: ["Dominant","Send the proposal"],
+    dominant: ["Focus","Send the proposal"],
     todo: ["To do","Return library books"],
     notes: ["Notes","Meet by the fountain"],
-    year: ["Year Planner","Cottage week in August"],
+    year: ["Year in View","Cottage week in August"],
     journal: ["Daily journal","Went for a walk by the lake."],
     scratchpad: ["Weekly scratchpad","Ideas for the garden"],
     notebook: ["Notebook","Places to visit"]
@@ -29,7 +29,7 @@
   };
   let s, page, key, resume;
   function controls() {
-    const active = api.valid(s), linked = s.linked && active, p = s.purchase;
+    const active = api.valid(s), linked = !!api.entitlement(s), p = s.purchase;
     $("#market").disabled = active || s.pending;
     $("#entitlements").textContent =
       (api.can(s,"windows") ? "Android and Windows" : "Local access") + " · " +
@@ -37,9 +37,14 @@
     for (const b of document.querySelectorAll("[data-day]"))
       b.setAttribute("aria-pressed", String(!p && s.day === +b.dataset.day));
     $("#status").textContent = "Day "+s.day+" · "+access[api.mode(s)];
+    $('[data-act="network"]').textContent=s.online?"Go offline":"Reconnect";
+    $("#verification").textContent=s.online ?
+      (linked ? "Simulated Windows verification passed." : "Online simulation.") :
+      linked ? "Offline access until "+date(Math.min(s.verifiedEnd,s.checked+api.graceDays))+"." :
+      "Offline. Reconnect to verify a plan or restore a purchase.";
     $("#summary").textContent = date(s.day)+" · "+(linked ?
       (p.renewing ? "Renews " : "Expires ")+date(p.end)+" · "+p.renewals+" renewals" :
-      active ? "Purchase disconnected. Restore to reconnect." :
+      active ? (s.linked?"Verification due. Reconnect to check your plan.":"Purchase disconnected. Restore to reconnect.") :
       p ? "Subscription expired." : s.pending ? "Awaiting confirmation." : "No subscription.");
     const boundary = $('[data-act="boundary"]');
     boundary.hidden = !active;
@@ -51,7 +56,7 @@
     const mode = api.mode(s);
     const p = s.purchase;
     const manage = mode === "subscriber";
-    const disconnected = api.valid(s) && !s.linked;
+    const disconnected = api.valid(s) && !api.entitlement(s);
     const choice = api.valid(s) ? p.plan : s.choice;
     const {name,price} = api.plans[choice];
     const plan = '<strong class="price">'+name+'<br>'+price+' <small>per year</small></strong><p>'+benefits[choice]+'</p>';
@@ -81,11 +86,16 @@
         plan+renewal+'<div class="access">First renewal on '+date(api.anniversary(s.day))+'</div>'+
         '<p>No charge will be made in this preview.</p>'+
         button("confirm","Confirm simulated purchase","primary")+button("cancelPurchase","Cancel purchase");
+    } else if(view==="upgrade"&&s.upgradePending) {
+      body=heading("Upgrade to PlanMyWeek Plus")+'<p>'+benefits.plus+'</p>'+
+        '<p>Plus costs $10.99 per year in '+currency+' dollars. This simulation keeps your current subscription date of '+date(p.end)+'. No charge will be made.</p>'+
+        button("confirmUpgrade","Confirm simulated upgrade","primary")+button("cancelUpgrade","Keep my current plan");
     } else if (view === "manage" && manage) {
       body = '<div class="offer">'+branding+heading("Your annual plan")+'</div>'+plan+
         '<p class="access">'+(p.renewing ? "Renews automatically on " : "Cancelled. Plan access continues until ")+date(p.end)+'.</p>'+
         '<p>'+(p.renewing ? "You can cancel renewal in Google Play at any time and keep access for the rest of this paid year." :
           "You won’t be charged again. Your entries will still be available when the plan expires.")+'</p>'+
+        (p.plan==="annual"?button("upgrade","Upgrade to Plus · $10.99 per year"):"")+
         button("renewal",p.renewing?"Cancel renewal":"Turn automatic renewal back on")+
         button("diary","Back to diary","primary");
     } else if (view === "editor" && entries[key] && api.can(s,"edit",key)) {
@@ -147,6 +157,10 @@
     const b = e.target.closest("button");
     if (!b || b.disabled) return;
     if (b.dataset.day) return reset(+b.dataset.day);
+    if(!s.online&&["subscribe","restore","upgrade","renewal","confirmUpgrade","confirm"].includes(b.dataset.act)){
+      notice.textContent="Reconnect to check your plan or complete a purchase.";
+      return;
+    }
     if (b.dataset.entry) {
       key = b.dataset.entry;
       if (api.can(s,"edit",key)) return preview("editor");
@@ -156,6 +170,15 @@
     switch (b.dataset.act) {
       case "reopen": return launch(s.day);
       case "advance": return launch(s.day+1);
+      case "grace": return launch(s.day+api.graceDays);
+      case "network":
+        api.network(s,!s.online);
+        return preview("diary",s.online?"Online. Linked plans checked.":"Offline. Verified plans stay available for up to seven days.");
+      case "upgrade": if(api.beginUpgrade(s))return preview("upgrade");break;
+      case "confirmUpgrade":
+        if(api.upgrade(s,true))return preview("manage","Plus is active on Android and Windows.");
+        break;
+      case "cancelUpgrade": api.upgrade(s,false); return preview("manage");
       case "boundary": return launch(s.purchase.end);
       case "forget":
         s.linked = false;

@@ -68,6 +68,7 @@ internal sealed partial class PlannerWindow
         if (!test) throw new InvalidOperationException();
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
         var token = timeout.Token;
+        CheckDesktopViews();
         await host.TestGoogle(token);
         await TestAutomaticFolder(token);
         string sample = $"PMW10-{new string('A',32)}-{new string('b',32)}-000000000001.pmw";
@@ -154,5 +155,34 @@ internal sealed partial class PlannerWindow
         await RunBackgroundCheck();
         if (await browser.ExecuteScriptAsync("window.checkedInTray === true") != "true")
             throw new InvalidDataException("Hidden diary check was not delivered.");
+    }
+
+    void CheckDesktopViews()
+    {
+        if (!test || captureRegistered) throw new InvalidOperationException();
+        // No windows or tray icons are shown and no shortcut is registered.
+        var entry = new DesktopLine("Fixture appointment", "edit/2027-03-04/10:00");
+        var mini = new DesktopCard("mini", "Fixture week", "today", [entry]);
+        var note = new DesktopCard("note/fixture", "Notes", "today", Body: "Remember the kiln", Colour: "#ffe69a");
+        using var weekPanel = new DesktopPanel(Icon, mini, _ => { });
+        using var notePanel = new DesktopPanel(Icon, note, _ => { });
+        weekPanel.Populate(mini);
+        notePanel.Populate(note);
+        if (!weekPanel.TopMost || !notePanel.TopMost || weekPanel.Controls.OfType<ListBox>().Single().Items.Count != 1
+             || notePanel.Controls.OfType<TextBox>().Single().Text != note.Body)
+            throw new InvalidDataException("Desktop preview did not display the test items.");
+        var original = settings;
+        settings = settings with { Tray = true, Agenda = true };
+        trayUpcoming = [entry];
+        trayFocus = [new DesktopLine("Fixture focus", "today")];
+        int Count() => tray.ContextMenuStrip!.Items.OfType<ToolStripMenuItem>().Count(i => i.Text?.StartsWith("Fixture") == true);
+        PopulateTray();
+        if (Count() != 2) throw new InvalidDataException("Missing agenda entries.");
+        locked = true;
+        PopulateTray();
+        if (Count() != 0) throw new InvalidDataException("Locked tray exposed writing.");
+        locked = false;
+        settings = original;
+        trayUpcoming = trayFocus = [];
     }
 }

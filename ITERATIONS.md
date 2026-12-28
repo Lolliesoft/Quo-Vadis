@@ -318,3 +318,7 @@ Includes live status, history, reading position, device-specific reminders, chan
 ## Optional iPhone build
 
 Keep the pages, storage and reminder rules shared from the first iteration. When a [Mac with Xcode](https://learn.microsoft.com/en-us/dotnet/maui/ios/pair-to-mac) is available, build and sign the iOS target, connect iOS notification delivery and repeat the same phone checks. Verify the type size, keyboard and page turns on an iPhone. Test importing an Android backup separately from any future decision about synchronization.
+
+## Iteration 12.0–12.5 · Build 21
+
+[Connected devices and daily planning](ITERATION-12.md) covers Weekfold, Focus, Year in View, Sync Centre, optional OneDrive, Windows tools, the commercial preview and all eight daily planning and keepsake improvements.

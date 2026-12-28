@@ -1,0 +1,44 @@
+/* The notebook takes the space of the selected-day pane only while open. */
+.desktop10.w12-split:not(.w10-focus) { --w10-details:var(--w12-width,340px) }
+.w12-split #desk10 aside,.w10-focus #w12-pane,#w12-pane[hidden],#w12-pane [hidden] { display:none }
+#desk10 button.w12-turn,#desk10 button[data-action="desktop10/split"][aria-pressed=true] { background:var(--q-wash);color:var(--q-ink) }
+#desk10 button.w12-turn { outline:2px solid var(--q-ink) }
+#desk10 #w10-status { pointer-events:none }
+#w12-pane {
+  position:fixed;inset:0 0 0 auto;display:flex;flex-direction:column;gap:12px;
+  width:var(--w10-details);padding:12px 12px 14px 16px;border-left:1px solid var(--q-line);background:var(--q-paper)
+}
+#w12-pane [role=separator] { position:absolute;inset:0 auto 0 -5px;width:11px;cursor:col-resize;touch-action:none }
+#w12-pane [role=separator]::after { content:"";display:block;margin:calc(50vh - 26px) auto;height:52px;width:4px;border-radius:8px;background:var(--q-line) }
+#w12-pane [role=separator]:is(:hover,:focus)::after { background:var(--q-ink) }
+#w12-pane .w12-title,#w12-pane .w12-actions,#w12-pane .w12-tabs,#w12-pane .w12-tabs>div { display:flex;align-items:center;gap:4px;flex:none }
+#w12-pane .w12-title strong { margin-right:auto;font-size:16px }
+#w12-pane select { min-width:0;width:100%;padding:8px;background:var(--q-paper);border:1px solid var(--q-line);border-radius:7px;color:inherit;font:inherit }
+#w12-pane button { font-size:13px;min-height:30px;padding:6px;color:var(--q-ink) }
+#w12-pane .w12-tabs { overflow-x:auto;scrollbar-width:thin }
+#w12-pane .w12-tabs>div { border:1px solid var(--q-line);border-radius:9px;overflow:hidden;gap:0 }
+#w12-pane .w12-tabs>div:has([aria-pressed=true]) { background:var(--q-wash);border-color:var(--q-ink) }
+#w12-pane .w12-tabs button:first-child { display:block;max-width:150px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;padding-left:11px }
+#w12-pane .w12-preview { flex:1;overflow:auto;scrollbar-width:thin;overflow-wrap:anywhere;user-select:text }
+#w12-pane .w12-preview .n7-preview { padding:4px;margin:0 }
+#w12-pane .w12-preview :is(canvas,img) { max-width:100%;height:auto }
+#w12-pane .w12-actions button { flex:1;justify-content:center;border:1px solid var(--q-line);min-height:38px }
+#w12-pane .w12-actions button:first-child { background:var(--q-base);color:var(--q-basefg) }
+.w12-split #desk10 header button span { display:none }
+#sheet .w12-tools { display:grid;gap:10px;text-align:left }
+#sheet .w12-tools h3 { font-size:16px;margin:12px 0 0 }
+#sheet .w12-tools p,#sheet .w12-tools small { color:var(--q-muted);font-size:14px;font-weight:400;line-height:1.45;margin:2px 0 }
+#sheet .w12-tools button { text-align:left;overflow-wrap:anywhere;padding:12px;border-radius:10px;border:1px solid var(--q-line);color:var(--q-ink);font-size:15px;font-weight:600 }
+#sheet .w12-tools button:hover { background:var(--q-wash) }
+#sheet .w12-tools small { display:block }
+#sheet .w12-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px }
+@media(min-width:1121px) and (max-width:1300px) {
+  .w12-split.desktop10 { --w10-side:66px }
+  .w12-split #desk10 nav { padding:0 9px }
+  .w12-split #desk10 nav :is(span,strong) { display:none }
+  .w12-split #desk10 nav button { justify-content:center }
+}
+@media(max-width:780px) {
+  .w12-split #desk10 header strong { overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+  #w12-pane .w12-title strong { font-size:14px }
+}

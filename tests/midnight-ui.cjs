@@ -53,19 +53,17 @@ async function check(browser) {
   const atEnd = async (dayCount, hours) => {
     const days = await columns();
     assert.equal(days.length, dayCount);
-    // Sunday is split across both landscape pages. Its joined half-hours
-    // must match every weekday, right up to the last editable 23:30 slot.
+    // The full Sunday column must match every weekday right up to 23:30.
     for (const day of days) assert.deepEqual(day, slots.slice(-2 * hours));
     assert.equal(await action("laterHours").count(), 0);
     const gaps = await page.locator("#paper .page").evaluateAll(pages => {
-      const limit = pages.length === 1 ? document.querySelector("#paper .writing-shortcuts") :
-        pages[0].querySelectorAll('[data-action$="/priority"]')[4]; // Sunday strip
+      const limit = document.querySelector("#paper .writing-shortcuts");
       return pages.map(svg => {
         const midnight = [...svg.querySelectorAll("text")].find(el => el.textContent.startsWith("Midnight"));
         // In portrait the new HTML toolbar is outside the printed SVG.
         // Compare its actual top edge in the same units as the printed line.
         const top = pages.length === 1 ? new DOMPoint(0,limit.getBoundingClientRect().top)
-          .matrixTransform(svg.getScreenCTM().inverse()).y : Number(limit.getAttribute("y"));
+          .matrixTransform(svg.getScreenCTM().inverse()).y : svg.viewBox.baseVal.height;
         return top - Number(midnight.getAttribute("y"));
       });
     });

@@ -131,7 +131,7 @@ async function check(browser) {
   await open("dominant");
   assert.equal(await page.locator("#qa-type").inputValue(),"priority");
   assert.equal(await page.locator("#qa-time option").count(),76);
-  assert.deepEqual(await page.locator("#qa-type option").allTextContents(),["To do","Notes","Dominant","Appointment"]);
+  assert.deepEqual(await page.locator("#qa-type option").allTextContents(),["To do","Notes","Focus","Appointment"]);
   await back();
   await open("todo");
   assert.equal(await page.locator("#qa-type").inputValue(),"note2");

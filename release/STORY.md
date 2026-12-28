@@ -14,10 +14,10 @@ Open the [sample diary](demo.html) locally in Chrome or Edge. Start in **Phone**
 
 | Moment | What to show | Suggested narration |
 | --- | --- | --- |
-| 0–8 seconds | [Monday to Thursday](art/01-week.png). Point to Wednesday’s “Open kiln” Dominant. | “The kiln is ready. Before I pack anything, I want to see how the blue glaze turned out.” |
+| 0–8 seconds | [Monday to Thursday](art/01-week.png). Point to Wednesday’s “Open kiln” Focus item. | “The kiln is ready. Before I pack anything, I want to see how the blue glaze turned out.” |
 | 8–15 seconds | Tap Journal to open [The blue bowls](art/02-journal.png). | “I saved the bowl with the crooked rim for Mum.” |
 | 15–25 seconds | Return to the diary and choose **Use full width** on a wide display. Open **Notebook**. | “I can check the packing list and the stall setup while I look at my week.” |
-| 25–32 seconds | Show [the tablet](art/06-tablet.png). Point to Saturday’s pottery demo and the note about Jo. | “Jo’s covering the stall while I run the demo at half past one.” |
+| 25–32 seconds | Show [the tablet](art/06-tablet.png). Point to Saturday’s pottery demo beside the Sunday column, then the note about Jo. | “Jo’s covering the stall while I run the demo at half past one.” |
 | 32–40 seconds | Finish on [Sunday’s review](art/04-review.png). | “I’ll take the unfinished tasks into next week and leave the rest here.” |
 
 Use the pre-rendered Sunday review still for the closing shot. The interactive sample stays on Wednesday. At widths below 940 CSS pixels the notebook opens separately. On a wider tablet or desktop, full width leaves room for it beside the diary.

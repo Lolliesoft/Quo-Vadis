@@ -70,8 +70,10 @@ globalThis.Everyday6 = (() => {
     }
     const privacy = [
       ["Your diary","PlanMyWeek keeps saved entries, reminders, notebook pages and drafts in the app’s storage on this device. It has no account, advertising or analytics service. The personal edition has no payment service."],
-      ["Devices & sync","Sync is optional. Your selected folder or Google Drive receives encrypted revisions, including private entries. Journals, money plans, attachments, appearance and reading position are optional. Direct sync uses Google sign-in and Drive access for app files. Google can see filenames, sizes and activity times. USB exchange uses a trusted PC and phone storage. Anyone with both your code and files can read this diary. Disconnecting leaves existing copies in place. Manage account access separately with Google."],
-      ["What others can see","Notifications, widgets and the optional Dominant badge can reveal information on your screen. Review Home screen & alerts and Fingerprint lock before sharing a device."],
+      ["Sync Centre","Sync is optional. Your chosen folder, Google Drive or OneDrive receives encrypted revisions, including private items. You can choose whether to include journals, money plans, attachments, appearance and reading position. USB exchange uses a trusted PC and phone storage."],
+      ["Cloud sign-in","Google sign-in allows access to Drive files used by this app. Microsoft sign-in allows access to PlanMyWeek’s OneDrive app folder. The device stores authorization for automatic checks. Your provider can see file names, sizes and activity times. You can revoke access in your provider account."],
+      ["Recovery codes","Anyone with both your code and the encrypted files can read the diary. Disconnecting or creating a new pairing leaves previous copies on devices and cloud storage. Protect the old code as long as those files exist."],
+      ["What others can see","Notifications, the Focus badge and widgets can reveal information. Review your phone’s lock and alert settings before sharing it. On Windows, close pinned windows and disable the tray agenda before sharing your screen. Pinned views exclude private entries and journals."],
       ["New Android tools","You choose a contact, photo or document using Android. A linked name and phone number are saved in the diary. Sharing an invitation opens the Android share sheet. Private entries and protected pages are excluded from widgets. Plain backups can include private writing."],
       ["Permissions","Calendar import reads the dates you select with your permission. Notifications are optional. Android handles fingerprint or device authentication. PlanMyWeek does not receive a fingerprint image."],
       ["Sharing and speech","When you choose voice input, your phone’s speech service may process audio online. Opening maps, email, dialling, printing or sharing sends the selected information to the app or service you choose."],
@@ -88,7 +90,7 @@ globalThis.Everyday6 = (() => {
       ["Where can I write?","Use Notebook, Scratchpad or Journal above your weekly lists. The scratchpad belongs to one week. Choose a date in Journal to write about that day."],
       ["How do I repeat a task?","Open Task templates, choose a routine and preview the dates. Weekly review lets you choose which unfinished items to carry."],
       ["How do I recover a mistake?","Tap Undo just after a change or open Recently deleted. In Backup health, verify a backup before restoring it."],
-      ["How do I pair a computer?","Back up your diary. In Devices & sync choose Automatic Google Drive sync. Start on one device, then join on the other with the same Google account. Previously paired devices keep their code. You can also choose a folder in OneDrive or Google Drive, or Exchange individual files."],
+      ["How do I pair a computer?","Back up both diaries. In Sync Centre, choose Google Drive or OneDrive. Start on the device with your diary. Use the same cloud account and recovery code to join from the other device. Check My Devices after syncing. You can also choose a shared folder or exchange individual files."],
       ["Why did I miss an alert?","Open Reminders and send a test alert. Check notification permission, quiet hours and your phone’s battery restrictions."],
       ["How do I report a problem?","Use Copy support details below and send them to the person who supplied this private build. Describe the steps that caused the problem. Leave out diary entries, backup files and passwords."]
     ];
@@ -98,7 +100,7 @@ globalThis.Everyday6 = (() => {
         primary("about","Back to About"),()=>show("about"));
     }
     async function copyInfo() {
-      const b=window.DiaryBuild||{version:"0.11.5",build:19};
+      const b=window.DiaryBuild||{version:"0.12.5",build:21};
       const details=`PlanMyWeek personal edition · ${window.DiaryDesktop?"Windows":"Android"} · v${b.version} · Build ${b.build} · ${state.portrait?"Portrait":"Landscape"}`;
       const status=sheet.querySelector("#pm-status");
       try {

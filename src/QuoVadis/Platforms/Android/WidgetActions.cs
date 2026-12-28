@@ -6,7 +6,7 @@ using System.Text.Json;
 
 namespace QuoVadis;
 
-[BroadcastReceiver(Name = "com.lolliesoft.quovadis.DominantWidget", Label = "PlanMyWeek · Dominant", Exported = false)]
+[BroadcastReceiver(Name = "com.lolliesoft.quovadis.DominantWidget", Label = "PlanMyWeek · Focus", Exported = false)]
 [IntentFilter(new[] { "android.appwidget.action.APPWIDGET_UPDATE" })]
 [MetaData("android.appwidget.provider", Resource = "@xml/diary_widget_info")]
 public sealed class DominantWidget : BroadcastReceiver

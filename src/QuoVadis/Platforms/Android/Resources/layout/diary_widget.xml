@@ -33,7 +33,7 @@
             android:layout_width="46dp" android:layout_height="match_parent" android:gravity="center"
             android:textSize="26sp" android:background="?android:attr/selectableItemBackground" />
     </LinearLayout>
-    <TextView android:id="@+id/diary_agenda" android:text="Appointments and Dominant items"
+    <TextView android:id="@+id/diary_agenda" android:text="Appointments and Focus items"
         android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
         android:gravity="center_vertical" android:textSize="14sp" android:lineSpacingExtra="3dp"
         android:maxLines="3" android:ellipsize="end" android:textColor="#27202A" />

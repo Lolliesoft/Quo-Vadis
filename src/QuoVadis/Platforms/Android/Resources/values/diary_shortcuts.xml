@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="shortcut_todo">Add a To do</string>
-    <string name="shortcut_dominant">Add a Dominant</string>
+    <string name="shortcut_dominant">Add Focus item</string>
     <string name="shortcut_upcoming">Upcoming appointments</string>
 </resources>

@@ -73,7 +73,7 @@ globalThis.Plan8=(()=>{
       ${value&&!projs().some(p=>p.id===value)?`<option selected value="${esc(value)}">Linked project</option>`:""}
       ${projs().filter(p=>!p.archived||p.id===value).map(p=>`<option value="${p.id}" ${p.id===value?"selected":""}>${esc(p.title)}</option>`).join("")}</select></label>`;
     const dot=c=>`<i class="p8-dot" style="background:${colour(c)}"></i>`;
-    const detail=r=>[when(day(r)),appointment(r)?slot(r):r.key.endsWith("/note2")?"To do":r.eventKind||"Dominant",
+    const detail=r=>[when(day(r)),appointment(r)?slot(r):r.key.endsWith("/note2")?"To do":r.eventKind||"Focus",
       r.detail?.deadline&&"Due "+r.detail.deadline, r.done?"Done":r.carried?"Carried":"",chosenProject(r)?.title].filter(Boolean).join(" · ");
     function edit(r){
       if(!readable(r))return;
@@ -213,7 +213,7 @@ globalThis.Plan8=(()=>{
           return group(card(r,i)+(due&&due<today()?'<small class="p8-late">Overdue</small>':"")+
           (small.length?`<div class="p8-sub"><small>${small.filter(t=>t.done).length} of ${small.length} subtasks</small>
           ${small.map((t,j)=>`<label><input type="checkbox" data-step8="${i}" data-idx="${j}" ${t.done?"checked":""} ${canEdit?"":"disabled"}><span>${esc(t.text)}</span></label>`).join("")}</div>`:""));
-        }).join(""):group("<p>Nothing outstanding. Add a deadline or subtask while editing any To do or Dominant.</p>"))+
+        }).join(""):group("<p>Nothing outstanding. Add a deadline or subtask while editing any To do or Focus item.</p>"))+
         entryRow("p8/someday","pen","Someday","Plan an undated idea"));
       bindRows(selected);
       for(const box of all("[data-step8]"))box.onchange=async()=>{
@@ -287,7 +287,7 @@ globalThis.Plan8=(()=>{
       const show=(label,arr)=>arr.length?section(label,arr.map(r=>card(r,links.push(r)-1)).join("")):"";
       page("Tomorrow’s page",heading(when(next),length(blocked(visits(next)))+" booked · "+todos.length+" open To dos")+
         show("Prepare before you go",prep)+show("Appointments",appts.filter(r=>!prep.includes(r)))+
-        show("Dominants",daily.filter(r=>!r.eventKind))+show("Birthdays & dates",daily.filter(r=>r.eventKind))+
+        show("Focus items",daily.filter(r=>!r.eventKind))+show("Birthdays & dates",daily.filter(r=>r.eventKind))+
         show("Outstanding this week",todos)+(!links.length?group("<p>No visible plans yet.</p>"):"")+
         (pending.length&&!archived(next)?button("plan","Plan tomorrow","q-primary"):"")+
         button("go","Open tomorrow in the diary"));
@@ -299,7 +299,7 @@ globalThis.Plan8=(()=>{
           group(pending.map((r,i)=>{
             const weekly=r.key.endsWith("/note2"),carry=!weekly||sunday;
             const exists=carry&&rows(next+r.key.slice(10)).some(x=>readable(x)&&norm(r.text)===norm(x.text));
-            const label=exists?"Already there":!weekly?"Carry Dominant":sunday?"Carry to next week and set deadline":"Keep in this week and set deadline";
+            const label=exists?"Already there":!weekly?"Carry Focus item":sunday?"Carry to next week and set deadline":"Keep in this week and set deadline";
             return `<label class="q5-choice"><span>${esc(r.text)}<small>${label}${weekly&&r.detail?.deadline?" · Currently due "+r.detail.deadline:""}</small></span>
               <input type="checkbox" data-next8="${i}" ${exists?"disabled":""}></label>`;
           }).join(""))+button("confirm","Confirm selected","q-primary"),tomorrow);

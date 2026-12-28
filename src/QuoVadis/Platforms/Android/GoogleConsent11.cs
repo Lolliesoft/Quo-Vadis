@@ -118,7 +118,7 @@ public sealed partial class DiaryPage
                     string.IsNullOrEmpty(response.AccessToken))
                 {
                     if(!interactive)return null;
-                    throw new GoogleConsent11Exception("Google Drive access was not granted. Open Devices & sync and allow access to PlanMyWeek files.");
+                    throw new GoogleConsent11Exception("Google Drive access was not granted. Open Sync Centre and allow access to PlanMyWeek files.");
                 }
                 if(interactive)candidateAccount=name;
                 return lastAccessToken=response.AccessToken;

@@ -33,7 +33,7 @@ internal sealed partial class AndroidReminders
         using var builder = new NotificationCompat.Builder(Context, LockShortcut);
         builder.SetSmallIcon(Resource.Drawable.ic_diary);
         builder.SetContentTitle("PlanMyWeek");
-        builder.SetContentText(mode switch { "dominant" => "Add a Dominant", "todo" => "Add a To do", _ => "Quick add" });
+        builder.SetContentText(mode switch { "dominant" => "Add Focus item", "todo" => "Add a To do", _ => "Quick add" });
         builder.SetContentIntent(tap);
         builder.SetSilent(true);
         builder.SetOngoing(true);

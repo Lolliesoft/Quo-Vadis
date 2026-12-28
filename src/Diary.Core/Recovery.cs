@@ -52,6 +52,7 @@ public sealed partial class DiaryStore
     private static Response ApplyWithRecovery(SqliteCommand command, Request request)
     {
         long now = (long)command.Parameters["$now"].Value!;
+        if (request.Op == "history12") return Versions12(command,request);
         if (request.Op == "refill") return Refill(command, request);
         if (request.Op is "undo" or "redo") return Replay(command, request, now);
         if (request.Op is "load" or "prefs" or "recentlyDeleted")
@@ -96,6 +97,7 @@ public sealed partial class DiaryStore
         }
         var change = new EntryChange(Differences(before, after), Differences(after, before), added, removed);
         CheckArchive(command, change.Before, change.After);
+        Remember12(command,change.Before,change.After);
         string? token = null;
         long? expires = null;
         if (change.Before.Count != 0 || change.After.Count != 0)

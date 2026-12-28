@@ -93,7 +93,7 @@ globalThis.AndroidTools = function AndroidTools(api) {
   async function quick(from = "quick") {
     const today = D.localDate(), date = today < first || D.monday(today) > last ? state.start : today;
     const shared = from === "shared";
-    const choices = [["note2","To do"],["note3","Notes"],["priority","Dominant"],["time","Appointment"]];
+    const choices = [["note2","To do"],["note3","Notes"],["priority","Focus"],["time","Appointment"]];
     const times = Planning6.times().map(t => "<option>" + t + "</option>").join("");
     openSheet(shared ? "Add from Android" : "Quick add",
       '<form id="qa-add"><textarea aria-label="Entry" placeholder="Write an entry" rows="3"></textarea>' +
@@ -104,7 +104,7 @@ globalThis.AndroidTools = function AndroidTools(api) {
       '</select></label><label><span id="qa-when"></span><input id="qa-date" type="date" min="' +
       D.key(first) + '" max="2099-12-31" value="' + D.key(date) + '" required></label></div>' +
       '<div id="qa-timed" class="date-time" hidden><label>Time<select id="qa-time">' + times +
-      '</select></label><label><input id="qa-urgent" type="checkbox">Dominant</label></div>' +
+      '</select></label><label><input id="qa-urgent" type="checkbox">Focus</label></div>' +
       '<div class="date-time p7-quick" id="p7-quick-time" hidden><label>Duration<select id="p7-quick-length">' +
       Array.from({length:76},(_,i)=>'<option value="'+((i+1)*15)+'">'+((i+1)*15)+' min</option>').join("")+
       '</select></label><label>Remind me<select id="p7-quick-lead"><option value="">No extra reminder</option>'+
@@ -196,14 +196,14 @@ globalThis.AndroidTools = function AndroidTools(api) {
     const rows = ui.rows(key).filter(r => !r.locked && !r.detail?.private && !r.done && !r.carried && !r.eventKind &&
       (alert ? String(r.id ?? r.seriesId) === alert[2] : r.priority));
     if (!rows.length) {
-      openSheet("Dominant", "<p>No unfinished items remain here.</p>");
+      openSheet("Focus", "<p>No unfinished items remain here.</p>");
       return;
     }
     const done = mode === "done";
     const choices = mode === "tomorrow" ? [[-1,"Tomorrow at the morning reminder time"]] :
       [[10,"10 minutes"],[15,"15 minutes"],[30,"30 minutes"],[60,"1 hour"]];
     openSheet(done ? "Mark done" : "Remind me later",
-      '<form id="qa-alert"><p>' + P.escape(key.replace("/", " · ").replace("priority", "Dominant").replace("month","Monthly Dominant")) +
+      '<form id="qa-alert"><p>' + P.escape(key.replace("/", " · ").replace("priority", "Focus").replace("month","Monthly Focus")) +
       '</p><div class="qa-reminders">' + rows.map((r,i) =>
         done ? action(i, '<span>' + P.escape(r.text) + '</span><b>Done</b>') :
           '<div>' + P.escape(r.text) + '</div>').join("") + '</div>' +

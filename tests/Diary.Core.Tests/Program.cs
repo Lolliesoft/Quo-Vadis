@@ -1,6 +1,16 @@
 using Diary.Core;
 using System.Text.Json;
 
+if(args.Contains("--sync12"))
+{
+    OneDrive12Tests.Run().GetAwaiter().GetResult();
+    Automatic11Tests.Run();
+    return;
+}
+
+Iteration12Tests.Run();
+if(args.Contains("--day12"))return;
+
 // Send the same messages as the mobile UI. A fresh store per call exercises reopening.
 var path = Path.Combine(Path.GetTempPath(), $"diary-{Guid.NewGuid():N}.sqlite");
 
@@ -114,7 +124,7 @@ try
 finally
 {
     File.Delete(path);
-    File.Delete(path + ".before-0.11.5.json");
+    File.Delete(path + ".before-0.12.5-build21.json");
 }
 
 ReminderTests.Run();
@@ -136,5 +146,6 @@ Plan9Tests.Run();
 SyncMerge10Tests.Run();
 SyncEngine10Tests.Run();
 Drive11Tests.Run();
+OneDrive12Tests.Run().GetAwaiter().GetResult();
 Automatic11Tests.Run();
 WidgetPageTests.Run();

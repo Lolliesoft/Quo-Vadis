@@ -97,7 +97,7 @@ globalThis.DiaryHelp = function createHelp(api) {
   }
 
   const tips = [
-    ["Open a day", "Tap a date for Day view. Write priorities under Dominant. Tap the week heading to jump to a date or return to the current time.", "today"],
+    ["Open a day", "Tap a date for Day view. Write priorities under Focus. Tap the week heading to jump to a date or return to the current time.", "today"],
     ["Move an appointment", "Hold an entry and release it for quick actions. To move an appointment, hold and drag it to a free time. Tap Undo to move it back.", "moveNext"],
     ["Review your lists", "To do and Notes belong to the whole week. Use Task templates for routines and Weekly review to see progress and choose what to carry.", "done"],
     ["Notebook", "Tap Notebook above the weekly lists to resume your last page. Use All pages to find another page, start a sketch or create a checklist.", "week",
@@ -108,7 +108,7 @@ globalThis.DiaryHelp = function createHelp(api) {
       ["Journal", "First walk by the lake", "Spotted two herons"]],
     ["Follow up", "Open Waiting for in the menu to track a reply or delivery. Check how long you’ve waited and set a reminder to follow up.", "clock",
       ["Waiting for", "Repair estimate", "3 days"]],
-    ["Widgets and reminders", "In the menu, open Home screen & alerts to choose a widget and set quiet hours. Open Reminders to set Dominant and Monday alerts.", "widgets",
+    ["Widgets and reminders", "In the menu, open Home screen & alerts to choose a widget and set quiet hours. Open Reminders to set Focus and Monday alerts.", "widgets",
       ["Today", "9 am    Studio", "1 pm    Lunch"]],
     ["Make it yours", "Choose colours and handwriting in Themes & writing. In Diary layout, set your starting hour, shade weekends or show your cover on opening.", "style",
       ["Themes & writing", "A fresh page", "A new week"]],
@@ -132,13 +132,13 @@ globalThis.DiaryHelp = function createHelp(api) {
       ["Weekly balance", "Work · 12 hours", "Family · 4 hours"]],
     ["Plan payments", "Use Money planner to record a bill, payday or renewal. Mark each payment separately. No bank connection is needed.", "archive",
       ["Money planner", "Friday · Payday", "Insurance · Paid"]],
-    ["Travel and reminders", "Open an appointment to add a city and enter your travel time for a Leave now reminder. Choose Daily digest to group follow-ups and Dominants.", "clock",
+    ["Travel and reminders", "Open an appointment to add a city and enter your travel time for a Leave now reminder. Choose Daily digest to group follow-ups and Focus items.", "clock",
       ["Remind me", "Leave at 9 am", "Train at 9:30"]],
     ["Print a refill", "Choose Print a refill for paper diary inserts. Review dates, ink and page size in the print preview before printing.", "pen",
       ["Paper diary", "Week 12", "4 × 6 inches"]],
-    ["Take your diary with you", "Open Devices & sync to connect Google Drive or a shared folder. Keep your recovery code safe. You can plan offline, review competing edits and pause automatic sync on each device.", "devices10",
-      ["Devices & sync", "My computer", "Review changes"]],
-    ["Plan the next year", "Open Diary years for Anno-Planning. When you’re ready, use Year-end refill to preview the new year and choose what to carry forward. You can still read the old year.", "archive",
+    ["Take your diary with you", "In Sync Centre, choose Google Drive, OneDrive or a shared folder. Keep the recovery code safe. Use it to join the same diary on your next device. Check My Devices to see when changes arrived.", "devices10",
+      ["Sync Centre", "My Devices", "Review changes"]],
+    ["Plan the next year", "Open Diary years for Year in View. When you’re ready, use Year-end refill to preview the new year and choose what to carry forward. You can still read the old year.", "archive",
       ["Year-end refill", "2027  →  2028", "Carry selected items"]]
   ];
   function sketch(step) {
@@ -211,14 +211,15 @@ globalThis.DiaryHelp = function createHelp(api) {
     document.querySelector('#sheet [data-action="safe/tip/' + step + '"]').focus();
   }
   function releases(index = 0) {
-    const { version, build } = window.DiaryBuild || { version:"0.11.5", build:19 };
+    const { version, build } = window.DiaryBuild || { version:"0.12.5", build:21 };
     const notes = [
-      [version + " · Build " + build, "Connect Google Drive for automatic encrypted sync. Pause on one device, review competing edits and check which device received your changes. Choose where to get reminders."],
-      ["0.10.5 · Build 18", "Link your computer or tablet in Devices & sync, choose which pages travel with you and print a recovery kit. Try the wider writing space on a tablet."],
+      [version + " · Build " + build, "Look for Focus above each day and Year in View on the year page. Try My Day, check Sync Centre and manage connected devices. On Windows, keep a mini planner and sticky notes beside your work."],
+      ["0.11.5 · Build 19", "Connect Google Drive for automatic encrypted sync. Pause on one device, review competing edits and check which device received your changes. Choose where to get reminders."],
+      ["0.10.5 · Build 18", "Link your computer or tablet in Sync Centre, choose which pages travel with you and print a recovery kit. Try the wider writing space on a tablet."],
       ["0.9.5 · Build 17", "Rearrange bookings, compare weekly balance, use tags and reusable lists, print a refill, plan bills and combine reminders. Search or pin tools and check diary health."],
       ["0.8.5 · Build 16", "Compare two weeks, plan tomorrow and track projects, subtasks and habits. Write on the weekly page, protect individual entries and choose what to recover from a backup."],
-      ["0.7.5 · Build 15", "Plan the week with free-time suggestions and Quick add. Browse My Diaries, revisit journal memories and recover pages. Try sticky notes, the pencil case, Year Planner layers, new widgets and phone transfer."],
-      ["0.6.6 · Build 14", "Writing shortcuts, week and time jumps, task templates, weekly totals, layout choices and categories. A refreshed guided tour, themed Recent apps, optional vibration, Dominant badge and overdue backup reminders."],
+      ["0.7.5 · Build 15", "Plan the week with free-time suggestions and Quick add. Browse My Diaries, revisit journal memories and recover pages. Try sticky notes, the pencil case, Year in View layers, new widgets and phone transfer."],
+      ["0.6.6 · Build 14", "Writing shortcuts, week and time jumps, task templates, weekly totals, layout choices and categories. A refreshed guided tour, themed Recent apps, optional vibration, Focus badge and overdue backup reminders."],
       ["0.6.5 · Build 13", "PlanMyWeek personal edition. A notebook and daily journal, 15-minute scheduling, follow-ups, custom paper, new widgets and year-end refill. Former Phone and Email entries appear in Notes."],
       ["0.5.5 · Build 12", "Weekly review, day view, repeating tasks and reminder actions. New writing tools, dates and bookmarks, search, weekly routines, Android shortcuts, backup checks and this tour."],
       ["0.4.0 · Build 11", "Encrypted backups, Recently deleted, Undo and fingerprint lock."],
@@ -226,9 +227,9 @@ globalThis.DiaryHelp = function createHelp(api) {
       ["0.3.2 · Build 9", "Shared weekly lists, side by side in portrait, with a separate colour for holidays."],
       ["0.3.1 · Build 8", "Sunday has its own column on the Fri–Sun page."],
       ["0.3.0 · Build 7", "Themes, handwriting, calendar import, PDF export and widgets."],
-      ["0.2.3 · Build 6", "Multiple items in daily and monthly priority boxes."],
-      ["0.2.2 · Build 5", "Priority reminders, Monday notifications and torn corners on past weeks."],
-      ["0.1.1 · Build 2", "Weekly diary, Anno-Planning, appointments and lists."]
+      ["0.2.3 · Build 6", "Multiple items in daily and monthly Focus boxes."],
+      ["0.2.2 · Build 5", "Focus reminders, Monday notifications and torn corners on past weeks."],
+      ["0.1.1 · Build 2", "Weekly diary, Year in View, appointments and lists."]
     ];
     panel("Version history", group(notes.map(([title, body], i) =>
       btn("safe/edition/" + (i === index ? -1 : i), icon("archive") + "<span>" + esc(title) +

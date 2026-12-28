@@ -122,7 +122,7 @@ globalThis.Organise9=(()=>{
           <label>Project<select id="o9-project">${opt("","All projects")}${projectOptions(true)}</select></label>
         </div>
         <label>Dates<select id="o9-scope">${opt("all","All years")}${opt("week","Week of "+key(state.start))}</select></label>
-        </form><div id="o9-result"></div>`+tip("Add tags to appointments, Dominants and weekly lists. All years shows each repeating series once. Choose a week for individual occurrences."));
+        </form><div id="o9-result"></div>`+tip("Add tags to appointments, Focus items and weekly lists. All years shows each repeating series once. Choose a week for individual occurrences."));
       function refresh(){
         const tag=$("#o9-tag").value, project=$("#o9-project").value;
         const week=$("#o9-scope").value==="week",query=norm($("#o9-search").value);
@@ -171,7 +171,7 @@ globalThis.Organise9=(()=>{
       const late=r=>r.detail.follow&&r.detail.follow<now;
       const overdue=open.filter(({r})=>late(r)).length;
       page("Waiting for",`<div class="q6-panel o9-wait">
-        ${summary(open.length+" open · "+overdue+" overdue","Set a follow-up on a Dominant or weekly item. Morning alerts use your Dominant reminder settings.")}
+        ${summary(open.length+" open · "+overdue+" overdue","Set a follow-up on a Focus item or weekly list item. Morning alerts use your Focus reminder settings.")}
         <input type="search" id="o9-who" aria-label="Filter follow-ups" placeholder="Person, company or task">
         <select id="o9-due" aria-label="Follow-up date">
           ${opt("all","All follow-ups")}${opt("late","Overdue")}${opt("today","Today")}${opt("later","Upcoming")}${opt("none","No date")}
@@ -226,7 +226,7 @@ globalThis.Organise9=(()=>{
       const without=()=>inboxItems().filter(x=>x.id!==item.id);
       page("Sort capture",`<form id="o9-file"><label>Entry<textarea rows="3" id="o9-text" maxlength="240" required>${esc(item.text)}</textarea></label>
         <label>File in<select id="o9-kind">
-          ${opt("note2","To do")}${opt("note3","Notes")}${opt("priority","Dominant")}${opt("time","Appointment")}${opt("someday","Someday")}
+          ${opt("note2","To do")}${opt("note3","Notes")}${opt("priority","Focus")}${opt("time","Appointment")}${opt("someday","Someday")}
         </select></label>
         <label id="o9-target">Date<input type="date" id="o9-date" min="${min}" max="${max}" value="${initialDate()}" required></label>
         <label id="o9-hour">Start time<select id="o9-time">${Planning6.times().map(t=>opt(t,t)).join("")}</select></label>

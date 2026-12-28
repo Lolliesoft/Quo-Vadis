@@ -75,7 +75,7 @@ internal sealed partial class AndroidReminders
         {
             "briefing" => "Morning briefing", "evening" => "Evening review", "journal" => "Daily journal",
             "monday" => "Monday", "weekly" => "Weekly review", "appointment" => "Appointments",
-            "event" => "Special dates", _ => "Dominant"
+            "event" => "Special dates", _ => "Focus"
         } : kind == Priority ? "Diary" : kind == Monday ? "Monday" : "Weekly review";
         var description = name switch
         {
@@ -134,7 +134,7 @@ internal sealed partial class AndroidReminders
         }
         if (OperatingSystem.IsAndroidVersionAtLeast(26) && Notifications.GetNotificationChannel(Badge) == null)
         {
-            using var channel = new NotificationChannel(Badge, "Dominant app badge", NotificationImportance.Low);
+            using var channel = new NotificationChannel(Badge, "Focus app badge", NotificationImportance.Low);
             channel.SetShowBadge(true);
             channel.SetSound(null, null);
             channel.EnableVibration(false);
@@ -148,7 +148,7 @@ internal sealed partial class AndroidReminders
         builder.SetSmallIcon(Resource.Drawable.ic_diary);
         builder.SetContentIntent(tap);
         builder.SetContentTitle("PlanMyWeek");
-        builder.SetContentText(count == 1 ? "1 open Dominant today" : $"{count} open Dominants today");
+        builder.SetContentText(count == 1 ? "1 open Focus item today" : $"{count} open Focus items today");
         builder.SetNumber(count);
         builder.SetOngoing(true);
         builder.SetSilent(true);

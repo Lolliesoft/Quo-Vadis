@@ -372,7 +372,7 @@ globalThis.Paper8=(()=>{
         const note=f().margins[key(d)]||"";
         return '<label>'+esc(labelDate(d))+'<input data-margin="'+key(d)+'" value="'+esc(note)+'" maxlength="100" placeholder="Add a margin note"></label>';
       });
-      page("Write on this week",'<p>Write inside a day’s Dominant box or on the time grid with your finger or stylus. Save before turning the page. A stroke stays with its day and time.</p>'+
+      page("Write on this week",'<p>Write inside a day’s Focus box or on the time grid with your finger or stylus. Save before turning the page. A stroke stays with its day and time.</p>'+
         primary("folio/start","Write directly on this week")+second("startSigns","Save notes & open stamps")+'<h3>Margin notes · '+ui.range(state.start)+'</h3>'+
         group(rows.join(""))+primary("folio/saveMargins","Save notes"));
     }

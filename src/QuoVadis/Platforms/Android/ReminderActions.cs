@@ -47,7 +47,7 @@ internal sealed partial class AndroidReminders
                             && i.Key.Length == 16 && i.Key[13] == ':');
                         int todo = items.Count(i => i.Key.EndsWith("/note2", StringComparison.Ordinal));
                         body = (morning ? $"Today · {appointments} appointment{(appointments == 1 ? "" : "s")}\n" : "") +
-                            $"{dominant} open Dominant{(dominant == 1 ? "" : "s")} · {todo} weekly To do";
+                            $"{dominant} open Focus item{(dominant == 1 ? "" : "s")} · {todo} weekly To do";
                     }
                     Show(key, title, body, "daily", plan.Coincides(topic, day, settings.Monday && !Blocked(Monday), settings.MorningMinutes));
                 }
@@ -144,7 +144,7 @@ internal sealed partial class AndroidReminders
                 }
                 if (!blocked && items.Count > 0 && due.AddHours(4) >= now &&
                     !options.Daily.Muted(DailyPlan.Topic(key), DateOnly.FromDateTime(due.LocalDateTime)))
-                    Show(key, DailyPlan.Topic(key) == "appointment" ? "Appointment · Reminder" : "Dominant · Reminder",
+                    Show(key, DailyPlan.Topic(key) == "appointment" ? "Appointment · Reminder" : "Focus · Reminder",
                         string.Join("\n", items.Select(i => i.Text)), Priority);
             }
             changes.Remove(name);

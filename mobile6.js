@@ -2,7 +2,7 @@
 // remain device-only and always take precedence over these preferences.
 globalThis.Mobile6 = (() => {
   const modes = ["Today", "This week", "Dominant", "To do", "Upcoming", "Notebook", "Shopping", "Countdown"];
-  const topics = [["appointment","Appointments"],["dominant","Dominants & follow-ups"],["event","Special dates"],
+  const topics = [["appointment","Appointments"],["dominant","Focus items & follow-ups"],["event","Special dates"],
     ["monday","Monday lists"],["weekly","Weekly review"],["briefing","Morning briefing"],
     ["evening","Evening review"],["journal","Daily journal"]];
   const daily = [["briefing","Morning briefing",450],["evening","Evening review",1140],["journal","Daily journal",1260]];
@@ -121,13 +121,13 @@ globalThis.Mobile6 = (() => {
       '" value="' + two(Math.floor(settings[name]/60)) + ":" + two(settings[name]%60) + '"></label>';
     return '<section class="q6-alert"><h3>Notifications</h3>' +
       toggle("ongoingAlert","Keep next appointment visible","Silent notification for the next 30 days.") +
-      toggle("dominantBadge","Dominant app badge",settings.alertsPrivate
+      toggle("dominantBadge","Focus app badge",settings.alertsPrivate
         ? "Paused while notification details are hidden."
-        : "A silent notification counts today’s open Dominants. Supported launchers display a count or a dot. Hiding reminder details pauses the badge.") +
+        : "A silent notification counts today’s open Focus items. Supported launchers display a count or a dot. Hiding reminder details pauses the badge.") +
       toggle("alertsPrivate","Hide notification details","Show a generic reminder instead of entry text.") +
       '<h3>Daily reminders</h3>'+daily.map(([id,label],i)=>
-        btn("alert6/"+id,"<span>"+label+subtitle(["Today's appointments, open Dominants and weekly tasks.",
-          "Review unfinished Dominants and To dos.","A private nudge to write. Journal text stays in the diary."][i])+
+        btn("alert6/"+id,"<span>"+label+subtitle(["Today's appointments, open Focus items and weekly tasks.",
+          "Review unfinished Focus items and To dos.","A private nudge to write. Journal text stays in the diary."][i])+
           '</span><span class="q-aw-switch" aria-hidden="true"></span>',"q-aw-privacy",label,settings.alerts7[id])+
         (settings.alerts7[id]?`<label>${label} time<input type="time" data-mobile6="${id}At" value="${two(Math.floor(settings.alerts7[id+"At"]/60))}:${two(settings.alerts7[id+"At"]%60)}"></label>`:"")).join("")+
       '<details class="q7-topics"><summary>Pause during vacations</summary><p>Choose which reminders to skip on vacation dates. They resume automatically afterwards.</p>'+

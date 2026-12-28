@@ -69,6 +69,26 @@ public sealed partial class DiaryStore
             archives.RootElement.TryGetProperty(Math.Max(2027,year).ToString(CultureInfo.InvariantCulture),out _);
         bool Flag(string name) => alerts.RootElement.ValueKind == JsonValueKind.Object &&
             alerts.RootElement.TryGetProperty(name,out var v) && v.ValueKind == JsonValueKind.True;
+        if(Flag("briefing"))
+        {
+            var minute=alerts.RootElement.TryGetProperty("briefAt",out var at12) && at12.TryGetInt32(out int m12) &&
+                m12 is >=0 and <720 ? m12 : 480;
+            var date=today<FirstMonday ? FirstMonday : today;
+            for(;date<=LastMonday.AddDays(6);date=date.AddDays(1))
+            {
+                var due=LocalTime(date,TimeOnly.MinValue.AddMinutes(minute),zone);
+                if(Archived(date.Year)||now>due.AddHours(2)||delivered.Contains(Day(date)+"/brief12"))continue;
+                var monday=date.AddDays(-(((int)date.DayOfWeek+6)%7));
+                var rows=entries.Where(e=>e.Detail?.Private!=true && !e.Carried && !e.Done && e.EventKind==null).ToList();
+                int focus=rows.Count(e=>e.Key==Day(date)+"/priority" || Occurs(e,date,"/priority"));
+                int tasks=rows.Count(e=>e.Key==Day(monday)+"/note2");
+                int visits=rows.Count(e=>e.Key.Length==16 && e.Key[13]==':' &&
+                    (e.Key[..10]==Day(date) || Occurs(e,date,e.Key[10..])));
+                results.Add(new Reminder(Day(date)+"/brief12",due,"Morning briefing",
+                    $"{visits} {(visits==1?"appointment":"appointments")} · {focus} Focus · {tasks} weekly {(tasks==1?"task":"tasks")}"));
+                if(due>now)break;
+            }
+        }
         bool digest = Flag("digest"), open = Flag("open");
         if (digest || open)
         {

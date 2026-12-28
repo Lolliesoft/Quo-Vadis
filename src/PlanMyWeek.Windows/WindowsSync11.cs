@@ -50,8 +50,10 @@ internal sealed partial class PlannerWindow
     {
         bool automatic = Flag(c,"background");
         var action = ActionOf(c);
-        if (automatic && action != "sync") return Fail("Use Devices & sync for this action.");
+        if (automatic && action != "sync") return Fail("Use Sync Centre for this action.");
         if (action is ("kit" or "sync" or "export" or "disconnect" or "driveConnect" or "driveJoin"
+            or "rotate12" or "versions12" or "preview12" or "restore12" or "pending12" or "rename12"
+            or "driveTest" or "drivePreview" or "driveSwitch"
             or "driveStart" or "driveRevert" or "driveCleanup" or "driveStorage" or "relay") && NeedsUnlock)
         {
             if (automatic) return """{"ok":true,"locked":true}""";
@@ -65,7 +67,7 @@ internal sealed partial class PlannerWindow
         }
         finally
         {
-            if (action is "driveStart" or "driveJoin" or "driveConnect" or "driveRevert")
+            if (action is "driveStart" or "driveJoin" or "driveConnect" or "driveRevert" or "driveSwitch")
                 await host.FinishGoogleConsent(result != null && WasSuccessful(result));
         }
     }

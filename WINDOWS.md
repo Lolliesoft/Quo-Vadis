@@ -10,17 +10,17 @@ This is the permanently unlocked personal edition. It shares the planner, fonts,
 
 ## Keep a phone and PC in sync
 
-Before pairing or changing the connection, make a separate backup on each device. Keep the recovery code private and separate from the encrypted files. **Already paired?** Keep the existing diary and recovery code. Open **Devices & sync** on each device to check the connection, choose the collections to share and manage automatic sync. Creating a new diary gives it a separate recovery code.
+Before pairing or changing the connection, make a separate backup on each device. Keep the recovery code private and separate from the encrypted files. **Already paired?** Keep the existing diary and recovery code. Open **Sync Centre** on each device to check the connection, choose the collections to share and manage automatic sync. Creating a new diary gives it a separate recovery code.
 
 ### Direct Google Drive
 
 The personal build needs a Google OAuth **Desktop app** client for Windows and the Android app registration in the same Google Cloud project. Enable the Drive API for that project and add the intended Google account as a test user if required. Download the desktop client JSON into a private location outside the repository and the Drive folder. A web client or service account file cannot be used. See [Google's desktop app authorization guide](https://developers.google.com/identity/protocols/oauth2/native-app).
 
-1. On the device with the latest entries, open **Devices & sync** and connect to Google Drive. Finish a sync before connecting the second device. For a new pairing, use the recovery code from the first device to join on the second.
+1. On the device with the latest entries, open **Sync Centre** and connect to Google Drive. Finish a sync before connecting the second device. For a new pairing, use the recovery code from the first device to join on the second.
 2. On Windows, choose the desktop client JSON when prompted and authorize PlanMyWeek in your browser. Sign in to the same Google account on both devices. Windows uses a temporary loopback callback and PKCE for sign-in. PlanMyWeek requests [access to its own Drive files](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) through `drive.file`.
 3. Check the selected collections and the last successful sync on **both** devices. Leave the older encrypted files in place. If a conflict appears, review the two versions before resuming.
 
-The desktop credentials and refresh token are protected locally with Windows DPAPI. Disconnecting removes the local grant and keeps the diary on this PC. To remove access for all devices, use your Google Account's connected apps settings. If Google sign-in expires, reconnect from **Devices & sync**. The app never opens a sign-in window during background checks.
+The desktop credentials and refresh token are protected locally with Windows DPAPI. Disconnecting removes the local grant and keeps the diary on this PC. To remove access for all devices, use your Google Account's connected apps settings. If Google sign-in expires, reconnect from **Sync Centre**. The app never opens a sign-in window during background checks.
 
 ### Provider folders and file exchange
 
@@ -32,23 +32,27 @@ When the phone's picker offers only individual files, ordinary file exchange req
 
 With automatic sync enabled, PlanMyWeek checks for changes while open. **Desktop settings → Keep running in the system tray** lets it check about every two minutes while minimized or closed to the tray. A save or network reconnection brings the next check forward. An active editor, a protected session requiring Windows Hello, a paused connection or unresolved conflicts can delay a check. Exit from the tray to stop all background work. **Launch when I sign in** starts the app with Windows.
 
-To avoid duplicate alerts, disable reminders for this PC in **Devices & sync**. To receive them here, enable both reminders for this PC and Windows notifications in **Desktop settings**. These choices are local to this computer.
+To avoid duplicate alerts, disable reminders for this PC in **Sync Centre**. To receive them here, enable both reminders for this PC and Windows notifications in **Desktop settings**. These choices are local to this computer.
 
 The PC protects its local sync secret using Windows DPAPI for the current user. The normal working diary and WebView drafts are local files, not an encrypted vault. Keep your Windows account private. The app uses Windows Hello for protected entries and a locked journal. Minimize or close the window when leaving your desk. A manual JSON backup contains your writing in plain text. Keep it private. Backups from Android can be reviewed, merged or replaced through **All tools → Backup & restore**. Replacement requires explicit confirmation.
 
 ## Using the desk
 
-- **Weekly planner** keeps the facing-page layout. Scroll with the mouse wheel, drag a single appointment to a free time, or open a recurring one to choose which occurrence to change.
+- **Weekly planner** shows all seven days side by side. Scroll with the mouse wheel. Drag a single appointment to a free time, or hover over a week arrow until the page turns and drop it in another week. Hold **Ctrl** when dropping to make a copy. Open a repeating appointment to choose which dates to change.
 - Point at a public appointment and press **Ctrl+C**. Turn weeks if needed, point at an empty time and press **Ctrl+V**. This internal copy stays in the app.
 - Drag a JPEG or PNG up to 16 MB or a PDF up to 4 MB onto a time. Check the attachment in the editor, then save or cancel. The Windows PDF attachment action saves a copy to a destination you choose.
 - **Pin weekly lists** opens an always-on-top To do and Notes window for the displayed week. Switch tabs, double-click a row to edit in the diary, or choose **+ Add**. Private items are omitted.
-- On wider windows the day panel shows Dominant items, appointments and the next reminder times. The panel collapses as space gets tighter. **F11** hides the navigation to give the spread the full window.
+- **Desktop tools** opens floating views for the mini planner, Today, Upcoming and this week’s To do list. Pin individual Notes or week stickers from different weeks. Each stays above other applications until closed. Double-click a row to use the diary editor. Closing a floating window leaves its entries in place.
+- **Split notebook** opens public pages beside your diary. Choose another page to add a tab. Drag the divider or focus it and use the arrow keys to change the width. **Edit page** opens the regular editor. **Pin note** keeps the page text visible above other applications. Private pages and journals stay out of these previews.
+- For a quick overview away from the main window, enable **Keep running in the system tray** and **Show agenda in the tray menu** in Desktop settings. Right-click the tray icon to see upcoming public appointments and unfinished Focus items for today. Turn off the agenda and close pinned windows before screen sharing.
+- On wider windows the day panel shows Focus items, appointments and the next reminder times. The panel collapses as space gets tighter. **F11** hides the navigation to give the spread the full window.
 - In **Desktop settings**, enable general Windows reminders, running in the tray or launching at sign-in independently. All three start off. Reminders run while PlanMyWeek is open, including in the tray. Windows notification and focus settings can affect delivery. Right-click the tray icon to exit.
-- **Print** previews the current spread, Anno-Planning or a year. Choose the refill size, visible entries and ink. Use the Windows print preview for paper or a PDF. Check one sheet at actual size before printing a full refill.
+- **Print** previews the current spread, Year in View or a year. Choose the refill size, visible entries and ink. Use the Windows print preview for paper or a PDF. Check one sheet at actual size before printing a full refill.
 
 | Shortcut | Action |
 | --- | --- |
 | Ctrl+N | Open a new entry on the selected day |
+| Ctrl+Alt+N | Open Quick add from another app while PlanMyWeek is running. Enable Quick capture in Desktop settings first. Finish an open edit before using it. |
 | Ctrl+S | Save an entry or notebook page |
 | Ctrl+F | Search the diary |
 | Ctrl+B / Ctrl+J | Open Notebook or the daily journal |
@@ -65,6 +69,7 @@ Use a Windows x64 PC with the .NET 10 or newer SDK. From PowerShell in the repos
 ```powershell
 dotnet build src/PlanMyWeek.Windows
 node tests/desktop10-ui.cjs
+node tests/desktop12-ui.cjs
 .\tools\Build-Windows.ps1
 ```
 

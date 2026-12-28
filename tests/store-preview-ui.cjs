@@ -65,6 +65,18 @@ async function check(browser) {
   assert.equal(await page.locator("textarea").inputValue(),"Preserve this entry <no HTML>");
   assert.match(await page.locator("#entitlements").innerText(),/Windows · Cloud sync off/);
   await tap("diary");
+  await tap("manage");
+  await tap("upgrade");
+  await tap("cancelUpgrade");
+  await tap("upgrade");
+  await tap("confirmUpgrade");
+  assert.match(await app(),/PlanMyWeek Plus/);
+  await tap("network");
+  await tap("grace");
+  assert.match(await page.locator("#verification").innerText(),/Reconnect/);
+  assert.match(await page.locator("#entitlements").innerText(),/Cloud sync off/);
+  await tap("network");
+  assert.match(await page.locator("#verification").innerText(),/verification passed/);
   await tap("boundary");
   assert.match(await note(),/renewed/);
   await tap("forget");

@@ -21,15 +21,16 @@ internal static class Automatic11Tests
     private sealed class Host(string device, Dictionary<string,byte[]> usb) : ISyncHost10, IExchange10, IRelayHost11
     {
         public string DeviceName => device;
-        public string? Secret;
+        private readonly Dictionary<string,string?> secrets=new();
+        public string? Secret=>secrets.GetValueOrDefault("PlanMyWeekSync10");
         public bool IsWifi { get; set; } = true;
         public bool IsOnline { get; set; } = true;
         public byte[]? Manual;
         public readonly Dictionary<string,byte[]> Files = new();
-        public Task<string?> ReadSecretAsync(string name) => Task.FromResult(Secret);
+        public Task<string?> ReadSecretAsync(string name) => Task.FromResult(secrets.GetValueOrDefault(name));
         public Task WriteSecretAsync(string name,string? value)
         {
-            Secret=value;
+            secrets[name]=value;
             return Task.CompletedTask;
         }
         public Task<string?> ChooseFolderAsync(string provider) => Task.FromResult<string?>("local");
@@ -117,13 +118,14 @@ internal static class Automatic11Tests
         public readonly Host Host;
         public readonly DiaryStore Store;
         public readonly string Root;
+        public Drive? NextVault;
         private readonly SyncEngine10 engine;
-        public Device(DirectoryInfo temp,string name,Drive cloud,Dictionary<string,byte[]> usb)
+        public Device(DirectoryInfo temp,string name,Drive cloud,Dictionary<string,byte[]> usb,Drive? oneDrive=null)
         {
             Host=new(name,usb);
             Root=temp.CreateSubdirectory(name).FullName;
             Store=new(Path.Combine(Root,"diary.sqlite"));
-            engine=new(Store,Root,Host,()=>cloud);
+            engine=new(Store,Root,Host,()=>NextVault??cloud,oneDrive==null ? null : ()=>oneDrive);
         }
         public JsonNode Send(string action,object? args=null,bool ok=true)
         {
@@ -375,6 +377,97 @@ internal static class Automatic11Tests
         Check(usb.Count==count,"USB continued after opt-out");
     }
 
+    private static void Devices(Device phone,Device pc,Drive drive)
+    {
+        phone.Seed();
+        phone.Send("driveStart",new {name="Phone"});
+        phone.Scope();
+        phone.Sync();
+        var first=phone.Send("versions12")["versions"]![0]!["id"]!.ToString();
+        phone.Send("rename12",new {name="Handset"});
+        Check(phone.Link["name"]!.ToString()=="Handset","local rename");
+        phone.Write("Updated appointment","1");
+        Check(phone.Send("pending12")["groups"]!.AsArray().Count>0,"pending edit missing");
+        phone.Sync();
+        Check(phone.Send("pending12")["groups"]!.AsArray().Count==0,"pending after sync");
+        var old=phone.Code;
+        pc.Send("driveJoin",new {name="PC",code=old});
+        pc.Scope();
+        pc.Sync();
+        phone.Sync();
+        var later=phone.Backup;
+        var proof=phone.Send("preview12",new {id=first})["proof"]!.ToString();
+        phone.Send("restore12",new {id=first,proof="stale",confirm=true},false);
+        Check(phone.Backup.SequenceEqual(later),"stale restoration changed diary");
+        phone.Write("Do not replace");
+        phone.Send("restore12",new {id=first,proof,confirm=true},false);
+        proof=phone.Send("preview12",new {id=first})["proof"]!.ToString();
+        phone.Send("restore12",new {id=first,proof,confirm=true});
+        Check(phone.Has("Do not replace")&&phone.Link["until"]!.GetValue<long>()==-1,"restore lost later entries");
+        phone.CheckContents();
+        phone.Send("pause",new {until="resume"});
+        phone.Sync();
+        var id=pc.Link["id"]!.ToString();
+        phone.Send("rotate12",new {id},false);
+        phone.Send("rotate12",new {id=phone.Link["id"]!.ToString(),confirm=true},false);
+        var saved=phone.Backup;
+        int writes=drive.Writes;
+        phone.NextVault=new Drive{Failure="offline"};
+        phone.Send("rotate12",new {id,confirm=true},false);
+        Check(old==phone.Code&&phone.Backup.SequenceEqual(saved),"failure changed key or diary");
+        phone.NextVault.Failure=null;
+        phone.Send("rotate12",new {id,confirm=true});
+        Check(phone.Code!=old&&phone.Backup.SequenceEqual(saved)&&drive.Writes==writes&&
+            phone.Link["peers"]!.AsArray().Count==1,"key rotation");
+        phone.Sync();
+        phone.CheckContents();
+        Check(pc.Code==old&&phone.NextVault.Count(".pmw")>0,"retired device got new key");
+    }
+
+    private static void Providers(DirectoryInfo temp)
+    {
+        var google=new Drive();
+        var one=new Drive{Account=new("other-owner",0,null)};
+        var phone=new Device(temp,"phone",google,[],one);
+        var pc=new Device(temp,"pc",google,[],one);
+        phone.Seed();
+        phone.Send("driveStart",new {name="Phone"});
+        phone.Scope();
+        phone.Sync();
+        var code=phone.Code;
+        var saved=phone.Backup;
+        var old=File.ReadAllBytes(Path.Combine(phone.Root,"devices10.link"));
+        var writes=google.Writes;
+        var preview=phone.Send("drivePreview",new {provider="OneDrive"});
+        Check(preview["heads"]!.GetValue<int>()==1&&preview["bytes"]!.GetValue<long>()>0,"wrong migration preview");
+        phone.Send("driveSwitch",new {provider="OneDrive"},false);
+        Check(one.Opens==0&&google.Writes==writes,"preview wrote files");
+        one.InterruptRevision=true;
+        var consent=new {provider="OneDrive",confirm=true};
+        phone.Send("driveSwitch",consent,false);
+        Check(phone.Link["provider"]!.ToString()==Provider&&saved.SequenceEqual(phone.Backup),"partial switch committed");
+        phone.Send("driveSwitch",consent);
+        phone.CheckRecovery(saved,old);
+        Check(google.Writes==writes&&phone.Code==code&&one.Count(".media")==2,"lost provider data");
+        Check(phone.Send("driveTest")["count"]!.GetValue<int>()==1,"failed destination test");
+        phone.Sync();
+        pc.Send("driveJoin",new {name="PC",provider="OneDrive",code});
+        pc.Scope();
+        pc.Sync();
+        pc.CheckContents();
+        pc.Write("From OneDrive");
+        pc.Sync();
+        phone.Sync();
+        Check(phone.Has("From OneDrive"),"OneDrive background delivery");
+        one.Failure="auth";
+        Check(phone.Send("sync",ok:false)["error"]!.ToString().Contains("OneDrive"),"wrong provider on re-auth");
+        one.Failure=null;
+        phone.Send("driveSwitch",new {provider=Provider,confirm=true});
+        phone.Sync();
+        phone.CheckContents();
+        Check(phone.Has("From OneDrive")&&phone.Code==code,"return to Google lost changes");
+    }
+
     public static void Run()
     {
         var temp=Directory.CreateTempSubdirectory("pmw-automatic-");
@@ -395,6 +488,8 @@ internal static class Automatic11Tests
             });
             Scenario("fresh",(phone,pc,drive,_)=>Fresh(phone,pc,drive));
             Scenario("usb",(phone,pc,_,usb)=>Usb(phone,pc,usb));
+            Providers(temp.CreateSubdirectory("providers"));
+            Scenario("devices",(phone,pc,drive,_)=>Devices(phone,pc,drive));
             Console.WriteLine("Passed automatic sync migration, recovery, receipts, media, conflict hold, retries, cleanup, fresh pairing and USB tests.");
         }
         finally

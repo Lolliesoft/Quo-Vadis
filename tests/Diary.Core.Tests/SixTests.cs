@@ -55,7 +55,7 @@ internal static class SixTests
             store.GetReminders(clock.GetUtcNow(),TimeZoneInfo.Utc);
             var load=Send(new {op="load"});
             Check(load.GetProperty("layoutCheck").GetProperty("count").GetInt32()==2,"Missing copied row check");
-            foreach (string label in new[]{"before-v6","before-0.5.5","before-0.11.5"})
+            foreach (string label in new[]{"before-v6","before-0.5.5","before-0.12.5-build21"})
                 Check(original.SequenceEqual(File.ReadAllBytes(path+"."+label+".json")), "Safety copy mismatch impl. "+label);
             Check(store.ExportBackup().SequenceEqual(original), "Migration changed archive");
             Check(Send(new {op="recentlyDeleted"}).GetProperty("deleted").GetArrayLength()==1,"Lost the local bin");
@@ -105,7 +105,7 @@ internal static class SixTests
         finally
         {
             if (Directory.Exists(path+".before-v6.json")) Directory.Delete(path+".before-v6.json");
-            foreach(string suffix in new[]{"",".before-v6.json",".before-0.5.5.json",".before-0.11.5.json",".before-restore.json"})
+            foreach(string suffix in new[]{"",".before-v6.json",".before-0.5.5.json",".before-0.12.5-build21.json",".before-restore.json"})
                 File.Delete(path+suffix);
         }
     }

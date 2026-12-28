@@ -48,7 +48,8 @@ internal static class Program
     }
 }
 
-internal sealed record DesktopSettings(bool Tray = false, bool Notifications = false, bool Journal = false, bool RemindersHere = true);
+internal sealed record DesktopSettings(bool Tray = false, bool Notifications = false, bool Journal = false,
+    bool RemindersHere = true, bool Capture = false, bool Agenda = false);
 
 internal sealed partial class PlannerWindow : Form
 {
@@ -91,8 +92,7 @@ internal sealed partial class PlannerWindow : Form
         Controls.Add(browser);
         tray.Icon = Icon;
         tray.ContextMenuStrip = new ContextMenuStrip();
-        tray.ContextMenuStrip.Items.Add("Open PlanMyWeek", null, (_, _) => RestoreWindow());
-        tray.ContextMenuStrip.Items.Add("Exit", null, (_, _) => { exit = true; Close(); });
+        tray.ContextMenuStrip.Opening += (_, e) => { PopulateTray(); e.Cancel = false; };
         tray.DoubleClick += (_, _) => RestoreWindow();
         tray.BalloonTipClicked += (_, _) => RestoreWindow();
         timer.Tick += Tick;
@@ -230,7 +230,7 @@ internal sealed partial class PlannerWindow : Form
                 return JsonSerializer.Serialize(new { ok = true, priorities = r.Priorities, monday = r.Monday, exact = true,
                     allowed = settings.Notifications && settings.RemindersHere, morningMinutes = r.MorningMinutes, leadMinutes = r.LeadMinutes });
             case "testReminder":
-                if (!settings.RemindersHere) return Fail("Turn on reminders for this PC in Devices & sync.");
+                if (!settings.RemindersHere) return Fail("Turn on reminders for this PC in Sync Centre.");
                 if (!settings.Notifications) return Fail("Turn on Windows notifications in Desktop settings.");
                 Notify("Test reminder");
                 return Ok;
@@ -246,7 +246,7 @@ internal sealed partial class PlannerWindow : Form
                 return Fail("This tool is available on Android. Use Desktop settings for Windows features.");
             default:
                 var response = await Task.Run(() => store.Handle(raw, restrictPrivate: !privateOpen));
-                if (op != "load" && WasSuccessful(response)) LocalCommit();
+                if (op is not ("load" or "history12" or "recentlyDeleted" or "previewTasks") && WasSuccessful(response)) LocalCommit();
                 return response;
         }
     }
@@ -257,6 +257,8 @@ internal sealed partial class PlannerWindow : Form
     {
         switch (ActionOf(c))
         {
+            case "panels12":
+                return UpdateDesktopPanels(c);
             case "upcoming":
                 var now = DateTimeOffset.Now;
                 var upcoming = store.GetReminders(now, TimeZoneInfo.Local).Where(r => r.When > now)
@@ -265,13 +267,21 @@ internal sealed partial class PlannerWindow : Form
             case "save":
                 if (test) return Fail("Disabled during self-test.");
                 bool startup = Flag(c, "startup");
-                if (startup != Startup)
+                bool capture = Flag(c, "capture");
+                if (capture && !EnableCapture()) return Fail("Ctrl+Alt+N is in use. Free the shortcut or turn off Quick capture.");
+                try
                 {
-                    using var key = Registry.CurrentUser.CreateSubKey(StartupKey);
-                    if (startup) key.SetValue("PlanMyWeek", "\"" + Environment.ProcessPath + "\"");
-                    else key.DeleteValue("PlanMyWeek", false);
+                    if (startup != Startup)
+                    {
+                        using var key = Registry.CurrentUser.CreateSubKey(StartupKey);
+                        if (startup) key.SetValue("PlanMyWeek", "\"" + Environment.ProcessPath + "\"");
+                        else key.DeleteValue("PlanMyWeek", false);
+                    }
+                    Persist(settings with { Tray = Flag(c, "tray"), Notifications = Flag(c, "notifications"),
+                        Agenda = Flag(c,"agenda"), Capture = capture });
                 }
-                Persist(settings with { Tray = Flag(c, "tray"), Notifications = Flag(c, "notifications") });
+                finally { if (!settings.Capture) DisableCapture(); }
+                if (!settings.Agenda || !settings.Tray) trayUpcoming = trayFocus = [];
                 tray.Visible = settings.Tray;
                 break;
             case "fullscreen":
@@ -301,6 +311,7 @@ internal sealed partial class PlannerWindow : Form
                 break;
         }
         return JsonSerializer.Serialize(new { ok = true, tray = settings.Tray, notifications = settings.Notifications, remindersHere = settings.RemindersHere,
+            agenda = settings.Agenda, capture = settings.Capture, registered = captureRegistered,
             startup = Startup, sticky = sticky is { IsDisposed: false }, fullscreen = FormBorderStyle == FormBorderStyle.None });
     }
 
@@ -343,10 +354,12 @@ internal sealed partial class PlannerWindow : Form
         _ = UnlockSession();
     }
 
-    void Navigate(string target)
+    async void Navigate(string target)
     {
         RestoreWindow();
-        if (!locked) browser.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { action = "show", target }));
+        await UnlockSession();
+        if (!IsDisposed && !locked && browser.CoreWebView2 != null)
+            browser.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { action = "show", target }));
     }
 
     async Task<bool> HelloAvailable() => !test && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) &&
@@ -373,6 +386,7 @@ internal sealed partial class PlannerWindow : Form
         locked = true;
         browser.Visible = false;
         sticky?.Hide();
+        foreach (var panel in panels.Values) panel.Hide();
     }
 
     async Task UnlockSession()
@@ -385,6 +399,7 @@ internal sealed partial class PlannerWindow : Form
             locked = false;
             browser.Visible = true;
             if (sticky is { IsDisposed: false }) sticky.Show();
+            foreach (var panel in panels.Values) panel.Show();
         }
         finally { unlocking = false; }
     }
@@ -408,6 +423,9 @@ internal sealed partial class PlannerWindow : Form
             StopSyncScheduler();
             timer.Dispose();
             lifetime.Cancel();
+            DisableCapture();
+            foreach (var panel in panels.Values.ToArray()) panel.Dispose();
+            panels.Clear();
             sticky?.Dispose();
             tray.ContextMenuStrip?.Dispose();
             tray.Dispose();

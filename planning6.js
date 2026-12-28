@@ -105,19 +105,19 @@ globalThis.Planning6 = (() => {
           <label>Category<select id="q6-category"><option value="">No colour</option>${options(Object.keys(palette),detail.category)}</select></label>
           <b>Remind me</b>
           <div class="q6-leads">${choices.map(([n,label])=>tick("q6-lead"+n,label,leads.includes(n))).join("")}</div>
-          <small>Choose one or more reminders. With none selected, marked appointments use the usual Dominant reminder. Enable Dominant reminders in Reminders.</small></div></details>`:"")+
+          <small>Choose one or more reminders. With none selected, marked appointments use the usual Focus reminder. Enable Focus reminders in Reminders.</small></div></details>`:"")+
         (daily||timed ? tick("q6-count","Show in Countdowns",detail.countdown??!!row?.eventKind) : "")+
         (!timed?`${tick("q6-wait","Waiting for",detail.waiting)}
           <div id="q6-dates" ${detail.waiting?"":"hidden"}><label>Waiting since${dateInput("q6-since",wait)}</label>
           <label>Follow up${dateInput("q6-follow",detail.follow)}</label>
-          <small>Optional morning alert using your Dominant reminder settings.</small></div>`:"")+
+          <small>Optional morning alert using your Focus reminder settings.</small></div>`:"")+
         (history.length?`<details><summary>Carried from ${esc(stamp(history[0]))}</summary>
           <ol>${history.map(x=>`<li>${esc(stamp(x))} · Week ${D.week(date(x))}</li>`).join("")}</ol></details>`:"")+
         (row && !timed?`<details><summary>${canConvert?"Convert or duplicate":"Duplicate"}</summary><div class="q6-options">
           ${canConvert?`<label>Move to<select id="q6-kind"><option value="time">Appointment</option>
             ${slot!=="note2"?'<option value="note2">To do</option>':""}
             ${slot!=="note3"?'<option value="note3">Notes</option>':""}
-            ${weekly?'<option value="priority">Dominant</option>':""}</select></label>
+            ${weekly?'<option value="priority">Focus</option>':""}</select></label>
             <label>Date${dateInput("q6-date",start)}</label><label id="q6-when">Time<select id="q6-time">${options(times,"09:00")}</select></label>
             <button type="button" id="q6-convert">Move item</button>`:""}
           <button type="button" id="q6-duplicate">Duplicate this item</button></div></details>`:"");
@@ -273,7 +273,7 @@ globalThis.Planning6 = (() => {
       if(api.waiting9)return api.waiting9(results);
       panel("Waiting for",group(results.map((r,i)=>entryRow("plan6/go/"+i,"clock",r.text,
         waitStatus(r)+(r.detail.follow?" · Follow up "+stamp(r.detail.follow):""))).join("") ||
-        "<p>No open follow-ups. Mark a Dominant or weekly item as Waiting for to see it here.</p>")+
+        "<p>No open follow-ups. Mark a Focus item or weekly list item as Waiting for to see it here.</p>")+
         ui.primary("plan6/newWait","Add a follow-up","q-end"));
     }
     function upcoming(id){
@@ -305,7 +305,7 @@ globalThis.Planning6 = (() => {
         (settings.countdowns?diff(id,r)+" · ":"")+stamp(entered(r))+(r.vacation?" – "+stamp(r.to):""))).join("");
       panel("Countdowns",`<h3>Important dates</h3>${group(cards||"<p>No upcoming dates selected.</p>")}
         ${group('<label class="q5-choice"><span>Show countdowns<small>In Day view and on this page</small></span><input type="checkbox" id="q6-show"'+checked(settings.countdowns)+'></label>')}
-        <small>Turn on Show in Countdowns in any appointment or Dominant entry. Your vacations and special dates are included automatically.</small>
+        <small>Turn on Show in Countdowns in any appointment or Focus entry. Your vacations and special dates are included automatically.</small>
         ${ui.primary("events","Add a special date","q-end")}`);
       $("#q6-show").onchange=async e=>{settings.countdowns=e.target.checked;await ui.persist(null);if($("#q6-show"))countdowns();};
     }

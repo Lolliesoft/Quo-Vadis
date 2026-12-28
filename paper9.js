@@ -72,7 +72,7 @@ globalThis.Paper9=(()=>{
     function signs(){
       const list=f().marks;
       show("Signatures & stamps",button("new","Draw a new mark","q-primary")+
-        '<p>Choose a mark, then tap a Dominant box or time slot to place it. Use Undo to remove it before saving your week.</p>'+
+        '<p>Choose a mark, then tap a Focus box or time slot to place it. Use Undo to remove it before saving your week.</p>'+
         list.map((m,i)=>`<section class="q-group">
           <h3>${esc(m.name)}</h3><small>${m.kind}</small>${pad("sample"+i,m.name)}
           <div class="q-line">${button("place"+i,"Use this week")}${button("drop"+i,"Remove")}</div>
@@ -132,7 +132,7 @@ globalThis.Paper9=(()=>{
     return {inside,signs};
   }
   // Use the same slot hit areas for the vector ink and the live canvas. The
-  // Sunday slots can cross the gutter, so each SVG gets its own coordinates.
+  // The same column geometry places both printed and live handwriting.
   function printInk(page,st){
     const week=DiaryDates.key(st.start), lines=st.settings?.paper8?.drawings?.[week];
     if(!Array.isArray(lines)||!lines.length)return;
@@ -141,13 +141,7 @@ globalThis.Paper9=(()=>{
       for(const r of svg.querySelectorAll('rect.hit[data-action^="edit/"]')){
         const [,day,slot]=r.dataset.action.split("/");
         const id=day+"/"+slot.replace(":15",":00").replace(":45",":30");
-        let x=+r.getAttribute("x"),y=+r.getAttribute("y"),w=+r.getAttribute("width"),h=+r.getAttribute("height");
-        // Printed headings have no day-view button. Restore its space so
-        // Dominant ink sits below the date, and beside the Sunday heading.
-        if(slot==="priority"){
-          if(w>300){w/=2;x+=w;}
-          else if(y<79){h-=79-y;y=79;}
-        }
+        const x=+r.getAttribute("x"),y=+r.getAttribute("y"),w=+r.getAttribute("width"),h=+r.getAttribute("height");
         const prev=cells.get(id);
         if(prev)prev.h=Math.max(prev.h,y+h-prev.y);
         else cells.set(id,{svg,x,y,w,h});

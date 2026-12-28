@@ -350,7 +350,7 @@ internal sealed record LayoutCheck(int Count, bool SnapshotSaved);
 internal sealed record Response(bool Ok, List<Entry>? Entries = null, string? Error = null, string? Prefs = null,
     int? Changed = null, int? MigratedCount = null, bool? MigrationVerified = null, LayoutCheck? LayoutCheck = null,
     List<DeletedItem>? Deleted = null, string? UndoToken = null, string? RedoToken = null,
-    long? UndoExpiresAt = null, List<PlannedTask>? TaskPreview = null);
+    long? UndoExpiresAt = null, List<PlannedTask>? TaskPreview = null, List<Version12>? Versions = null);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]

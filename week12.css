@@ -1,0 +1,74 @@
+/* The fold, date and Focus labels share the same scale on either half of
+   the week. All paper colours inherit the local light/dark or print palette. */
+.page {
+  --wf-accent: #5942c2;
+  --wf-edge: #9989e9;
+  --wf-card: #f5f2fe;
+  --wf-day: #312b4c;
+}
+@supports (color:light-dark(white,black)) {
+  .page {
+    --wf-accent: light-dark(#5641c1,#c3b4ff);
+    --wf-edge: light-dark(#9989e9,#897bc3);
+    --wf-card: color-mix(in srgb,var(--wf-accent) 6%,var(--s6-stock,var(--q-paper,#fffefa)));
+    --wf-day: light-dark(#312b4c,#f4f0ff);
+  }
+}
+.native[data-classic=night] #paper .page {
+  --wf-accent: #c3b4ff;
+  --wf-edge: #897bc3;
+  --wf-card: #312b40;
+  --wf-day: #f4f0ff;
+}
+.page .wf-weekday {
+  font-family:"Barlow Condensed",Diary,"Arial Narrow",sans-serif;
+  font-weight:600;
+}
+.page .wf-month, .page .wf-label {font-family:Lato,Diary,sans-serif}
+.page .wf-heading .wf-weekday {fill:var(--wf-day)}
+.page .wf-heading.wf-current :is(.wf-weekday,.wf-month) {fill:var(--q-today,#b34216)}
+.page .wf-number {
+  font-family:Montserrat,Figure,sans-serif;
+  font-weight:700;
+  letter-spacing:-.65px;
+  fill:var(--wf-accent);
+}
+.page .wf-divider {stroke:var(--q-rule,#9790ae);stroke-width:1.4}
+.page .wf-ripple {
+  fill:var(--wf-card);
+  stroke:var(--wf-edge);
+  stroke-width:1.85;
+  stroke-linejoin:round;
+}
+.page .wf-current .wf-ripple {fill:transparent;stroke:var(--wf-accent);stroke-width:2.25}
+.page .wf-label, .page .wf-book {fill:var(--wf-accent)}
+.page .wf-label,.page .wf-active {font-weight:700}
+.page .wf-current .wf-label {font-style:italic}
+.page .wf-current .wf-label, .page .wf-fold .wf-number, .page .wf-book .on-ink {fill:var(--q-paper,#fffefa)}
+.page .wf-calendar .rule {stroke-width:1.2}
+
+/* Position the lists relative to the right leaf, including custom tablet folds. */
+#paper.weekfold {--wf-leaf:50%}
+.native.tablet10 #paper.weekfold {--wf-leaf:calc(100% - var(--t10-fold,50%))}
+.native:not(.portrait) #paper.weekfold {touch-action:pan-y pinch-zoom}
+.native:not(.portrait) #paper.weekfold>.page {touch-action:pinch-zoom}
+#paper.weekfold .week-list {touch-action:pan-y pinch-zoom}
+.native:not(.portrait) #paper.weekfold .q5-ribbon {
+  top:auto;bottom:0;left:calc(100% - var(--wf-leaf) - 16px);right:auto;
+  transform:rotate(180deg);height:20px;
+}
+.native:not(.portrait) #paper.weekfold .q5-ribbon svg {height:13px}
+:not(.portrait) > body #paper.weekfold .week-list {
+  grid-template-rows:clamp(22px,5.8vh,36px) minmax(0,1fr);
+  font-size:clamp(11px,1.38vw,16px);
+}
+:not(.portrait) > body #paper.weekfold .list-row {height:auto;min-height:clamp(23px,5.75vh,39px)}
+:not(.portrait) > body #paper.weekfold .list-text {
+  font-size:calc(clamp(12px,1.54vw,19px) * var(--q-letter,1));
+  padding-right:4px;
+}
+:not(.portrait) > body #paper.weekfold [data-week-icon] {gap:3px;padding-left:4px}
+:not(.portrait) > body #paper.weekfold .list-add {width:clamp(22px,3vw,34px)}
+:not(.portrait) > body #paper.weekfold .list-check {width:clamp(21px,2.7vw,32px)}
+:not(.portrait) > body #paper.weekfold .list-check span {width:1em;height:1em}
+:not(.portrait) > body #paper.weekfold .q6-grip {width:clamp(16px,2.1vw,24px);font-size:16px}

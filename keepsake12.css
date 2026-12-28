@@ -1,0 +1,68 @@
+#sheet.panel .k12-choice {margin-top:5px}
+#sheet.panel .k12-options {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-bottom:16px}
+#sheet.panel .k12-options p {font-size:14px;color:var(--q-muted);margin:0}
+#sheet.panel .k12-options label {display:grid;gap:6px;font-weight:600}
+#sheet.panel .k12-options :is(textarea,select,input:not([type=checkbox])) {
+  background:var(--q-card);color:var(--q-text);font:400 16px/1.4 Diary,sans-serif;
+  padding:10px 12px;border:1px solid var(--q-line);border-radius:10px;min-width:0;width:100%;
+}
+#sheet.panel .k12-options .k12-check {
+  display:flex;align-items:center;gap:10px;min-height:36px;overflow-wrap:anywhere;font-size:15px;
+}
+#sheet.panel .k12-options details {border-block-start:1px solid var(--q-line)}
+#sheet.panel .k12-options summary {font-weight:600;color:var(--q-ink);padding:12px 0;cursor:pointer}
+#sheet.panel #k12-name {justify-self:end;color:var(--q-ink);font-weight:600;min-height:32px}
+#sheet.panel .k12-photos {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#sheet.panel .k12-photos img {width:100%;aspect-ratio:1.5;object-fit:cover;border-radius:8px}
+#sheet.panel .k12-photos span {display:flex;align-items:center;font-size:13px;gap:6px}
+#sheet.panel .k12-options #pdf-preview {margin:0;border-radius:10px;overflow:hidden}
+.k12-cover {
+  display:flex;align-items:center;justify-content:center;gap:8%;
+  width:100%;aspect-ratio:1.48;
+  background:linear-gradient(105deg,#efe8da,#f6f0e7 49%,#fffdf7 49%);color:#41362f;
+}
+.k12-jacket {
+  position:relative;isolation:isolate;width:39%;height:87%;border-radius:1.2cqw 3cqw 3cqw 1.2cqw;
+  display:grid;grid-template-rows:33% 29% 24%;align-content:center;justify-items:center;
+  color:#fae2a1;text-align:center;font-family:Georgia,serif;
+  background:linear-gradient(90deg,#0004,transparent 1%,#fff2 3%,#0004 4.5%,transparent 6.3%,transparent 96%,#0003),
+    repeating-linear-gradient(27deg,transparent,#fff1 .09cqw,transparent .2cqw),
+    repeating-linear-gradient(154deg,transparent,#0001 .09cqw,transparent .23cqw),
+    linear-gradient(140deg,#fff2,transparent 45%,#0002),var(--k12-leather);
+  box-shadow:0 .24cqw #d8bc8d,0 .59cqw #fbf0d2,0 1cqw var(--k12-leather),0 1.6cqw 2.4cqw #29160440;
+  text-shadow:0 .16cqw .14cqw #0009;
+}
+.k12-jacket::before {
+  content:"";position:absolute;inset:3% 4% 3% 8%;border:.12cqw dashed #f8dfa58c;
+  border-radius:.8cqw 2.3cqw 2.3cqw .8cqw;z-index:-1;
+}
+.k12-jacket span {font-size:2.2cqw;letter-spacing:.33cqw;text-transform:uppercase;align-self:end}
+.k12-jacket strong {font:400 9cqw/1.25 Georgia,serif;letter-spacing:.42cqw}
+.k12-jacket em {font-size:2.32cqw;width:77%;overflow-wrap:anywhere}
+.k12-contents {width:34%;font:400 2cqw/1.5 Lato,sans-serif}
+.k12-contents small {letter-spacing:.24cqw;text-transform:uppercase;font-size:1.7cqw}
+.k12-cover .k12-contents h2,#sheet.panel .k12-contents h2 {
+  font:400 9cqw/1.25 Georgia,serif;color:var(--k12-leather);padding:0;margin:0;background:transparent;
+}
+.k12-contents ol {list-style:decimal-leading-zero;padding-left:4.5cqw;margin:2cqw 0}
+.k12-contents li {border-block-end:.1cqw solid #d8cbba;padding:.9cqw 0 .9cqw 1cqw}
+.k12-contents li::marker {font-variant-numeric:tabular-nums;color:#93714c}
+.k12-chapter {
+  break-before:page;padding:7% 10%;font:400 15pt/1.6 Lato,sans-serif;color:#262334;
+  overflow-wrap:anywhere;background:white;color-scheme:light;
+}
+.k12-chapter header {font:700 12pt/1.4 Montserrat,sans-serif;color:#5849ae;letter-spacing:.08em}
+.k12-chapter h1 {font:400 30pt/1.2 Georgia,serif;margin:5mm 0 8mm;break-after:avoid}
+.k12-chapter time {font-size:12pt;color:#51467e}
+.k12-chapter ul {margin:0;padding:0;list-style:none}
+.k12-chapter li {display:grid;grid-template-columns:29% 1fr;gap:3%;padding:4mm 0;border-bottom:1px solid #c4bccb;break-inside:avoid}
+.k12-chapter :is(.n7-readback,p) {white-space:pre-wrap;line-height:1.65;orphans:3;widows:3}
+.k12-chapter .n7-preview {margin:2mm 0 0}
+.k12-chapter .n7-preview>strong {display:block;font:400 23pt/1.5 Georgia,serif;margin-bottom:4mm}
+.k12-chapter canvas {display:block;width:115mm;height:115mm;break-inside:avoid}
+.k12-chapter figure {margin:0 0 6mm;break-inside:avoid}
+.k12-chapter img {display:block;width:100%;height:106mm;object-fit:contain;background:#faf7ef}
+.k12-chapter figcaption {text-align:center;font:italic 13pt Georgia,serif;margin-top:3mm}
+@media print {
+  .k12-cover {break-after:page}
+}

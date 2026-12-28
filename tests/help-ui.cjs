@@ -106,7 +106,7 @@ async function check(browser) {
   const tour = [
     "Day view", "drag", "To do and Notes", "Notebook", "Weekly scratchpad", "Daily journal",
     "Waiting for", "Home screen & alerts", "Themes & writing", "Fingerprint lock",
-    "Backup health", "Compare two weeks", "Projects", "Write on this week", "Habits", "Make private", "Quick capture", "Move & resize", "Money planner", "Daily digest", "Print a refill", "Devices & sync", "Year-end refill"
+    "Backup health", "Compare two weeks", "Projects", "Write on this week", "Habits", "Make private", "Quick capture", "Move & resize", "Money planner", "Daily digest", "Print a refill", "Sync Centre", "Year-end refill"
   ];
   const checkStep = async (i, name) => {
     await title("Guided tour");

@@ -133,7 +133,7 @@ public sealed partial class DiaryPage
                 return (ok, false);
             case "testReminder":
                 if (!AndroidReminders.DeviceAlerts11)
-                    return (Failed("Turn on reminders for this device in Devices & sync first."),false);
+                    return (Failed("Turn on reminders for this device in Sync Centre first."),false);
                 return (service.Test() ? ok :
                     """{"ok":false,"error":"Allow diary notifications in Android settings first."}""", false);
             default:
@@ -141,7 +141,7 @@ public sealed partial class DiaryPage
                 string response = await Task.Run(() => service.DiaryRequest(json, protect, opening: op == "load"));
                 if (op != "load")
                 {
-                    if (op is not ("recentlyDeleted" or "previewTasks") &&
+                    if (op is not ("recentlyDeleted" or "previewTasks" or "history12") &&
                         response.StartsWith("{\"ok\":true",StringComparison.Ordinal))
                         SyncJobs11.Saved();
                     return (response,false);
