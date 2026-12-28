@@ -18,6 +18,10 @@ globalThis.Sync10=(()=>{
     const raw=(action,args={})=>window.DiaryNative.request({op:"sync10",action,...args});
     let status, busy=false, dirty=false, votes={}, note="",lastWeek="",lastPlace="",moved=false;
     let newlyPaired=false,autoTimer, review=false, reminders, reloadPending=false, pollTimer, focusTimer, serial=0, once=false;
+    let networkRestored=false,idleChecks=0,busyChecks=0;
+    const reconnect=()=>status?.link?.direct&&["auth","account","permission"].includes(status.link.retryReason);
+    const delayed=()=>status?.link?.rateUntil>Date.now()||
+      status?.link?.retry>Date.now()&&!(networkRestored&&status.link.retryReason==="offline");
     const paused=()=>status?.link?.until<0||status?.link?.until>Date.now();
     const canRun=()=>!busy && api.canSync11() && window.Desktop10?.canBackground?.()!==false;
     const week=()=>"week/"+DiaryDates.key(state.start)+"/"+state.side;
@@ -34,7 +38,7 @@ globalThis.Sync10=(()=>{
     function badge(){
       const l=status?.link;
       const flag=!status?.connected?"":review?"Review":paused()?"Paused":waiting()?(status.online?"Wi-Fi":"Offline"):
-        busy?"Syncing":l.problem?"Retry":dirty?"Pending":l.notice?"Waiting":l.direct&&l.last?"Drive ✓":l.relay&&l.relayTime?"USB ✓":"";
+        busy?"Syncing":reconnect()?"Sign in":l.problem?"Retry":dirty?"Pending":l.notice?"Waiting":l.direct&&l.last?"Drive ✓":l.relay&&l.relayTime?"USB ✓":"";
       const tag=document.querySelector("#phone-header .heading small");
       if(tag)tag.dataset.state=flag;
       if(flag)document.documentElement.dataset.sync10=flag;
@@ -45,13 +49,15 @@ globalThis.Sync10=(()=>{
       dirty=!!info.pending;
       if(!info.connected){review=false;votes={};}
       else if(info.link.review!=null)review=info.link.review;
-      const warning=review?"Changes need your review in Sync Centre.":info.link?.problem?"Sync needs attention. Check Sync Centre.":"";
+      const warning=review?"Changes need your review in Sync Centre.":reconnect()?"Reconnect "+info.link.provider+" in Sync Centre.":
+        info.link?.problem&&!["offline","rate"].includes(info.link.retryReason)?"Sync needs attention. Check Sync Centre.":"";
       if(warning && warning!==lastWarning12){
         const notice=document.getElementById("announcement");
         if(notice)notice.textContent=warning;
       }
       lastWarning12=warning;
       badge();
+      poll();
     }
     let lastWarning12="";
     async function home(){
@@ -79,7 +85,7 @@ globalThis.Sync10=(()=>{
       }
       const l=status.link;
       const title=review?"Review changes":paused()?"Sync paused":waiting()?(status.online?"Waiting for Wi-Fi":"Offline"):
-        l.problem?"Sync needs attention":dirty?"Changes pending":l.direct?(l.last?"Drive checked":"Ready to sync"):l.relay?"USB exchange":status.exchange?"Manual file exchange":l.last?"Folder checked":"Ready to compare";
+        reconnect()?"Sign in to resume sync":l.problem?"Sync needs attention":dirty?"Changes pending":l.direct?(l.last?"Drive checked":"Ready to sync"):l.relay?"USB exchange":status.exchange?"Manual file exchange":l.last?"Folder checked":"Ready to compare";
       const detail=paused()?(l.until<0?"Paused until you resume.":"Paused until "+when(l.until)+"."):
         waiting()?"Keep writing. Your changes stay on this device.":l.problem||l.notice||
         (l.direct?(l.auto?"Automatic sync is on. ":"Sync manually. ")+(l.seen?.length>1?(l.seen.length===2?"One other device":(l.seen.length-1)+" other devices")+" confirmed this revision.":"Check My Devices for confirmation."):
@@ -87,7 +93,9 @@ globalThis.Sync10=(()=>{
          status.exchange?"Open the newest file, sync, then save the updated file for your other device.":"Your drive handles uploads. Check the other device to confirm delivery.");
       panel("Sync Centre",'<section class="s10-head"><div>'+icon("devices10")+'<span>'+esc(l.provider)+' · '+esc(l.name)+'</span></div><h3>'+title+'</h3><p>'+when(l.last)+'</p></section>'+
         (message!==title&&message!==detail&&(message||note)?'<p role="status" class="s10-notice">'+esc(message||note)+'</p>':"")+
-        '<p>'+esc(detail)+'</p>'+(paused()?go("resume","Resume sync"):go("run",review?"Review changes":"Sync now"))+
+        '<p>'+esc(detail)+'</p>'+
+        (delayed()&&!paused()?'<p class="s10-notice">'+(l.auto?"Next automatic check":"Try again")+' · '+when(l.retry||l.rateUntil)+'</p>':"")+
+        (paused()?go("resume","Resume sync"):reconnect()?go("retrySignIn","Reconnect "+esc(l.provider)):go("run",review?"Review changes":"Sync now"))+
         group(row("pending12","archive","Waiting to sync","Review additions, edits and removals"),
           l.direct?row("driveTest","done","Test connection","Check access without changing your entries"):"",
           l.direct?row("versions12","clock","Cloud versions","Preview a previous copy"):"",
@@ -286,23 +294,30 @@ globalThis.Sync10=(()=>{
     }
     async function run(auto=false){
       if(busy||!status?.connected)return;
-      if(auto&&(!canRun()||document.hidden||review||paused()))return;
+      if(auto&&(!canRun()||document.hidden||review||paused()||reconnect()||delayed()))return;
       const before=serial,place=lastPlace||week(),canFollow=once&&!moved;
       busy=true;badge();
       try{
         if(!auto)panel("Sync Centre",'<p role="status">Comparing encrypted diary files…</p>');
-        const args={choices:auto?{}:votes,place,moved,background:auto};
+        const args={choices:auto?{}:votes,place,moved,background:auto,networkRestored:auto&&networkRestored};
+        networkRestored=false;
         const result=auto?await raw("sync",args).catch(()=>null):await call("sync",args);
         if(result?.locked)return;
         if(!result?.ok){
-          if(!auto){const p=q(".s10 p");if(p)p.textContent="Sync paused. Go back to check your settings.";}
-          else {dirty=true;status.link.problem=result?.error||"Check the connection.";}
+          const wasDirty=dirty;
+          const check=await raw("status").catch(()=>null);
+          if(check?.ok&&check.connected&&check.link.problem){
+            accept(check);dirty ||=wasDirty;
+            if(!auto)overview();
+          }else if(!auto){const p=q(".s10 p");if(p)p.textContent="Sync paused. Go back to check your settings.";}
+          else if(status?.link){dirty=true;status.link.problem=result?.error||"Check the connection.";}
           return;
         }
         if(result.conflicts){
           if(auto){review=true;badge();return;}
           return conflicts(result);
         }
+        idleChecks=auto&&result.completed&&!result.reload&&!dirty&&!moved?Math.min(2,idleChecks+1):0;
         review=false;votes={};accept(result);
         if(result.completed&&place===(lastPlace||week()))moved=false;
         if(before!==serial)dirty=true;
@@ -316,7 +331,7 @@ globalThis.Sync10=(()=>{
           follow(true);moved=false;
         }
         if(result.completed)once=false;
-      } finally{busy=false;badge();if(reloadPending)refreshSoon();}
+      } finally{busy=false;badge();poll();if(reloadPending)refreshSoon();}
     }
     function follow(silent=false){
       const [kind,id,side]=status.link.place.split("/");
@@ -338,7 +353,7 @@ globalThis.Sync10=(()=>{
           ["Platform",window.DiaryDesktop?"Windows":"Android"],["Provider",l.provider],
           ["Method",l.direct?"Automatic cloud":l.relay?"USB":status.exchange?"Individual files":"Folder"],
           ["Network",waiting()?"Waiting":"Available"],["Automatic checks",l.auto?"On":"Off"],
-          ["Last verified",when(l.last)],["Next attempt",l.retry>Date.now()?when(l.retry):"Normal interval"],
+          ["Last verified",when(l.last)],["Next attempt",reconnect()?"After sign-in":l.retry>Date.now()?when(l.retry):"Normal interval"],
           ["Attention",review?"Conflict review":l.problem?"Check sign-in or connection":paused()?"Paused":"None"]];
         return panel("Connection details",group(fields.map(([name,value])=>'<div class="s10-log"><b>'+name+'</b><small>'+esc(value)+'</small></div>').join(""))+
           "<p>This summary excludes names, diary text, file locations and sign-in details. Nothing is sent automatically.</p>"+entryRow("d9/health","done","Diary health check"));
@@ -346,6 +361,10 @@ globalThis.Sync10=(()=>{
       if(id==="oneDrive")return oneDrive();
       if(["rename","lost","rename12","pending12","versions12","preview12","restore12","drivePreview","driveSwitch","driveTest","rotate12"].includes(id))return manage12(id,action.split("/")[2]);
       if(id==="google")return google();
+      if(id==="retrySignIn"){
+        provider12=status.link.provider;
+        return handle("s10/reconnect");
+      }
       if(id==="first"||id==="second")return connectGoogle(id==="second");
       if(id==="driveStart"||id==="driveJoin"||id==="reconnect"){
         const name=q("#device10")?.value.trim(),code=q("#code10")?.value.trim();
@@ -423,25 +442,36 @@ globalThis.Sync10=(()=>{
         else reloadPending=true;
       },850);
     }
+    function poll(){
+      clearTimeout(pollTimer);
+      const l=status?.link;
+      if(!l?.auto||document.hidden||review||reconnect()||l.until<0||!window.DiaryBuild)return;
+      const next=Math.max(l.until||0,l.rateUntil||0,l.retry||0)-Date.now();
+      const delay=next>0?next+250:waiting()?180000:45000*(2**idleChecks);
+      pollTimer=setTimeout(()=>schedule(250),Math.min(86400000,delay));
+    }
     function schedule(delay){
       clearTimeout(autoTimer);
+      if(document.hidden||!window.DiaryBuild)return;
       autoTimer=setTimeout(async()=>{
         if(document.hidden||!window.DiaryBuild)return;
-        if(!canRun())return schedule(3200);
+        if(!canRun())return schedule(Math.min(30000,3200*(2**Math.min(busyChecks++,4))));
+        busyChecks=0;
+        if(navigator.onLine===false&&!status?.exchange&&status?.link)return poll();
         const info=await raw("status",{check:once}).catch(()=>null);
         if(!info?.ok||info.connected==null||busy)return;
         const wasDirty=dirty;
         accept(info);
         dirty ||=wasDirty&&info.connected;
         badge();
-        if(info.link?.auto&&!waiting()&&!review&&!paused())await run(true);
+        if(info.link?.auto&&!waiting()&&!review&&!paused()&&!reconnect()&&!delayed())await run(true);
       },delay);
     }
     function resume(launch=false){
+      busyChecks=idleChecks=0;
       if(launch)once=true;
       if(reloadPending)refreshSoon();
       schedule(launch?1200:750);
-      pollTimer??=setInterval(()=>{if(status?.link?.auto&&!document.hidden)schedule(250);},45000);
     }
     window.Sync11CanRun=canRun;
     window.Sync11Activity=reload=>{
@@ -450,11 +480,15 @@ globalThis.Sync10=(()=>{
       if(!document.hidden)schedule(1300);
     };
     document.addEventListener("visibilitychange",()=>{
+      if(document.hidden){clearTimeout(autoTimer);clearTimeout(pollTimer);}
       if(document.hidden && q("#kit10") && !document.getElementById("printKit10"))overview();
       if(!document.hidden)resume();
     });
-    addEventListener("offline",()=>{if(status){status.online=false;badge();}});
-    addEventListener("online",()=>resume());
+    addEventListener("offline",()=>{
+      networkRestored=false;
+      if(status){status.online=false;badge();poll();}
+    });
+    addEventListener("online",()=>{networkRestored=true;resume();});
     return {handle,resume,markPage,locationChanged,changed(){serial++;if(status?.connected){dirty=true;badge();if(status.link.auto)schedule(3000);}}};
   }
   return {attach};

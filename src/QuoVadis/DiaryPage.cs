@@ -29,7 +29,8 @@ public sealed partial class DiaryPage : ContentPage
         if (split < 1 || !int.TryParse(message.AsSpan(0, split), NumberStyles.None,
             CultureInfo.InvariantCulture, out int id)) return;
 
-        await transactions.WaitAsync();
+        bool forecast = Forecast13.IsRequest(message.AsSpan(split + 1));
+        if (!forecast) await transactions.WaitAsync();
         try
         {
             string response;
@@ -99,7 +100,7 @@ public sealed partial class DiaryPage : ContentPage
         }
         finally
         {
-            transactions.Release();
+            if (!forecast) transactions.Release();
         }
     }
 

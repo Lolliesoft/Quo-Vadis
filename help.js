@@ -100,6 +100,10 @@ globalThis.DiaryHelp = function createHelp(api) {
     ["Open a day", "Tap a date for Day view. Write priorities under Focus. Tap the week heading to jump to a date or return to the current time.", "today"],
     ["Move an appointment", "Hold an entry and release it for quick actions. To move an appointment, hold and drag it to a free time. Tap Undo to move it back.", "moveNext"],
     ["Review your lists", "To do and Notes belong to the whole week. Use Task templates for routines and Weekly review to see progress and choose what to carry.", "done"],
+    ["Your bookshelf", "Open My Diaries to name each year and choose a cover. Revisit your memories and photos, see your progress or make a keepsake.", "week",
+      ["My Diaries", "2027  ·  Summer trips", "Memories & photos"]],
+    ["Plan next week", "Review finished items, choose what to carry and check next week’s appointments. Add a Focus to any day. Nothing changes until you save the plan.", "week",
+      ["Plan next week", "1 item to carry", "Monday  ·  Book train"]],
     ["Notebook", "Tap Notebook above the weekly lists to resume your last page. Use All pages to find another page, start a sketch or create a checklist.", "week",
       ["Shopping list", "✓  Coffee", "□  Bread"]],
     ["Weekly scratchpad", "Tap Scratchpad on either portrait tab. Both open the same Weekly scratchpad. Still working on it? Move it to next week.", "pen",
@@ -211,9 +215,10 @@ globalThis.DiaryHelp = function createHelp(api) {
     document.querySelector('#sheet [data-action="safe/tip/' + step + '"]').focus();
   }
   function releases(index = 0) {
-    const { version, build } = window.DiaryBuild || { version:"0.12.5", build:21 };
+    const { version, build } = window.DiaryBuild || { version:"0.13.5", build:22 };
     const notes = [
-      [version + " · Build " + build, "Look for Focus above each day and Year in View on the year page. Try My Day, check Sync Centre and manage connected devices. On Windows, keep a mini planner and sticky notes beside your work."],
+      [version + " · Build " + build, "Open My Diaries for your personal bookshelf. Plan next week brings together your open items, appointments and Focus. Try coloured weekly bookmarks, sticky notes, countdowns, flexible repeats, search phrases, weather and Reading & motion."],
+      ["0.12.5 · Build 21", "Look for Focus above each day and Year in View on the year page. Try My Day, check Sync Centre and manage connected devices. On Windows, keep a mini planner and sticky notes beside your work."],
       ["0.11.5 · Build 19", "Connect Google Drive for automatic encrypted sync. Pause on one device, review competing edits and check which device received your changes. Choose where to get reminders."],
       ["0.10.5 · Build 18", "Link your computer or tablet in Sync Centre, choose which pages travel with you and print a recovery kit. Try the wider writing space on a tablet."],
       ["0.9.5 · Build 17", "Rearrange bookings, compare weekly balance, use tags and reusable lists, print a refill, plan bills and combine reminders. Search or pin tools and check diary health."],

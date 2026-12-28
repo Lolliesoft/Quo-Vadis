@@ -21,9 +21,11 @@ globalThis.DiarySearch = function createSearch(api) {
   const repeating = row => !!row.seriesId || !!(row.repeat && row.repeat !== "Never");
   const dayLabel = d => P.name(d).slice(0, 3) + " " + d.getUTCDate() + " " + P.month(d).slice(0, 3);
   const slug = text => text.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const section = row => row.holiday ? "Holiday" : row.eventKind ||
-    (note(row) ? P.categories[Number(slot(row).at(-1))] : timed(row) ? "Appointment" : "Focus");
+  const readable = row => row && !row.locked && (!(row.detail?.private||row.private) || !!window.DiaryPrivateOpen);
+  const section = row => row.extra || (row.holiday ? "Holiday" : row.eventKind ||
+    (note(row) ? P.categories[Number(slot(row).at(-1))] : timed(row) ? "Appointment" : "Focus"));
   const stamp = row => {
+    if(row.extra)return icon(row.extra==="Journal"?"pen":"archive");
     if (note(row)) {
       const i = Number(slot(row).at(-1));
       return A.glyph(i, settings.glyphs[i]);
@@ -34,7 +36,75 @@ globalThis.DiarySearch = function createSearch(api) {
     return icon(timed(row) ? "clock" : "today");
   };
   const pageSize = 18;
-  let query, matches, candidates, target, planned, chosen;
+  let query, matches, candidates, candidatePeriod, target, planned, chosen;
+  const examples=["Dentist appointments last year","Unfinished tasks from December","Payments over $100","Journal entries mentioning vacation"];
+
+  // Interpret only recognised phrases locally. Remaining words still use
+  // the regular accent-insensitive search. A literal fallback is one tap away.
+  function interpret(text) {
+    const out={terms:text,labels:[]};
+    if(!text||query.literal)return out;
+    let rest=text;
+    const now=D.localDate();
+    const claim=re=>{
+      const m=rest.match(re);
+      if(m)rest=rest.replace(re," ");
+      return m;
+    };
+    const fromTo=(a,b)=>{
+      out.bounds=[key(a),key(b)];
+      out.labels.push(key(a)+" – "+key(b));
+    };
+    const rel=claim(/\b(?:in |from |during )?(last|this|next|previous) (week|month|year)\b/);
+    if(rel) {
+      const step=rel[1]==="this"?0:rel[1]==="next"?1:-1;
+      const y=now.getUTCFullYear(),m=now.getUTCMonth();
+      if(rel[2]==="week")fromTo(add(monday(now),step*7),add(monday(now),step*7+6));
+      else if(rel[2]==="month")fromTo(D.date(y,m+step,1),D.date(y,m+step+1,0));
+      else fromTo(D.date(y+step,0,1),D.date(y+step,11,31));
+    } else {
+      const month=claim(/\b(?:in|from|during|for) (january|february|march|april|may|june|july|august|september|october|november|december)(?: (20\d\d))?\b/);
+      const single=!month&&claim(/\b(?:from |for )?(today|tomorrow|yesterday)\b/);
+      if(month) {
+        const m=Array.from({length:12},(_,n)=>P.month(D.date(2027,n,1)).toLowerCase()).indexOf(month[1]);
+        const y=+month[2]||now.getUTCFullYear()-(m>now.getUTCMonth()?1:0);
+        fromTo(D.date(y,m,1),D.date(y,m+1,0));
+      } else if(single) {
+        const d=add(now,single[1]==="today"?0:single[1]==="tomorrow"?1:-1);
+        fromTo(d,d);
+      }
+    }
+    if(claim(/\bjournal(?: entries| entry| pages?)?\b/))out.type="Journal";
+    else if(claim(/\b(?:payments?|bills?|subscriptions?|expenses?)\b/))out.type="Payment";
+    else if(claim(/\bappointments?\b/))out.type="Appointment";
+    else if(claim(/\b(?:tasks?|to[- ]?dos?)\b/))out.type="Tasks";
+    if(out.type)out.labels.unshift(out.type);
+    if(out.type==="Payment"||query.type==="Payment"){
+      const value=claim(/\b(over|above|more than|greater than|at least|below|under|less than|at most)\s*\$?\s*(\d[\d,]*(?:\.\d{1,2})?)\b/);
+      if(value){
+        const cents=Math.round(Number(value[2].replaceAll(",",""))*100);
+        out.amount=n=>value[1]==="at least"?n>=cents:value[1]==="at most"?n<=cents:
+          ["below","under","less than"].includes(value[1])?n<cents:n>cents;
+        out.labels.push(value[1]+" $"+(cents/100).toFixed(2));
+      }
+    }
+    if(claim(/\b(?:unfinished|incomplete|outstanding|not done)\b/)){out.status="open";out.labels.push("Unfinished");}
+    else if(claim(/\bcompleted\b/)){out.status="done";out.labels.push("Completed");}
+    if(out.labels.length)rest=rest.replace(/\b(?:mentioning|containing|about|show me|find me)\b/g," ").replace(/[?]$/,"");
+    out.terms=rest.trim();
+    return out;
+  }
+
+  function extras(type,bounds){
+    const inside=id=>valid(id)&&(!bounds||id>=bounds[0]&&id<=bounds[1]);
+    if(type==="Journal")return window.DiaryJournalLocked?[]:(settings.pages||[])
+      .filter(p=>readable(p)&&!p.deleted&&!p.deletedAt&&p.kind==="journal"&&inside(p.day))
+      .map(p=>({extra:type,key:p.day+"/journal",text:p.title||"Journal",body:p.body||""}));
+    const payments=(settings.money9?.rows||[]).filter(r=>r&&!r.locked&&!r.private&&r.kind!=="pay");
+    const lines=bounds?Diary9.occurrences(payments,bounds[0],bounds[1]):
+      payments.map(r=>({r,d:r.date,paid:r.paid.includes(r.date)}));
+    return lines.map(({r,d,paid})=>({extra:type,key:d+"/payment",text:r.name,id:r.id,cents:r.cents,done:paid}));
+  }
 
   function options(values, selected) {
     return values.map(([value, title]) => `<option value="${esc(value)}" ${value === selected ? "selected" : ""}>${esc(title)}</option>`).join("");
@@ -54,10 +124,11 @@ globalThis.DiarySearch = function createSearch(api) {
     query = { text: "", range: "", type: "", status: "all", from: key(state.start), to: key(add(state.start, 6)), page: 0 };
     const dates = [["", "All dates"], ["week", range(state.start)], ["last", "Previous week"],
       ["next", "Next week"], ["year", String(state.year)], ["custom", "Date range…"]];
-    const types = ["Focus", "Appointment", ...P.categories.slice(2), "Birthday", "Anniversary", "Event", "Holiday"];
+    const types = ["Focus", "Appointment", ...P.categories.slice(2), "Birthday", "Anniversary", "Event", "Holiday", "Payment", "Journal"];
     openSheet("Search diary", `<div class="q-inner qf-search">
       <label class="qf-bar">${icon("search")}<input id="find-entry" type="search" aria-label="Search diary"
-        autocomplete="off" placeholder="Text, date or holiday"></label>
+        autocomplete="off" placeholder="Try “Dentist appointments last year”"></label>
+      <div id="qf-meaning"></div>
       <div class="qf-filters">
         <select id="qf-range" aria-label="Dates">${options(dates, "")}</select>
         <select id="qf-type" aria-label="Entry type">${options([["", "All types"], ...types.map(t=>[t,t])], "")}</select>
@@ -70,7 +141,7 @@ globalThis.DiarySearch = function createSearch(api) {
       <div id="hits" aria-live="polite"></div>
       <div class="qf-link">${btn("routine", icon("week") + "Copy weekly routine", "q-textact")}</div>
       </div>`, null, "panel");
-    $("#find-entry").oninput = e => { query.text = e.target.value; refresh(); };
+    $("#find-entry").oninput = e => { query.text = e.target.value; query.literal=false;refresh(); };
     for (const field of ["range", "type", "from", "to"]) {
       $("#qf-" + field).onchange = e => {
         query[field] = e.target.value;
@@ -85,7 +156,7 @@ globalThis.DiarySearch = function createSearch(api) {
   }
 
   function collect(bounds) {
-    const flat = Array.from(items.values()).flat();
+    const flat = Array.from(items.values()).flat().filter(readable);
     if (!bounds) return flat;
     const [from, to] = bounds;
     const result = flat.filter(row => {
@@ -138,6 +209,7 @@ globalThis.DiarySearch = function createSearch(api) {
     return list;
   }
   function description(row) {
+    if(row.extra)return row.extra+" · "+day(row)+(row.extra==="Payment"?" · $"+(row.cents/100).toFixed(2)+(row.done?" · Paid":""):"");
     const flags = [recordTitle(row.key)];
     if (row.holiday || row.eventKind) flags[0] = flags[0].replace(/Focus$/, section(row));
     if (row.done) flags.push("Done");
@@ -147,25 +219,52 @@ globalThis.DiarySearch = function createSearch(api) {
   }
   function refresh(keepPage = false) {
     if (!keepPage) query.page = 0;
-    const bounds = interval();
+    const parsed=interpret(slug(query.text.trim()));
+    const type=parsed.type||query.type;
+    let bounds=interval();
+    if(parsed.bounds){
+      const [left,right]=bounds||[key(first),lastDate];
+      bounds=[left>parsed.bounds[0]?left:parsed.bounds[0],right<parsed.bounds[1]?right:parsed.bounds[1]];
+    }
+    $("#qf-meaning").innerHTML=query.literal?btn("find/literal","Use smart search","q-textact"):
+      parsed.labels.length?'<span>'+esc(parsed.labels.join(" · "))+'</span>'+btn("find/literal","Search as written","q-textact"):
+      !query.text?'<details><summary>Try a search on this device</summary>'+examples.map((s,i)=>btn("find/example/"+i,esc(s),"q-textact")).join("")+"</details>":"";
     $("#qf-tabs").innerHTML = [["all", "All"], ["open", "Unfinished"], ["pins", "Pinned"]]
       .map(([k,t]) => btn("find/status/" + k, t, "", "", k === query.status)).join("");
     if (bounds && (bounds[0] > bounds[1] || !bounds.every(valid))) {
       matches = [];
-      $("#hits").innerHTML = '<p role="status">Choose dates within the diary, with the start before or on the end date.</p>';
+      $("#hits").innerHTML = parsed.bounds?'<p role="status">This period falls outside the selected diary dates.</p>':
+        '<p role="status">Choose dates within the diary, with the start before or on the end date.</p>';
       return;
     }
-    const text = slug(query.text.trim()), terms = text.split(/\s+/);
-    candidates ??= collect(bounds);
-    const includeHolidays = query.status === "all" && (query.type === "Holiday" || (!query.type && text.length > 1));
+    if(type==="Journal"&&window.DiaryJournalLocked){
+      candidates=matches=[];
+      candidatePeriod=null;
+      $("#hits").innerHTML='<p role="status">Journal is locked. Open Journal to unlock it before searching your writing.</p>'+
+        btn("journal","Open Journal","q-secondary");
+      return;
+    }
+    const text = parsed.terms, terms = text.split(/\s+/);
+    const extra=type==="Payment"||type==="Journal";
+    const period=JSON.stringify([bounds,extra?type:""]);
+    if(extra||!candidates||candidatePeriod!==period){
+      candidates=extra?extras(type,bounds):collect(bounds);
+      candidatePeriod=period;
+    }
+    const includeHolidays = query.status === "all" && !parsed.status && (type === "Holiday" || (!type && text.length > 1));
     const list = includeHolidays ? candidates.concat(holidays(bounds)) : candidates;
     matches = list.filter(row => {
-      if (query.status === "open" && (row.done || row.carried)) return false;
+      if (!readable(row))return false;
+      if ((query.status === "open"||parsed.status==="open") && (row.done || row.carried)) return false;
+      if (parsed.status==="done"&&!row.done)return false;
+      if (parsed.type==="Tasks"&&(!["priority","note2"].includes(slot(row))||row.eventKind))return false;
+      if (parsed.type&&parsed.type!=="Tasks"&&section(row)!==parsed.type)return false;
+      if (parsed.amount&&!parsed.amount(row.cents))return false;
       if (query.status === "pins" && !row.pinned) return false;
       if (query.type && section(row) !== query.type &&
           !(query.type === "Focus" && row.priority && !row.eventKind)) return false;
       if (!text) return true;
-      const words = slug([row.text, row.detail?.notes, row.detail?.location, row.detail?.category, row.key, description(row), section(row),
+      const words = slug([row.text, row.body, row.detail?.notes, row.detail?.location, row.detail?.category, row.key, description(row), section(row),
         slot(row) === "month" ? "" : P.label(date(day(row)))].join(" "));
       return terms.every(term => words.includes(term));
     });
@@ -179,7 +278,7 @@ globalThis.DiarySearch = function createSearch(api) {
         <span class="q-caption">${esc(description(row))}</span></span>`;
       return `<div class="qf-row${row.pinned ? " qf-pinned" : ""}${row.done ? " qf-done" : ""}">
         ${btn("found/" + (start+i), stamp(row) + title, "q-row")}
-        ${row.holiday ? "" : btn("find/pin/" + (start+i), DiaryWriting.pin, "qf-pin", label, !!row.pinned)}</div>`;
+        ${row.holiday || row.extra ? "" : btn("find/pin/" + (start+i), DiaryWriting.pin, "qf-pin", label, !!row.pinned)}</div>`;
     }).join("");
     const nav = pages <= 1 ? "" : `<div class="qf-nav">${query.page ? btn("find/page/-1", icon("prev"), "", "Previous results") : "<i></i>"}
       <span>${query.page+1} of ${pages}</span>${query.page+1 < pages ? btn("find/page/1", icon("next"), "", "Next results") : "<i></i>"}</div>`;
@@ -188,7 +287,10 @@ globalThis.DiarySearch = function createSearch(api) {
       ${result ? '<div class="qf-results">' + result + '</div>' : '<p role="status">No entries match these filters.</p>'}${nav}`;
   }
   function open(row) {
-    if (!row) return;
+    if (!readable(row)) return;
+    if(row.extra==="Journal"&&!window.DiaryJournalLocked)return api.act("journal/"+day(row));
+    if(row.extra==="Payment")return api.act("d9/payment13/"+row.id);
+    if(row.extra)return;
     const id = day(row), type = slot(row);
     if (type === "month") {
       openYear(+id.slice(0, 4));
@@ -202,7 +304,7 @@ globalThis.DiarySearch = function createSearch(api) {
     if (!row.holiday) editor(id, type, timed(row) ? undefined : row);
   }
   async function pin(row) {
-    if (!row || row.holiday) return;
+    if (!readable(row) || row.holiday || row.extra) return;
     if (!await request({ op: "pin", ...identity(row), pinned: !row.pinned })) return;
     render();
     candidates = null;
@@ -315,6 +417,13 @@ globalThis.DiarySearch = function createSearch(api) {
       return routine();
     }
     switch (action) {
+      case "literal": query.literal=!query.literal;refresh();break;
+      case "example": {
+        const field=$("#find-entry");
+        field.value=examples[+value];
+        field.dispatchEvent(new Event("input"));
+        break;
+      }
       case "status": query.status = value; refresh(); break;
       case "pin": await pin(matches[+value]); break;
       case "page": query.page += Number(value); refresh(true); sheet.scrollTop = 0; break;

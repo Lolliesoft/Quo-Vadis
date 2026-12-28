@@ -2,6 +2,10 @@
 
 This is the permanently unlocked personal edition. It shares the planner, fonts, local SQLite engine and encrypted sync format with the Android app. It is an unsigned development build. No store or subscription sign-in is needed.
 
+## Personal edition 0.13.5 · Build 22
+
+Open **My Diaries** to browse covers and **Plan next week** to review unfinished items. **Reading & motion** and **Weather strip** apply just to this device. Sunday prompts require desktop notifications and the app running, including in the tray. The optional weather service uses your selected coordinates. The commercial development service is separate from this package.
+
 ## Start on a PC
 
 1. Use 64-bit Windows with the .NET 10 Desktop Runtime and Microsoft Edge WebView2 Runtime installed. Windows 11 with Windows Hello configured is required for opening private entries and locking a journal.

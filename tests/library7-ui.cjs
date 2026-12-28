@@ -37,7 +37,10 @@ async function exercise(browser){
   await page.locator('[name=sticker][value="4"]').check();await shot("sticky");
   await tap("slip7/copy");await close();assert.equal((await settings()).pages[0].body,"Seedlings for the community garden");
   await tap("sticky7");await tap("slip7/move");await close();
-  assert.equal((await settings()).paper7.notes["2029-02-19"].sticker,4);
+  const moved=Object.values((await settings()).paper7.notes);
+  assert.equal(moved.length,1);
+  assert.equal(moved[0].week,"2029-02-19");
+  assert.equal(moved[0].sticker,4);
   await menu("custom7");await page.fill("#l7-name","Lagoon");await tap("addColour7");
   await page.waitForSelector('[data-action="apply7/0"]');
   await page.fill("#l7-label","Garden week");await tap("addMark7");

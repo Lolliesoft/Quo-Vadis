@@ -146,8 +146,8 @@ globalThis.Day12=(()=>{
         };
       });
     }
-    function report(period="week"){
-      const pivot=state.annual?D.date(state.year,0,1):state.start;
+    function report(period="week",year){
+      const pivot=year?D.date(year,0,1):state.annual?D.date(state.year,0,1):state.start;
       const y=pivot.getUTCFullYear(),m=pivot.getUTCMonth();
       const from=period==="week"?monday(pivot):D.date(y,period==="month"?m:0,1);
       const until=period==="week"?add(from,6):period==="month"?D.date(y,m+1,0):D.date(y+1,0,0);
@@ -214,8 +214,8 @@ globalThis.Day12=(()=>{
         }
       }catch{}
     }
-    function handle(cmd,arg){
-      const actions={today:dashboard,morning,preferences,evening,capture,parse:preview,report:()=>report(arg)};
+    function handle(cmd,arg,year){
+      const actions={today:dashboard,morning,preferences,evening,capture,parse:preview,report:()=>report(arg,+year>=2026&&+year<=2099?+year:null)};
       if(Object.hasOwn(actions,cmd))return actions[cmd]();
     }
     return {handle,onOpen,cancelled,history};

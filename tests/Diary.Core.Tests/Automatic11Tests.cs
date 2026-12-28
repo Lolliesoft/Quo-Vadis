@@ -66,6 +66,7 @@ internal static class Automatic11Tests
         public readonly HashSet<string> Trashed = new();
         public readonly List<string> Downloads = new();
         public string? Vault, Failure;
+        public int RetryAfter=120;
         public bool InterruptRevision;
         public int Opens, Writes;
         public int Count(string extension) => Files.Keys.Count(k=>k.EndsWith(extension,StringComparison.Ordinal));
@@ -74,7 +75,7 @@ internal static class Automatic11Tests
         {
             ct.ThrowIfCancellationRequested();
             Opens++;
-            if(Failure!=null)throw new DriveException11(Failure,120);
+            if(Failure!=null)throw new DriveException11(Failure,RetryAfter);
             if(!string.IsNullOrEmpty(accountId) && Account!.Id!=accountId)throw new DriveException11("account");
             if(Vault==null && create)Vault=vault;
             if(Vault!=vault || (!string.IsNullOrEmpty(expectedFolderId) && expectedFolderId!="synthetic-folder"))
@@ -113,19 +114,25 @@ internal static class Automatic11Tests
         }
     }
 
+    private sealed class TestTime : TimeProvider
+    {
+        public long Now=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        public override DateTimeOffset GetUtcNow()=>DateTimeOffset.FromUnixTimeMilliseconds(Now);
+    }
     private sealed class Device
     {
         public readonly Host Host;
         public readonly DiaryStore Store;
         public readonly string Root;
         public Drive? NextVault;
+        public readonly TestTime Clock=new();
         private readonly SyncEngine10 engine;
         public Device(DirectoryInfo temp,string name,Drive cloud,Dictionary<string,byte[]> usb,Drive? oneDrive=null)
         {
             Host=new(name,usb);
             Root=temp.CreateSubdirectory(name).FullName;
             Store=new(Path.Combine(Root,"diary.sqlite"));
-            engine=new(Store,Root,Host,()=>NextVault??cloud,oneDrive==null ? null : ()=>oneDrive);
+            engine=new(Store,Root,Host,()=>NextVault??cloud,oneDrive==null ? null : ()=>oneDrive,Clock);
         }
         public JsonNode Send(string action,object? args=null,bool ok=true)
         {
@@ -291,6 +298,9 @@ internal static class Automatic11Tests
         opens=drive.Opens;
         phone.Send("background");
         Check(drive.Opens==opens,"ignored retry interval");
+        phone.Send("sync");
+        Check(drive.Opens==opens,"manual sync bypassed Retry-After");
+        phone.Clock.Now=phone.Link["retry"]!.GetValue<long>()+1;
         phone.Sync("sync");
         pc.Sync();
         Check(pc.Has("Queued edit") && phone.Link["retry"]!.GetValue<long>()==0,"retry lost edit");
@@ -375,6 +385,56 @@ internal static class Automatic11Tests
         phone.Write("After opt-out");
         phone.Send("background");
         Check(usb.Count==count,"USB continued after opt-out");
+    }
+
+    private static void Retry(Device phone,Drive drive)
+    {
+        phone.Seed();
+        phone.Send("driveStart",new {name="Phone"});
+        phone.Scope();
+        phone.Sync();
+        string code=phone.Code;
+        var original=phone.Backup;
+        drive.Failure="offline";
+        drive.RetryAfter=0;
+        long prior=0;
+        for(int i=1;i<=9;i++)
+        {
+            phone.Send("background",ok:false);
+            long retry=phone.Link["retry"]!.GetValue<long>();
+            long duration=retry-phone.Clock.Now;
+            Check(duration>0&&duration<=3600000&&duration>=prior,"adaptive backoff");
+            prior=duration;
+            phone.Clock.Now=retry+1;
+        }
+        phone.Send("background",ok:false);
+        drive.Failure=null;
+        Check(phone.Send("sync",new {background=true,networkRestored=true})["completed"]!.GetValue<bool>(),
+            "missed network return");
+        Check(phone.Link["failures"]!.GetValue<int>()==0,"retries did not reset");
+        drive.Failure="rate";drive.RetryAfter=5400;
+        phone.Send("background",ok:false);
+        long floor=phone.Link["rateUntil"]!.GetValue<long>();
+        Check(floor-phone.Clock.Now==5400000,"provider delay shortened");
+        int opens=drive.Opens;
+        phone.Send("pause",new {until="manual"});
+        phone.Send("pause",new {until="resume"});
+        phone.Send("sync",new {background=true,networkRestored=true});
+        phone.Send("sync");
+        phone.Send("driveTest",ok:false);
+        Check(drive.Opens==opens,"provider delay bypassed");
+        phone.Clock.Now=floor+1;
+        drive.Failure="auth";drive.RetryAfter=0;
+        phone.Send("background",ok:false);
+        opens=drive.Opens;
+        phone.Clock.Now+=86400000;
+        phone.Send("background");phone.Send("background");
+        Check(drive.Opens==opens&&phone.Link["retryReason"]!.ToString()=="auth","repeated authorization");
+        drive.Failure=null;
+        phone.Send("driveConnect");
+        phone.Sync();
+        Check(phone.Link["auto"]!.GetValue<bool>()&&phone.Link["problem"]!.ToString()==""&&
+            phone.Code==code&&phone.Backup.SequenceEqual(original),"reconnect changed settings, key or diary");
     }
 
     private static void Devices(Device phone,Device pc,Drive drive)
@@ -490,6 +550,7 @@ internal static class Automatic11Tests
             Scenario("usb",(phone,pc,_,usb)=>Usb(phone,pc,usb));
             Providers(temp.CreateSubdirectory("providers"));
             Scenario("devices",(phone,pc,drive,_)=>Devices(phone,pc,drive));
+            Scenario("retry",(phone,pc,drive,_)=>Retry(phone,drive));
             Console.WriteLine("Passed automatic sync migration, recovery, receipts, media, conflict hold, retries, cleanup, fresh pairing and USB tests.");
         }
         finally

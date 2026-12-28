@@ -62,6 +62,28 @@ internal static class TaskTemplateTests
             Call(new {op="applyTasks",key="2028-01-03/note2",repeat="Never",tasks=new[]{"Locked"}},false);
             Check(archived.SequenceEqual(store.ExportBackup()),"Archived diary changed");
             Call(new {op="applyTasks",key=daily,repeat="Daily",detail=new{until="2027-12-31"},tasks=new[]{"Year-end"}});
+            // Flexible routines use the same compact, undoable series as templates.
+            var focus = new {op="applyTasks",key="2029-01-05/priority",repeat="Weekly",
+                tasks=new[]{"Check stock"},detail=new{until="2029-02-02"},
+                selection=new[]{"2029-01-05","2029-02-02"}.Select(d=>new{key=d+"/priority",action="schedule13"}).ToArray()};
+            Call(new {op="save",key="2029-01-12/priority",text="Check stock"});
+            var prior = store.ExportBackup();
+            var proposal = Call(focus with {op="previewTasks"}).GetProperty("taskPreview")[0];
+            Check(!proposal.TryGetProperty("conflict",out _) && prior.SequenceEqual(store.ExportBackup()),
+                "Overlapping a skipped date should be allowed without writing during preview");
+            Call(focus with {selection=new[]{new{key="2029-01-05/priority",action="schedule13"}}},false);
+            Call(focus with {selection=new[]{new{key="2029-01-05/priority",action="schedule13"},
+                new{key="2029-01-08/priority",action="schedule13"},new{key="2029-02-02/priority",action="schedule13"}}},false);
+            var scheduled=Call(focus);
+            Check(store.ReadRange(new(2029,1,1),new(2029,2,28)).Count(r=>r.Text=="Check stock")==3,"A skipped week was written");
+            Call(focus,false);
+            Call(new {op="undo",token=scheduled.GetProperty("undoToken").GetString()});
+            Check(prior.SequenceEqual(store.ExportBackup()),"Undo changed existing entries");
+            Call(new {op="applyTasks",key="2029-01-01/note2",repeat="Weekly",tasks=new[]{"Order supplies"},
+                detail=new{until="2029-01-15"},selection=new[]{"2029-01-01","2029-01-15"}.Select(d=>new{key=d+"/note2",action="schedule13"})});
+            copy.RestoreBackup(store.ExportBackup());
+            Check(copy.ReadRange(new(2029,1,1),new(2029,1,31)).Count(r=>r.Text=="Order supplies")==2 && store.ExportBackup().SequenceEqual(copy.ExportBackup()),
+                "Weekly exceptions failed to round-trip");
             Console.WriteLine("Passed daily and weekly task templates, conflicts, preview, archive, undo and backup checks.");
         }
         finally { dir.Delete(true); }

@@ -51,7 +51,7 @@ globalThis.Desktop12 = (() => {
         return {key,heading:caption(),rows,target:"today"};
       }
       if(key.startsWith("slip/")) {
-        const week=key.slice(5), n=ui.settings.paper7?.notes?.[week];
+        const week=key.slice(5), n=globalThis.Collection13?.forWeek?.(ui.settings,week)[0]?.note;
         if(n)return {key,heading:"Week of "+title(date(week)),body:n.text||"Sticker",colour:noteColours[n.colour],target:key};
       }
       if(key.startsWith("note/")) {
@@ -116,7 +116,7 @@ globalThis.Desktop12 = (() => {
         actions.push(id);
         return '<button type="button" data-w12="'+(actions.length-1)+'">'+esc(label)+(detail?'<small>'+esc(detail)+'</small>':"")+'</button>';
       };
-      const slip=ui.settings.paper7?.notes?.[weekly()];
+      const slip=globalThis.Collection13?.forWeek?.(ui.settings,weekly())[0]?.note;
       openSheet("Desktop tools",'<div class="q-inner w12-tools"><h3>Always on top</h3>'+
         '<div class="w12-grid">'+button("mini","Mini planner","Browse a week at a time")+button("today","Today","Focus and appointments")+
         button("next","Upcoming","Next seven days")+button("tasks","To do","This week’s open tasks")+'</div>'+

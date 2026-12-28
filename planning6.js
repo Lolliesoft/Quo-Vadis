@@ -18,9 +18,16 @@ globalThis.Planning6 = (() => {
     Finance:"#3c8631",School:"#485dc1",Home:"#a75332",Social:"#b24199",Fitness:"#168da4",Creative:"#966c04",Other:"#707688"};
   const ordered=items=>items.length>1 && items.some(r=>r.detail?.order!=null)
     ? [...items].sort((a,b)=>(a.detail?.order??Infinity)-(b.detail?.order??Infinity)) : items;
+  const skipSets=new WeakMap();
+  function skipped(list,id){
+    if(!list||list.length<32)return list?.includes(id);
+    let set=skipSets.get(list);
+    if(!set||set.size!==list.length){set=new Set(list);skipSets.set(list,set);}
+    return set.has(id);
+  }
   function occurs(r,id,d=date(id)) {
     const start=r.key.slice(0,10);
-    if(!r.repeat || start>=id || r.skip?.includes(id) || (r.detail?.until && r.detail.until<id)) return false;
+    if(!r.repeat || start>=id || skipped(r.skip,id) || (r.detail?.until && r.detail.until<id)) return false;
     const origin=date(start);
     switch(r.repeat) {
       case "Daily": return true;
@@ -279,7 +286,8 @@ globalThis.Planning6 = (() => {
     function upcoming(id){
       const out=[];
       for(const r of actual()){
-        if(!(r.detail?.countdown??r.eventKind) || term(r)==="month" || term(r).startsWith("note")) continue;
+        if(r.locked || r.detail?.private && !window.DiaryPrivateOpen ||
+          !(r.detail?.countdown??r.eventKind) || term(r)==="month" || term(r).startsWith("note")) continue;
         if(entered(r)>=id && !r.done && !r.carried){out.push(r); continue;}
         if(!r.repeat) continue;
         const from=id>entered(r)?id:key(D.add(date(entered(r)),1)), until=r.detail?.until||max;
@@ -306,6 +314,7 @@ globalThis.Planning6 = (() => {
       panel("Countdowns",`<h3>Important dates</h3>${group(cards||"<p>No upcoming dates selected.</p>")}
         ${group('<label class="q5-choice"><span>Show countdowns<small>In Day view and on this page</small></span><input type="checkbox" id="q6-show"'+checked(settings.countdowns)+'></label>')}
         <small>Turn on Show in Countdowns in any appointment or Focus entry. Your vacations and special dates are included automatically.</small>
+        ${entryRow("t13/countdowns","clock","Weekly countdowns","Choose which dates show days remaining on the spread")}
         ${ui.primary("events","Add a special date","q-end")}`);
       $("#q6-show").onchange=async e=>{settings.countdowns=e.target.checked;await ui.persist(null);if($("#q6-show"))countdowns();};
     }
@@ -345,7 +354,7 @@ globalThis.Planning6 = (() => {
       }
       return true;
     }
-    return {list,fields,values,handle,notification,daySummary,check};
+    return {list,fields,values,handle,notification,daySummary,check,upcoming};
   }
   return Object.assign(create,{times:()=>times,ordinals,ordered,occurs,palette,clock,shortTitle});
 })();

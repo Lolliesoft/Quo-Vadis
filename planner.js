@@ -65,7 +65,7 @@
     `<button type="button" data-action="${id}" aria-label="${title}" ${extra}>${content}</button>`;
   let migratedCount = null;
   const ui = native && DiaryUI({state, items, request, openSheet, closeSheet, render, sheet, showError,
-    first, last, button, editor, revealTime, verifiedCount: () => migratedCount});
+    first, last, button, editor, revealTime, act, verifiedCount: () => migratedCount});
   const mobileApi = {state,items,request,openSheet,closeSheet,render,sheet,showError,first,last,ui,editor,revealTime,draw,paper,overlay,pressRow,pressMenu};
   const books = native && Notebook6.attach(mobileApi);
   const tools = native && globalThis.AndroidTools?.(mobileApi);
@@ -86,6 +86,10 @@
   const desktop10 = native && globalThis.Desktop10?.attach(mobileApi);
   const sync10 = native && globalThis.Sync10?.attach(mobileApi);
   mobileApi.sync10 = sync10;
+  const collection13 = native && globalThis.Collection13?.attach(mobileApi);
+  const tools13 = native && globalThis.Tools13?.attach(mobileApi);
+  mobileApi.tools13=tools13;
+  const plan13 = native && globalThis.Plan13?.attach(mobileApi);
   const day12 = native && globalThis.Day12?.attach(mobileApi);
   mobileApi.canSync11 = () => ready && !pending && !queuedReminder && !state.glasses &&
     !origin && !folio?.writing() && overlay.hidden;
@@ -171,6 +175,7 @@
     DiaryDecor.fit(paper);
     five?.afterDraw();
     library?.decorate();
+    collection13?.draw();
     folio?.draw();
     tablet10?.draw();
     desktop10?.draw();
@@ -362,6 +367,7 @@
     render();
     if (position?.toMenu && !queuedReminder) ui.menu();
     sync10?.resume(true);
+    plan13?.onOpen();
     day12?.onOpen();
   }
 
@@ -378,7 +384,7 @@
   // A notification can arrive before SQLite loads or while another entry is being written.
   function followReminder() {
     if (!ready || !queuedReminder) return;
-    if (pending || sheet.querySelector("form")) {
+    if (pending || sheet.querySelector("form, .w13 [data-focus13], .w13 [data-choice13], .w13 [data-action=\"w13/apply\"]")) {
       if (!sheet.querySelector(".waiting-reminder")) {
         sheet.insertAdjacentHTML("beforeend", '<p role="status" class="waiting-reminder">Finish editing to open the reminder.</p>');
       }
@@ -386,6 +392,7 @@
     }
     const key = queuedReminder;
     queuedReminder = null;
+    if (key.endsWith("/planner13")) return plan13?.handle("w13/start/"+key.slice(0,10));
     if (key.endsWith("/brief12")) return day12?.handle("morning");
     if (/\/(money9|digest9)$/.test(key)) return diary9?.handle(key.endsWith("/money9")?"d9/money":"d9/today");
     if (key==="tomorrow8") return plan8?.handle("p8/tomorrow");
@@ -440,7 +447,7 @@
       (min ? min + " min before" : "At start") + "</option>").join("");
     openSheet("Reminders", '<form id="reminders">' +
       toggle("priorities", "Focus reminders", "Daily Focus items, marked appointments and the monthly Focus on the 1st.") +
-      toggle("monday", "Monday review", "One alert if you’ve added a call, email, to-do or note for the week.") +
+      toggle("monday", "Monday review", "One alert for your weekly To do and Notes.") +
       '<label>Morning time<input type="time" required name="morning"></label>' +
       '<label>Appointments<select name="lead">' + leads + '</select></label>' +
       '<div class="permissions">' +
@@ -839,11 +846,14 @@
     if (schedule9?.handle(kind)) return;
     if (kind==="j8") return journal8?.handle(action);
     if (kind==="desktop10") return desktop10?.handle(arg);
-    if (kind==="day12") return day12?.handle(arg,slot);
+    if (kind==="day12") return day12?.handle(arg,slot,rowId);
     if (kind==="s10") return sync10?.handle(action);
     if (kind==="d9") return diary9?.handle(action);
     if (kind==="a8") return android8?.handle(action);
     if (kind==="folio") return folio?.handle(action);
+    if(kind==="t13")return tools13?.handle(action);
+    if(kind==="w13")return plan13?.handle(action);
+    if(collection13?.handle(action))return;
     if (library?.handle(kind,arg,slot)) return;
     if (books?.handle(kind,arg,slot)) return;
     if (five?.handle(kind,arg,slot)) return;

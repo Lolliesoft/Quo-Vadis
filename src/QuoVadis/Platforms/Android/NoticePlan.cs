@@ -162,7 +162,7 @@ internal sealed class DailyPlan
         return slot switch
         {
             "review" => "monday",
-            "weeklyReview" => "weekly",
+            "weeklyReview" or "planner13" => "weekly",
             "briefing" or "evening" or "journal" => slot,
             _ when slot.StartsWith("event", StringComparison.Ordinal) => "event",
             _ when slot.Contains(':') || slot.StartsWith("alert", StringComparison.Ordinal) => "appointment",

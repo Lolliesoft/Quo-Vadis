@@ -37,6 +37,9 @@ internal sealed class Link10
     public long Received { get; set; }
     public long RelayTime { get; set; }
     public long Retry { get; set; }
+    public string RetryReason { get; set; } = "";
+    public long RateUntil { get; set; }
+    public int Failures { get; set; }
     public string Problem { get; set; } = "";
     public string Inventory { get; set; } = "";
     public string Notice { get; set; } = "";
@@ -64,7 +67,7 @@ public interface IExchange10
 }
 
 public sealed partial class SyncEngine10(DiaryStore store, string root, ISyncHost10 host, Func<ICloudDrive11>? testDrive=null,
-    Func<ICloudDrive11>? testOneDrive=null)
+    Func<ICloudDrive11>? testOneDrive=null,TimeProvider? retryClock=null)
 {
     private const string KeyName = "PlanMyWeekSync10";
     private const int Limit = ProtectedBackup.MaxBytes;
@@ -454,8 +457,7 @@ public sealed partial class SyncEngine10(DiaryStore store, string root, ISyncHos
             catch (InvalidDataException) { return Error("The diary changed or could not be verified. Reopen it and compare again before applying changes."); }
         }
         link.Review=false;
-        link.Problem="";
-        link.Retry=0;
+        ClearRetry(link);
         link.New=false;
         if(applied)link.Received=Now;
         link.Peers=peers.ToArray();
@@ -480,6 +482,11 @@ public sealed partial class SyncEngine10(DiaryStore store, string root, ISyncHos
                 if(cloud.Uploaded>0 && link.Uploaded==0)link.Uploaded=Now;
             }
             if(link.Relay&&cloud==null)await SendRelay(link,key,token);
+        }
+        catch(DriveException11 e)
+        {
+            RememberFailure(link,e);
+            link.Notice="Waiting to confirm receipt.";
         }
         catch(Exception)
         {

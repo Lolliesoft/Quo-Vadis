@@ -75,6 +75,8 @@ globalThis.Everyday6 = (() => {
       ["Recovery codes","Anyone with both your code and the encrypted files can read the diary. Disconnecting or creating a new pairing leaves previous copies on devices and cloud storage. Protect the old code as long as those files exist."],
       ["What others can see","Notifications, the Focus badge and widgets can reveal information. Review your phone’s lock and alert settings before sharing it. On Windows, close pinned windows and disable the tray agenda before sharing your screen. Pinned views exclude private entries and journals."],
       ["New Android tools","You choose a contact, photo or document using Android. A linked name and phone number are saved in the diary. Sharing an invitation opens the Android share sheet. Private entries and protected pages are excluded from widgets. Plain backups can include private writing."],
+      ["Weather strip","Off by default. If enabled, MET Norway receives your chosen approximate coordinates and IP address to supply forecasts. No diary content goes with the request. Switch it off to remove the local forecast and location. Daily summaries use MET Norway data under CC BY 4.0."],
+      ["Weekly planning","Reviews and search phrases are processed on this device. Your choices are saved to the diary only when you confirm them."],
       ["Permissions","Calendar import reads the dates you select with your permission. Notifications are optional. Android handles fingerprint or device authentication. PlanMyWeek does not receive a fingerprint image."],
       ["Sharing and speech","When you choose voice input, your phone’s speech service may process audio online. Opening maps, email, dialling, printing or sharing sends the selected information to the app or service you choose."],
       ["Backups and deletion","Manual JSON, PDF and calendar exports can contain readable entries. Use a password-protected backup for sensitive information. Copies in folders or cloud services you choose are managed separately. Drafts stay on this device. Recently deleted entries can be recovered for 30 days. Delete external copies separately."]
@@ -100,7 +102,7 @@ globalThis.Everyday6 = (() => {
         primary("about","Back to About"),()=>show("about"));
     }
     async function copyInfo() {
-      const b=window.DiaryBuild||{version:"0.12.5",build:21};
+      const b=window.DiaryBuild||{version:"0.13.5",build:22};
       const details=`PlanMyWeek personal edition · ${window.DiaryDesktop?"Windows":"Android"} · v${b.version} · Build ${b.build} · ${state.portrait?"Portrait":"Landscape"}`;
       const status=sheet.querySelector("#pm-status");
       try {

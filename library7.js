@@ -26,6 +26,7 @@ globalThis.Library7=(()=>{
       };
     }
     s.paper7={schemes,notes,marks,active:schemes.some(x=>x.name===p.active)?p.active:""};
+    globalThis.Collection13?.load(s,p);
   }
   function style(s,root){
     const scheme=s.paper7?.schemes.find(x=>x.name===s.paper7.active);
@@ -56,6 +57,7 @@ globalThis.Library7=(()=>{
       return true;
     };
     function decorate(){
+      if(globalThis.Collection13)return;
       if(state.annual||!state.portrait)return;
       const n=note(),mark=set().marks.find(m=>D.key(D.monday(date(m.date)))===week());
       if(!n && !mark)return;

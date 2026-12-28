@@ -13,7 +13,11 @@ dotnet build src/QuoVadis/QuoVadis.csproj -f net11.0-android -c Release -p:Andro
 
 The signing script creates `artifacts/PlanMyWeek-Personal.apk` and verifies the signature. On its first run it generates a private signing identity under `%LOCALAPPDATA%\Lolliesoft\QuoVadis\Signing`. The password is protected by Windows for the current user. Keep that identity and Windows account available for future updates. Do not share the signing folder or check it into Git. The APK produced directly by the build may use a different development signature. Install the one from **artifacts**.
 
-## Build 19 · Personal APK
+## Build 22 · Personal APK
+
+[0.13.5](ITERATION-13.md) supports an in-place update from build 21. Use the same signing identity and package with `./tools/Update-Android.ps1 -Apk artifacts/PlanMyWeek-Personal-0.13.5-build22.apk`. Never uninstall or clear storage for an update. Verify the layout snapshot on first unlock. Keep the earlier snapshots. **Plan next week** includes an optional Sunday prompt on the Weekly review notification channel. Device reminders must be enabled in Sync Centre.
+
+## Earlier builds
 
 [0.12.5](ITERATION-12.md) preserves the package, schema, app data, signing identity and existing provider. Use the signed personal APK with `./tools/Update-Android.ps1`. Unlock the diary for the recovery check. Keep your installed copy and existing data if an update fails.
 

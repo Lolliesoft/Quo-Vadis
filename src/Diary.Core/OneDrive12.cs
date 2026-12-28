@@ -112,7 +112,9 @@ public sealed class OneDrive12(Func<bool,CancellationToken,Task<string?>> access
                 }
                 if(status is 200 or 201 or 204)
                     return await Drive11.Limited(result.Content,limit,cancel);
-                int delay=(int)Math.Clamp(result.Headers.RetryAfter?.Delta?.TotalSeconds??0,0,86400);
+                var retry=result.Headers.RetryAfter;
+                int delay=(int)Math.Clamp(Math.Ceiling((retry?.Delta??
+                    (retry?.Date-DateTimeOffset.UtcNow)??TimeSpan.Zero).TotalSeconds),0,86400);
                 throw new DriveException11(status switch
                 {
                     401=>"auth",403=>"permission",404 or 410=>"missing",409 or 412=>"conflict",

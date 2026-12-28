@@ -9,10 +9,11 @@ globalThis.Keepsake12 = (() => {
     'data-k12="'+key+'" '+(value?'checked':'')+'><span>'+esc(caption)+'</span></label>';
 
   function create(s,year,covers) {
+    const coverIndex=s.diaryCovers?.[year]?.cover??s.archives?.[year]??s.cover;
     const choices={owner:"",memory:"",reflection:"",entries:false,ink:false,goals:false,
-      cover:Number.isInteger(s.cover)?s.cover:0};
+      cover:Number.isInteger(coverIndex)&&covers[coverIndex]?coverIndex:0};
     const inYear=d=>String(d).startsWith(year+"-");
-    const savedName=s.paper8?.owner?.name || s.diaryCovers?.[year]?.six?.name || s.six?.name;
+    const savedName=s.diaryCovers?.[year]?.six?.name || s.paper8?.owner?.name || s.six?.name;
     const journal=()=>!window.DiaryJournalLocked
       ? (s.pages||[]).filter(p=>visible(p)&&p.kind==="journal"&&inYear(p.day))
         .sort((a,b)=>a.day.localeCompare(b.day))

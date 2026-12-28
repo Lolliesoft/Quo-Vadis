@@ -38,8 +38,13 @@ globalThis.Schedule9=(()=>{
     finish();
     return {lanes,booked,busy:booked>=busyAt};
   }
+  function appointmentsFor(id,rows){
+    // Blank printouts and filtered PDF exports provide their own row reader.
+    // Never substitute the live diary's index for those restricted readers.
+    return rows.timed?rows.timed(id):Planning6.times().flatMap(t=>rows(id+"/"+t));
+  }
   function dayLayout(id,rows){
-    return layout(Planning6.times().flatMap(t=>rows(id+"/"+t)));
+    return layout(appointmentsFor(id,rows));
   }
   function attach(api){
     const {ui,sheet,state,openSheet,closeSheet,showError,first,last,request,revealTime}=api;
@@ -61,7 +66,7 @@ globalThis.Schedule9=(()=>{
     }
     const dates=anchor=>Array.from({length:7},(_,i)=>D.add(anchor,i));
     const on=d=>dayLayout(key(d),rows);
-    const visible=d=>grid.flatMap(t=>rows(key(d)+"/"+t)).filter(r=>!locked(r));
+    const visible=d=>appointmentsFor(key(d),rows).filter(r=>!locked(r));
     const panel=(title,body,back=ui.menu)=>openSheet(title,'<div class="q-inner q5 p8 s9-report">'+body+'</div>',back,"panel");
 
     // One start per quarter hour is enforced by the store. Other overlaps
@@ -71,7 +76,7 @@ globalThis.Schedule9=(()=>{
       if(archived(id)||row&&archived(row.key))return showError("Reopen the archived year before changing its appointments.");
       if(row&&locked(row))return showError("Unlock private items before changing this entry.");
       const from=mins(slot),duration=cmd.duration||row?.duration||(from===1425?15:30);
-      const dayRows=grid.flatMap(t=>rows(id+"/"+t)).filter(r=>!row||cmd.op==="copy"||r.key!==row.key);
+      const dayRows=appointmentsFor(id,rows).filter(r=>!row||cmd.op==="copy"||r.key!==row.key);
       const overlap=m=>dayRows.some(r=>at(r)<m+duration&&end(r)>m);
       const exact=dayRows.some(r=>r.key===cmd.dest);
       const fits=from+duration<=1440;

@@ -1,5 +1,7 @@
 # PlanMyWeek commercial rehearsal
 
+Iteration 13 also includes [the isolated account service and license client](../commercial/README.md). That integration verifies signed access independently of the rehearsal. It has no live credentials or public endpoint.
+
 The normal Samsung and Windows builds remain personal editions with permanent access to Plus features. They contain neither the rehearsal controls nor its checkout. No store project, account or payment is created by the rehearsal.
 
 ## Exercise the annual plans

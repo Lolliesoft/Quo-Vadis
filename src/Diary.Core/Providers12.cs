@@ -92,8 +92,8 @@ public sealed partial class SyncEngine10
         link.Relay=false;
         link.New=link.Peers.Length==0&&copied.Length==0;
         link.Seen=[];
-        link.Check=link.Notice=link.Problem=link.Inventory="";
-        link.Retry=0;
+        link.Check=link.Notice=link.Inventory="";
+        ClearRetry(link);
         if(dest.Uploaded!=0)link.Uploaded=Now;
         Record(link,$"Switched from {before} to {target}. A local recovery copy was verified.");
         await microsoft.CommitAsync();

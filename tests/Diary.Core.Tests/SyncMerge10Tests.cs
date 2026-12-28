@@ -49,6 +49,8 @@ internal static class SyncMerge10Tests
                 "refillIds":{"2027":["1"]},"paper8":{"clips":{"secretClip":{"name":"secretFile"}}},
                 "android8":{"contacts":["secretContact"]},"money9":{"rows":[{"id":"paid","name":"secretPayment"}]},
                 "journal8":{"reflections":{"2028-01-03":{"text":"secretReflection"}}},
+                "weekPlan13":{"hour":20},"paper7":{"ribbons":{"red":{"name":"Home week"}},"notes":{"slip":{"text":"A reminder","strokes":[[0,0,[1,2]]]}}},
+                "tools13":{"routines":{"r1":{"text":"Prepare album"}},"pins":{"date-1":true}},
                 "widget":"secretWidget","mode":"Dark","unknownFutureSetting":"secretFuture"}
                 """;
             Send(a, new { op = "prefs", prefs });
@@ -61,6 +63,12 @@ internal static class SyncMerge10Tests
             Send(b, new { op = "delete", key = task, id = "2" });
             Send(b, new { op = "prefs", prefs = """{"mode":"Light","widget":"local","android8":{"contacts":["personal"]}}""" });
             var two = Sync(b, null, one.Remote);
+            var extra = JsonNode.Parse(Send(b,new{op="load"})["prefs"]!.ToString())!;
+            Require(extra["paper7"]?["ribbons"]?["red"]?["name"]?.ToString()=="Home week" &&
+                extra["paper7"]?["notes"]?["slip"]?["strokes"]?.AsArray().Count==1 &&
+                extra["tools13"]?["routines"]?["r1"]?["text"]?.ToString()=="Prepare album" &&
+                extra["tools13"]?["pins"]?["date-1"]?.GetValue<bool>()==true &&
+                extra["weekPlan13"]==null,"new weekly tools should travel without device reminder settings");
             Require(two.Added == 1 && two.PagesChanged == 1, "incorrect incoming preview");
             string file = Path.Combine(dir.FullName, "windows.sqlite.before-sync.json");
             Require(File.Exists(file) && b.InspectBackup(File.ReadAllBytes(file)) == 1, "verified recovery copy");

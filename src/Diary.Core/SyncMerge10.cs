@@ -291,6 +291,8 @@ public sealed partial class DiaryStore
                 Entries => "Diary entry", Pages => "Notebook page", Journals => "Daily journal",
                 "money9.rows" => "Payment", "planning8.projects" => "Project", "organise9.inbox" => "Inbox",
                 "journal8.reflections" => "Reflection", "journal8.habits" => "Habit",
+                "paper7.ribbons" => "Weekly bookmark", "paper7.notes" => "Sticky note",
+                "tools13.routines" => "Flexible routine", "tools13.pins" => "Countdown",
                 "appearance" => "Appearance · " + key,
                 "settings" => key switch { "taskTemplates" => "Task templates", "breaks" => "Vacations",
                     "paper7.marks" => "Bookmarks", _ => "Custom dates" },

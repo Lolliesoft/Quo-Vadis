@@ -1,0 +1,63 @@
+/* Device reading settings leave timetable geometry and pen coordinates intact. */
+:root.native.contrast13 {
+  --q-muted: light-dark(#262531,#f7f3fa) !important;
+  --q-rule: light-dark(#535360,#b8b7c3) !important;
+  --q-text: light-dark(#11101a,#fff) !important;
+  --q-line: color-mix(in srgb,var(--q-text) 60%,var(--q-paper)) !important;
+  --q-ink: light-dark(#003763,#adf4ff) !important;
+}
+.contrast13 #paper :is(.hour,.minute,.wf-weekday,.wf-month) {fill:var(--q-text)!important;opacity:1}
+.contrast13 #paper .rule {stroke:var(--q-rule)!important;opacity:1}
+.large13 #sheet :is(.q-row, .q-primary, .q-secondary, input, select, textarea, .option, .w13-task, .w13-toggle, p, .w13-line) {
+  font-size:19px!important;line-height:1.35;min-height:48px;
+}
+.large13 #sheet :is(small,.q-caption){font-size:16px!important;line-height:1.35}
+.large13 #sheet .q-row{height:auto;white-space:normal;overflow-wrap:anywhere}
+.large13 #sheet.panel .w13-task {flex-wrap:wrap}
+:root.native :is(button, input, textarea, select, summary, [tabindex="0"]):focus-visible {
+  outline:3px solid var(--q-ink); outline-offset:-3px;
+}
+:root.native #sheet-title :focus-visible {outline-color:currentColor}
+.reduced13 *, .reduced13 *::before, .reduced13 *::after {
+  animation-duration:0.01ms!important;transition-duration:0.01ms!important;scroll-behavior:auto!important
+}
+@media (prefers-reduced-motion:reduce) {
+  .native *, .native *::before, .native *::after {animation-duration:0.01ms!important;transition-duration:0.01ms!important;scroll-behavior:auto!important}
+}
+.w13-weather {color:var(--q-ink);pointer-events:none}
+.w13-weather text {font-variant-numeric:tabular-nums;fill:var(--q-ink);font-weight:600}
+#sheet.panel .w13 {
+  font-size:16px;line-height:1.42;color:var(--q-text);gap:14px;
+  width:100%;max-width:680px;margin-inline:auto;overflow-wrap:anywhere;
+}
+#sheet .w13 :is(h3,p) {margin:0;font:inherit}
+#sheet .w13 h3 {font-weight:700;color:var(--q-ink);margin-bottom:6px}
+#sheet .w13 small {display:block;font-size:14px;line-height:1.38;color:var(--q-muted)}
+#sheet .w13 .w13-head {
+  padding:17px 20px; border-radius:4px 15px 15px 4px;
+  background:linear-gradient(90deg,#0002 0,transparent 8px,#fff1 9px,#0001 11px,transparent 13px),var(--q-ink);
+  color:var(--q-paper);padding-left:27px
+}
+#sheet .w13-head small {letter-spacing:.11em;font-size:12px;font-weight:600;color:inherit}
+#sheet .w13-head strong {display:block;letter-spacing:-.02em;font-size:26px}
+#sheet .w13-head div {display:flex;gap:6px;margin-top:12px}
+#sheet .w13-head i {height:4px;border-radius:4px;background:currentColor;opacity:.27;flex:1}
+#sheet .w13-head i.active {opacity:1}
+#sheet .w13 .w13-summary {font-size:21px;letter-spacing:-.02em;color:var(--q-ink)}
+#sheet .w13 details summary {cursor:pointer;color:var(--q-ink);min-height:38px;padding-block:7px}
+#sheet .w13 details p {text-decoration:line-through;padding-left:1em;color:var(--q-muted)}
+#sheet .w13 .w13-task, #sheet .w13 .w13-toggle {display:flex;align-items:center;gap:12px;padding-block:12px;border-bottom:1px solid var(--q-line)}
+#sheet .w13-task span {flex:1;min-width:120px}
+#sheet .w13 .w13-toggle input {width:23px;height:23px;accent-color:var(--q-ink);flex-shrink:0}
+#sheet .w13 :is(select,input:not([type=checkbox])) {
+  display:block;width:100%;min-width:0;font:inherit;color:var(--q-text);background:var(--q-card);
+  border:1px solid var(--q-rule);border-radius:9px;margin-top:6px;padding:8px 10px;min-height:46px;
+}
+#sheet .w13 label.w13-task select {width:auto;min-width:100px;margin:0;background:var(--q-wash);color:var(--q-ink)}
+#sheet .w13 .w13-cancel {min-height:44px;color:var(--q-muted);justify-content:center}
+#sheet .w13-page {padding:0 0 14px;border-bottom:1px solid var(--q-line)}
+#sheet .w13-page small {color:var(--q-ink);margin-bottom:10px}
+#sheet .w13-line {display:flex;align-items:baseline;gap:10px;padding-bottom:5px}
+#sheet .w13-line b {font-size:.9em;color:var(--q-muted);font-weight:500;flex:0 0 6em;font-variant-numeric:tabular-nums}
+#sheet .w13-line span {min-width:0}
+@media(min-width:760px){#sheet.panel .w13{padding:24px 26px}}

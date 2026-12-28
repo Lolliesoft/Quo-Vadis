@@ -175,6 +175,7 @@ globalThis.Desktop10 = (() => {
     show = target=>{
       if(target==="refresh12")return desk?.refresh(true);
       if (!overlay.hidden || api.folio?.writing()) return;
+      if(/^\d{4}-\d\d-\d\d\/planner13$/.test(target))return window.openReminder?.(target);
       if(desk?.show(target))return;
       if (target==="newTask"||target==="newNote") act("newNote/"+D.key(state.start)+(target==="newTask"?"/note2":"/note3"));
       else if (/^openNote\/\d{4}-\d\d-\d\d\/note[23]\/s?\d+$/.test(target)) act(target);

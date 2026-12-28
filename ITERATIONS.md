@@ -322,3 +322,14 @@ Keep the pages, storage and reminder rules shared from the first iteration. When
 ## Iteration 12.0–12.5 · Build 21
 
 [Connected devices and daily planning](ITERATION-12.md) covers Weekfold, Focus, Year in View, Sync Centre, optional OneDrive, Windows tools, the commercial preview and all eight daily planning and keepsake improvements.
+
+## Iteration 13.0–13.5 · Build 22
+
+- **13.0** made schedule lookups more selective and added larger interface text, contrast and motion controls.
+- **13.1** added the personal bookshelf, year details and named weekly bookmarks.
+- **13.2** added the weekly planning assistant, selectable carry, optional Sunday prompts and a single undoable plan.
+- **13.3** added flexible routines, pinned countdowns, natural-language search, optional weather and multiple sticky notes.
+- **13.4** improved sync during network interruptions, idling, sign-in expiry and rate limits.
+- **13.5** added the isolated account service, client, provider integrations and subscription tests.
+
+See [Iteration 13](ITERATION-13.md) for the upgrade path, samples and features awaiting store registration.

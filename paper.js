@@ -61,6 +61,17 @@ globalThis.Paper = (() => {
     return text(x, y, trimmed, adjusted, "hand", "start", fit + rotation);
   }
 
+  function counter13(st,row,right,y,space,size){
+    const badge=globalThis.Tools13?.badge(st,row);
+    if(!badge||space<42)return {width:0,svg:""};
+    const font=Math.min(16,Math.max(8,size*.8));
+    const label=badge.n===0?"Today":badge.n+"d";
+    const width=Math.min(space*.46,Math.ceil(label.length*font*.64)+8);
+    return {width:width+3,svg:'<g class="t13-badge"><title>'+escape(badge.label)+'</title>'+
+      rect(right-width,y-font,width,font*1.28,"var(--q-wash)",4)+
+      text(right-width/2,y,label,font,"blue","middle",'textLength="'+(width-7)+'" lengthAdjust="spacingAndGlyphs"')+'</g>'};
+  }
+
   function appointment(st, slot, x, y, w, size, tilt, lanes) {
     const lane=lanes?.get(slot);
     if(lane?.width>1){
@@ -83,10 +94,12 @@ globalThis.Paper = (() => {
     const indent=(mark?15:0)+(color?8:0);
     const prefix=quarter?text(x+indent,y,":"+slot.slice(-2),Math.min(size,14),"blue"):"";
     const gap=indent+(quarter?19:0);
+    const badge=counter13(st,source,x+w,y,w-gap,size);
+    w-=badge.width;
     let ink = w<=gap ? "" : globalThis.DiaryWriting ? DiaryWriting.svg(st,row,x+gap,y,w-gap,size,tilt,writing)
       : writing(st, x + gap, y, row.text, w - gap, size, tilt);
     if (row.done) ink = '<g class="crossed">'+ink+'</g>';
-    return star + tag + prefix + ink;
+    return star + tag + prefix + ink + badge.svg;
   }
 
   function focusBox(x, y, w, bottom, current) {
@@ -107,7 +120,8 @@ globalThis.Paper = (() => {
     const more = overflow > 0 ? "+" + overflow : "";
     const countWidth = more ? 7 + 10 * more.length : 0;
     const carried = row.carried && !row.done;
-    const width = w - countWidth - (carried ? 22 : 0);
+    const badge=counter13(st,row.eventSource13||row,x+w-countWidth,y,w-countWidth,size);
+    const width = w - countWidth - (carried ? 22 : 0) - badge.width;
     let ink = globalThis.DiaryWriting ? DiaryWriting.svg(st,row,x,y,width,size,tilt,writing) :
       writing(st, x, y, row.text.replace(/\s+/g, " "), width, size, tilt);
     if (row.done || carried) ink = '<g class="' + (row.done ? "crossed" : "carried") + '">' + ink + "</g>";
@@ -117,14 +131,14 @@ globalThis.Paper = (() => {
     }
     if (more) ink += rect(x+w-countWidth, y-17, countWidth, 21, highlight, 5) +
       text(x+w-countWidth/2, y-1, more, 15, "mark", "middle");
-    return ink;
+    return ink+badge.svg;
   }
 
   // Keep the original /priority key so existing diary entries stay attached to their dates.
   function priorityLines(st, key, x, y, w, size, capacity, firstY = y) {
     let rows = st.priorityItems?.(key);
     if (rows && st.eventsFor && key.endsWith("/priority")) {
-      const events = st.eventsFor(key.slice(0,10)).map(r=>({...r,
+      const events = st.eventsFor(key.slice(0,10)).map(r=>({...r,eventSource13:r,
         text:(r.key===key ? r.eventKind==="Birthday"?"☆ ":r.eventKind==="Anniversary"?"♡ ":"◆ ":"↳ ")+r.text}));
       rows = [...events,...rows.filter(r=>!r.eventKind)];
     }
@@ -151,19 +165,21 @@ globalThis.Paper = (() => {
   function heading(st, d, x, top, w) {
     const current = isToday(st, d);
     const away = A.isVacation(d, st.settings);
+    const vacationCount=away&&globalThis.Tools13?.badge(st,{vacation:true,key:D.key(d)+"/priority"});
     const weekday = text(x + 6, top + 25, name(d).toUpperCase(), 25, current ? "wf-weekday current-day" : "wf-weekday",
       "start", name(d).length > 8 ? 'textLength="104" lengthAdjust="spacingAndGlyphs"' : "");
     const monthLine = away ?
       rect(x + 5, top + 32, 106, 21, vacationFill, 4) +
       '<path d="M2 12a10 10 0 0 1 20 0H2Zm5.5 0Q8 6 12 2q4 4 4.5 10M12 12v9M6 21h12M12 1v1" transform="translate(' +
       (x+11) + ' ' + (top+33) + ') scale(.8)" fill="none" stroke="' + vacationInk + '" stroke-width="2"/>' +
-      text(x+33, top+49, "VACATION", 16, "vacation") :
+      text(x+33, top+49, vacationCount?"VACATION "+(vacationCount.n?vacationCount.n+"d":"today"):"VACATION",
+        16, "vacation", "start", vacationCount?'textLength="74" lengthAdjust="spacingAndGlyphs"':"") :
       text(x+6, top+53, "(" + pad(d.getUTCMonth()+1) + ") " + month(d), 16, "wf-month", "start",
         month(d).length>=8 ? 'textLength="103" lengthAdjust="spacingAndGlyphs"' : "");
     const number = current ?
       foldedDate(x+w-52,top+2,46,52,d.getUTCDate(),26) :
       text(x+w-6, top+40, d.getUTCDate(), 34, "wf-number", "end");
-    return '<g class="wf-heading'+(current?' wf-current':'')+'">' + weekday + monthLine + number + '</g>';
+    return '<g class="wf-heading'+(current?' wf-current':'')+'">' + weekday + monthLine + number + (globalThis.Plan13?.weather(st,d,x,top,w)||'') + '</g>';
   }
 
   function annotation(st, labels, right, bottom, compact = false) {

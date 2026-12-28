@@ -139,7 +139,7 @@ internal sealed partial class AndroidReminders(DiaryStore store)
                     {
                         if (alert.Id != 1 || alert.Tag is not { } key) continue;
                         string channel = key.EndsWith("/review", StringComparison.Ordinal) ? Monday :
-                            key.EndsWith("/weeklyReview", StringComparison.Ordinal) ? Review : Priority;
+                            (key.EndsWith("/weeklyReview", StringComparison.Ordinal) || key.EndsWith("/planner13", StringComparison.Ordinal)) ? Review : Priority;
                         Show(key, "PlanMyWeek", "Diary reminder", channel);
                     }
                 }
@@ -245,14 +245,15 @@ internal sealed partial class AndroidReminders(DiaryStore store)
         {
             if (options.Archived(reminder.Key)) continue;
             bool review = reminder.Key.EndsWith("/review", StringComparison.Ordinal);
-            if (review ? mondayBlocked : priorityBlocked) continue;
+            bool planner = reminder.Key.EndsWith("/planner13", StringComparison.Ordinal);
+            if (planner ? Blocked(Review) : review ? mondayBlocked : priorityBlocked) continue;
             if (reminder.When > now)
             {
                 if (next == null || reminder.When < next) next = reminder.When;
                 break;
             }
             if (reminder.Body.Length > 0 && !options.Daily.Muted(DailyPlan.Topic(reminder.Key), DateOnly.FromDateTime(reminder.When.LocalDateTime)))
-                Show(reminder.Key, reminder.Title, reminder.Body, review ? Monday : Priority);
+                Show(reminder.Key, reminder.Title, reminder.Body, planner ? Review : review ? Monday : Priority);
             store.MarkDelivered(reminder.Key);
         }
         Arm(next);

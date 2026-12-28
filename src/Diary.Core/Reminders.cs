@@ -64,7 +64,7 @@ public sealed partial class DiaryStore
 
     private static bool ValidDetailReminder(string key)
     {
-        if (key.Length >= 17 && key[10..] is "/money9" or "/digest9" or "/brief12") return true;
+        if (key.Length >= 17 && key[10..] is "/money9" or "/digest9" or "/brief12" or "/planner13") return true;
         if (key.Length <= 16) return false;
         static bool Id(string id) => long.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out long n) && n > 0;
         if (key[10..].StartsWith("/follow", StringComparison.Ordinal)) return Id(key[17..]);
@@ -80,7 +80,7 @@ public sealed partial class DiaryStore
     {
         var settings = ReadSettings(command);
         var result = new List<Reminder>();
-        if (!settings.Priorities && !settings.Monday) return result;
+
 
         var delivered = new HashSet<string>();
         command.CommandText = "SELECT slot FROM delivered";
@@ -92,6 +92,20 @@ public sealed partial class DiaryStore
         var priorities = new Dictionary<string, (DateTimeOffset When, string Prefix, List<string> Items)>();
         var reviews = new Dictionary<string, List<string>>();
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
+        command.CommandText = "SELECT json_extract(prefs,'$.weekPlan13.hour') FROM diary_info WHERE id=1";
+        if (command.ExecuteScalar() is long hour and (17 or 18 or 19 or 20 or 21))
+        {
+            var sunday = today.AddDays((7 - (int)today.DayOfWeek) % 7);
+            for (int i = 0; i < 2; i++, sunday = sunday.AddDays(7))
+            {
+                var when = LocalTime(sunday, new TimeOnly((int)hour, 0), zone);
+                string key = Day(sunday) + "/planner13";
+                if (when < now.AddHours(-2) || sunday < FirstMonday || sunday >= LastMonday || delivered.Contains(key)) continue;
+                result.Add(new Reminder(key, when, "Plan next week", "Look back at your week and choose what comes next."));
+                break;
+            }
+        }
+        if (!settings.Priorities && !settings.Monday) return result;
         var entries = ReadEntries(command);
         bool digest = settings.Priorities && ExtraPlan9(command, now, zone, settings, today, entries, delivered, result);
         if (settings.Priorities && !digest)

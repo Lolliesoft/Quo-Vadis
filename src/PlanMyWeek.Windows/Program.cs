@@ -69,6 +69,7 @@ internal sealed partial class PlannerWindow : Form
     readonly CancellationTokenSource lifetime = new();
     DesktopSettings settings;
     bool privateOpen, journalOpen, locked, unlocking, exit;
+    string? noticeTarget;
     FormWindowState previous;
     Rectangle normal;
     ScratchWindow? sticky;
@@ -94,7 +95,11 @@ internal sealed partial class PlannerWindow : Form
         tray.ContextMenuStrip = new ContextMenuStrip();
         tray.ContextMenuStrip.Opening += (_, e) => { PopulateTray(); e.Cancel = false; };
         tray.DoubleClick += (_, _) => RestoreWindow();
-        tray.BalloonTipClicked += (_, _) => RestoreWindow();
+        tray.BalloonTipClicked += (_, _) =>
+        {
+            if (noticeTarget is { } target) Navigate(target);
+            else RestoreWindow();
+        };
         timer.Tick += Tick;
         Shown += StartBrowser;
         FormClosing += ClosingWindow;
@@ -161,7 +166,8 @@ internal sealed partial class PlannerWindow : Form
         string raw = e.TryGetWebMessageAsString();
         int colon = raw.IndexOf(':');
         if (colon < 1 || !int.TryParse(raw.AsSpan(0, colon), out int id) || id <= 0) return;
-        await gate.WaitAsync();
+        bool forecast = Forecast13.IsRequest(raw.AsSpan(colon + 1));
+        if (!forecast) await gate.WaitAsync();
         try
         {
             if (IsDisposed) return;
@@ -181,7 +187,7 @@ internal sealed partial class PlannerWindow : Form
             }
             if (!IsDisposed) browser.CoreWebView2.PostWebMessageAsJson($$"""{"id":{{id}},"response":{{reply}}}""");
         }
-        finally { gate.Release(); }
+        finally { if (!forecast) gate.Release(); }
     }
 
     static string Fail(string error) => JsonSerializer.Serialize(new { ok = false, error });
@@ -195,6 +201,7 @@ internal sealed partial class PlannerWindow : Form
         switch (op)
         {
             case "sync10": return await DeviceCommand(c);
+            case "weather13": return await Forecast13.FetchAsync(c);
             case "notify11":
                 if (ActionOf(c) == "set")
                     Persist(settings with { RemindersHere = Flag(c,"enabled") });
@@ -331,16 +338,19 @@ internal sealed partial class PlannerWindow : Form
             var now = DateTimeOffset.Now;
             var due = await Task.Run(() => store.GetReminders(now, TimeZoneInfo.Local));
             if (IsDisposed) return;
-            int count = due.Count(r => r.When <= now && store.MarkDelivered(r.Key));
-            if (count > 0) Notify(count == 1 ? "You have a diary reminder." : $"You have {count} diary reminders.");
+            var alerts = due.Where(r => r.When <= now && store.MarkDelivered(r.Key)).ToArray();
+            if (alerts.Length == 1 && alerts[0].Key.EndsWith("/planner13", StringComparison.Ordinal))
+                Notify("Plan next week", alerts[0].Key);
+            else if (alerts.Length > 0) Notify(alerts.Length == 1 ? "You have a diary reminder." : $"You have {alerts.Length} diary reminders.");
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or Microsoft.Data.Sqlite.SqliteException)
         { /* Retry transient storage failures on the next tick. */ }
         finally { gate.Release(); }
     }
 
-    void Notify(string message)
+    void Notify(string message, string? target = null)
     {
+        noticeTarget = target;
         if (test) return;
         tray.Visible = true;
         tray.ShowBalloonTip(9000, Text, message, ToolTipIcon.Info);

@@ -19,6 +19,7 @@ public sealed partial class SyncEngine10
     private async Task OpenDrive(Link10 link,byte[] key,bool interactive,bool create,CancellationToken ct)
     {
         activeProvider=link.Provider;
+        if(link.RateUntil>RetryNow)throw new DriveException11("rate");
         if(!host.IsOnline || (link.Wifi&&!host.IsWifi))
             throw new DriveException11("offline");
         ICloudDrive11 drive;
@@ -115,7 +116,8 @@ public sealed partial class SyncEngine10
                 "tomorrow"=>new DateTimeOffset(DateTime.Today.AddDays(1)).ToUnixTimeMilliseconds(),
                 "manual"=>-1,"resume"=>0,_=>throw new ArgumentException()
             };
-            link.Retry=0;
+            // A pause never shortens a provider's requested cooldown.
+            if(link.RetryReason=="offline")link.Retry=link.RateUntil;
             Record(link,link.Until==0?"Sync resumed.":"Sync paused on this device.");
             Save(link,baseline,key);
             return Status(link);
@@ -168,7 +170,7 @@ public sealed partial class SyncEngine10
             link.OriginalProvider=null;
             link.Auto=false;
             link.Notice="";
-            link.Problem="";
+            ClearRetry(link);
             link.Seen=[];
             Record(link,"Returned to the original file exchange. Drive files retained.");
             Save(link,baseline,key);
@@ -177,8 +179,7 @@ public sealed partial class SyncEngine10
         if(link.Direct)
         {
             await OpenDrive(link,key,true,false,token);
-            link.Problem="";
-            link.Retry=0;
+            ClearRetry(link);
             Record(link,$"Verified {link.Provider} access.");
             await microsoft.CommitAsync();
             Save(link,baseline,key);
@@ -226,9 +227,8 @@ public sealed partial class SyncEngine10
         link.Relay=false;
         link.New=link.Peers.Length==0 && remote.Length==0 && sources.Count==0;
         link.Check="";
-        link.Problem="";
+        ClearRetry(link);
         link.Notice="";
-        link.Retry=0;
         if(cloud.Uploaded!=0)link.Uploaded=Now;
         Record(link,$"Connected to {link.Provider}. Original pairing and recovery copy retained.");
         await microsoft.CommitAsync();
@@ -236,10 +236,40 @@ public sealed partial class SyncEngine10
         return Status(link,$"{link.Provider} connected. Checking both diaries.");
     }
 
+    private long RetryNow=>(retryClock??TimeProvider.System).GetUtcNow().ToUnixTimeMilliseconds();
+    private static void ClearRetry(Link10 link)
+    {
+        link.Retry=link.RateUntil=link.Failures=0;
+        link.Problem=link.RetryReason="";
+    }
+    private string RememberFailure(Link10 link,DriveException11 e)
+    {
+        var message=ProviderMessage(e);
+        if(link.Problem!=message)Record(link,message);
+        link.Failures=link.RetryReason==e.Code?Math.Clamp(link.Failures+1,1,8):1;
+        link.RetryReason=e.Code;
+        link.Problem=message;
+        int start=e.Code switch{"offline"=>30,"rate"=>60,"quota"=>1800,_=>300};
+        int delay=Math.Min(3600,(start<<(link.Failures-1))+Random.Shared.Next(0,12));
+        long now=RetryNow;
+        // Explicit Retry-After applies to manual attempts and automatic checks.
+        // Sign-in is a foreground action and never launched by a worker.
+        link.RateUntil=e.Retry&&e.RetryAfterSeconds>0
+            ? now+1000L*Math.Min(86400,e.RetryAfterSeconds)
+            : e.Code=="rate"?now+1000L*delay:0;
+        link.Retry=e.Code is "auth" or "account" or "permission"?0:
+            Math.Max(link.RateUntil,now+delay*1000L);
+        return message;
+    }
+
     private async Task<string> RunSync(JsonElement command,Link10 link,byte[]? baseline,byte[] key,CancellationToken ct)
     {
         bool background=Flag(command,"background");
-        if(background&&(!link.Auto||link.Review||link.Retry>Now))return Status(link);
+        long retryNow=RetryNow;
+        bool onlineAgain=Flag(command,"networkRestored")&&link.RetryReason=="offline";
+        if(background&&(!link.Auto||link.Review||link.RetryReason is "auth" or "account" or "permission"||
+            link.Retry>retryNow&&!onlineAgain))return Status(link);
+        if(link.RateUntil>retryNow)return Status(link,"Your provider requested a delay. Changes are safe on this device.");
         if(link.Until<0||link.Until>Now)return Status(link,"Sync is paused on this device.");
         if((link.Direct || link.Folder!="exchange")&&(!host.IsOnline||link.Wifi&&!host.IsWifi))
             return Status(link,"Waiting for a connection. Changes are safe on this device.");
@@ -251,10 +281,7 @@ public sealed partial class SyncEngine10
         }
         catch(DriveException11 e)
         {
-            string message=ProviderMessage(e);
-            if(link.Problem!=message)Record(link,message);
-            link.Problem=message;
-            link.Retry=Now+1000L*Math.Clamp(e.RetryAfterSeconds>0?e.RetryAfterSeconds:e.Retry?60:300,30,3600);
+            string message=RememberFailure(link,e);
             Save(link,baseline,key);
             return Error(message);
         }

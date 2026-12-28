@@ -4,7 +4,7 @@
   const api=typeof module==="object" ? require("./access.js") : root.StoreSimulation;
   const reading=new Set(["load","backup","autoBackup","storageInfo","calendarExport","print","cloudCopy",
     "reminders","private8","journalAccess","lockSettings","lockNow","setLock","privacySettings","refreshRecents",
-    "notify11","haptic","desktop10","pinWidget","listBackups","recoveryStatus"]);
+    "notify11","haptic","desktop10","pinWidget","listBackups","recoveryStatus","weather13"]);
   function protectedSlot(v) {
     if(typeof v==="string")return /^\d{4}-\d\d(?:-\d\d)?\/(?:priority|month|note[0-3]|year|focus)$/i.test(v);
     if(!v||typeof v!=="object")return false;
@@ -23,7 +23,7 @@
     const mode=api.mode(s);
     if(mode==="trial"||mode==="subscriber")return "";
     if(mode==="readOnly")return "readOnly";
-    if(protectedSlot(cmd)||["review","applyTasks","carryBatch","carryWeek","routine","reorder","pin",
+    if(protectedSlot(cmd)||["review","weekPlan13","applyTasks","carryBatch","carryWeek","routine","reorder","pin",
         "convert","undo","redo","restore","recover"].includes(cmd.op))return "limited";
     return "";
   }

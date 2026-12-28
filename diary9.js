@@ -341,6 +341,11 @@ globalThis.Diary9=(()=>{
           break;
         }
         case "money":view="month";month=pageMonth(today());return money();
+        case "payment13":{
+          const payment=s.money9.rows.find(r=>r.id===k&&!r.private&&!r.locked);
+          if(payment)return moneyEdit(payment,payment.date);
+          break;
+        }
         case "prev":case "next":{
           const d=date(month+"-01"),dir=op==="prev"?-1:1;
           const target=D.key(D.date(d.getUTCFullYear(),d.getUTCMonth()+dir*(view==="year"?12:1),1));

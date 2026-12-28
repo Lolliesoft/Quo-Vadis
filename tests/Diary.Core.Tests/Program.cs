@@ -8,6 +8,7 @@ if(args.Contains("--sync12"))
     return;
 }
 
+Iteration13Tests.Run();
 Iteration12Tests.Run();
 if(args.Contains("--day12"))return;
 
@@ -124,7 +125,7 @@ try
 finally
 {
     File.Delete(path);
-    File.Delete(path + ".before-0.12.5-build21.json");
+    File.Delete(path + ".before-0.13.5.json");
 }
 
 ReminderTests.Run();

@@ -1,0 +1,16 @@
+#sheet .t13 { gap:14px }
+#sheet .t13 :is(input,select) { min-width:0;max-width:100% }
+#sheet .t13 .t13-check { display:flex;align-items:center;gap:12px;min-height:44px;padding:6px 3px;font-weight:500;overflow-wrap:anywhere }
+#sheet .t13 .t13-check input { flex:none;width:21px;height:21px;accent-color:var(--q-ink);margin:0 }
+#sheet .t13 .q-list { padding:0 13px }
+#sheet .t13 .q-list label { padding:12px 0 }
+#sheet .t13 .q-list label+label { border-top:1px solid var(--q-line) }
+#sheet .t13 small { display:block;line-height:1.4;font-size:14px;color:var(--q-muted) }
+#sheet .t13 [hidden] { display:none!important }
+.t13-dates { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px }
+.t13-preview { max-height:min(42dvh,410px);overflow:auto;overscroll-behavior:contain;padding:4px 14px;border:1px solid var(--q-line);border-radius:12px }
+.t13-preview div { padding:10px 0 }
+.t13-preview div+div { border-top:1px solid var(--q-line) }
+.t13-preview button { color:var(--q-ink);min-height:44px;font-weight:600 }
+.page .t13-badge text { font-family:system-ui,sans-serif;font-weight:700;fill:var(--q-ink) }
+.page .t13-badge rect { fill:var(--q-wash) }

@@ -17,12 +17,13 @@ test("Native bridge preview gates respect trial, limited, read-only, annual and 
   for(const key of ["2027-01-04/priority","2027-01-04/note2","2027-01-04/note3","2027-01/month"])
     assert.equal(gate(s,{op:"save",key}),"limited");
   assert.equal(gate(s,{op:"convert",dest:list.key}),"limited");
+  assert.equal(gate(s,{op:"weekPlan13"}),"limited");
   assert.equal(gate(s,appointment),"");
   assert.equal(gate(s,sync),"plus");
   access.open(s,35);
   for(const command of [appointment,list,{op:"undo"},{op:"prefs"},{op:"delete"}])
     assert.equal(gate(s,command),"readOnly");
-  for(const op of ["load","print","calendarExport","backup","journalAccess"])assert.equal(gate(s,{op}),"");
+  for(const op of ["load","print","calendarExport","backup","journalAccess","weather13"])assert.equal(gate(s,{op}),"");
   access.begin(s,"annual");
   access.confirm(s,true);
   assert.equal(gate(s,list),"");

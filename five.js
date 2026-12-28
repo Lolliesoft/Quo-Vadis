@@ -149,6 +149,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
       `<h3>My routines</h3>
       ${list ? group(list) : '<p>Save tasks you use together, such as a morning checklist or a weekly shopping list.</p>'}
       ${primary("tpl/new",icon("plus")+"New template")}
+      ${entryRow("t13/routines","clock","Flexible routines","Weekdays, alternating weeks or a monthly pattern")}
       <small>Choose dates and preview each routine before adding anything to your diary.</small>
       ${entryRow("routine","archive","Copy weekly routine","Copy existing entries to another week")}`, templateBack);
   }
@@ -301,17 +302,15 @@ globalThis.DiaryFive = function DiaryFive(api) {
   // Build an event index per rendered week. Long events starting on earlier
   // pages only have one editable record. Additional dates link to that record.
   let spans = new Map();
-  let eventDays, allEvents;
+  let indexedWeek, indexedVersion;
+  rows.clearEvents=()=>{spans.clear();indexedWeek=null;};
   function indexEvents(weekStart=state.start) {
+    if(indexedVersion===rows.generation&&indexedWeek===+weekStart)return;
+    indexedVersion=rows.generation;
+    indexedWeek=+weekStart;
     spans = new Map();
-    if(!allEvents || eventDays!==state.days){
-      eventDays=state.days;
-      allEvents=[];
-      for(const bucket of items.values())for(const r of bucket)if(r.eventKind)allEvents.push(r);
-    }
-    const all = allEvents;
-    if (!all.length) return;
-    const longest = Math.max(...all.map(r=>r.span||1));
+    const longest=rows.eventSpan;
+    if(!longest)return;
     for(let i=1-longest;i<7;i++){
       const d=D.add(weekStart,i);
       for(const row of rows(key(d)+"/priority")) {
@@ -414,6 +413,10 @@ globalThis.DiaryFive = function DiaryFive(api) {
         `<label>Repeat<select id="q5-repeat">${options(rules,row?.repeat||"Never")}</select></label>`);
     }
     form.querySelector(".actions").before(box);
+    if (row?.skip?.length && $("#q5-repeat")) {
+      const selected=$("#q5-repeat").selectedOptions[0];
+      if (selected) selected.textContent+=" with exceptions";
+    }
     const copy=$("#q5-copy");
     if (copy) copy.onclick=()=>{
       // Keep the keyboard's default form action as Save, even when Copy is visible.

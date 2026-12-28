@@ -21,7 +21,7 @@ public sealed partial class DiaryStore
         private static readonly string[] Arrays = ["planning8.projects", "planning8.someday", "organise9.inbox",
             "journal8.habits", "journal8.goals", "journal8.milestones", "journal8.reference", Money];
         private static readonly string[] Maps = ["archives", "refillIds", "diaryCovers", "weeks", "portraitWeeks",
-            "plan7.goals", "paper7.notes", "paper8.margins", "paper8.drawings", "paper8.clips", "paper8.covers",
+            "plan7.goals", "paper7.notes", "paper7.ribbons", "tools13.routines", "tools13.pins", "paper8.margins", "paper8.drawings", "paper8.clips", "paper8.covers",
             "journal8.reflections"];
 
         private bool Enabled(string group) => Included(group, options);
@@ -37,7 +37,7 @@ public sealed partial class DiaryStore
         };
 
         private static bool Destructive(string group) => group is Entries or Pages or Journals or "archives"
-            or "plan7.goals" or "paper7.notes" or "paper8.margins" or "paper8.drawings" or "journal8.reflections"
+            or "plan7.goals" or "paper7.ribbons" or "tools13.routines" or "paper7.notes" or "paper8.margins" or "paper8.drawings" or "journal8.reflections"
             || Arrays.Contains(group);
 
         private JsonNode? Get(string path)

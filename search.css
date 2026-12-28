@@ -10,6 +10,11 @@
   pointer-events: none;
 }
 #sheet.panel .qf-bar input { padding-left: 40px; min-height: 47px; }
+#qf-meaning { display:flex;align-items:center;gap:7px;justify-content:space-between;font-size:14px;color:var(--q-muted);overflow-wrap:anywhere }
+#qf-meaning:empty { display:none }
+#qf-meaning summary { cursor:pointer;color:var(--q-ink);padding:4px 0 }
+#qf-meaning details button { display:block;text-align:left;padding:10px 0 }
+#qf-meaning > button { flex:none;font-size:13px;max-width:40% }
 .qf-filters {
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));

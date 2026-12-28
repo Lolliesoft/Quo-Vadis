@@ -1,0 +1,125 @@
+/* The gallery reuses the real per-year leather, stitching, foil, photograph
+   and owner mark. The shelf stays outside the live diary and its print view. */
+#sheet.panel .c13 {display:flex;flex-direction:column;gap:12px;min-width:0}
+#sheet.panel .c13>* {flex-shrink:0;min-width:0}
+#sheet.panel .c13 .q-group {margin:0}
+#sheet.panel .c13 h3 {margin:7px 0 0;color:var(--q-ink)}
+#sheet.panel .c13 p {margin:0;color:var(--q-muted);font-size:14px;line-height:1.4}
+.c13-intro,.c13-neighbours {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.c13-intro span {font:400 24px/1.25 Georgia,serif;color:var(--q-text)}
+.c13-intro b {color:var(--q-muted);font:700 13px/1.4 Lato,sans-serif}
+#sheet.panel .c13-neighbours button {min-height:34px;color:var(--q-ink);padding:4px 6px;font-weight:600}
+.c13-shelf {
+  --rack:linear-gradient(180deg,#5128156b 0,transparent 21%,#28160966 94%,#cc9866 94.5%,#9a6237 96%,#724625 98.5%,#412213 100%);
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(128px,47%),1fr));grid-auto-rows:248px;
+  padding-inline:6px;gap:0 4px;border-radius:14px;overflow:hidden;
+  background:
+    var(--rack) center top / 100% 248px repeat-y,
+    linear-gradient(90deg,#28150880,transparent 9%,transparent 91%,#28150880),
+    repeating-linear-gradient(94deg,#7b462440,#e5b38515 1px,#49291c28 3px,transparent 6px),
+    repeating-linear-gradient(90deg,#815239,#855a3d 44px,#7f5033 66px,#6a3f2b 68px,#926146 69px);
+  box-shadow:inset 0 4px 12px #26160e8f,inset 0 0 0 1px #250f0752;
+}
+#sheet.panel .c13-shelf .l7-volume {
+  display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:end;
+  color:#fff7e6;text-shadow:0 1px 2px #412617;min-height:0;padding:8px 0 23px;
+}
+#sheet.panel .c13-shelf .l7-volume:only-child {grid-column:1/-1}
+#sheet.panel .c13-shelf .l7-volume b {font:700 14px/1.25 Lato,sans-serif}
+#sheet.panel .c13-shelf .l7-volume>small {font-size:12px;color:#f7e4cc}
+#sheet.panel .c13-shelf .q-book {
+  width:min(108px,30vw);margin:0 auto 14px;line-height:1;
+  transform:perspective(500px) rotateY(-8deg);transition:transform .15s ease;
+}
+#sheet.panel .c13-shelf .q-book :is(small,em) {font-size:10cqw}
+#sheet.panel .c13-shelf .q-book strong {font-size:24cqw}
+#sheet.panel .c13-shelf .l7-volume:is(:focus-visible,:hover) .q-book {transform:translateY(-3px)}
+#sheet.panel .c13-shelf .c13-binding {display:block;max-width:100%}
+.c13-feature {
+  display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;
+  border-radius:15px;padding:15px 10px 13px;
+  background:linear-gradient(145deg,#eddfcc,#faf4ea 51%,#f2e7d8 51%);color:#392c22;
+}
+.c13-feature>div :is(b,small) {display:block}
+.c13-feature>div b {font:400 20px/1.3 Georgia,serif}
+.c13-feature>div small {color:#6c4c3e;font-size:13px}
+#sheet.panel .c13-feature .q-book {width:clamp(112px,26vw,156px)}
+.c13-stats {display:grid;grid-template-columns:repeat(3,1fr);font-size:13px;color:var(--q-muted);text-align:center}
+.c13-stats div+div {border-left:1px solid var(--q-line)}
+.c13-stats strong {display:block;font:700 19px/1.4 Montserrat,sans-serif;color:var(--q-ink)}
+.c13-album {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100px,29%),1fr));gap:8px}
+.c13-album img {display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}
+.c13-photo {margin:0;text-align:center;overflow-wrap:anywhere}
+.c13-photo img {width:100%;max-height:60vh;object-fit:contain;border-radius:12px}
+.c13-photo figcaption {font:italic 17px/1.5 Georgia,serif}
+
+.c13-ribbon {
+  flex:none;display:block;width:17px;height:30px;
+  background:linear-gradient(90deg,#0003 0,transparent 16%,#fff2 38%,#0001 86%,#0003),var(--thread);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%);
+}
+.c13-sample {display:flex;align-items:center;justify-content:center;gap:16px;padding:16px;overflow-wrap:anywhere;
+  color:#382b43;border-radius:14px;background:linear-gradient(120deg,#f9efe1,#fcf8ee);font:400 23px/1.2 Georgia,serif}
+.c13-sample .c13-ribbon {height:52px;width:28px}
+.c13-mark {display:flex;align-items:stretch}
+.c13-mark+.c13-mark {border-top:1px solid var(--q-line)}
+#sheet.panel .c13-mark button:first-child {flex:1;min-width:0;justify-content:start;text-align:left;gap:12px;padding:10px 14px;font-size:16px;overflow-wrap:anywhere}
+#sheet.panel .c13-mark button:last-child {width:48px;color:var(--q-ink)}
+.c13-mark small {display:block;color:var(--q-muted);font-size:13px;margin-top:3px}
+.c13-presets,.c13-pair,.c13-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#sheet.panel .c13-presets button {text-align:left;justify-content:start;gap:8px;
+  border:1px solid var(--q-line);background:var(--q-card);border-radius:10px;padding:7px;font-size:14px}
+.c13-presets .c13-ribbon {height:22px;width:12px}
+#paper .c13-threads {
+  display:flex;gap:4px;align-items:end;position:absolute;bottom:0;left:7%;
+  padding:6px 7px 0;color:var(--q-ink);font-weight:700;
+}
+#paper .c13-threads .c13-ribbon {transform:rotate(180deg);height:20px;width:13px}
+.c13-field {min-width:0;display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600}
+#sheet.panel .c13-field :is(input,textarea,select) {
+  appearance:auto;background:var(--q-card);color:var(--q-text);width:100%;min-width:0;max-width:100%;
+  font:400 15px/1.25 Lato,sans-serif;padding:9px;border:1px solid var(--q-line);border-radius:9px;min-height:42px;
+}
+#sheet.panel .c13-field input[type=color] {padding:4px}
+#sheet.panel .c13-field input[type=date] {font-family:Diary,sans-serif}
+#sheet.panel .c13 .q-secondary {font-weight:600;color:var(--q-ink);border:1px solid var(--q-line);border-radius:12px}
+
+/* Sticky notes are ordinary paper controls. Coordinates are relative to
+   the usable writing area so moving a note survives rotation and resizing. */
+.c13-slip {
+  margin-bottom:0;padding:10px 14px 16px;
+  background:linear-gradient(#78531c15 32px,transparent 33px),var(--slip);
+}
+.c13-slip small {display:block;color:#584121;font:700 12px Lato,sans-serif}
+#sheet.panel .c13-slip #l7-body {margin:9px 0 0;min-height:0;font-size:17px;padding:5px 0;line-height:1.3;border-radius:0}
+#sheet.panel .c13-slip #l7-body::placeholder {color:#6f604e}
+.c13-pad {position:relative;border-top:1px dashed #30282938}
+.c13-pad canvas {display:block;width:100%;height:auto;touch-action:none;cursor:crosshair;color:#19305a}
+.c13-pad span {position:absolute;inset:44% 0 auto;text-align:center;pointer-events:none;font:italic 16px Georgia,serif;color:#6b5b46}
+.c13-pens {display:grid;align-items:end;grid-template-columns:1.2fr 1fr 40px 40px;gap:5px}
+#sheet.panel .c13-pens button {color:var(--q-ink);background:var(--q-wash);border-radius:10px;font:22px Georgia,serif;height:42px}
+#sheet.panel .c13-pens button:disabled {opacity:.45}
+#sheet.panel .c13-pens select {font-family:Diary,sans-serif;padding:6px}
+.c13-convert,.c13-confirm {display:grid;gap:12px;border-radius:12px;padding:12px;background:var(--q-wash)}
+#paper .c13-post {
+  position:absolute;isolation:isolate;display:flex;flex-direction:column;align-items:stretch;justify-content:start;
+  width:clamp(88px,24vw,145px);padding:4px 7px 10px;color:#19305a;text-align:left;gap:3px;
+  cursor:grab;touch-action:none;user-select:none;border-radius:2px;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%);
+  background:linear-gradient(#64412118 20px,transparent 21px),var(--slip);
+}
+#paper .c13-post:after {content:"";position:absolute;right:0;bottom:0;width:12px;height:12px;background:#34210635}
+#paper .c13-post>span {font:700 11px/14px Lato,sans-serif;color:#544127;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#paper .c13-post strong {
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;
+  overflow-wrap:anywhere;font:400 14px/1.17 var(--q-font, sans-serif);margin-top:3px;
+}
+#paper .c13-post canvas {width:100%;height:auto;color:#19305a;pointer-events:none}
+#paper .c13-post.c13-folded {width:max-content;max-width:110px;min-width:48px;min-height:30px}
+#paper .c13-post.c13-moving {cursor:grabbing;z-index:2;transform:rotate(-2deg)}
+#paper[inert] :is(.c13-post,.c13-threads){visibility:hidden}
+@media(max-width:360px){
+  .c13-fields {grid-template-columns:minmax(0,1fr)}
+  .c13-pens {grid-template-columns:1fr 1fr 36px 36px}
+  #sheet.panel .c13-pens select {padding:4px}
+}

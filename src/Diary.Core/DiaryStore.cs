@@ -238,6 +238,7 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
         if (request.Op is "copyDates" or "calendarChanges" or "freeBooking") return PlanBatch(command,request);
         if (request.Op is "organise8" or "tomorrow8") return Organise8(command,request);
         if (request.Op == "applyTasks") return ApplyTasks(command, request);
+        if (request.Op == "weekPlan13") return Weekly13(command, request);
         if (request.Op is "routine" or "review") return Batch(command, request);
         if (request.Op == "carryBatch" && request.Selection != null)
             return Batch(command, request with { Op = "review" });
@@ -327,8 +328,8 @@ internal sealed record Request(string? Op, string? Key = null, string? Id = null
     bool? Pinned = null, int? Ink = null, int? Highlight = null, int? Duration = null,
     string? EventKind = null, int? Span = null, int? AlertDays = null, string? Start = null,
     Selection[]? Selection = null, bool CreateOnly = false, EntryDetail? Detail = null, bool AllowOverlap = false,
-    int? Year = null, int? Cover = null, string[]? Tasks = null, int PrepMinutes = 0, int TravelMinutes = 0);
-internal sealed record Selection(string Key, string? Id = null, string? SeriesId = null, string? Action = null);
+    int? Year = null, int? Cover = null, string[]? Tasks = null, int PrepMinutes = 0, int TravelMinutes = 0, bool Confirmed = false);
+internal sealed record Selection(string Key, string? Id = null, string? SeriesId = null, string? Action = null, string? Expected = null);
 internal sealed record ImportItem(string Key, string Text, string? CalendarUid = null, bool Priority = false,
     string? Repeat = null, string? Uid = null, string? CalendarId = null, string? Action = null,
     string? ExistingId = null, string? PreviousUid = null, int? Duration = null, string? Location = null);

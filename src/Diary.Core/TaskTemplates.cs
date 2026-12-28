@@ -26,6 +26,28 @@ public sealed partial class DiaryStore
                 throw new InputError("Choose an end date on or after the first task.");
         }
         int step = repeat == "Weekly" ? 7 : 1;
+        // Flexible schedules are ordinary bounded series with exceptions.
+        // The same selected dates drive preview, duplicate checks and commit.
+        // No new repeat values or backup fields are needed on older devices.
+        HashSet<DateOnly>? selected = null;
+        if (request.Selection != null)
+        {
+            if (request.Selection.Length == 0 || request.Tasks.Length != 1 ||
+                key[10..] is not ("/priority" or "/note2") || repeat == null || request.Detail?.Until == null)
+                throw new InputError("Choose a bounded routine for Focus or To do.");
+            selected = [];
+            foreach (var choice in request.Selection)
+            {
+                if (choice?.Action != "schedule13" || choice.Key is not { Length: >= 11 } ||
+                    choice.Key[10..] != key[10..])
+                    throw new InputError("Check the destination of each routine date.");
+                var (_, day) = ParseKey(choice.Key);
+                if (day < start || day > end || (day.DayNumber - start.DayNumber) % step != 0 || !selected.Add(day))
+                    throw new InputError("Choose distinct dates within the routine.");
+            }
+            if (!selected.Contains(start) || !selected.Contains(end))
+                throw new InputError("The first and last routine dates must be selected.");
+        }
         DateOnly OnOrAfter(DateOnly day) => day <= start ? start :
             day.AddDays((step - (day.DayNumber - start.DayNumber) % step) % step);
 
@@ -36,7 +58,7 @@ public sealed partial class DiaryStore
             for (int y = start.Year; y <= end.Year; y++)
             {
                 var first = OnOrAfter(new DateOnly(y, 1, 1));
-                if (first <= end && Archived(archives, Day(first)))
+                if (first <= end && (selected == null || selected.Any(d => d.Year == y)) && Archived(archives, Day(first)))
                     throw new InputError("This routine includes an archived year. Change the dates or reopen that year first.");
             }
 
@@ -65,6 +87,7 @@ public sealed partial class DiaryStore
                 finish = ParseDay(task.Conflict).AddDays(-1);
             for (var d = OnOrAfter(origin); d <= finish; d = d.AddDays(step))
             {
+                if (selected != null && !selected.Contains(d)) continue;
                 if (d != origin && !Occurs(row, d, suffix)) continue;
                 tasks[body] = task with { Conflict = Day(d) };
                 break;
@@ -82,9 +105,20 @@ public sealed partial class DiaryStore
             throw new InputError("A task is already scheduled. Go back and preview these dates again.");
         string key = request.Key!;
         var detail = request.Detail?.Until is string until ? new EntryDetail(Until: until) : null;
+        string[]? skip = null;
+        if (request.Selection != null)
+        {
+            var dates = request.Selection.Select(x => x.Key[..10]).ToHashSet();
+            var end = ParseDay(detail!.Until!);
+            var step = request.Repeat == "Weekly" ? 7 : 1;
+            var exceptions = new List<string>();
+            for (var day = ParseDay(key[..10]); day < end; day = day.AddDays(step))
+                if (!dates.Contains(Day(day))) exceptions.Add(Day(day));
+            if (exceptions.Count != 0) skip = exceptions.ToArray();
+        }
         foreach (var task in tasks)
             WriteEntry(command, new Entry("", key, task.Text, key.EndsWith("/priority", StringComparison.Ordinal),
-                false, false, Now(command), Rule(request.Repeat), Detail: detail));
+                false, false, Now(command), Rule(request.Repeat), Skip: skip, Detail: detail));
         return tasks.Count;
     }
 }
