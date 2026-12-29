@@ -171,21 +171,8 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
                 """;
             command.ExecuteNonQuery();
             VerifyUpgrade(original, Capture(command, 6));
-            // Fold the two retired weekly destinations into Notes. Only the slot
-            // changes. Verify every field, even when a week already has Notes.
-            if (original.Entries.Any(e => e.Key.EndsWith("/note0", StringComparison.Ordinal)
-                                        || e.Key.EndsWith("/note1", StringComparison.Ordinal)))
-            {
-                command.CommandText = """
-                    UPDATE entries SET slot = substr(slot,1,10) || '/note3'
-                    WHERE slot GLOB '*/note[01]';
-                    """;
-                command.ExecuteNonQuery();
-                var projected = original.Entries.Select(e =>
-                    e.Key.EndsWith("/note0", StringComparison.Ordinal) || e.Key.EndsWith("/note1", StringComparison.Ordinal)
-                        ? e with { Key = e.Key[..10] + "/note3" } : e).ToList();
-                VerifyUpgrade(original with { Entries = projected }, Capture(command, 6));
-            }
+            // Keep each weekly slot as stored. Older releases may already have
+            // filed some items under Notes, where they must remain.
         }
         if (version < 7) UpgradeWriting(command, version >= 3 || before != null);
         command.Parameters.AddWithValue("$now", (clock ?? TimeProvider.System).GetUtcNow().ToUnixTimeMilliseconds());
@@ -311,7 +298,7 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
             if (day.DayOfWeek == DayOfWeek.Monday && slot is "note0" or "note1" or "note2" or "note3")
                 return (Slot.Note, day);
             if (TimeOnly.TryParseExact(slot, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var clock)
-                && clock.Hour >= 5 && clock.Minute % 15 == 0)
+                && clock.Hour >= 5)
                 return (Slot.Appointment, day);
         }
         throw new InputError("Choose a valid diary entry.");

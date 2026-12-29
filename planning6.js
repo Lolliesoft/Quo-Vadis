@@ -1,10 +1,84 @@
-// Quarter-hour appointments share the paper grid, list editor and undo journal.
+// Quarter-hour shortcuts and exact appointments share the paper grid and undo journal.
 globalThis.Planning6 = (() => {
   const dayMs=86400000;
   const date=id=>new Date(id+"T00:00:00Z");
   const clock=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
   const mins=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
   const times=Array.from({length:76},(_,i)=>clock(300+i*15));
+  const validTime=t=>/^(?:0[5-9]|1\d|2[0-3]):[0-5]\d$/.test(t);
+  const defaultLength=t=>validTime(t)?Math.min(30,1440-mins(t)):30;
+  // The quarter-hour options are suggestions only. Read actual times through
+  // the diary index, including recurring occurrences and private placeholders.
+  const appointments=(id,rows)=>rows.timed?rows.timed(id):times.flatMap(t=>rows(id+"/"+t));
+  const pad=n=>String(n).padStart(2,"0");
+  const meridian=m=>(Math.floor(m/60)%12||12)+":"+pad(m%60)+(m%1440<720?" AM":" PM");
+  function chooseValue(select,value,label=value){
+    if(value&&!Array.from(select.options).some(o=>o.value===String(value)))select.add(new Option(label,value));
+    select.value=value;
+  }
+  // A compact 24-hour dropdown keeps the existing shortcuts and serves as
+  // the single value used for drafts, alarms and appointment commands.
+  function clockPanel(id){
+    return `<div class="pm-clock" role="group" aria-label="Custom start time">
+      <div class="pm-clock-head"><strong>Custom time</strong><select id="${id}" aria-label="Start time in 24 hours"></select></div>
+      <div class="pm-clock-fields">
+        <label><input type="text" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Start hour">Hour</label>
+        <b aria-hidden="true">:</b>
+        <label><input type="text" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Start minute">Minute</label>
+        <div class="pm-period">${["AM","PM"].map(p=>`<button type="button" data-period="${p}">${p}</button>`).join("")}</div>
+      </div>
+      <div class="pm-shortcuts">${["00","10","15","30","45"].map(t=>`<button type="button" data-minute="${t}">:${t}</button>`).join("")}</div>
+      <small class="pm-clock-error" role="status"></small>
+    </div>`;
+  }
+  function bindClock(select,initial){
+    const box=select.closest(".pm-clock"),[hour,minute]=box.querySelectorAll("input");
+    const buttons=box.querySelectorAll("button"),error=box.querySelector(".pm-clock-error");
+    let period="AM",typing=false;
+    select.replaceChildren(...times.map(t=>new Option(t,t)));
+    function mark(){
+      for(const b of buttons)b.setAttribute("aria-pressed",String(b.dataset.period===period||
+        (minute.value!==""&&b.dataset.minute===pad(minute.value))));
+      error.textContent=select.value?"":"Enter a time from 5:00 AM through 11:59 PM.";
+    }
+    function read(){
+      if(typing)return;
+      const value=select.value;
+      hour.value=value?pad(+value.slice(0,2)%12||12):"";
+      minute.value=value.slice(3);
+      period=value>="12:00"?"PM":"AM";
+      mark();
+    }
+    function write(){
+      const h=Number(hour.value),m=Number(minute.value);
+      const value=clock((h%12+(period==="PM"?12:0))*60+m);
+      const valid=/^\d\d?$/.test(hour.value)&&h>=1&&h<=12&&/^\d\d?$/.test(minute.value)&&m<60&&validTime(value);
+      chooseValue(select,valid?value:"");
+      mark();
+      typing=true;
+      try{select.dispatchEvent(new Event("change",{bubbles:true}));}finally{typing=false;}
+    }
+    for(const input of [hour,minute]){
+      input.onfocus=()=>input.select();
+      input.onblur=()=>{if(/^\d$/.test(input.value))input.value=pad(input.value);};
+      input.oninput=write;
+    }
+    for(const b of buttons)b.onclick=()=>{
+      if(b.dataset.period)period=b.dataset.period;
+      else minute.value=b.dataset.minute;
+      write();
+    };
+    select.oninput=select.onchange=read;
+    select.setClock=value=>{chooseValue(select,validTime(value)?value:"");read();};
+    select.setClock(initial);
+  }
+  function endOptions(start,length){
+    const end=start+length;
+    const choices=new Set(times.map(mins).filter(m=>m>start));
+    for(let m=start+15;m<1440;m+=15)choices.add(m);
+    choices.add(1440);choices.add(end);
+    return [...choices].sort((a,b)=>a-b).map(m=>`<option value="${clock(m)}"${m===end?" selected":""}>${meridian(m)}</option>`).join("");
+  }
   const ordinals=["First","Second","Third","Fourth","Last"];
   function shortTitle(text){
     let title="";
@@ -62,16 +136,24 @@ globalThis.Planning6 = (() => {
     const panel=(title,body)=>openSheet(title,'<div class="q-inner q5 q6-panel">'+body+'</div>',ui.menu,"panel");
     function timing(){
       const start=$("#appointment-time"), duration=$("#q5-duration"), end=$("#q6-end");
+      let preferred=Number(duration.value);
       const update=()=>{
+        if(!validTime(start.value)){end.replaceChildren();return;}
         const m=mins(start.value);
         const remaining=1440-m;
+        const length=Math.min(preferred,remaining);
+        chooseValue(duration,length,length+" min");
         for(const option of duration.options) option.disabled=+option.value>remaining;
-        if(+duration.value>remaining) duration.value=String(remaining);
-        end.innerHTML=options([...times.filter(t=>mins(t)>m),"24:00"],clock(m+Number(duration.value)));
+        end.innerHTML=endOptions(m,length);
       };
       update();
-      start.onchange=duration.onchange=update;
-      end.onchange=()=>duration.value=String(mins(end.value)-mins(start.value));
+      const read=start.onchange;
+      start.onchange=()=>{read();update();};
+      duration.onchange=()=>{preferred=Number(duration.value);update();};
+      end.onchange=()=>{
+        preferred=mins(end.value)-mins(start.value);
+        chooseValue(duration,preferred,preferred+" min");
+      };
     }
     function repeats(k,row,select){
       if(!select || row?.seriesId) return;
@@ -122,10 +204,9 @@ globalThis.Planning6 = (() => {
           <ol>${history.map(x=>`<li>${esc(stamp(x))} · Week ${D.week(date(x))}</li>`).join("")}</ol></details>`:"")+
         (row && !timed?`<details><summary>${canConvert?"Convert or duplicate":"Duplicate"}</summary><div class="q6-options">
           ${canConvert?`<label>Move to<select id="q6-kind"><option value="time">Appointment</option>
-            ${slot!=="note2"?'<option value="note2">To do</option>':""}
-            ${slot!=="note3"?'<option value="note3">Notes</option>':""}
+            ${DiaryDecor.sectionChoices().filter(([k])=>k!==slot).map(([k,title])=>'<option value="'+k+'">'+title+'</option>').join("")}
             ${weekly?'<option value="priority">Focus</option>':""}</select></label>
-            <label>Date${dateInput("q6-date",start)}</label><label id="q6-when">Time<select id="q6-time">${options(times,"09:00")}</select></label>
+            <label>Date${dateInput("q6-date",start)}</label><label id="q6-when">Time<input type="time" id="q6-time" value="09:00" min="05:00" max="23:59"></label>
             <button type="button" id="q6-convert">Move item</button>`:""}
           <button type="button" id="q6-duplicate">Duplicate this item</button></div></details>`:"");
       box.append(el);
@@ -160,11 +241,10 @@ globalThis.Planning6 = (() => {
       const [id,t]=cmd.dest.split("/");
       const from=mins(t),to=from+(cmd.duration||row?.duration||30);
       if(cmd.dest===cmd.key && row && (row.duration||30)===(cmd.duration||30)) return false;
-      for(const other of times){
-        const forKey=id+"/"+other;
+      for(const entry of appointments(id,rows)){
+        const forKey=entry.key,other=term(entry);
         if(forKey===cmd.key && cmd.op!=="copy" && row) continue;
-        const entry=rows(forKey)[0];
-        if(entry && from<mins(other)+(entry.duration||30) && mins(other)<to) return entry;
+        if(from<mins(other)+(entry.duration||30) && mins(other)<to) return entry;
       }
       return false;
     }
@@ -209,6 +289,7 @@ globalThis.Planning6 = (() => {
       if(trigger?.id==="q6-convert"){
         const id=$("#q6-date").value,k=$("#q6-kind").value;
         if(!id) return showError("Choose the new date.");
+        if(k==="time"&&!validTime($("#q6-time").value))return showError("Choose a start time from 5 am to midnight.");
         cmd.op="convert";
         cmd.dest=(k.startsWith("note")?key(D.monday(date(id))):id)+"/"+(k==="time"?$("#q6-time").value:k);
         if(k==="time" && cmd.text.length>80){
@@ -356,5 +437,5 @@ globalThis.Planning6 = (() => {
     }
     return {list,fields,values,handle,notification,daySummary,check,upcoming};
   }
-  return Object.assign(create,{times:()=>times,ordinals,ordered,occurs,palette,clock,shortTitle});
+  return Object.assign(create,{times:()=>times,validTime,defaultLength,appointments,clockPanel,bindClock,chooseValue,endOptions,ordinals,ordered,occurs,palette,clock,shortTitle});
 })();

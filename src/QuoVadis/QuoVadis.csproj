@@ -9,8 +9,8 @@
     <Nullable>enable</Nullable>
     <ApplicationTitle>PlanMyWeek</ApplicationTitle>
     <ApplicationId>com.lolliesoft.quovadis</ApplicationId>
-    <ApplicationDisplayVersion>0.13.5</ApplicationDisplayVersion>
-    <ApplicationVersion>22</ApplicationVersion>
+    <ApplicationDisplayVersion>0.13.6</ApplicationDisplayVersion>
+    <ApplicationVersion>23</ApplicationVersion>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
   </PropertyGroup>

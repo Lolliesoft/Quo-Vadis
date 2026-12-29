@@ -25,8 +25,8 @@ async function test(browser) {
  await target("menu").waitFor();
  await shot("main");
  await tap("menu");await $('#sheet [data-action="sections"]').tap();
- assert.equal(await page.locator("[data-section]").count(),2);
- assert.equal(await page.locator("[data-section='0'],[data-section='1']").count(),0);
+ assert.deepEqual(await page.locator("[data-section]").evaluateAll(els=>els.map(el=>+el.dataset.section)),[2,3,0,1]);
+ assert.equal(await page.locator("[data-section]:checked").count(),4);
  await back();await tap("about");
  await page.waitForFunction(()=>document.querySelector(".s6-foil")?.naturalWidth>0);
  await shot("about");
@@ -76,6 +76,6 @@ async function test(browser) {
  await page.setViewportSize({width:320,height:640});await page.emulateMedia({colorScheme:"dark"});await shot("small");
  assert.ok(await $("#sheet").evaluate(e=>e.scrollWidth<=e.clientWidth+1));
  assert.deepEqual(errors,[]);
- console.log("Notebook, pen strokes, templates, journal, draft recovery, two list layout and cover passed.");
+ console.log("Notebook, pen strokes, templates, journal, draft recovery, four list settings and cover passed.");
 }
 (async()=>{const browser=await chromium.launch({channel:"chrome",headless:true});try{await test(browser);}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

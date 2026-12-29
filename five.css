@@ -48,12 +48,11 @@
 .q5-dom span {min-width:0;flex:1;overflow-wrap:anywhere;font:calc(20px * var(--q-letter)) var(--q-font);color:var(--qw-ink);background:var(--qw-marker)}
 .q5-dominant small {text-align:right;color:var(--qt-hol)}
 .q5-hours {position:relative;height:clamp(205px,48dvh,570px);overflow-y:auto;overscroll-behavior:contain;background:var(--q-card);border-top:1px solid var(--q-line);border-bottom:1px solid var(--q-line)}
-.q5-slot {display:flex;align-items:center;width:100%;gap:5px;height:46px;color:var(--q-muted);padding:0 3px}
+.q5-slot {display:flex;align-items:center;width:100%;gap:5px;min-height:46px;color:var(--q-muted);padding:2px 3px}
 .q5-slot time {font-size:14px;min-width:43px;text-align:right;padding-right:3px}
 .q5-slot i {flex:1;border-bottom:1px dotted var(--q-line)}
-.q5-slot:nth-child(odd) i {border-bottom-style:solid}
-.q5-planned {text-align:left;display:flex;align-items:center;gap:4px;min-width:0;flex:1;border-radius:8px 0 0 8px;border-left:4px solid var(--qw-ink);height:42px;background:var(--q-wash);padding:0 7px}
-.q5-planned span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--qw-ink);background:var(--qw-marker);font:calc(18px * var(--q-letter)) var(--q-font)}
+.q5-planned {text-align:left;display:flex;align-items:center;gap:4px;min-width:0;flex:1;border-radius:8px 0 0 8px;border-left:4px solid var(--qw-ink);min-height:42px;background:var(--q-wash);padding:4px 7px}
+.q5-planned span {min-width:0;white-space:normal;overflow-wrap:anywhere;color:var(--qw-ink);background:var(--qw-marker);font:calc(18px * var(--q-letter)) var(--q-font)}
 .q5-planned small {margin-left:auto;white-space:nowrap;font-size:12px}
 [data-strike=true] .q5 .completed span {text-decoration:line-through}
 .q5-grip {font-size:24px;color:var(--q-ink);min-width:42px;height:42px;background:var(--q-wash);border-radius:0 8px 8px 0;touch-action:none;user-select:none}

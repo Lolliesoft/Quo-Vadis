@@ -66,7 +66,7 @@ globalThis.DiaryRefill = (() => {
       const rows = candidates.filter(row=>!review || selected.has(row.id));
       const markup=rows.map(row=>{
         const [day,slot]=row.key.split("/");
-        const type=slot==="priority"?"Focus":slot==="note2"?"To do":"Notes";
+        const type=slot==="priority"?"Focus":Paper.categories[+slot[4]];
         return '<label class="q-row"><span>'+esc(row.text)+'<small class="q-caption">'+esc(day)+' · '+type+'</small></span>'+
           (review ? "" : '<input type="checkbox" data-refill="'+esc(row.id)+'" '+(selected.has(row.id)?"checked":"")+'>')+'</label>';
       }).join("");

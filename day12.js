@@ -13,7 +13,7 @@ globalThis.Day12=(()=>{
   const active=(h,id)=>h.starts<=id&&(!h.through||h.through>=id)&&h.days.includes(date(id).getUTCDay()||7);
   function parse(text,base=today()){
     const line=text.trim().replace(/[.!]$/,"");
-    const found=line.match(/^(.+?)\s+(today|tomorrow|(?:next\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|\d{4}-\d{2}-\d{2})\s+(?:at\s+)?(\d{1,2})(?::(00|15|30|45))?\s*(am|pm)?(?:\s+for\s+(one|two|three|a|\d+)\s*(hours?|hrs?|minutes?|mins?))?(?:,?\s+remind me (the day|\d+\s+(?:minutes?|hours?|days?)) before)?$/i);
+    const found=line.match(/^(.+?)\s+(today|tomorrow|(?:next\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|\d{4}-\d{2}-\d{2})\s+(?:at\s+)?(\d{1,2})(?::([0-5]\d))?\s*(am|pm)?(?:\s+for\s+(one|two|three|a|\d+)\s*(hours?|hrs?|minutes?|mins?))?(?:,?\s+remind me (the day|\d+\s+(?:minutes?|hours?|days?)) before)?$/i);
     if(!found)return null;
     const [,label,day,h,m,period,length,unit,alarm]=found;
     if(!label.trim()||label.trim().length>80)return null;
@@ -33,7 +33,7 @@ globalThis.Day12=(()=>{
     const amount=length?({one:1,two:2,three:3,a:1}[length.toLowerCase()]??Number(length)):30;
     const duration=amount*(unit&&/^h/i.test(unit)?60:1);
     const lead=!alarm?null:/^the/i.test(alarm)?1440:parseInt(alarm)*(/day/i.test(alarm)?1440:/hour/i.test(alarm)?60:1);
-    if(start<300||start+duration>1440||duration<15||duration%15||lead>10080||key(d)<"2026-12-21"||key(d)>"2100-01-03")return null;
+    if(start<300||start+duration>1440||duration<1||lead>10080||key(d)<"2026-12-21"||key(d)>"2100-01-03")return null;
     return {op:"save",key:key(d)+"/"+clock(start),text:label.trim(),duration,createOnly:true,
       ...(lead==null?{}:{priority:true,detail:{alerts:[lead]}})};
   }

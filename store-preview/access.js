@@ -4,7 +4,7 @@
 (function (root) {
   const first = Date.UTC(2027, 0, 1), ms = 86400000;
   const graceDays=7;
-  const sections = ["appointment", "dominant", "focus", "todo", "notes", "year", "journal", "scratchpad", "notebook","money"];
+  const sections = ["appointment", "dominant", "focus", "todo", "notes", "phone", "email", "year", "journal", "scratchpad", "notebook","money"];
   const plans = Object.freeze({
     annual:Object.freeze({name:"PlanMyWeek",price:"$7.99"}),
     plus:Object.freeze({name:"PlanMyWeek Plus",price:"$10.99"})
@@ -57,7 +57,7 @@
     if (action === "windows") return access === "trial" || access === "subscriber";
     if (action !== "edit" || !sections.includes(section)) return false;
     return access === "trial" || access === "subscriber" || (access === "limited" &&
-        !["dominant","focus","todo","notes","year"].includes(section));
+        !["dominant","focus","todo","notes","phone","email","year"].includes(section));
   }
   // Simulated time advances only. The preview can create a fresh scenario to
   // replay an earlier day. Missed launches show the relevant prompt only once.

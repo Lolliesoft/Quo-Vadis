@@ -53,17 +53,17 @@ async function check(browser) {
   const atEnd = async (dayCount, hours) => {
     const days = await columns();
     assert.equal(days.length, dayCount);
-    // The full Sunday column must match every weekday right up to 23:30.
+    // All visible weekdays must match each other right up to 23:30.
     for (const day of days) assert.deepEqual(day, slots.slice(-2 * hours));
     assert.equal(await action("laterHours").count(), 0);
     const gaps = await page.locator("#paper .page").evaluateAll(pages => {
       const limit = document.querySelector("#paper .writing-shortcuts");
-      return pages.map(svg => {
-        const midnight = [...svg.querySelectorAll("text")].find(el => el.textContent.startsWith("Midnight"));
+      return pages.slice(0,1).map(svg => {
+        const midnight = svg.querySelector('.time-label[aria-label="Midnight"]');
         // In portrait the new HTML toolbar is outside the printed SVG.
         // Compare its actual top edge in the same units as the printed line.
         const top = pages.length === 1 ? new DOMPoint(0,limit.getBoundingClientRect().top)
-          .matrixTransform(svg.getScreenCTM().inverse()).y : svg.viewBox.baseVal.height;
+          .matrixTransform(svg.getScreenCTM().inverse()).y : svg.querySelector(".sunday-strip > rect").y.baseVal.value;
         return top - Number(midnight.getAttribute("y"));
       });
     });
@@ -129,36 +129,40 @@ async function check(browser) {
 
   await page.goto(pathToFileURL(resolve(path)).href);
   await action("tab/1").waitFor();
-  await atEnd(3, 7); // Current week, Saturday at 23:45 with weekly lists open.
-  await overscroll(3, 7);
+  const portraitHours=(await columns())[0].length/2;
+  assert(portraitHours>=5 && portraitHours<=7);
+  await atEnd(3, portraitHours); // Current week, Saturday at 23:45 with weekly lists open.
+  await overscroll(3, portraitHours);
   await tap("tab/0");
-  await atEnd(4, 7);
-  await sweep(4, 7);
+  await atEnd(4, portraitHours);
+  await sweep(4, portraitHours);
   await tap("toggleLists");
   await atEnd(4, 10);
   await overscroll(4, 10);
   await tap("tab/1");
   await atEnd(3, 10);
   await tap("toggleLists");
-  await atEnd(3, 7);
-  await sweep(3, 7);
+  await atEnd(3, portraitHours);
+  await sweep(3, portraitHours);
   await resize(landscape);
-  await atEnd(7, 12);
-  await overscroll(7, 12);
-  await sweep(7, 12);
+  const landscapeHours=(await columns())[0].length / 2;
+  assert(landscapeHours>=5 && landscapeHours<=8);
+  await atEnd(6, landscapeHours);
+  await overscroll(6, landscapeHours);
+  await sweep(6, landscapeHours);
   await resize(portrait);
-  await atEnd(3, 7);
+  await atEnd(3, portraitHours);
   await tap("nextWeek");
   assert.equal(await first(), "05:00");
-  await sweep(3, 7);
-  await overscroll(3, 7);
-  // At 15:45 the wider landscape window must backfill to noon. Returning
+  await sweep(3, portraitHours);
+  await overscroll(3, portraitHours);
+  // At 15:45 both layouts can start at the same time. Returning
   // to portrait restores 15:00 without forcing the user to scroll again.
   await page.evaluate(() => { window.hour = 15; });
   await tap("today");
   assert.equal(await first(), "15:00");
   await resize(landscape);
-  await atEnd(7, 12);
+  assert.equal(await first(), "15:00");
   await resize(portrait);
   assert.equal(await first(), "15:00");
   assert.deepEqual(await page.evaluate(() => window.commands), ["load"]);

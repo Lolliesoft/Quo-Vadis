@@ -226,10 +226,10 @@ globalThis.Organise9=(()=>{
       const without=()=>inboxItems().filter(x=>x.id!==item.id);
       page("Sort capture",`<form id="o9-file"><label>Entry<textarea rows="3" id="o9-text" maxlength="240" required>${esc(item.text)}</textarea></label>
         <label>File in<select id="o9-kind">
-          ${opt("note2","To do")}${opt("note3","Notes")}${opt("priority","Focus")}${opt("time","Appointment")}${opt("someday","Someday")}
+          ${DiaryDecor.sectionChoices().map(([k,title])=>opt(k,title)).join("")}${opt("priority","Focus")}${opt("time","Appointment")}${opt("someday","Someday")}
         </select></label>
         <label id="o9-target">Date<input type="date" id="o9-date" min="${min}" max="${max}" value="${initialDate()}" required></label>
-        <label id="o9-hour">Start time<select id="o9-time">${Planning6.times().map(t=>opt(t,t)).join("")}</select></label>
+        <label id="o9-hour">Start time<input type="time" id="o9-time" min="05:00" max="23:59"></label>
         <label>Project<select id="o9-project">${opt("","None")}${projectOptions(false)}</select></label>
         <small id="o9-preview" role="status"></small>
         <button class="q-primary">File entry</button>${button("keep","Save changes to inbox")}${button("discard","Discard capture","q-textact")}</form>`,()=>inbox());
@@ -238,7 +238,8 @@ globalThis.Organise9=(()=>{
       const target=()=>kind.value.startsWith("note")?key(D.monday(date(day.value))):day.value;
       function preview(){
         $("#o9-target").hidden=day.disabled=kind.value==="someday";
-        $("#o9-hour").hidden=kind.value!=="time";
+        $("#o9-hour").hidden=at.disabled=kind.value!=="time";
+        at.required=!at.disabled;
         $("#o9-preview").textContent=day.disabled?"Undated idea":!day.value?"Pick a date":
           kind.value.startsWith("note")?"Week of "+label(target()):label(day.value)+(kind.value==="time"?" · "+at.value:"")+" · Up to 80 characters";
       }
@@ -275,7 +276,7 @@ globalThis.Organise9=(()=>{
         const cmd={op:"save",key:k,text,createOnly:true,priority:slot==="priority"};
         if(project)cmd.detail={project};
         if(kind.value==="time"){
-          cmd.duration=slot==="23:45"?15:30;
+          cmd.duration=Planning6.defaultLength(slot);
           cmd.dest=k;
           if(!await ui.planning.check(cmd,null))return;
         }

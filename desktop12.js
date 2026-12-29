@@ -11,20 +11,17 @@ globalThis.Desktop12 = (() => {
     const {state,ui,act,books,overlay,sheet,closeSheet,openSheet} = api;
     const pages = () => (ui.settings.pages||[]).filter(p=>p&&!p.deleted&&!p.private&&!p.locked&&p.kind==="notebook");
     const list = k => ui.rows(k).filter(r=>visible(r)&&!r.done&&!r.carried);
-    const slots = Planning6.times();
-    const appointment = (id,t) => list(id+"/"+t).map(r=>({label:t+"   "+text(r.text),target:"edit/"+id+"/"+t}));
     const focus = id => list(id+"/priority").map(r=>({label:"Focus   "+text(r.text),target:"openNote/"+id+"/priority/"+stamp(r)}));
-    function appointments(id) {
-      return slots.flatMap(t=>appointment(id,t));
+    function appointments(id,from="") {
+      return Planning6.appointments(id,ui.rows).filter(r=>visible(r)&&!r.done&&!r.carried&&r.key.slice(11)>=from)
+        .map(r=>({label:r.key.slice(11)+"   "+text(r.text),target:"edit/"+r.key}));
     }
     function upcoming(today) {
       const now=new Date(), clock=[now.getHours(),now.getMinutes()].map(n=>String(n).padStart(2,"0")).join(":");
       const rows=[];
       for(let i=0;i<7&&rows.length<12;i++) {
         const d=D.add(today,i), id=D.key(d);
-        for(const t of slots)if(i||t>=clock) {
-          for(const row of appointment(id,t)) rows.push({...row,label:title(d)+"   "+row.label});
-        }
+        for(const row of appointments(id,i?"":clock)) rows.push({...row,label:title(d)+"   "+row.label});
       }
       return rows.slice(0,12);
     }

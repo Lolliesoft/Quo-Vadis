@@ -57,9 +57,20 @@ globalThis.Plan8=(()=>{
     const archived=d=>DiaryRefill.isArchived(s,d);
     const grid=Planning6.times();
     const allRows=()=>[...items.values()].flat().filter(readable);
-    const visits=d=>grid.flatMap(t=>rows(d+"/"+t));
+    const visits=d=>Planning6.appointments(d,rows);
     const free=(list,m,n)=>m>=300&&m+n<=1440&&!list.some(r=>m<end(r)&&start(r)<m+n);
-    const blocked=list=>grid.reduce((sum,t)=>sum+(free(list,minutes(t),15)?0:15),0);
+    // Count exact occupied minutes once, even when appointments overlap.
+    function gaps(list){
+      const open=[];
+      let cursor=300;
+      for(const r of list){
+        if(cursor<start(r))open.push([cursor,start(r)]);
+        cursor=Math.max(cursor,end(r));
+      }
+      if(cursor<1440)open.push([cursor,1440]);
+      return open;
+    }
+    const blocked=list=>1140-gaps(list).reduce((sum,[a,b])=>sum+b-a,0);
     const $=q=>sheet.querySelector(q),all=q=>[...sheet.querySelectorAll(q)];
     const group=x=>`<div class="q5-group">${x}</div>`;
     const page=(title,body,back=menu)=>openSheet(esc(title),'<div class="q-inner q5 p8">'+body+'</div>',back,"panel");
@@ -73,7 +84,7 @@ globalThis.Plan8=(()=>{
       ${value&&!projs().some(p=>p.id===value)?`<option selected value="${esc(value)}">Linked project</option>`:""}
       ${projs().filter(p=>!p.archived||p.id===value).map(p=>`<option value="${p.id}" ${p.id===value?"selected":""}>${esc(p.title)}</option>`).join("")}</select></label>`;
     const dot=c=>`<i class="p8-dot" style="background:${colour(c)}"></i>`;
-    const detail=r=>[when(day(r)),appointment(r)?slot(r):r.key.endsWith("/note2")?"To do":r.eventKind||"Focus",
+    const detail=r=>[when(day(r)),appointment(r)?slot(r):slot(r).startsWith("note")?P.categories[+slot(r)[4]]:r.eventKind||"Focus",
       r.detail?.deadline&&"Due "+r.detail.deadline, r.done?"Done":r.carried?"Carried":"",chosenProject(r)?.title].filter(Boolean).join(" · ");
     function edit(r){
       if(!readable(r))return;
@@ -145,12 +156,7 @@ globalThis.Plan8=(()=>{
       $("#p8-block").onclick=()=>block(days[chosen??0],back);
       actions("day",i=>compare(anchor,i));
       if(chosen===null)return;
-      const begin=days[chosen],windows=[];
-      let active;
-      for(let m=300;m<=1440;m+=15){
-        if(m<1440&&free(lists[chosen],m,15)){if(!active)active=m;}
-        else if(active){windows.push(clock(active)+"–"+clock(m));active=null;}
-      }
+      const begin=days[chosen],windows=gaps(lists[chosen]).map(([a,b])=>clock(a)+"–"+clock(b));
       $("#p8-day").innerHTML=heading(when(begin),windows.length?"Free · "+windows.join(", "):"No open times")+
         (archived(begin)?"<p>Archived week</p>":button("reserve","Reserve a time","q-primary"))+
         group(selected.map((r,i)=>card(r,i)+(!archived(begin)&&!r.repeat?
@@ -178,9 +184,12 @@ globalThis.Plan8=(()=>{
         <label>Available starts<select id="p8-time" required></select></label></div>
         <div class="p8-lead" role="status"></div><button class="q-primary">${r?"Confirm move":"Reserve time"}</button></form>`,back);
       const form=$("#p8-book"),where=$("#p8-date"),size=$("#p8-duration"),at=$("#p8-time");
+      if(r)Planning6.chooseValue(size,duration,length(duration));
       function refresh(){
         const old=at.value||(r?slot(r):"09:00"),id=where.value,booked=valid(id)?visits(id):[];
-        const times=valid(id)&&!archived(id)?grid.filter(t=>free(booked,minutes(t),+size.value)):[];
+        const options=new Set([...grid,...gaps(booked).map(([a])=>clock(a)),old]);
+        if(r)options.add(slot(r));
+        const times=valid(id)&&!archived(id)?[...options].sort().filter(t=>free(booked,minutes(t),+size.value)):[];
         at.innerHTML=select(times,times.includes(old)?old:times.find(t=>t>=old)||times[0]);
         form.querySelector("[role=status]").textContent=times.length?
           when(id)+" · "+at.value+" – "+clock(minutes(at.value)+Number(size.value)):"No available slots. Choose another date or duration.";

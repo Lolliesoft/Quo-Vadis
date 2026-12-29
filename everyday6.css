@@ -32,7 +32,7 @@
 #sheet.panel .pm-opening .q-primary{width:min(270px,100%)}
 #sheet .q5-planned .pm-cat{display:flex;flex-direction:column;align-items:flex-start;text-align:left;flex:1;min-width:0;gap:1px}
 #sheet .q5-planned .pm-cat small{font:600 11px/1.2 Arial,sans-serif;color:var(--q-muted);margin:0;letter-spacing:.15px}
-#sheet .q5-planned .pm-cat b{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:inherit}
+#sheet .q5-planned .pm-cat b{display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere;font:inherit}
 #sheet.panel .q5-planned.pm-tagged{border-left:4px solid var(--pm-category);padding:2px 6px;border-radius:5px;background:color-mix(in srgb,var(--pm-category) 10%,var(--q-paper))}
 #sheet .pm-entry-title{overflow-wrap:anywhere;margin:0;font-size:19px;line-height:1.3}
 #sheet .pm-entry-text{color:var(--q-muted);font-size:14px;overflow-wrap:anywhere}

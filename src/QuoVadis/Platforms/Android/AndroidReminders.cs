@@ -60,7 +60,7 @@ internal sealed partial class AndroidReminders(DiaryStore store)
         Notifications.CreateNotificationChannel(new NotificationChannel(Priority, "Focus reminders",
             NotificationImportance.High) { Description = "Appointments, follow-ups, Focus items and events" });
         Notifications.CreateNotificationChannel(new NotificationChannel(Monday, "Monday review",
-            NotificationImportance.Default) { Description = "One review of the week’s To do and Notes lists" });
+            NotificationImportance.Default) { Description = "One review of the week’s To do, Notes, Phone and Email lists" });
         Notifications.CreateNotificationChannel(new NotificationChannel(Review, "Weekly review",
             NotificationImportance.Default) { Description = "Optional reminder to review unfinished items" });
     }

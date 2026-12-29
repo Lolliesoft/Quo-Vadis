@@ -221,6 +221,8 @@ globalThis.Notebook6 = (() => {
         const el=form.elements.namedItem(k);
         if(!el||el.type==="password"||el.type==="file")continue;
         if(el.type==="checkbox")el.checked=v===true;
+        else if(k==="appointment-time"&&el.setClock)el.setClock(v);
+        else if(k==="q5-duration"&&Number.isInteger(+v)&&+v>0&&+v<=1140)Planning6.chooseValue(el,+v,v+" min");
         else if(el.type!=="select-one"||Array.from(el.options).some(o=>o.value===v))el.value=v;
         el.dispatchEvent(new Event("change",{bubbles:true}));
       }

@@ -8,6 +8,7 @@ async function check(browser, mobile) {
   const viewport = mobile ? {width:390, height:844} : {width:1440, height:900};
   const page = await browser.newPage({ viewport, isMobile:mobile, hasTouch:mobile });
   page.setDefaultTimeout(4000);
+  page.setDefaultNavigationTimeout(30000);
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   page.on("requestfailed", req => errors.push(req.url()));
@@ -38,7 +39,8 @@ async function check(browser, mobile) {
   if (mobile) {
     await act("tab/1");
     await target("edit/2027-11-08/note2").waitFor();
-    assert.equal(await target("edit/2027-11-08/note0").count(), 0);
+    await target("edit/2027-11-08/note0").waitFor();
+    await target("edit/2027-11-08/note1").waitFor();
     await corners("torn", 1);
     await act("tab/0");
   } else {
@@ -47,6 +49,7 @@ async function check(browser, mobile) {
   }
   assert.equal(await paper.locator(".page").count(), 1);
   await target("edit/2027-11-08/note3").waitFor();
+  if (!await target("edit/2027-11-08/10:30").count()) await act("laterHours");
   await act("edit/2027-11-08/10:30");
   assert.equal(await page.locator("#sheet select").inputValue(), "10:30");
   await save("input", "Art class");
@@ -56,6 +59,7 @@ async function check(browser, mobile) {
   if (mobile) await page.setViewportSize({width:844, height:390});
   else await act("landscape");
   await paper.locator(".page").nth(1).waitFor();
+  if (!await target("edit/2027-11-08/10:30").count()) await act("laterHours");
   await checkInk("Art class");
   await checkInk("Buy paper");
   await corners("torn", 2);
@@ -72,7 +76,7 @@ async function check(browser, mobile) {
     assert.equal((await paper.textContent()).includes("Team meeting"), enabled);
     await checkInk("Buy paper");
   }
-  assert.equal(await paper.locator(".wf-calendar").count(),1);
+  assert.equal(await paper.locator(".wf-calendar").count(),2);
   await act("year/2027-11-11"); // Thursday anchors the current month for a past week.
   assert.equal(await paper.locator(".day-link").count(), 365);
   await corners("intact", 2);

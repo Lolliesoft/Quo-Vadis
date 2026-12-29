@@ -4,6 +4,8 @@ PlanMyWeek is a personal weekly diary for Android and Windows. In portrait, **Mo
 
 ## [Iteration 13 · Your bookshelf and weekly planning assistant](ITERATION-13.md)
 
+**0.13.6 · Build 23** restores Phone and Email as separate weekly lists. They start collapsed below To do and Notes. Existing Notes stay where you filed them. Appointment titles wrap and can start at any minute. The weekly view uses one time column. Turn the phone sideways to see Sunday below the other days, a wider list area and the previous and current months. Select Sunday for the full schedule.
+
 **0.13.5 · Build 22** adds a [personal bookshelf](release/iteration13/bookshelf.png) and a [weekly plan you approve](release/iteration13/confirm.png). Open **My Diaries** or **Plan next week** from the menu. Personalise your weeks with several sticky notes, coloured bookmarks, countdowns, flexible routines and optional weather. Search by phrase, adjust reading preferences and reconnect from Sync Centre when needed.
 
 The [commercial account and subscription project](commercial/README.md) runs separately from the permanently unlocked apps. Business registration, live billing and publication remain pending.

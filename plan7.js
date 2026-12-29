@@ -5,11 +5,11 @@ globalThis.Plan7=(()=>{
   const date=s=>new Date(s+"T00:00:00Z");
   const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
   const time=m=>Planning6.clock(m);
-  const calendarLength=r=>r.duration??(r.key.endsWith("/23:45")?15:30);
+  const calendarLength=r=>r.duration??Planning6.defaultLength(r.key.slice(11));
   function calendarFits(item,rows,cache,old) {
     const [day,slot]=item.key.split("/");
     const from=minutes(slot),until=from+calendarLength(item);
-    if(!cache.has(day))cache.set(day,Planning6.times().flatMap(t=>rows(day+"/"+t)));
+    if(!cache.has(day))cache.set(day,Planning6.appointments(day,rows));
     return until<=1440 && !cache.get(day).some(r=>{
       if(old && r.id===old.id)return false;
       const start=minutes(r.key.slice(11));
@@ -63,7 +63,7 @@ globalThis.Plan7=(()=>{
     const length=take(/\bfor\s+(\d+(?:\.\d+)?|\w+)\s*(?:an\s+)?(hours?|hrs?|minutes?|mins?)\b/i);
     if(length){
       duration=amount(length[1],length[2]);
-      if(!Number.isFinite(duration)||duration<15||duration>1140||duration%15) {issue="Choose a duration in 15-minute steps.";duration=0;}
+      if(!Number.isInteger(duration)||duration<1||duration>1140) {issue="Choose a duration in whole minutes.";duration=0;}
     }
     const when=take(/\b(?:on\s+)?(today|tomorrow|20\d\d-\d\d-\d\d|(?:this |next )?(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday))\b/i);
     if(when){
@@ -82,7 +82,7 @@ globalThis.Plan7=(()=>{
       const h=Number(clock[1]||clock[4]||clock[6]), m=Number(clock[2]||clock[5]||0);
       if(clock[6]?.toLowerCase()==="noon")at="12:00";
       else if(!half&&h>=1&&h<=12&&!clock[4]?.startsWith("0"))issue="Choose a morning or evening time.";
-      else if(h>23||(half&&(h>12||h<1))||m>=60||m%15)issue="Choose a time in 15-minute steps.";
+      else if(h>23||(half&&(h>12||h<1))||m>=60)issue="Check the hour and minute.";
       else{
         const t=(half?h%12+(half==="p"?12:0):h)*60+m;
         if(t<300||t>=1440)issue="Choose a time between 5 am and midnight.";
@@ -114,7 +114,7 @@ globalThis.Plan7=(()=>{
     const durationLabel=n=>n===0?"None":(n>=60?Math.floor(n/60)+" h ":"")+(n%60?n%60+" min":"");
     const options=(ns,n,fmt)=>ns.map(v=>`<option value="${v}" ${n===v?"selected":""}>${fmt(v)}</option>`).join("");
     const grid=Planning6.times();
-    const appointments=id=>grid.flatMap(t=>rows(id+"/"+t));
+    const appointments=id=>Planning6.appointments(id,rows);
     const free=(list,from,until)=>!list.some(r=>{
       const start=minutes(r.key.slice(11));
       return from<start+(r.duration||30)&&start<until;
@@ -387,7 +387,7 @@ globalThis.Plan7=(()=>{
         const sourceKeys=new Set(["calendarId","calendarKey","calendarText","calendarDuration","calendarLocation","location"]);
       const cleanRow=r=>r.text===r.detail?.calendarText&&r.key===r.detail?.calendarKey&&
           !r.done&&!r.carried&&!r.pinned&&!r.repeat&&!r.ink&&!r.highlight&&!r.eventKind&&
-          (r.duration??null)===(r.detail.calendarDuration??(r.key.endsWith("/23:45")?15:null))&&
+          calendarLength(r)===(r.detail.calendarDuration??Planning6.defaultLength(r.key.slice(11)))&&
           (r.detail.location||"")===(r.detail.calendarLocation||"")&&
           !!r.priority===r.key.endsWith("/priority")&&Object.keys(r.detail).every(k=>sourceKeys.has(k));
       for(const e of source){
@@ -406,7 +406,7 @@ globalThis.Plan7=(()=>{
           }else if(action==="link"||!cleanRow(old))reason="Keep local changes";
         }
         const [day,slot]=e.key.split("/");
-        if(!inside(day)||day<start||day>end||e.text.length>80||(!grid.includes(slot)&&slot!=="priority"))reason="Outside diary limits";
+        if(!inside(day)||day<start||day>end||e.text.length>80||(!Planning6.validTime(slot)&&slot!=="priority"))reason="Outside diary limits";
         else if(archived(day)||(old&&archived(old.key)))reason="Archived";
         else if(!reason){
           const claim=slot==="priority"?e.key+":"+e.text.toLowerCase():e.key;

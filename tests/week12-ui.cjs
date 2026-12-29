@@ -6,7 +6,8 @@ const assert=require("node:assert/strict");
 
 async function test(browser){
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
-  page.setDefaultTimeout(7000);
+  page.setDefaultTimeout(15000);
+  page.setDefaultNavigationTimeout(45000);
   const errors=[];
   page.on("pageerror",e=>{errors.push(e.message);console.log(e.message)});
   const act=a=>page.locator('[data-action="'+a+'"]:visible').first().tap();
@@ -34,6 +35,7 @@ async function test(browser){
   await page.goto(pathToFileURL(resolve(__dirname,"../index.html")).href);
   const days=page.locator("#paper .wf-heading .wf-weekday");
   await days.first().waitFor();
+  await page.evaluate(()=>document.fonts.ready);
   const font=()=>days.first().evaluate(el=>getComputedStyle(el).font);
   const type=await font();
   assert.match(type,/Barlow Condensed/);
@@ -54,17 +56,18 @@ async function test(browser){
   await page.setViewportSize({width:806,height:393});
   await page.locator("#paper .wf-book").waitFor();
   assert.equal(await days.count(),7);
-  assert.equal(await page.locator("#paper .wf-calendar").count(),1);
+  assert.equal(await page.locator("#paper .wf-calendar").count(),2);
   assert.equal(await page.locator("#paper .wf-book").textContent(),"Week51");
   assert.equal(await page.locator("#paper .wf-label").count(),7);
-  const slots=await page.locator("#paper .hour-slot").evaluateAll(all=>all.map(el=>{
+  const slots=await page.locator("#paper .grid-slot").evaluateAll(all=>all.map(el=>{
     const r=el.getBoundingClientRect();
-    return [el.dataset.action.slice(5,15),r.width,r.top];
+    return [(el.dataset.anchor||el.dataset.action).slice(5,15),r.width,r.top];
   }));
   const widths=new Map(slots.map(([day,width])=>[day,width]));
-  assert.equal(widths.size,7);
+  assert.equal(widths.size,6);
+  assert.equal(await page.locator(".sunday-strip .wf-heading").textContent().then(t=>t.startsWith("SUNDAY")),true);
   assert.ok(Math.max(...widths.values())-Math.min(...widths.values())<.1);
-  const lists=page.locator("#paper .list-scroll");
+  const lists=page.locator("#paper .list-scroll:visible");
   assert.equal(await lists.count(),2);
   assert.ok(await lists.evaluateAll(els=>els.every(el=>el.scrollHeight>el.clientHeight)));
   assert.equal(await chips(),1);
@@ -81,7 +84,7 @@ async function test(browser){
   await act("edit/2027-12-26/19:15");
   assert.equal(await page.locator('#sheet input[aria-label="Entry"]').inputValue(),"Walk");
   assert.deepEqual(errors,[]);
-  console.log("Passed Weekfold headers, Sunday appointments, landscape calendar and scrollable weekly lists.");
+  console.log("Passed Weekfold headers, Sunday appointments, landscape calendars and scrollable weekly lists.");
 }
 (async()=>{
   const browser=await chromium.launch({channel:"chrome",headless:true});

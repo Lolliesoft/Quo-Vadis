@@ -71,7 +71,7 @@ globalThis.Desktop10 = (() => {
         const day = D.add(state.start,i), id = D.key(day);
         return '<button data-action="date/'+id+'" aria-pressed="'+(id===key)+'">'+days[i][0]+'<b>'+day.getUTCDate()+'</b></button>';
       }).join("");
-      const appointments = Planning6.times().flatMap(slot=>ui.rows(key+"/"+slot).filter(visible).map(row=>({slot,row})));
+      const appointments = Planning6.appointments(key,ui.rows).filter(visible).map(row=>({slot:row.key.slice(11),row}));
       const selected = appointments.map(({slot,row})=>'<button data-action="edit/'+key+'/'+slot+'"><time>'+slot+'</time><span>'+esc(row.text)+'</span></button>').join("");
       const dominant = ui.rows(key+"/priority").filter(visible);
       const label = date.toLocaleDateString("en",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"});
@@ -93,7 +93,7 @@ globalThis.Desktop10 = (() => {
     }
     function pinData() {
       const key = D.key(state.start);
-      const lists = [2,3].map(n=>ui.rows(key+"/note"+n).filter(visible).map(row=>({
+      const lists = DiaryDecor.sectionOrder.map(n=>ui.rows(key+"/note"+n).filter(visible).map(row=>({
         label:(row.done?"✓  ":n===2?"○  ":"")+row.text.replace(/\s+/g," "),
         target:"openNote/"+row.key+"/"+(row.id??"s"+row.seriesId)
       })));
@@ -177,8 +177,9 @@ globalThis.Desktop10 = (() => {
       if (!overlay.hidden || api.folio?.writing()) return;
       if(/^\d{4}-\d\d-\d\d\/planner13$/.test(target))return window.openReminder?.(target);
       if(desk?.show(target))return;
-      if (target==="newTask"||target==="newNote") act("newNote/"+D.key(state.start)+(target==="newTask"?"/note2":"/note3"));
-      else if (/^openNote\/\d{4}-\d\d-\d\d\/note[23]\/s?\d+$/.test(target)) act(target);
+      const destination={newTask:"note2",newNote:"note3",newPhone:"note0",newEmail:"note1"};
+      if (Object.hasOwn(destination,target)) act("newNote/"+D.key(state.start)+"/"+destination[target]);
+      else if (/^openNote\/\d{4}-\d\d-\d\d\/note[0-3]\/s?\d+$/.test(target)) act(target);
     };
 
     function slot(el) { return el?.closest(".hour-slot")?.dataset.action?.slice(5); }

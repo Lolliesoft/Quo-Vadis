@@ -135,7 +135,7 @@ globalThis.Plan13=(()=>{
       for(let i=0;i<7;i++){
         const d=add(source,i);
         const categories=[["priority",Paper.name(d)+" · Focus"]];
-        if(!i)categories.push(["note2","To do"],["note3","Notes"]);
+        if(!i)categories.push(...DiaryDecor.sectionChoices());
         for(const [slot,title] of categories)for(const r of rows(key(d)+"/"+slot)){
           if(r.eventKind||r.carried||privateRow(r))continue;
           if(r.done){done.push(r);continue;}

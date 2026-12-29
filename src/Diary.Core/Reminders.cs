@@ -12,7 +12,8 @@ public sealed record Reminder(string Key, DateTimeOffset When, string Title, str
 
 public sealed partial class DiaryStore
 {
-    private static readonly string[] Categories = ["Notes", "Notes", "To do", "Notes"];
+    private static readonly (string Slot, string Label)[] WeeklyLists =
+        [("note2", "To do"), ("note3", "Notes"), ("note0", "Phone"), ("note1", "Email")];
 
     public ReminderSettings GetReminderSettings() => Transact(ReadSettings);
 
@@ -90,7 +91,7 @@ public sealed partial class DiaryStore
         // Filter each priority against its own creation time before grouping. Keep list
         // items in entry order and the Monday categories in printed page order.
         var priorities = new Dictionary<string, (DateTimeOffset When, string Prefix, List<string> Items)>();
-        var reviews = new Dictionary<string, List<string>>();
+        var reviews = new Dictionary<string, HashSet<string>>();
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
         command.CommandText = "SELECT json_extract(prefs,'$.weekPlan13.hour') FROM diary_info WHERE id=1";
         if (command.ExecuteScalar() is long hour and (17 or 18 or 19 or 20 or 21))
@@ -192,8 +193,7 @@ public sealed partial class DiaryStore
             if (delivered.Contains(review)) continue;
             if (!reviews.TryGetValue(review, out var categories))
                 reviews[review] = categories = [];
-            var category = Categories[key[^1] - '0'];
-            if (!categories.Contains(category)) categories.Add(category);
+            categories.Add(key[11..]);
         }
 
         foreach (var (key, group) in priorities)
@@ -204,7 +204,8 @@ public sealed partial class DiaryStore
         foreach (var (key, categories) in reviews)
         {
             var when = LocalTime(ParseDay(key[..10]), TimeOnly.MinValue.AddMinutes(settings.MorningMinutes), zone);
-            result.Add(new Reminder(key, when, "This week", string.Join(", ", categories.OrderBy(c => c == "To do" ? 0 : 1))));
+            var labels = WeeklyLists.Where(list => categories.Contains(list.Slot)).Select(list => list.Label);
+            result.Add(new Reminder(key, when, "This week", string.Join(", ", labels)));
         }
         result.Sort((a, b) => a.When == b.When ? string.CompareOrdinal(a.Key, b.Key) : a.When.CompareTo(b.When));
         return result;

@@ -6,7 +6,7 @@ globalThis.Schedule9=(()=>{
   const clock=m=>Planning6.clock(m);
   const day=r=>r.key.slice(0,10);
   const at=r=>mins(r.key.slice(11));
-  const length=r=>r.duration||(r.key.endsWith("/23:45")?15:30);
+  const length=r=>r.duration||Planning6.defaultLength(r.key.slice(11));
   const end=r=>at(r)+length(r);
   const locked=r=>r.locked||r.detail?.private&&!window.DiaryPrivateOpen;
   const name=r=>locked(r)?"Private entry":r.text;
@@ -41,7 +41,7 @@ globalThis.Schedule9=(()=>{
   function appointmentsFor(id,rows){
     // Blank printouts and filtered PDF exports provide their own row reader.
     // Never substitute the live diary's index for those restricted readers.
-    return rows.timed?rows.timed(id):Planning6.times().flatMap(t=>rows(id+"/"+t));
+    return Planning6.appointments(id,rows);
   }
   function dayLayout(id,rows){
     return layout(appointmentsFor(id,rows));
@@ -69,13 +69,13 @@ globalThis.Schedule9=(()=>{
     const visible=d=>appointmentsFor(key(d),rows).filter(r=>!locked(r));
     const panel=(title,body,back=ui.menu)=>openSheet(title,'<div class="q-inner q5 p8 s9-report">'+body+'</div>',back,"panel");
 
-    // One start per quarter hour is enforced by the store. Other overlaps
+    // One start per minute is enforced by the store. Other overlaps
     // can be kept, or moved to a neighbouring free slot after confirmation.
     async function check(cmd,row){
       const [id,slot]=cmd.dest.split("/");
       if(archived(id)||row&&archived(row.key))return showError("Reopen the archived year before changing its appointments.");
       if(row&&locked(row))return showError("Unlock private items before changing this entry.");
-      const from=mins(slot),duration=cmd.duration||row?.duration||(from===1425?15:30);
+      const from=mins(slot),duration=cmd.duration||row?.duration||Planning6.defaultLength(slot);
       const dayRows=appointmentsFor(id,rows).filter(r=>!row||cmd.op==="copy"||r.key!==row.key);
       const overlap=m=>dayRows.some(r=>at(r)<m+duration&&end(r)>m);
       const exact=dayRows.some(r=>r.key===cmd.dest);
@@ -86,7 +86,8 @@ globalThis.Schedule9=(()=>{
         cmd.allowOverlap=overlap(from);
         return cmd;
       }
-      const free=grid.map(mins).filter(m=>m+duration<=1440&&!overlap(m));
+      const candidates=new Set([...grid.map(mins),...dayRows.flatMap(r=>[end(r),at(r)-duration])]);
+      const free=[...candidates].filter(m=>m>=300&&m+duration<=1440&&!overlap(m)).sort((a,b)=>a-b);
       const before=free.filter(m=>m<from).pop();
       const after=free.find(m=>m>from);
       const suggested=[before,after].filter(Number.isFinite);
@@ -106,7 +107,7 @@ globalThis.Schedule9=(()=>{
         dlg.showModal();
       });
       if(alternate==="keep"){cmd.allowOverlap=true;return cmd;}
-      if(!grid.includes(alternate))return false;
+      if(!suggested.map(clock).includes(alternate))return false;
       cmd.dest=id+"/"+alternate;
       if(!row&&cmd.op==="save")cmd.key=cmd.dest;
       cmd.duration=duration;
@@ -245,9 +246,10 @@ globalThis.Schedule9=(()=>{
         drag.dest=null;
         const valid=column&&x>=bounds.left&&x<=bounds.right&&y>=bounds.top&&y<=bounds.bottom;
         if(valid){
-          const m=firstMinute+Math.round((y-column.getBoundingClientRect().top-grab)/quarter)*15;
+          const offset=isTask(r)?0:(edge?end(r):at(r))%15;
+          const m=firstMinute+offset+Math.round((y-column.getBoundingClientRect().top-grab)/quarter-offset/15)*15;
           const from=edge?at(r):Math.max(firstMinute,Math.min(1440-length(r),m));
-          const to=edge?Math.max(from+15,Math.min(1440,m)):from+length(r);
+          const to=edge?Math.min(1440,Math.max(from+Math.min(15,length(r)),m)):from+length(r);
           drag.dest={id:column.dataset.col9,from,to};
           const badge=clock(from)+" – "+clock(to);
           drag.mark.style.top=top(from)+"px";drag.mark.style.height=((to-from)/15*quarter)+"px";
@@ -336,18 +338,23 @@ globalThis.Schedule9=(()=>{
         dlg.innerHTML=`<h3>${isTask(r)?"Schedule To do":"Move & resize"}</h3><p>${esc(name(r))}</p>
           <form method="dialog">
           <label>Day<input type="date" name="day" required min="${min}" max="${max}" value="${d}"></label>
-          <label>Start<select name="start">${grid.map(m=>"<option>"+m+"</option>").join("")}</select></label>
+          ${Planning6.clockPanel("s9-start")}
           <label>End<select name="end"></select></label>
           ${r.seriesId?"<small>Only this occurrence will change.</small>":""}
           ${isTask(r)?"<small>This To do becomes an appointment."+(r.detail?.waiting?" Its waiting reminder ends.":"")+"</small>":""}
           <div><button value="cancel" formnovalidate>Cancel</button><button value="save">Save</button></div></form>`;
-        const {start,end:finish,day:when}=dlg.querySelector("form").elements;
+        const {end:finish,day:when}=dlg.querySelector("form").elements;
+        const start=dlg.querySelector("#s9-start");
+        start.name="start";
+        start.required=true;
         let duration=length(r);
-        start.value=clock(t);
+        Planning6.bindClock(start,clock(t));
+        const read=start.onchange;
         start.onchange=()=>{
+          read();
+          if(!start.value){finish.replaceChildren();return;}
           const n=mins(start.value);
-          finish.innerHTML=[...grid.filter(t=>mins(t)>n),"24:00"].map(t=>"<option>"+t+"</option>").join("");
-          finish.value=clock(Math.min(1440,n+duration));
+          finish.innerHTML=Planning6.endOptions(n,Math.min(1440-n,duration));
         };
         finish.onchange=()=>duration=mins(finish.value)-mins(start.value);
         start.onchange();

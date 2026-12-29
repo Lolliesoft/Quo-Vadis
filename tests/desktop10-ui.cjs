@@ -16,7 +16,11 @@ async function test(browser){
       {key:"2027-11-10/11:00",text:"Studio",duration:60},
       {key:"2027-11-10/priority",text:"Order photos"},
       {key:"2027-11-08/note2",text:"Print tickets"},
-      {key:"2027-11-08/note3",text:"Private test",detail:{private:true}}
+      {key:"2027-11-08/note3",text:"Private test",detail:{private:true}},
+      {key:"2027-11-08/note0",text:"Call Jo"},
+      {key:"2027-11-08/note1",text:"Send proofs"},
+      {key:"2027-11-08/note0",text:"Private test",locked:true},
+      {key:"2027-11-08/note1",text:"Private test",detail:{private:true}}
     ].map((r,i)=>({id:String(i+1),done:false,carried:false,...r}));
     window.sent=[];
     window.DiaryNative={async request(c){
@@ -57,6 +61,17 @@ async function test(browser){
   const pin=await page.evaluate(()=>sent.find(c=>c.action==="sticky"));
   assert.match(JSON.stringify(pin),/Print tickets/);
   assert.doesNotMatch(JSON.stringify(pin),/Private test/);
+  assert.deepEqual(pin.lists.map(list=>list.length),[1,0,1,1]);
+  assert.equal(pin.lists[2][0].label,"Call Jo");
+  assert.equal(pin.lists[3][0].label,"Send proofs");
+  for(const [name,slot] of [["Phone",2],["Email",3]]) {
+    await page.evaluate(name=>Desktop10.show("new"+name),name);
+    assert.match(await get("#sheet-title").innerText(),new RegExp(name));
+    await dismiss();
+    await page.evaluate(target=>Desktop10.show(target),pin.lists[slot][0].target);
+    assert.equal(await get("#sheet textarea").inputValue(),pin.lists[slot][0].label);
+    await dismiss();
+  }
   await cell(10,11).hover();
   await key("Control+c");await key("Alt+ArrowRight");
   await cell(17,11).hover();

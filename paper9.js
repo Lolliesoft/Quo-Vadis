@@ -138,8 +138,8 @@ globalThis.Paper9=(()=>{
     if(!Array.isArray(lines)||!lines.length)return;
     const ns="http://www.w3.org/2000/svg",cells=new Map();
     for(const svg of page.querySelectorAll("svg.page")){
-      for(const r of svg.querySelectorAll('rect.hit[data-action^="edit/"]')){
-        const [,day,slot]=r.dataset.action.split("/");
+      for(const r of svg.querySelectorAll('rect.grid-slot,rect.hit[data-action$="/priority"]')){
+        const [,day,slot]=(r.dataset.anchor || r.dataset.action).split("/");
         const id=day+"/"+slot.replace(":15",":00").replace(":45",":30");
         const x=+r.getAttribute("x"),y=+r.getAttribute("y"),w=+r.getAttribute("width"),h=+r.getAttribute("height");
         const prev=cells.get(id);

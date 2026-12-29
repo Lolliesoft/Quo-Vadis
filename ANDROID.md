@@ -13,6 +13,10 @@ dotnet build src/QuoVadis/QuoVadis.csproj -f net11.0-android -c Release -p:Andro
 
 The signing script creates `artifacts/PlanMyWeek-Personal.apk` and verifies the signature. On its first run it generates a private signing identity under `%LOCALAPPDATA%\Lolliesoft\QuoVadis\Signing`. The password is protected by Windows for the current user. Keep that identity and Windows account available for future updates. Do not share the signing folder or check it into Git. The APK produced directly by the build may use a different development signature. Install the one from **artifacts**.
 
+## Build 23 · Personal APK
+
+PlanMyWeek 0.13.6 updates the signed personal installation in place. Use `./tools/Update-Android.ps1 -Apk artifacts/PlanMyWeek-Personal-0.13.6-build23.apk` with the main phone attached. The first load checks a new private recovery copy against all entries and preferences. Keep earlier backups. The test APK uses a different package and simulated purchases.
+
 ## Build 22 · Personal APK
 
 [0.13.5](ITERATION-13.md) supports an in-place update from build 21. Use the same signing identity and package with `./tools/Update-Android.ps1 -Apk artifacts/PlanMyWeek-Personal-0.13.5-build22.apk`. Never uninstall or clear storage for an update. Verify the layout snapshot on first unlock. Keep the earlier snapshots. **Plan next week** includes an optional Sunday prompt on the Weekly review notification channel. Device reminders must be enabled in Sync Centre.
@@ -73,7 +77,7 @@ Keep the same package ID and signing key for every update. If Android reports an
 
 [Version 0.6.6 (build 14)](ITERATION-6.6.md) retains schema 6. First load verifies a fresh private recovery copy for this version. Earlier copies stay in place. The update script checks the installed APK against the signed file, compares the original installation date and looks for a matching row count in the first-load log.
 
-In portrait, Sunday appears only on **Fri–Sun**. Both tabs share the same weekly entries and scroll positions. Swipe vertically inside **To do** or **Notes** to scroll just that list. The **+** button adds an item, the checkbox marks it done and the text opens the editor. Tap the list title to see all items. Use the arrow beside **Journal** to collapse or expand the area. Rotation preserves the position of the shared schedule. Landscape and PDF keep the original Sunday strip.
+In portrait, Sunday appears only on **Fri–Sun**. Both tabs share the same weekly entries and scroll positions. Swipe vertically inside **To do** or **Notes** to scroll just that list. The **+** button adds an item, the checkbox marks it done and the text opens the editor. Tap a heading to fold or open that list. Tap its count to see all items. Phone and Email begin folded. Use the arrow beside **Journal** to collapse or expand the area. Rotation preserves the position of the shared schedule. Landscape shows a Sunday strip below Monday through Saturday. Tap Sunday for the full day. Print keeps seven full columns for handwriting and long Sundays.
 
 ## Back up or restore
 
@@ -105,11 +109,11 @@ Items expire 30 days after deletion. This history stays on the phone. A full bac
 
 ## Using the diary
 
-- Tap **Today** to open the current week with today highlighted. The diary starts on Monday, 21 December 2026. Day view supports quarter-hour starts from 5 am through 11:45 pm.
+- Tap **Today** to open the current week with today highlighted. The diary starts on Monday, 21 December 2026. Appointments can start at any minute from 5 am to 11:59 pm and end by midnight. Tap a half-hour, then type the hour and minute or choose a shortcut.
 - Scrolling stops with midnight at the bottom. On a late start the diary fills the screen with the preceding hours. If you scroll to the end and then rotate the phone or collapse the weekly lists, midnight stays in view.
 - Tap a time to add an appointment. Change its date or time to reschedule, or choose a daily, weekly, monthly or yearly repeat. Tap a **Focus** box to keep several items on the same day.
 - Open **Year** for the Year in View spread. Use **☰ → Diary years** to revisit another year. Search the diary to find an entry across years.
-- Open **☰ → Weekly sections** to choose To do, Notes or both. Both portrait tabs share the lists and scroll positions.
+- Open **☰ → Weekly sections** to choose any combination of To do, Notes, Phone and Email. Both portrait tabs share the lists and scroll positions.
 - In **☰ → Themes & writing**, choose System, Light or Dark, a colour scheme, a cover and a typed or handwritten font. **☰ → About** shows the installed version, build and studio credit.
 
 ## Diary tools
@@ -118,7 +122,7 @@ Open **☰ → Diary tools** to use the following features.
 
 ### Carry forward
 
-Enable **Carry forward** and choose which unfinished Focus, To do and Notes items to include. Review the selection for the displayed week and confirm the move. Focus items can go to the same weekday next week or to Monday. The originals stay marked in the old week. Completed and already carried items stay behind. Enabling the option never moves items automatically.
+Enable **Carry forward** and choose which unfinished Focus, To do, Notes, Phone and Email items to include. Review the selection for the displayed week and confirm the move. Focus items can go to the same weekday next week or to Monday. The originals stay marked in the old week. Completed and already carried items stay behind. Enabling the option never moves items automatically.
 
 ### Holidays & vacation
 
@@ -127,7 +131,7 @@ Portrait uses teal holiday labels and an orange Today marker. Choose the holiday
 ### Calendar import
 
 1. Select **Phone calendar** for a read-only Android calendar request, or select an `.ics` file through the system picker (UTF-8, up to 4 MiB).
-2. Choose a date range of up to 12 months and review the event list. All-day events become Focus items. Timed events keep their local start time. The review flags duplicates, occupied slots, times outside the half-hour grid and titles outside the 1–80 character limit.
+2. Choose a date range of up to 12 months and review the event list. All-day events become Focus items. Timed events keep their local start time. The review flags duplicates, occupied slots, times outside diary hours and titles outside the 1–80 character limit.
 3. Check the events you want and tap **Import**. Each occurrence becomes a separate diary entry. Subsequent edits stay in the diary. The source calendar is unchanged.
 
 The preview accepts up to 2,000 events. Split large calendars into shorter date ranges. The file reader handles floating times, UTC, recognized time zones and common daily, weekly, monthly and yearly recurrences. Check the preview for skipped events, especially with complex recurrence rules.

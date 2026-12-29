@@ -24,7 +24,7 @@ internal static class NoticePlan
         if (key[11..] == "priority") return day;
         if (AlertSlot(key) != null) return day;
         return TimeOnly.TryParseExact(key[11..], "HH:mm", CultureInfo.InvariantCulture,
-            DateTimeStyles.None, out var time) && time.Hour >= 5 && time.Minute % 15 == 0 ? day : null;
+            DateTimeStyles.None, out var time) && time.Hour >= 5 ? day : null;
     }
 
     internal static (string Key, string Id)? AlertSlot(string key)
@@ -33,7 +33,7 @@ internal static class NoticePlan
         var parts = key[16..].Split('-');
         if (parts.Length != 3 || !long.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out long row) || row <= 0 ||
             !TimeOnly.TryParseExact(parts[1], "HHmm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time) ||
-            time.Hour < 5 || time.Minute % 15 != 0 ||
+            time.Hour < 5 ||
             !int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out int lead) || lead > 10080) return null;
         return (key[..11] + parts[1].Insert(2, ":"), parts[0]);
     }

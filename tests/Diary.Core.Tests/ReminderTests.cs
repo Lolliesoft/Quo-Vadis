@@ -119,7 +119,7 @@ internal static class ReminderTests
         var reminders = Plan();
         Check(reminders.Count == 4 && reminders.Take(3).All(r => r.When == morning), "Wrong morning reminder count");
         Check(reminders.Last().Key == timed && reminders.Last().When == morning.AddMinutes(135), "Lead or ordering");
-        Check(reminders.Single(r => r.Key == review).Body == "To do, Notes", "Monday category grouping");
+        Check(reminders.Single(r => r.Key == review).Body == "To do, Notes, Phone, Email", "Monday category grouping");
         var custom = new ReminderSettings(false, true, 555, 30);
         store.SaveReminderSettings(custom);
         store = new DiaryStore(path, clock);

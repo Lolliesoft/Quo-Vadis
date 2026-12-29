@@ -32,7 +32,7 @@ Run these commands in PowerShell at the repository root. Each invocation creates
 | Windows | `PlanMyWeekPreview.exe`, separate startup value and `%LOCALAPPDATA%\PlanMyWeekPreview` |
 | Android | `com.chunkycorduroystudios.planmyweek.preview`, separate components, file provider and local storage |
 
-Use **About → Manage subscription**. The opt-in app rehearsal stores a simulated purchase state locally. Its web bridge demonstrates the restrictions and blocks real provider sign-in. Only use fictional data. Simulation scripts are for evaluation and cannot validate an actual store receipt. The commercial rehearsal has no production backend and is unsuitable for publication.
+Use **About → Manage subscription**. Choose Day 1, Day 5 or Day 35 to test access. Each choice resets the simulated plan while keeping test entries. The Android preview supports 32-bit ARM and ARM64 phones. The opt-in app rehearsal stores a simulated purchase state locally. Its web bridge demonstrates the restrictions and blocks real provider sign-in. Only use fictional data. Simulation scripts are for evaluation and cannot validate an actual store receipt. The commercial rehearsal has no production backend and is unsuitable for publication.
 
 The proposed customer application ID is `com.chunkycorduroystudios.planmyweek`. Confirm ownership and availability before registering it. A production release still needs store-assigned products and pricing, verified account linking, independent server-side purchase verification and native checks for every writer including widgets and background work. Keep personal credentials, test billing code and diary data out of commercial release artifacts.
 

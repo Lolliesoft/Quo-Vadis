@@ -51,6 +51,13 @@
   const style=document.createElement("style");
   style.textContent=".purchase12{color-scheme:light dark;box-sizing:border-box;width:min(25rem,94vw);max-height:90dvh;overflow:auto;padding:1.3rem;border:1px solid #79899766;border-radius:1.3rem;color:CanvasText;background:Canvas;font:16px/1.45 system-ui;text-align:left}.purchase12::backdrop{background:#060a22a8}.purchase12 h2{margin:.25rem 0;font-size:1.4em}.purchase12 p{font-size:.92em;margin:.7rem 0}.purchase12 button{display:block;width:100%;min-height:44px;background:#789c9e23;color:inherit;border-radius:.75rem;border:1px solid #71848c40;margin:.45rem 0;padding:.6rem;font:600 .94em system-ui}.purchase12 button:first-of-type{background:#146460;color:#fff}.purchase12 small{display:block;font-size:.79em;opacity:.83}.purchase12 button:focus-visible{outline:3px solid #8b7cec}";
   document.head.append(style);
+  // Disposable, local testing APK only. No effect on the clock, stored diary or any real account.
+  const stages = '<section class="clock13"><strong>Test a day</strong>'+
+    '<div><button type="button" data-billing="day1">Day 1</button>'+
+    '<button type="button" data-billing="day5">Day 5</button>'+
+    '<button type="button" data-billing="day35">Day 35</button></div>'+
+    '<small>Choosing a day resets the simulated plan and keeps your test entries.</small></section>';
+  style.textContent += ".purchase12 .clock13{background:#7a8a9a18;padding:12px;border-radius:14px;margin-block:12px}.purchase12 .clock13 div{display:flex;gap:6px}.purchase12 .clock13 button{min-height:46px;background:Canvas;color:CanvasText;border:1px solid #75849a88;padding:6px 0}.purchase12 .clock13 button[aria-pressed=true]{background:#104c69;color:white}.purchase12 .clock13 strong{font-size:.96em}.purchase12 small{line-height:1.3}.purchase12 h2{margin-top:5px}";
   const btn=(a,text)=>'<button type="button" data-billing="'+a+'">'+text+'</button>';
   function show(reason=""){
     const linked=api.entitlement(s),p=s.purchase,mode=api.mode(s);
@@ -80,8 +87,13 @@
     const message={sandbox:"Online pairing is disabled in this rehearsal.",missing:"No active simulated purchase found.",
       restored:"Plan restored.",success:"Simulated plan updated.",offline:"Reconnect to verify this purchase."}[reason]||"";
     dialog.innerHTML=content+'<p role="status">'+message+'</p>'+btn("close",mode==="readOnly"?"Read my diary":"Return to diary");
+    if(!s.pending&&!s.upgradePending) {
+      dialog.querySelector("h2").insertAdjacentHTML("afterend",stages);
+      dialog.querySelectorAll(".clock13 button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.billing==="day"+s.day)));
+    }
     if(!dialog.open)dialog.showModal();
-    dialog.querySelector("button").focus();
+    dialog.scrollTop=0;
+    (dialog.querySelector("[aria-pressed=true]")||dialog.querySelector("button")).focus({preventScroll:true});
   }
   dialog.addEventListener("close",()=>{s.pending=s.upgradePending=false;persist();});
   dialog.addEventListener("click",event=>{
@@ -89,6 +101,15 @@
     if(!a)return;
     let message="";
     if(a==="close")return dialog.close();
+    if(["day1","day5","day35"].includes(a)){
+      const day=Number(a.slice(3));
+      first=today()-day+1;
+      s=api.start(s.market);
+      api.open(s,day);
+      persist();
+      show();
+      return;
+    }
     if(a==="confirm"){
       const success=s.upgradePending?api.upgrade(s,true):api.confirm(s,true);
       message=success?"success":"offline";

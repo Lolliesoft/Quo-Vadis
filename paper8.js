@@ -271,8 +271,8 @@ globalThis.Paper8=(()=>{
     // same stroke follows scrolling and rotation instead of floating on glass.
     function positions(){
       const box=paper.getBoundingClientRect(), rects=[];
-      for(const el of paper.querySelectorAll("rect.hit[data-action^='edit/']")){
-        const [,day,t]=el.dataset.action.split("/");
+      for(const el of paper.querySelectorAll('rect.grid-slot,rect.hit[data-action$="/priority"]')){
+        const [,day,t]=(el.dataset.anchor || el.dataset.action).split("/");
         if(!validDay(day)||!(t==="priority"||/^\d\d:\d\d$/.test(t)))continue;
         const r=el.getBoundingClientRect();
         if(!r.height||!r.width)continue;

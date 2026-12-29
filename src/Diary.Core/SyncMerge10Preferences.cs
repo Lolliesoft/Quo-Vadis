@@ -17,7 +17,7 @@ public sealed partial class DiaryStore
         private static readonly string[] Style = ["mode","scheme","pen","cover","glyphs","weekendShade","colorHolidays",
             "holidayTint","portraitHolidayTint","vacationTint","letterSize","ink","highlight","strikethrough","texture",
             "pageTurn","six","pencilCase","paper7.active","paper7.schemes","paper8.buttons","paper8.corners",
-            "paper8.dates","plan7.layers","favourites9"];
+            "paper8.dates","plan7.layers","favourites9","listCategories"];
         private static readonly string[] Arrays = ["planning8.projects", "planning8.someday", "organise9.inbox",
             "journal8.habits", "journal8.goals", "journal8.milestones", "journal8.reference", Money];
         private static readonly string[] Maps = ["archives", "refillIds", "diaryCovers", "weeks", "portraitWeeks",

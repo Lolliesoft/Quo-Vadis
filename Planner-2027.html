@@ -2798,12 +2798,11 @@ h1 span{font:400 .89em var(--body);letter-spacing:-.02em;color:#647483}
 .q5-dom span {min-width:0;flex:1;overflow-wrap:anywhere;font:calc(20px * var(--q-letter)) var(--q-font);color:var(--qw-ink);background:var(--qw-marker)}
 .q5-dominant small {text-align:right;color:var(--qt-hol)}
 .q5-hours {position:relative;height:clamp(205px,48dvh,570px);overflow-y:auto;overscroll-behavior:contain;background:var(--q-card);border-top:1px solid var(--q-line);border-bottom:1px solid var(--q-line)}
-.q5-slot {display:flex;align-items:center;width:100%;gap:5px;height:46px;color:var(--q-muted);padding:0 3px}
+.q5-slot {display:flex;align-items:center;width:100%;gap:5px;min-height:46px;color:var(--q-muted);padding:2px 3px}
 .q5-slot time {font-size:14px;min-width:43px;text-align:right;padding-right:3px}
 .q5-slot i {flex:1;border-bottom:1px dotted var(--q-line)}
-.q5-slot:nth-child(odd) i {border-bottom-style:solid}
-.q5-planned {text-align:left;display:flex;align-items:center;gap:4px;min-width:0;flex:1;border-radius:8px 0 0 8px;border-left:4px solid var(--qw-ink);height:42px;background:var(--q-wash);padding:0 7px}
-.q5-planned span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--qw-ink);background:var(--qw-marker);font:calc(18px * var(--q-letter)) var(--q-font)}
+.q5-planned {text-align:left;display:flex;align-items:center;gap:4px;min-width:0;flex:1;border-radius:8px 0 0 8px;border-left:4px solid var(--qw-ink);min-height:42px;background:var(--q-wash);padding:4px 7px}
+.q5-planned span {min-width:0;white-space:normal;overflow-wrap:anywhere;color:var(--qw-ink);background:var(--qw-marker);font:calc(18px * var(--q-letter)) var(--q-font)}
 .q5-planned small {margin-left:auto;white-space:nowrap;font-size:12px}
 [data-strike=true] .q5 .completed span {text-decoration:line-through}
 .q5-grip {font-size:24px;color:var(--q-ink);min-width:42px;height:42px;background:var(--q-wash);border-radius:0 8px 8px 0;touch-action:none;user-select:none}
@@ -2848,13 +2847,35 @@ h1 span{font:400 .89em var(--body);letter-spacing:-.02em;color:#647483}
 #sheet .q6-panel .q-row span {min-width:0;overflow-wrap:anywhere}
 #paper .q6-grip {touch-action:none;width:25px;flex:none;font:20px/1 Arial,sans-serif;color:var(--q-muted);align-self:stretch}
 #sheet .q5-planned i.q6-dot {width:9px;height:9px;flex:none;border-radius:50%;border:0}
-#sheet .q5-slot:nth-child(4n+1) time {font-weight:700;color:var(--q-ink)}
+#sheet .q5-slot[data-slot$=":00"] time {font-weight:700;color:var(--q-ink)}
+#sheet .q5-slot[data-slot$=":00"] i,#sheet .q5-slot[data-slot$=":30"] i {border-bottom-style:solid}
 dialog.q6-dialog {border:0;border-radius:18px;max-width:min(355px,90vw);background:Canvas;color:CanvasText;padding:22px;overflow-wrap:anywhere}
 dialog.q6-dialog h3 {margin:0}
 dialog.q6-dialog::backdrop {background:#0007}
 dialog.q6-dialog form {display:flex;justify-content:flex-end;gap:12px}
 dialog.q6-dialog button {padding:8px 14px;border-radius:12px;min-height:46px;font-size:16px}
 dialog.q6-dialog button:last-child {background:#116659;color:white}
+
+/* Keep the 24-hour value beside the AM/PM controls. */
+.native #sheet form .pm-clock {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:10px 12px;
+  margin:0 0 10px;min-width:0;border:1px solid color-mix(in srgb,var(--q-ink) 55%,var(--q-line));
+  border-radius:14px;background:var(--q-card);font-variant-numeric:tabular-nums
+}
+.native #sheet .pm-clock .pm-clock-head {display:flex;justify-content:space-between;align-items:center;color:var(--q-ink)}
+.native #sheet .pm-clock .pm-clock-head select {width:auto;min-width:90px;min-height:38px;padding:4px 7px;font-size:15px;color:var(--q-text)}
+.native #sheet form .pm-clock .pm-clock-fields {display:grid;grid-template-columns:1fr auto 1fr .84fr;gap:7px;text-align:center}
+.native #sheet form .pm-clock .pm-clock-fields label {display:block;font:13px var(--body);color:var(--q-muted)}
+.native #sheet form .pm-clock .pm-clock-fields input {padding:4px 0;margin:0 0 5px;text-align:center;font:600 32px/1 var(--body);height:68px;letter-spacing:.02em}
+.native #sheet .pm-clock input:focus {outline:2px solid var(--q-ink);outline-offset:-2px;color:var(--q-ink)}
+.native #sheet .pm-clock .pm-clock-fields b {font-size:26px;line-height:68px}
+.native #sheet form .pm-clock .pm-period {display:grid;grid-template-columns:1fr;gap:2px}
+.native #sheet form .pm-clock .pm-shortcuts {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.native #sheet form .pm-clock button {min-height:42px;min-width:0;padding:4px 0;font-size:16px;font-weight:600;border-radius:10px;background:var(--q-wash);color:var(--q-ink)}
+.native #sheet form .pm-clock button[aria-pressed=true] {background:var(--q-base);color:var(--q-basefg)}
+.native #sheet form .pm-clock .pm-clock-error:empty {display:none}
+.native #sheet form .pm-clock .pm-clock-error {color:var(--q-today);font-size:14px}
+.native #sheet .q5-fields #q6-time {width:65%;min-height:40px}
 
 #sheet.panel .q-aw-settings .q-segments.q6-widget-modes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
 #sheet.panel .q6-widget-modes button{grid-column:span 2;min-height:42px}
@@ -3110,7 +3131,7 @@ dialog.q6-dialog button:last-child {background:#116659;color:white}
 #sheet.panel .pm-opening .q-primary{width:min(270px,100%)}
 #sheet .q5-planned .pm-cat{display:flex;flex-direction:column;align-items:flex-start;text-align:left;flex:1;min-width:0;gap:1px}
 #sheet .q5-planned .pm-cat small{font:600 11px/1.2 Arial,sans-serif;color:var(--q-muted);margin:0;letter-spacing:.15px}
-#sheet .q5-planned .pm-cat b{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:inherit}
+#sheet .q5-planned .pm-cat b{display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere;font:inherit}
 #sheet.panel .q5-planned.pm-tagged{border-left:4px solid var(--pm-category);padding:2px 6px;border-radius:5px;background:color-mix(in srgb,var(--pm-category) 10%,var(--q-paper))}
 #sheet .pm-entry-title{overflow-wrap:anywhere;margin:0;font-size:19px;line-height:1.3}
 #sheet .pm-entry-text{color:var(--q-muted);font-size:14px;overflow-wrap:anywhere}
@@ -3487,10 +3508,10 @@ dialog.a8-dialog::backdrop{background:rgb(0 0 0/.64)}
 .s9-memory b {color:var(--q-ink);display:block;font-size:13px}
 dialog.s9-conflict,dialog.s9-precise {width:min(355px,90vw);background:var(--q-card,Canvas);color:var(--q-text,CanvasText)}
 dialog.s9-conflict form,.native #sheet dialog.s9-precise form {display:grid;gap:10px;margin:0;padding:0;grid-template-columns:minmax(0,1fr)}
-dialog.q6-dialog.s9-conflict button,.native #sheet dialog.s9-precise button {background:var(--q-wash);color:var(--q-ink);font-size:15px;padding:8px 12px}
-dialog.s9-conflict form div,.native #sheet dialog.s9-precise form div {display:flex;justify-content:flex-end;gap:10px}
+dialog.q6-dialog.s9-conflict button,.native #sheet dialog.s9-precise button[value] {background:var(--q-wash);color:var(--q-ink);font-size:15px;padding:8px 12px}
+dialog.s9-conflict form div,.native #sheet dialog.s9-precise form>div:last-child {display:flex;justify-content:flex-end;gap:10px}
 .native #sheet dialog.s9-precise button[value=save],dialog.q6-dialog.s9-conflict button[value=keep] {color:var(--q-basefg);background:var(--q-base)}
-.native #sheet dialog.s9-precise label {display:grid;grid-template-columns:54px minmax(0,1fr);gap:10px;font-size:15px;align-items:center}
+.native #sheet dialog.s9-precise form>label {display:grid;grid-template-columns:54px minmax(0,1fr);gap:10px;font-size:15px;align-items:center}
 .native #sheet dialog.s9-precise :is(select,input) {min-width:0;width:100%;min-height:40px;padding:6px;margin:0}
 @media(max-height:480px) {
   .native #sheet.s9-panel {display:grid;grid-template-rows:auto minmax(0,1fr)}
@@ -4080,6 +4101,50 @@ html[data-sync10="Syncing"] #phone-header [data-action=menu]::after{background:#
 :not(.portrait) > body #paper.weekfold .list-check span {width:1em;height:1em}
 :not(.portrait) > body #paper.weekfold .q6-grip {width:clamp(16px,2.1vw,24px);font-size:16px}
 
+/* One full-width stack per spread. Keep the headings reachable even if
+   an unusually short window needs to scroll the stack itself. */
+#paper .weekly-stack {
+  position:absolute;display:flex;flex-direction:column;
+  --heading-height:clamp(24px,5.7vh,38px);
+  --item-height:clamp(24px,5.7vh,38px);
+  overflow-y:auto;touch-action:pan-y pinch-zoom;
+  overscroll-behavior:contain;scrollbar-width:thin;
+}
+.portrait #paper .weekly-stack {
+  --heading-height:clamp(29px,4vh,39px);
+  --item-height:clamp(29px,4.2vh,40px);
+}
+#paper.weekfold .weekly-stack .week-list {
+  position:relative;flex:1 0 calc(var(--heading-height) + var(--item-height) + 1px);
+  grid-template-rows:var(--heading-height) minmax(0,1fr);
+}
+#paper.weekfold .weekly-stack .week-list.folded-list {
+  flex:0 0 calc(var(--heading-height) + 1px);
+}
+#paper .weekly-stack .list-scroll[hidden] {display:none}
+#paper .weekly-stack .list-scroll {
+  margin-left:16px;border-left:1px solid var(--q-line,#d6dbdf);
+  overscroll-behavior-y:auto;
+}
+#paper .weekly-stack .list-heading [data-week-icon] {flex:0 1 auto}
+#paper .weekly-stack .list-count {min-width:26px;padding:0 6px;justify-content:flex-start;flex:1}
+#paper .list-heading .list-chevron {width:15px;height:15px}
+#paper .folded-list .list-chevron {transform:rotate(-90deg)}
+#paper.weekfold .weekly-stack .list-row {height:auto;min-height:var(--item-height)}
+#paper .weekly-stack .list-text span:first-child {
+  white-space:normal;overflow-wrap:anywhere;padding-block:3px;
+}
+#paper .weekly-stack .list-text {padding-right:6px}
+#paper .weekly-stack .list-check {align-self:stretch}
+#paper .weekly-stack button.list-empty {display:flex}
+.native #sheet textarea.appointment-entry {field-sizing:content;min-height:3em;overflow-wrap:anywhere}
+@container list-space (height < 58px) {
+  #paper.weekfold .weekly-stack .list-row {min-height:100%}
+}
+@container list-space (min-height:58px) and (height < 87px) {
+  #paper.weekfold .weekly-stack .list-row {min-height:50%}
+}
+
 /* The gallery reuses the real per-year leather, stitching, foil, photograph
    and owner mark. The shelf stays outside the live diary and its print view. */
 #sheet.panel .c13 {display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -4546,6 +4611,9 @@ globalThis.DiaryDecor = (() => {
       ['Page','<path d="M6 3h12.5A2.5 2.5 0 0 1 21 5.5V14l-7 7H5.5A2.5 2.5 0 0 1 3 18.5v-13A2.5 2.5 0 0 1 5.5 3ZM14 21v-5a2 2 0 0 1 2-2h5M7 8h10M7 12h5"/>']
     ]
   ];
+  // The stored note numbers and mask bits stay stable even when the display order changes.
+  const sectionOrder = [2, 3, 0, 1];
+  const sectionChoices = () => sectionOrder.map(i => ["note" + i, Paper.categories[i]]);
   const defaults = [1, 2, 0, 0];
   const iconPath = (i,n) => (sectionIcons[i][n] ?? sectionIcons[i][defaults[i]])[1];
   const glyph = (i,n) => '<svg aria-hidden="true" class="q-icon" viewBox="0 0 24 24">' + iconPath(i,n) + '</svg>';
@@ -4554,15 +4622,16 @@ globalThis.DiaryDecor = (() => {
     // A choice made before the split still applies on both pages. New portrait
     // choices never modify the masks used for the paper spread and printing.
     const mask = (portrait ? settings?.portraitWeeks?.[week] : undefined) ?? settings?.weeks?.[week];
-    return Number.isInteger(mask) && mask >= 0 && mask <= 15 ? (mask & 12) | (mask & 3 ? 8 : 0) : 12;
+    return Number.isInteger(mask) && mask >= 0 && mask <= 15 ? mask : 15;
   }
   const firstHour = st => st.portrait !== false || st.tablet ? 232 : 216;
-  const sectionTop = st => st.pdf ? 268 : 306;
+  const sectionTop = st => st.pdf ? 268 : 260;
   // Scroll position is shared by the whole spread but stays out of the
   // persisted diary. Rotating, writing and turning to the other half of a
   // week should all preserve it. A new day or week gets a fresh position.
   const timeKey = st => dayKey(st.start) + "/" + dayKey(st.today ?? D.localDate());
-  const visibleHours = st => st.pdf ? 19 : st.portrait ? portraitLayout(st).hours : 12;
+  const visibleHours = st => st.pdf ? 19 : st.portrait ? portraitLayout(st).hours :
+    Math.max(5, Math.min(8, Math.floor(((st.h || 740) - 370) / 58)));
   function resetHours(st) {
     const today = st.today ?? D.localDate();
     st.hourDate = timeKey(st);
@@ -4592,23 +4661,21 @@ globalThis.DiaryDecor = (() => {
     const h = st.h || 1170;
     const mask = visibleMask(st.start, st.settings, true);
     const review = st.reviewWeek === dayKey(st.start);
-    const visible = [2, 3].filter(i => (mask & (1 << i)) ||
+    const visible = sectionOrder.filter(i => (mask & (1 << i)) ||
       (review && st.noteItems?.(st.reviewWeek + "/note" + i)?.length));
     const expanded = visible.length > 0 && !st.listsCollapsed;
-    // A single row of actual buttons, including when both lists are hidden.
+    // A single row of actual buttons, including when all lists are hidden.
     // Convert the desired touch height into the drawing's 750-unit coordinates.
     const bar = st.settings ? Math.min(118,Math.ceil(46*h/(st.paperHeight||h/2))) : 68;
-    const rowCount = Math.ceil(visible.length / 2);
-    const space = Math.round(Math.min(336, Math.max(260, h * .23)));
-    const height = space / Math.max(1, rowCount);
-    const bottom = h - 30 - bar - (expanded ? rowCount * height : 0);
+    const space = Math.round(Math.min(540, h * .34, h - bar - 575));
+    const height = space / Math.max(1, visible.length);
+    const bottom = h - 30 - bar - (expanded ? space : 0);
     const maxHours = expanded ? 7 : 10;
     // Reserve space for both time arrows on small screens and in split view.
     const hours = Math.min(maxHours, st.settings?.visibleHours || maxHours,
       Math.max(3, Math.floor((bottom - firstHour(st) - 120) / 72)));
     const blocks = visible.map((i, position) => ({
-      i, col:position % 2, span:position === visible.length-1 && !(position % 2) ? 2 : 1,
-      y:bottom + bar + Math.floor(position / 2) * height, height
+      i, y:bottom + bar + position * height, height
     }));
     return {bottom, bar, expanded, blocks, hours};
   }
@@ -4617,7 +4684,7 @@ globalThis.DiaryDecor = (() => {
     const mask = visibleMask(st.start, st.settings);
     const weights = [3, 3, 5, 5];
     const review = !st.pdf && st.reviewWeek === dayKey(st.start);
-    const visible = [2, 3].filter(i => mask & (1 << i) ||
+    const visible = sectionOrder.filter(i => mask & (1 << i) ||
       (review && st.noteItems?.(st.reviewWeek + "/note" + i)?.length));
     const sum = visible.reduce((total, i) => total + weights[i], 0);
     const step = st.portrait === false ? 25 : st.pdf ? 29 : 39;
@@ -4663,7 +4730,7 @@ globalThis.DiaryDecor = (() => {
     for (const el of constrained) el.setAttribute("textLength", el.dataset.width);
   }
   return { configure, blankSpread, holidayKeys, holidayLabel, holidayLines, isPublic, isVacation,
-    sectionIcons, iconPath, glyph, visibleMask, firstHour, sectionTop, sectionSizes,
+    sectionOrder, sectionChoices, sectionIcons, iconPath, glyph, visibleMask, firstHour, sectionTop, sectionSizes,
     resetHours, visibleHours, hourOffset, scrollHours, portraitLayout, fit };
 })();
 
@@ -4675,7 +4742,7 @@ globalThis.Paper = (() => {
   const D = DiaryDates, A = DiaryDecor;
   const months = "January February March April May June July August September October November December".split(" ");
   const weekdays = "Sunday Monday Tuesday Wednesday Thursday Friday Saturday".split(" ");
-  const categories = ["Notes", "Notes", "To do", "Notes"];
+  const categories = ["Phone", "Email", "To do", "Notes"];
   const pad = n => String(n).padStart(2, "0");
   const name = d => weekdays[d.getUTCDay()];
   const month = d => months[d.getUTCMonth()];
@@ -4696,14 +4763,13 @@ globalThis.Paper = (() => {
     const left = side ? 29 : 39, right = side ? 711 : 721;
     return {left, right, col:(right - left) / 4};
   };
-  // Seven equally wide days across a two-leaf spread. Keep the fold on a
-  // page boundary so the tablet hinge control and two-up refills still work.
-  const weekBox = side => {
-    const col = 167, left = side ? 14 : 52, width = col * (side ? 3 : 4);
+  // Keep the hinge between Thursday and Friday. The right leaf shares
+  // its last two columns with the lists when Sunday is in the bottom strip.
+  const weekBox = (side, pdf=false) => {
+    const col = 167, left = side ? 14 : 52, width = col * (side ? (pdf ? 3 : 2) : 4);
     const sidebar = left + width + 5;
     return {left, width, col, sidebar, listWidth:733-sidebar};
   };
-
   const isToday = (st, d) => !st.pdf && +d === +st.today;
   const holidayEnabled = st => st.settings?.colorHolidays !== false;
   const todayFill = "var(--q-todaywash,#fff2ec)";
@@ -4743,36 +4809,79 @@ globalThis.Paper = (() => {
       text(right-width/2,y,label,font,"blue","middle",'textLength="'+(width-7)+'" lengthAdjust="spacingAndGlyphs"')+'</g>'};
   }
 
-  function appointment(st, slot, x, y, w, size, tilt, lanes) {
-    const lane=lanes?.get(slot);
-    if(lane?.width>1){
-      w/=lane.width;
-      x+=w*lane.lane;
-      w-=3;
-      size=Math.min(size,21);
+  // Plan the lines before drawing ink so highlights, crossed-out entries
+  // and handwriting all keep their own styling and the same click target.
+  function wrapTitle(value, limit, maxLines) {
+    const lines = [];
+    let line = "", used = 0;
+    const weight = c => /[ijlI1.,' ]/.test(c) ? .26 : /[MW@]/.test(c) ? .8 :
+      /[A-Z0-9]/.test(c) ? .56 : c.charCodeAt(0)>255 ? .85 : .46;
+    for (const word of value.trim().split(/\s+/)) {
+      const chars = Array.from(word);
+      if (line && used+.25+chars.reduce((n,c)=>n+weight(c),0)>limit) {
+        lines.push(line); line=""; used=0;
+      }
+      if (line) { line+=" "; used+=.25; }
+      for (const c of chars) {
+        if (line && used+weight(c)>limit) { lines.push(line); line=""; used=0; }
+        line+=c; used+=weight(c);
+      }
     }
-    const mark = st.isPriority(slot);
-    const star = mark ? '<path transform="translate(' + x + " " + (y-12) + ')" fill="' + todayInk +
-      '" d="M6 0 7.6 4.1 12 4.6 8.6 7.5 9.7 12 6 9.4 2.3 12 3.4 7.5 0 4.6 4.4 4.1Z"/>' : "";
-    const source = st.rows?.(slot)?.[0] ?? {text:st.read(slot)};
-    const row = globalThis.Paper8?.label(source)??source;
-    const color = globalThis.Planning6?.palette[row.detail?.category];
-    const height=Math.min(25,size*.9);
-    const tag = color ? '<g class="pm-category"><title>'+escape(row.detail.category)+'</title>'+
-      '<g opacity=".15">'+rect(x,y-height*.82,w,height,color,3)+'</g>'+
-      rect(x+(mark?14:0),y-height*.82,5,height,color,2)+'</g>' : "";
-    const quarter = slot.endsWith("15")||slot.endsWith("45");
-    const indent=(mark?15:0)+(color?8:0);
-    const prefix=quarter?text(x+indent,y,":"+slot.slice(-2),Math.min(size,14),"blue"):"";
-    const gap=indent+(quarter?19:0);
-    const badge=counter13(st,source,x+w,y,w-gap,size);
-    w-=badge.width;
-    let ink = w<=gap ? "" : globalThis.DiaryWriting ? DiaryWriting.svg(st,row,x+gap,y,w-gap,size,tilt,writing)
-      : writing(st, x + gap, y, row.text, w - gap, size, tilt);
-    if (row.done) ink = '<g class="crossed">'+ink+'</g>';
-    return star + tag + prefix + ink + badge.svg;
+    if (line) lines.push(line);
+    if (lines.length>maxLines) {
+      lines.length=maxLines;
+      lines[maxLines-1]=lines[maxLines-1].trimEnd()+"…";
+    }
+    return lines;
   }
 
+  function appointment(st, source, x, top, w, height, size) {
+    const slot = source.key, mark = st.isPriority(slot);
+    const row = globalThis.Paper8?.label(source)??source;
+    const color = globalThis.Planning6?.palette[row.detail?.category];
+    const exact = !source.sunday && !/:(00|30)$/.test(slot);
+    const indent=(mark?15:0)+(color?8:0);
+    const y=top+Math.min(size,height)*.83;
+    const badge = counter13(st,source,x+w,y,w-indent,size);
+    const width = Math.max(4,w-indent-badge.width);
+    const star = mark ? '<path transform="translate(' + x + " " + (y-12) + ')" fill="' + todayInk +
+      '" d="M6 0 7.6 4.1 12 4.6 8.6 7.5 9.7 12 6 9.4 2.3 12 3.4 7.5 0 4.6 4.4 4.1Z"/>' : "";
+    const tag=color?'<g class="pm-category"><title>'+escape(row.detail.category)+'</title>'+
+      rect(x+(mark?14:0),top,4,height,color,2)+'</g>':"";
+    const start=x+indent;
+    const clockHeight=exact && height>=size*1.7 ? Math.min(16,height*.33) : 0;
+    const stamp=clockHeight?text(start,top+clockHeight*.86,slot.slice(11),clockHeight,"mark"):"";
+    const caption=(exact&&!clockHeight?slot.slice(11)+" ":"")+row.text;
+    const available=height-clockHeight;
+    const scale=1+((st.settings?.letterSize||19)-19)*.035;
+    const maxLines=Math.max(1,Math.min(5,Math.floor(available/(size*.77*scale))));
+    // A single short word can use all the space. Reduce type slightly for longer entries.
+    const lines=wrapTitle(caption,width/(size*scale*1.08),maxLines);
+    const lineHeight=Math.min(size*scale*1.13,available/Math.max(1,lines.length));
+    const font=Math.min(size,lineHeight/scale*.93);
+    const drawLine=(state,x,y,title,w,pt)=>text(x,y,title,pt*([1,.95,.92,.76,.80][state.settings?.pen]??1),
+      "hand","start",'data-width="'+w+'" lengthAdjust="spacingAndGlyphs"');
+    let ink=lines.map((title,i)=>{
+      const baseline=top+clockHeight+lineHeight*(i+.8);
+      return globalThis.DiaryWriting ? DiaryWriting.svg(st,{...row,text:title},start,baseline,width,font,0,drawLine) :
+        drawLine(st,start,baseline,title,width,font);
+    }).join("");
+    if(row.done)ink='<g class="crossed">'+ink+'</g>';
+    return '<g class="appointment-title" pointer-events="none"><title>'+escape(row.text)+'</title>'+
+      star+tag+stamp+ink+badge.svg+'</g>';
+  }
+
+  function dayRows(st,key) {
+    if(st.rows?.timed) return st.rows.timed(key);
+    // Blank exports and the browser sampler must never consult the live diary.
+    const rows=[];
+    for(let half=10;half<48;half+=.5){
+      const slot=key+"/"+time(half), value=st.read(slot);
+      if(value) rows.push(st.rows?.(slot)?.[0]??{key:slot,text:value});
+    }
+    return rows;
+  }
+  const minutes = row => +row.key.slice(-5,-3)*60 + +row.key.slice(-2);
   function focusBox(x, y, w, bottom, current) {
     // A continuous ripple, drawn from right to left below the writing area.
     const step = w/4;
@@ -4901,11 +5010,10 @@ globalThis.Paper = (() => {
       (start+count < 48 ? jump(false,bottom-pad) : "");
   }
 
-  function daily(st, d, x, col, grid, endCol) {
+  function daily(st, d, x, col, grid, endCol, ruler) {
     const key = D.key(d), {bottom,start,count,first,step,end} = grid;
-    const stats=st.settings&&!st.pdf&&st.rows ? globalThis.Schedule9?.dayLayout(key,st.rows) : null;
+    const stats=st.settings && st.rows ? globalThis.Schedule9?.dayLayout(key,st.rows) : null;
     const handset = st.portrait && !st.pdf;
-    const endWidth = handset ? 44 : 33;
     const headerY = A.firstHour(st) - 23;
     const labels = A.holidayLines(d);
     const tablet = st.tablet && !st.pdf;
@@ -4924,58 +5032,56 @@ globalThis.Paper = (() => {
       rect(x+col-28,75,22,5,todayInk,3)+'</g>';
     if (st.settings && !st.pdf) s += hit(x,9,col,top-9,"dayView/"+key,"Open "+label(d)+(stats?.busy?" · Busy day":""));
     s += hit(x, top, col, A.firstHour(st)-13-top, "edit/" + key + "/priority", dayLabel(st,d) + " · Focus or appointment");
-    if (st.rows) {
-      for (let h=10;h<start+count;h+=.5) {
-        const slot=key+"/"+time(h), lane=stats?.lanes.get(slot);
-        const length=(stats?lane?.row:st.rows(slot)[0])?.duration||(lane?.width>1?30:0);
-        if (!length || length<=30 && !(lane?.width>1) || h+length/30<=start) continue;
-        const y=first+Math.max(h-start,0)*step;
-        const height=step*(Math.min(h+length/30,start+count)-Math.max(h,start));
-        const colour=globalThis.Planning6?.palette[(stats?lane?.row:st.rows(slot)[0])?.detail?.category] || blue;
-        const w=(col-24)/(lane?.width||1);
-        s+='<g class="q5-duration" pointer-events="none" opacity=".13">'+rect(x+18+(lane?.lane||0)*w,y-step*.52,w-(lane?.width>1?3:0),height,colour,5)+'</g>';
-      }
+    // Fixed half-hour anchors keep pen strokes and drag targets stable. Draw
+    // timed entries separately, positioned to the minute within the same grid.
+    const entries=stats ? [...stats.lanes.values()].map(cell=>cell.row) : dayRows(st,key);
+    const gutter=x-22;
+    s+=line(x,first,x,end,"light-rule");
+    const from=start*30, through=(start+count)*30;
+    const baseline=m=>first+(m-from)*step/30;
+    const timed=entries.filter(r=>minutes(r)<through && minutes(r)+(r.duration||30)>from);
+    for(let i=0;i<count;i++){
+      const half=start+i, slot=time(half), slotKey=key+"/"+slot;
+      const full=half%2===0,y=first+step*i,size=Math.min(handset?21:18,step*.95);
+      s+=line(x+1,y,x+col-1,y,full?"light-rule":"dot");
+      if(ruler)s+=text(gutter,y+size*.3,full?Math.floor(half/2):"30",full?size:size*.7,"time-label","middle");
+      const filled=timed.some(r=>r.key===slotKey);
+      s+=filled ? `<rect class="grid-slot" data-anchor="edit/${slotKey}" x="${x}" y="${y}" width="${col}" height="${step}" fill="transparent" pointer-events="none"/>` :
+        hit(x,y,col,step,"edit/"+slotKey,label(d)+" "+slot,true,"hour-slot grid-slot");
     }
-    for (let i = 0; i < count; i++) {
-      const half = start+i, slot = time(half), slotKey = key+"/"+slot;
-      const hour = Math.floor(half/2), full = half%2 === 0;
-      const y = first + step*i;
-      const size = Math.min(handset ? 21 : 18, step*1.04);
-      if (full) {
-        s += line(x+(handset ? 21 : 18), y+2, x+col-(endCol ? endWidth : 6), y+2, "dot") +
-          text(x+6, y+3, hour, size, "", "middle");
-        if (endCol) s += text(x+col-1, y+3, civil(hour), size*(handset ? .8 : .71), "", "end");
-      } else {
-        s += text(x+6, y+3, i ? "30" : slot, i && !handset ? size*.7 : size*.76, "", i ? "middle" : "start");
-      }
-      const later=key+"/"+time(half+.5), hasLater=!!st.read(later), both=hasLater && !!st.read(slotKey);
-      if (st.read(slotKey) || hasLater) {
-        const crowded = (i+1 < count && (st.read(key+"/"+time(half+1)) || st.read(key+"/"+time(half+1.5)))) ||
-          (i && (st.read(key+"/"+time(half-1)) || st.read(key+"/"+time(half-.5))));
-        const left = !i && !full ? 48 : handset ? 24 : 21;
-        const inkSize = Math.min(28, step*(crowded ? .88 : 1.18), i ? 28 : 23);
-          const width=col-left-(endCol && full ? endWidth+1 : 10);
-        if (st.read(slotKey)) s += appointment(st,slotKey,x+left,y-(both?step*.25:0),width,
-            both?Math.min(24,step*.46):inkSize, both?0:full ? -1.1 : .6,stats?.lanes);
-          if (hasLater) s += appointment(st,later,x+left,y+(both?step*.25:0),width,both?Math.min(24,step*.46):inkSize,both?0:.6,stats?.lanes);
-      }
-      const hitTop=y-Math.min(17,.6*step);
-      if (!hasLater || both) s += hit(x, hitTop, col, both?step/2:step, "edit/"+slotKey, appointmentLabel(st,slotKey,label(d)+" "+slot), true, "hour-slot");
-      if (hasLater) s += hit(x, hitTop+(both?step/2:0), col, both?step/2:step, "edit/"+later, appointmentLabel(st,later,label(d)+" "+time(half+.5)), true, "hour-slot");
+    for(const [index,row] of timed.entries()){
+      const at=minutes(row),lane=stats?.lanes.get(row.key), fraction=col/(lane?.width||1);
+      const left=x+(lane?.lane||0)*fraction+3,width=fraction-6;
+      const duration=row.duration||30;
+      const until=Math.min(through,at+duration),top=baseline(Math.max(from,at));
+      const height=baseline(until)-top;
+      const colour=globalThis.Planning6?.palette[row.detail?.category]||blue;
+      s+='<g class="q5-duration" pointer-events="none" opacity=".13">'+rect(left,top,width,height,colour,4)+'</g>';
+      const next=timed.slice(index+1).find(r=>{
+        const other=stats?.lanes.get(r.key);
+        return !other||other.width===1||other.lane===(lane?.lane||0);
+      });
+      // Borrow an empty line for short appointments without changing the shaded duration.
+      const room=baseline(next?minutes(next):through)-top;
+      const size=st.pdf?17:handset?23:19;
+      const inkHeight=Math.min(room,Math.max(height,Math.min(size*2.4,step*2)));
+      const readable=Math.max(inkHeight,Math.min(size,step*.75));
+      const inkTop=Math.min(top,end-readable);
+      s+=appointment(st,row,left+3,inkTop+1,width-6,Math.max(4,readable-2),size);
+      // A custom start must remain directly tappable, including at 23:59.
+      const targetHeight=Math.min(readable,Math.max(Math.min(height,step),step*.8));
+      s+=hit(left,inkTop,width,targetHeight,"edit/"+row.key,appointmentLabel(st,row.key,label(d)+" "+row.key.slice(11)),
+        true,"hour-slot booked-slot");
     }
     if (st.settings && st.settings.showNow!==false && isToday(st,d)) {
       s+='<g class="q5-now" data-start="'+start+'" data-count="'+count+'" data-top="'+first+'" data-step="'+step+
-         '" style="display:none"><path d="M'+(x+24)+' 0h'+(col-27)+'" stroke="currentColor" stroke-width="2"/>'+
-         '<circle cx="'+(x+24)+'" cy="0" r="5" fill="currentColor"/></g>';
+         '" style="display:none;pointer-events:none"><path d="M'+(x+5)+' 0h'+(col-7)+'" stroke="currentColor" stroke-width="2"/>'+
+         '<circle cx="'+(x+5)+'" cy="0" r="5" fill="currentColor"/></g>';
     }
-    if (start + count === 48) {
-      s += text(x+6, end+3, "24", st.portrait ? 17 : 13, "blue", "middle");
-      if (endCol) s += text(x+col-1, end+3, "Midnight · 12 am", st.portrait ? 13 : 11, "blue", "end");
-    }
+    if (ruler && start+count===48)
+      s+=text(gutter,end+4,"24",st.portrait?17:14,"blue time-label","middle",'aria-label="Midnight"');
     return s;
   }
-
-
   function miniMonth(st, d, x, top, w, bottom) {
     const y = d.getUTCFullYear(), m = d.getUTCMonth();
     const rows = D.monthGrid(y,m).filter(row=>row.some(Boolean));
@@ -5007,10 +5113,16 @@ globalThis.Paper = (() => {
       '<path d="M5 44Q22 40 40 45M54 45Q72 40 89 44" fill="none" stroke="var(--wf-accent)" stroke-width="1.6" stroke-linecap="round"/>' +
       text(23.5,30,"Week",18,"wf-weekday on-ink","middle") +
       text(70,31,wk,22,"wf-number on-ink","middle") + '</g>';
-    return text(x,40,month(d).toUpperCase(),22,"wf-weekday blue") +
-      text(x,63,d.getUTCFullYear(),17,"wf-month") + book +
-      hit(x,6,w,67,"menu","Week " + wk + " · Planner menu") +
-      miniMonth(st,d,x,78,w,bottom);
+    const previous = D.date(d.getUTCFullYear(),d.getUTCMonth()-1,1);
+    const cell=(w-8)/2;
+    const calendars=st.pdf ? miniMonth(st,d,x,78,w,bottom) : [previous,d].map((date,i)=>{
+      const left=x+(cell+8)*i;
+      const name=month(date)+(date.getUTCFullYear()===d.getUTCFullYear()?"":" "+date.getUTCFullYear());
+      return text(left+cell/2,77,name,17,"wf-weekday","middle")+miniMonth(st,date,left,84,cell,bottom);
+    }).join("");
+    return text(x,40,month(d).toUpperCase()+(st.pdf?"":" "+d.getUTCFullYear()),22,"wf-weekday blue") +
+      (st.pdf?text(x,63,d.getUTCFullYear(),17,"wf-month"):"")+book+
+      hit(x,6,w,55,"menu","Week " + wk + " · Planner menu") + calendars;
   }
   function noteRows(st, slot) {
     return st.noteItems?.(slot) ?? (st.read(slot) || "").split("\n").filter(Boolean).map(text => ({text}));
@@ -5026,7 +5138,7 @@ globalThis.Paper = (() => {
       s += '<path d="M3 6h3M10 6h11M3 12h11m4 0h3M3 18h3m4 0h11M10 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM18 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM10 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z" transform="translate(' +
         (x + 7) + ' ' + (center-12) + ')" fill="none" stroke="' + blue + '" stroke-width="2"/>' +
         text(x+40, center+size*.35, "Sections", size, "mark") +
-        text(x+w-6, center+size*.35, blocks.length + "/2", size-1, "mark", "end") +
+        text(x+w-6, center+size*.35, blocks.length + "/4", size-1, "mark", "end") +
         hit(x, start, w, top-start, "sections", "Weekly sections and icons");
       // The app overlays interactive, independently scrollable lists.
       if (st.settings && blocks.length) return s;
@@ -5072,7 +5184,7 @@ globalThis.Paper = (() => {
     const center = y + bar / 2;
     let s = rect(x, y, width, bar, highlight, 10);
     s += text(x+15,center+8,"Weekly lists",24,"mark") +
-      text(x+width-60,center+8,count+"/2",23,"mark","end");
+      text(x+width-60,center+8,count+"/4",23,"mark","end");
     if (!count) {
       return s + hit(x,y,width,bar,"sections","All lists hidden. Choose weekly sections");
     }
@@ -5108,15 +5220,16 @@ globalThis.Paper = (() => {
     const layout = st.portrait ? A.portraitLayout(st) :
       {expanded:!!st.settings, blocks:A.sectionSizes(st)};
     const {expanded, blocks} = layout, shortcuts = st.portrait ? writingBar(st,layout) : "";
-    if (!expanded) return shortcuts;
+    if (!expanded || !blocks.length) return shortcuts;
     const {sidebar,listWidth} = weekBox(1);
-    return shortcuts + blocks.map(({i, col, span, y, height}) => {
+    const horizontal = st.portrait
+      ? `left:${100*inset/750}%;width:${100*portraitWidth/750}%`
+      : `right:calc(var(--wf-leaf) * ${(750-sidebar-listWidth)/750});width:calc(var(--wf-leaf) * ${listWidth/750})`;
+    const top=blocks[0].y, placement=`${horizontal};top:${100*top/st.h}%;bottom:${100*30/st.h}%`;
+    const closed=st.collapsedSections??new Set([0,1]);
+    const groups=blocks.map(({i}) => {
       const key = D.key(st.start) + "/note" + i, rows = noteRows(st,key);
-      const name = categories[i], label = "Weekly " + name;
-      const horizontal = st.portrait
-        ? `left:${100*(inset+col*portraitWidth/2)/750}%;width:${100*span*portraitWidth/1500}%`
-        : `right:calc(var(--wf-leaf) * ${(750-sidebar-listWidth)/750});width:calc(var(--wf-leaf) * ${listWidth/750})`;
-      const placement = `${horizontal};top:${100*y/st.h}%;height:${100*height/st.h}%`;
+      const name = categories[i], label = "Weekly " + name, open=!closed.has(i);
       const contents = rows.map(row => {
         const id = escape(row.id ?? (row.seriesId?"s"+row.seriesId:""));
         const check = i === 2 && id ? `<button class="list-check" role="checkbox" aria-checked="${!!row.done}" ` +
@@ -5128,43 +5241,82 @@ globalThis.Paper = (() => {
         return `<div class="list-row${row.done ? " completed" : ""}">${check}` +
           `<button class="list-text" ${globalThis.DiaryWriting?.attr(row,st.settings)??""} data-action="openNote/${key}/${id}"><span>${escape(globalThis.Paper8?.label(row)?.text??row.text)}</span>${carried}</button>${grip}</div>`;
       }).join("");
-      return `<section class="week-list${col ? " split" : ""}${blocks.length > 2 ? " compact" : ""}" ` +
-        `data-list="${i}" aria-label="${label}" style="${placement}">` +
-        `<div class="list-heading"><button data-action="edit/${key}" data-week-icon="${i}" aria-label="${label} · ${rows.length} items">` +
-        A.glyph(i,st.settings?.glyphs?.[i]) + name + `<small>${rows.length}</small></button>` +
+      return `<section class="week-list${open?"":" folded-list"}" data-list="${i}" aria-label="${label}">` +
+        `<div class="list-heading"><button data-action="toggleSection/${i}" data-week-icon="${i}" aria-expanded="${open}" aria-controls="list-entries-${i}" aria-label="${label} · ${rows.length} items">` +
+        '<svg class="q-icon list-chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>'+
+        A.glyph(i,st.settings?.glyphs?.[i]) + name + `</button>` +
+        `<button class="list-count" data-action="edit/${key}" aria-label="Open all ${name} items"><small>${rows.length}</small></button>`+
         `<button class="list-add" data-action="addNote/${key}" aria-label="Add to ${name}">` +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg></button></div>' +
-        `<div class="list-scroll" data-key="${key}" role="group" aria-label="${name} entries">` +
+        `<div id="list-entries-${i}" class="list-scroll" data-key="${key}" role="group" aria-label="${name} entries"${open?"":" hidden"}>` +
         (contents || `<button class="list-empty" data-action="newNote/${key}" aria-label="Write in ${name}"></button>`) +
         '</div></section>';
     }).join("");
+    return shortcuts+'<div class="weekly-stack" style="'+placement+'">'+groups+'</div>';
   }
-
   function portraitWeek(st, side) {
     const layout = A.portraitLayout(st);
     const grid = timetable(st,layout.bottom,layout.hours);
-    const left = inset, width = portraitWidth, days = side ? 3 : 4;
+    const left = 48, width = 750-left-inset, days = side ? 3 : 4;
     const col = width / days;
     let s = "";
     for (let i = 0; i < days; i++) {
-      s += daily(st,D.add(st.start,side*4+i),left+col*i,col,grid,i===days-1);
+      s += daily(st,D.add(st.start,side*4+i),left+col*i,col,grid,i===days-1,i===0);
     }
     return s + scheduleControls(st,left,width,grid) + listBar(st,left,width,layout);
   }
 
+  function sundayStrip(st,side,box,top) {
+    const d=D.add(st.start,6), key=D.key(d), {left,col,width}=box;
+    const current=isToday(st,d), rows=dayRows(st,key);
+    const shade=current?todayFill:shadeWeekend(st,d)?weekendFill:highlight;
+    let s='<g class="sunday-strip">'+rect(left,top,width,st.h-top-12,shade,6);
+    const openDay=st.settings?"dayView/"+key:"edit/"+key+"/priority";
+    if(!side) {
+      const labels=A.holidayLines(d);
+      s+=heading(st,d,left,top+6,col)+annotation(st,labels,left+col-10,st.h-21,true)+
+        hit(left,top,col,st.h-top-12,openDay,dayLabel(st,d))+
+        focusBox(left+col+5,top+21,col-10,st.h-25,current)+
+        priorityLines(st,key+"/priority",left+col+11,top+50,col-20,18,2,top+46)+
+        hit(left+col,top,col,st.h-top-12,"edit/"+key+"/priority",dayLabel(st,d)+" · Focus");
+    }
+    const start=left+(side?0:col*2);
+    const split=rows.length===2?1:2;
+    const part=side?rows.slice(split,4):rows.slice(0,split);
+    const span=col*2/Math.max(1,part.length);
+    if(!part.length) {
+      const message=side?"Open Sunday":rows.length?"":"Add appointment";
+      const action=!side&&!rows.length?"edit/"+key+"/09:00":openDay;
+      s+=text(start+15,top+55,message,19,"mark")+hit(start,top,col*2,st.h-top-12,action,message+" · "+label(d));
+    }
+    part.forEach((row,i)=>{
+      const x=start+span*i, more=side && i===1 && rows.length>4;
+      const time=minutes(row), stamp=(Math.floor(time/60)%12||12)+":"+pad(time%60)+(time<720?" am":" pm");
+      s+=line(x,top+12,x,st.h-23,"wf-divider")+text(x+11,top+27,stamp,18,"mark")+
+        appointment(st,{...row,sunday:true},x+10,top+33,span-20,st.h-top-51,19)+
+        hit(x,top,span,st.h-top-12,"edit/"+row.key,appointmentLabel(st,row.key,label(d)+" "+stamp),true,"sunday-event");
+      if(more) s+=text(x+span-12,top+27,"+"+(rows.length-4),18,"mark","end")+
+        hit(x+span-61,top,61,38,openDay,"See all Sunday appointments");
+    });
+    return s+"</g>";
+  }
+
   function weekPage(st, side) {
     if (st.portrait && !st.pdf) return portraitWeek(st,side);
-    const {left, width, col, sidebar, listWidth} = weekBox(side);
-    const grid = timetable(st,st.h - 18);
-    const days = side ? 3 : 4;
+    // Keep seven full columns on printouts so even busy Sundays and pen marks print.
+    const box=weekBox(side,st.pdf);
+    const {left, width, col, sidebar, listWidth} = box;
+    const bottom=st.h-(st.pdf?18:112);
+    const grid = timetable(st,bottom);
+    const days = side ? (st.pdf?3:2) : 4;
     let s = "";
     for (let i = 0; i < days; i++) {
-      s += daily(st, D.add(st.start, side*4+i), left + col*i, col, grid, i === days-1);
+      s += daily(st, D.add(st.start, side*4+i), left + col*i, col, grid, i === days-1, !side && !i);
     }
+    if (!st.pdf) s+=sundayStrip(st,side,box,bottom+2);
     if (side) s += notes(st, sidebar, listWidth, st.h);
     return s + scheduleControls(st, left, width, grid);
   }
-
   // The date of each phase is taken at the offset printed on the insert.
   function moon(x, y, phase) {
     const fill = "var(--q-muted,#616c73)";
@@ -5638,7 +5790,7 @@ globalThis.DiarySearch = function createSearch(api) {
     query = { text: "", range: "", type: "", status: "all", from: key(state.start), to: key(add(state.start, 6)), page: 0 };
     const dates = [["", "All dates"], ["week", range(state.start)], ["last", "Previous week"],
       ["next", "Next week"], ["year", String(state.year)], ["custom", "Date range…"]];
-    const types = ["Focus", "Appointment", ...P.categories.slice(2), "Birthday", "Anniversary", "Event", "Holiday", "Payment", "Journal"];
+    const types = ["Focus", "Appointment", ...A.sectionOrder.map(i=>P.categories[i]), "Birthday", "Anniversary", "Event", "Holiday", "Payment", "Journal"];
     openSheet("Search diary", `<div class="q-inner qf-search">
       <label class="qf-bar">${icon("search")}<input id="find-entry" type="search" aria-label="Search diary"
         autocomplete="off" placeholder="Try “Dentist appointments last year”"></label>
@@ -5811,7 +5963,10 @@ globalThis.DiarySearch = function createSearch(api) {
       state.half = Number(+id.slice(5) > 6);
       render();
     } else {
-      if (note(row)) state.reviewWeek = id;
+      if (note(row)) {
+        state.reviewWeek = id;
+        state.collapsedSections.delete(Number(type[4]));
+      }
       navigate(date(id), note(row) ? 1 : undefined);
       if (timed(row)) { revealTime(type); render(); }
     }
@@ -5832,7 +5987,7 @@ globalThis.DiarySearch = function createSearch(api) {
     for (let i = 0; i < 7; i++) {
       const dayKey = key(add(start,i));
       output.push(...rows(dayKey + "/priority"));
-      for (const time of Planning6.times()) output.push(...rows(dayKey + "/" + time));
+      output.push(...Planning6.appointments(dayKey,rows));
       if (!i) for (let j = 0; j < 4; j++) output.push(...rows(dayKey + "/note" + j));
     }
     return output;
@@ -5919,7 +6074,10 @@ globalThis.DiarySearch = function createSearch(api) {
       return showError("The selected entries are already present or the times are booked.");
     }
     const firstPicked = [...chosen].find(({row}) => timed(row)) || [...chosen][0];
-    if (note(firstPicked.row)) state.reviewWeek = key(target);
+    if (note(firstPicked.row)) {
+      state.reviewWeek = key(target);
+      state.collapsedSections.delete(Number(slot(firstPicked.row)[4]));
+    }
     navigate(date(firstPicked.dest), note(firstPicked.row) ? 1 : undefined);
     if (timed(firstPicked.row)) { revealTime(slot(firstPicked.row)); render(); }
   }
@@ -6076,7 +6234,7 @@ globalThis.DiaryHelp = function createHelp(api) {
   const tips = [
     ["Open a day", "Tap a date for Day view. Write priorities under Focus. Tap the week heading to jump to a date or return to the current time.", "today"],
     ["Move an appointment", "Hold an entry and release it for quick actions. To move an appointment, hold and drag it to a free time. Tap Undo to move it back.", "moveNext"],
-    ["Review your lists", "To do and Notes belong to the whole week. Use Task templates for routines and Weekly review to see progress and choose what to carry.", "done"],
+    ["Review your lists", "Tap a heading to expand or collapse To do, Notes, Phone or Email. Each list belongs to the whole week. Use Weekly review to choose what to carry.", "done"],
     ["Your bookshelf", "Open My Diaries to name each year and choose a cover. Revisit your memories and photos, see your progress or make a keepsake.", "week",
       ["My Diaries", "2027  ·  Summer trips", "Memories & photos"]],
     ["Plan next week", "Review finished items, choose what to carry and check next week’s appointments. Add a Focus to any day. Nothing changes until you save the plan.", "week",
@@ -6192,9 +6350,10 @@ globalThis.DiaryHelp = function createHelp(api) {
     document.querySelector('#sheet [data-action="safe/tip/' + step + '"]').focus();
   }
   function releases(index = 0) {
-    const { version, build } = window.DiaryBuild || { version:"0.13.5", build:22 };
+    const { version, build } = window.DiaryBuild || { version:"0.13.6", build:23 };
     const notes = [
-      [version + " · Build " + build, "Open My Diaries for your personal bookshelf. Plan next week brings together your open items, appointments and Focus. Try coloured weekly bookmarks, sticky notes, countdowns, flexible repeats, search phrases, weather and Reading & motion."],
+      [version + " · Build " + build, "Set an appointment to any minute. Titles wrap beside a single time column. Tap each weekly heading to fold or open To do, Notes, Phone and Email. Tap the count to see the whole list. In landscape, find Sunday below the other days and two calendars above the lists."],
+      ["0.13.5 · Build 22", "Open My Diaries for your personal bookshelf. Plan next week brings together your open items, appointments and Focus. Try coloured weekly bookmarks, sticky notes, countdowns, flexible repeats, search phrases, weather and Reading & motion."],
       ["0.12.5 · Build 21", "Look for Focus above each day and Year in View on the year page. Try My Day, check Sync Centre and manage connected devices. On Windows, keep a mini planner and sticky notes beside your work."],
       ["0.11.5 · Build 19", "Connect Google Drive for automatic encrypted sync. Pause on one device, review competing edits and check which device received your changes. Choose where to get reminders."],
       ["0.10.5 · Build 18", "Link your computer or tablet in Sync Centre, choose which pages travel with you and print a recovery kit. Try the wider writing space on a tablet."],
@@ -6334,6 +6493,7 @@ globalThis.AndroidTools = function AndroidTools(api) {
     state.half = Number(day.getUTCMonth() >= 6);
     if (slot.startsWith("note")) {
       state.listsCollapsed = false;
+      state.collapsedSections.delete(Number(slot[4]));
       if (!state.portrait) state.side = 1;
       // Temporarily reveal a hidden destination without changing its switch.
       const mask = DiaryDecor.visibleMask(state.start, ui.settings, state.portrait);
@@ -6346,8 +6506,7 @@ globalThis.AndroidTools = function AndroidTools(api) {
   async function quick(from = "quick") {
     const today = D.localDate(), date = today < first || D.monday(today) > last ? state.start : today;
     const shared = from === "shared";
-    const choices = [["note2","To do"],["note3","Notes"],["priority","Focus"],["time","Appointment"]];
-    const times = Planning6.times().map(t => "<option>" + t + "</option>").join("");
+    const choices = [...DiaryDecor.sectionChoices(),["priority","Focus"],["time","Appointment"]];
     openSheet(shared ? "Add from Android" : "Quick add",
       '<form id="qa-add"><textarea aria-label="Entry" placeholder="Write an entry" rows="3"></textarea>' +
       '<button type="button" id="p7-interpret">Read as appointment</button>'+
@@ -6356,8 +6515,8 @@ globalThis.AndroidTools = function AndroidTools(api) {
       choices.map(([key,label]) => '<option value="' + key + '">' + label + '</option>').join("") +
       '</select></label><label><span id="qa-when"></span><input id="qa-date" type="date" min="' +
       D.key(first) + '" max="2099-12-31" value="' + D.key(date) + '" required></label></div>' +
-      '<div id="qa-timed" class="date-time" hidden><label>Time<select id="qa-time">' + times +
-      '</select></label><label><input id="qa-urgent" type="checkbox">Focus</label></div>' +
+      '<div id="qa-timed" hidden>'+Planning6.clockPanel("qa-time")+
+      '<label><input id="qa-urgent" type="checkbox">Focus</label></div>' +
       '<div class="date-time p7-quick" id="p7-quick-time" hidden><label>Duration<select id="p7-quick-length">' +
       Array.from({length:76},(_,i)=>'<option value="'+((i+1)*15)+'">'+((i+1)*15)+' min</option>').join("")+
       '</select></label><label>Remind me<select id="p7-quick-lead"><option value="">No extra reminder</option>'+
@@ -6369,7 +6528,7 @@ globalThis.AndroidTools = function AndroidTools(api) {
       type = $("#qa-type"), time = $("#qa-time"), save = $(".save");
     type.value = shared ? "note3" : from === "dominant" ? "priority" : "note2";
     const now = new Date();
-    time.selectedIndex = Math.min(75, Math.max(0, Math.ceil((now.getHours()*60 + now.getMinutes())/15)-20));
+    Planning6.bindClock(time,Planning6.times()[Math.min(75, Math.max(0, Math.ceil((now.getHours()*60 + now.getMinutes())/15)-20))]);
     const note = () => type.value.startsWith("note");
     const picked = () => new Date(day.value + "T00:00:00Z");
     const length=$("#p7-quick-length"),lead=$("#p7-quick-lead");
@@ -6386,8 +6545,8 @@ globalThis.AndroidTools = function AndroidTools(api) {
       type.value="time";
       field.value=result.title;
       day.value=result.day;
-      time.value=result.at;
-      length.value=result.duration||"";
+      time.setClock(result.at);
+      Planning6.chooseValue(length,result.duration||"",result.duration+" min");
       if(result.lead!=null&&![...lead.options].some(o=>o.value===String(result.lead)))
         lead.add(new Option(result.lead+" minutes before",String(result.lead)));
       lead.value=result.lead??"";
@@ -6396,7 +6555,7 @@ globalThis.AndroidTools = function AndroidTools(api) {
     $("#p7-restore").onclick=()=>{
       $("#p7-phrase").hidden=true;
       $("#p7-interpret").hidden=false;
-      field.value=original.phrase;day.value=original.day;time.value=original.time;type.value=original.type;
+      field.value=original.phrase;day.value=original.day;time.setClock(original.time);type.value=original.type;
       length.value=original.length;lead.value=original.lead;original=null;
       field.dispatchEvent(new Event("input",{bubbles:true}));
     };
@@ -6407,13 +6566,13 @@ globalThis.AndroidTools = function AndroidTools(api) {
       $("#p7-quick-time").hidden=type.value!=="time";
       const timed=type.value==="time";
       const start=time.value?+time.value.slice(0,2)*60+Number(time.value.slice(3)):0;
-      if (timed&&!original&&start===1425&&+length.value>15)length.value="15";
+      if(timed&&start>1410&&+length.value>1440-start)Planning6.chooseValue(length,1440-start,(1440-start)+" min");
       const tooLate=timed&&start+Number(length.value)>1440;
       $("#qa-when").textContent = note() ? "Week containing" : "Date";
       const detail = note() && day.value ? "Week of " + P.label(D.monday(picked())) + " · " : "";
-      form.querySelector("[role=status]").textContent = detail + size + " / " + limit +
+      form.querySelector("p[role=status]").textContent = detail + size + " / " + limit +
         (size > limit ? " · Shorten this entry to save it." : "");
-      if(tooLate)form.querySelector("[role=status]").textContent="Choose a duration ending by midnight.";
+      if(tooLate)form.querySelector("p[role=status]").textContent="Choose a duration ending by midnight.";
       save.disabled = !day.value || !size || size > limit || (timed&&(!time.value||!length.value||tooLate));
     };
     form.oninput = form.onchange = update;
@@ -6512,13 +6671,87 @@ globalThis.AndroidTools = function AndroidTools(api) {
 
 </script>
   <script>
-// Quarter-hour appointments share the paper grid, list editor and undo journal.
+// Quarter-hour shortcuts and exact appointments share the paper grid and undo journal.
 globalThis.Planning6 = (() => {
   const dayMs=86400000;
   const date=id=>new Date(id+"T00:00:00Z");
   const clock=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
   const mins=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
   const times=Array.from({length:76},(_,i)=>clock(300+i*15));
+  const validTime=t=>/^(?:0[5-9]|1\d|2[0-3]):[0-5]\d$/.test(t);
+  const defaultLength=t=>validTime(t)?Math.min(30,1440-mins(t)):30;
+  // The quarter-hour options are suggestions only. Read actual times through
+  // the diary index, including recurring occurrences and private placeholders.
+  const appointments=(id,rows)=>rows.timed?rows.timed(id):times.flatMap(t=>rows(id+"/"+t));
+  const pad=n=>String(n).padStart(2,"0");
+  const meridian=m=>(Math.floor(m/60)%12||12)+":"+pad(m%60)+(m%1440<720?" AM":" PM");
+  function chooseValue(select,value,label=value){
+    if(value&&!Array.from(select.options).some(o=>o.value===String(value)))select.add(new Option(label,value));
+    select.value=value;
+  }
+  // A compact 24-hour dropdown keeps the existing shortcuts and serves as
+  // the single value used for drafts, alarms and appointment commands.
+  function clockPanel(id){
+    return `<div class="pm-clock" role="group" aria-label="Custom start time">
+      <div class="pm-clock-head"><strong>Custom time</strong><select id="${id}" aria-label="Start time in 24 hours"></select></div>
+      <div class="pm-clock-fields">
+        <label><input type="text" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Start hour">Hour</label>
+        <b aria-hidden="true">:</b>
+        <label><input type="text" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Start minute">Minute</label>
+        <div class="pm-period">${["AM","PM"].map(p=>`<button type="button" data-period="${p}">${p}</button>`).join("")}</div>
+      </div>
+      <div class="pm-shortcuts">${["00","10","15","30","45"].map(t=>`<button type="button" data-minute="${t}">:${t}</button>`).join("")}</div>
+      <small class="pm-clock-error" role="status"></small>
+    </div>`;
+  }
+  function bindClock(select,initial){
+    const box=select.closest(".pm-clock"),[hour,minute]=box.querySelectorAll("input");
+    const buttons=box.querySelectorAll("button"),error=box.querySelector(".pm-clock-error");
+    let period="AM",typing=false;
+    select.replaceChildren(...times.map(t=>new Option(t,t)));
+    function mark(){
+      for(const b of buttons)b.setAttribute("aria-pressed",String(b.dataset.period===period||
+        (minute.value!==""&&b.dataset.minute===pad(minute.value))));
+      error.textContent=select.value?"":"Enter a time from 5:00 AM through 11:59 PM.";
+    }
+    function read(){
+      if(typing)return;
+      const value=select.value;
+      hour.value=value?pad(+value.slice(0,2)%12||12):"";
+      minute.value=value.slice(3);
+      period=value>="12:00"?"PM":"AM";
+      mark();
+    }
+    function write(){
+      const h=Number(hour.value),m=Number(minute.value);
+      const value=clock((h%12+(period==="PM"?12:0))*60+m);
+      const valid=/^\d\d?$/.test(hour.value)&&h>=1&&h<=12&&/^\d\d?$/.test(minute.value)&&m<60&&validTime(value);
+      chooseValue(select,valid?value:"");
+      mark();
+      typing=true;
+      try{select.dispatchEvent(new Event("change",{bubbles:true}));}finally{typing=false;}
+    }
+    for(const input of [hour,minute]){
+      input.onfocus=()=>input.select();
+      input.onblur=()=>{if(/^\d$/.test(input.value))input.value=pad(input.value);};
+      input.oninput=write;
+    }
+    for(const b of buttons)b.onclick=()=>{
+      if(b.dataset.period)period=b.dataset.period;
+      else minute.value=b.dataset.minute;
+      write();
+    };
+    select.oninput=select.onchange=read;
+    select.setClock=value=>{chooseValue(select,validTime(value)?value:"");read();};
+    select.setClock(initial);
+  }
+  function endOptions(start,length){
+    const end=start+length;
+    const choices=new Set(times.map(mins).filter(m=>m>start));
+    for(let m=start+15;m<1440;m+=15)choices.add(m);
+    choices.add(1440);choices.add(end);
+    return [...choices].sort((a,b)=>a-b).map(m=>`<option value="${clock(m)}"${m===end?" selected":""}>${meridian(m)}</option>`).join("");
+  }
   const ordinals=["First","Second","Third","Fourth","Last"];
   function shortTitle(text){
     let title="";
@@ -6576,16 +6809,24 @@ globalThis.Planning6 = (() => {
     const panel=(title,body)=>openSheet(title,'<div class="q-inner q5 q6-panel">'+body+'</div>',ui.menu,"panel");
     function timing(){
       const start=$("#appointment-time"), duration=$("#q5-duration"), end=$("#q6-end");
+      let preferred=Number(duration.value);
       const update=()=>{
+        if(!validTime(start.value)){end.replaceChildren();return;}
         const m=mins(start.value);
         const remaining=1440-m;
+        const length=Math.min(preferred,remaining);
+        chooseValue(duration,length,length+" min");
         for(const option of duration.options) option.disabled=+option.value>remaining;
-        if(+duration.value>remaining) duration.value=String(remaining);
-        end.innerHTML=options([...times.filter(t=>mins(t)>m),"24:00"],clock(m+Number(duration.value)));
+        end.innerHTML=endOptions(m,length);
       };
       update();
-      start.onchange=duration.onchange=update;
-      end.onchange=()=>duration.value=String(mins(end.value)-mins(start.value));
+      const read=start.onchange;
+      start.onchange=()=>{read();update();};
+      duration.onchange=()=>{preferred=Number(duration.value);update();};
+      end.onchange=()=>{
+        preferred=mins(end.value)-mins(start.value);
+        chooseValue(duration,preferred,preferred+" min");
+      };
     }
     function repeats(k,row,select){
       if(!select || row?.seriesId) return;
@@ -6636,10 +6877,9 @@ globalThis.Planning6 = (() => {
           <ol>${history.map(x=>`<li>${esc(stamp(x))} · Week ${D.week(date(x))}</li>`).join("")}</ol></details>`:"")+
         (row && !timed?`<details><summary>${canConvert?"Convert or duplicate":"Duplicate"}</summary><div class="q6-options">
           ${canConvert?`<label>Move to<select id="q6-kind"><option value="time">Appointment</option>
-            ${slot!=="note2"?'<option value="note2">To do</option>':""}
-            ${slot!=="note3"?'<option value="note3">Notes</option>':""}
+            ${DiaryDecor.sectionChoices().filter(([k])=>k!==slot).map(([k,title])=>'<option value="'+k+'">'+title+'</option>').join("")}
             ${weekly?'<option value="priority">Focus</option>':""}</select></label>
-            <label>Date${dateInput("q6-date",start)}</label><label id="q6-when">Time<select id="q6-time">${options(times,"09:00")}</select></label>
+            <label>Date${dateInput("q6-date",start)}</label><label id="q6-when">Time<input type="time" id="q6-time" value="09:00" min="05:00" max="23:59"></label>
             <button type="button" id="q6-convert">Move item</button>`:""}
           <button type="button" id="q6-duplicate">Duplicate this item</button></div></details>`:"");
       box.append(el);
@@ -6674,11 +6914,10 @@ globalThis.Planning6 = (() => {
       const [id,t]=cmd.dest.split("/");
       const from=mins(t),to=from+(cmd.duration||row?.duration||30);
       if(cmd.dest===cmd.key && row && (row.duration||30)===(cmd.duration||30)) return false;
-      for(const other of times){
-        const forKey=id+"/"+other;
+      for(const entry of appointments(id,rows)){
+        const forKey=entry.key,other=term(entry);
         if(forKey===cmd.key && cmd.op!=="copy" && row) continue;
-        const entry=rows(forKey)[0];
-        if(entry && from<mins(other)+(entry.duration||30) && mins(other)<to) return entry;
+        if(from<mins(other)+(entry.duration||30) && mins(other)<to) return entry;
       }
       return false;
     }
@@ -6723,6 +6962,7 @@ globalThis.Planning6 = (() => {
       if(trigger?.id==="q6-convert"){
         const id=$("#q6-date").value,k=$("#q6-kind").value;
         if(!id) return showError("Choose the new date.");
+        if(k==="time"&&!validTime($("#q6-time").value))return showError("Choose a start time from 5 am to midnight.");
         cmd.op="convert";
         cmd.dest=(k.startsWith("note")?key(D.monday(date(id))):id)+"/"+(k==="time"?$("#q6-time").value:k);
         if(k==="time" && cmd.text.length>80){
@@ -6870,7 +7110,7 @@ globalThis.Planning6 = (() => {
     }
     return {list,fields,values,handle,notification,daySummary,check,upcoming};
   }
-  return Object.assign(create,{times:()=>times,ordinals,ordered,occurs,palette,clock,shortTitle});
+  return Object.assign(create,{times:()=>times,validTime,defaultLength,appointments,clockPanel,bindClock,chooseValue,endOptions,ordinals,ordered,occurs,palette,clock,shortTitle});
 })();
 
 </script>
@@ -6967,7 +7207,7 @@ globalThis.Mobile6 = (() => {
     if(!move)return false;
     const day=move[1], slot=(move[2]||move[5])+":"+(move[3]||move[6]);
     const time=new Date(day+"T00:00:00Z");
-    if(!Number.isFinite(+time)||DiaryDates.key(time)!==day||day<"2026-12-21"||day>"2099-12-31"||!Planning6.times().includes(slot))return true;
+    if(!Number.isFinite(+time)||DiaryDates.key(time)!==day||day<"2026-12-21"||day>"2099-12-31"||!Planning6.validTime(slot))return true;
     const row=ui.rows(day+"/"+slot).find(r=>!r.locked && !r.detail?.private && !r.done && !r.carried &&
       (move[4] ? String(r.id||r.seriesId)===move[4] : r.priority));
     ui.navigate(time);
@@ -7079,16 +7319,14 @@ globalThis.Mobile6 = (() => {
   function upcoming(rows, settings) {
     const result = [], d = DiaryDates, today = d.localDate(), now = new Date();
     const time = String(now.getHours()).padStart(2,"0") + ":" + String(now.getMinutes()).padStart(2,"0");
-    const slots = Planning6.times();
     for (let i = 0; i <= 30; i++) {
       const date = d.add(today,i), day = d.key(date);
       if (day > "2099-12-31" || settings.archives?.[Math.max(2027,date.getUTCFullYear())] != null) continue;
-      for (const t of slots) {
+      for (const entry of Planning6.appointments(day,rows)) {
+        const key=entry.key,t=key.slice(11);
         if (!i && t <= time) continue;
-        const key = day + "/" + t;
-        for (const entry of rows(key))
-          if (!entry.locked && !entry.detail?.private && !entry.done && !entry.carried)
-            result.push({key, entry, time:t, date:date.getUTCDate()+" "+Paper.month(date).slice(0,3)});
+        if (!entry.locked && !entry.detail?.private && !entry.done && !entry.carried)
+          result.push({key, entry, time:t, date:date.getUTCDate()+" "+Paper.month(date).slice(0,3)});
       }
     }
     return result;
@@ -7181,7 +7419,7 @@ globalThis.DiaryRefill = (() => {
       const rows = candidates.filter(row=>!review || selected.has(row.id));
       const markup=rows.map(row=>{
         const [day,slot]=row.key.split("/");
-        const type=slot==="priority"?"Focus":slot==="note2"?"To do":"Notes";
+        const type=slot==="priority"?"Focus":Paper.categories[+slot[4]];
         return '<label class="q-row"><span>'+esc(row.text)+'<small class="q-caption">'+esc(day)+' · '+type+'</small></span>'+
           (review ? "" : '<input type="checkbox" data-refill="'+esc(row.id)+'" '+(selected.has(row.id)?"checked":"")+'>')+'</label>';
       }).join("");
@@ -7793,6 +8031,8 @@ globalThis.Notebook6 = (() => {
         const el=form.elements.namedItem(k);
         if(!el||el.type==="password"||el.type==="file")continue;
         if(el.type==="checkbox")el.checked=v===true;
+        else if(k==="appointment-time"&&el.setClock)el.setClock(v);
+        else if(k==="q5-duration"&&Number.isInteger(+v)&&+v>0&&+v<=1140)Planning6.chooseValue(el,+v,v+" min");
         else if(el.type!=="select-one"||Array.from(el.options).some(o=>o.value===v))el.value=v;
         el.dispatchEvent(new Event("change",{bubbles:true}));
       }
@@ -8381,11 +8621,11 @@ globalThis.Plan7=(()=>{
   const date=s=>new Date(s+"T00:00:00Z");
   const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
   const time=m=>Planning6.clock(m);
-  const calendarLength=r=>r.duration??(r.key.endsWith("/23:45")?15:30);
+  const calendarLength=r=>r.duration??Planning6.defaultLength(r.key.slice(11));
   function calendarFits(item,rows,cache,old) {
     const [day,slot]=item.key.split("/");
     const from=minutes(slot),until=from+calendarLength(item);
-    if(!cache.has(day))cache.set(day,Planning6.times().flatMap(t=>rows(day+"/"+t)));
+    if(!cache.has(day))cache.set(day,Planning6.appointments(day,rows));
     return until<=1440 && !cache.get(day).some(r=>{
       if(old && r.id===old.id)return false;
       const start=minutes(r.key.slice(11));
@@ -8439,7 +8679,7 @@ globalThis.Plan7=(()=>{
     const length=take(/\bfor\s+(\d+(?:\.\d+)?|\w+)\s*(?:an\s+)?(hours?|hrs?|minutes?|mins?)\b/i);
     if(length){
       duration=amount(length[1],length[2]);
-      if(!Number.isFinite(duration)||duration<15||duration>1140||duration%15) {issue="Choose a duration in 15-minute steps.";duration=0;}
+      if(!Number.isInteger(duration)||duration<1||duration>1140) {issue="Choose a duration in whole minutes.";duration=0;}
     }
     const when=take(/\b(?:on\s+)?(today|tomorrow|20\d\d-\d\d-\d\d|(?:this |next )?(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday))\b/i);
     if(when){
@@ -8458,7 +8698,7 @@ globalThis.Plan7=(()=>{
       const h=Number(clock[1]||clock[4]||clock[6]), m=Number(clock[2]||clock[5]||0);
       if(clock[6]?.toLowerCase()==="noon")at="12:00";
       else if(!half&&h>=1&&h<=12&&!clock[4]?.startsWith("0"))issue="Choose a morning or evening time.";
-      else if(h>23||(half&&(h>12||h<1))||m>=60||m%15)issue="Choose a time in 15-minute steps.";
+      else if(h>23||(half&&(h>12||h<1))||m>=60)issue="Check the hour and minute.";
       else{
         const t=(half?h%12+(half==="p"?12:0):h)*60+m;
         if(t<300||t>=1440)issue="Choose a time between 5 am and midnight.";
@@ -8490,7 +8730,7 @@ globalThis.Plan7=(()=>{
     const durationLabel=n=>n===0?"None":(n>=60?Math.floor(n/60)+" h ":"")+(n%60?n%60+" min":"");
     const options=(ns,n,fmt)=>ns.map(v=>`<option value="${v}" ${n===v?"selected":""}>${fmt(v)}</option>`).join("");
     const grid=Planning6.times();
-    const appointments=id=>grid.flatMap(t=>rows(id+"/"+t));
+    const appointments=id=>Planning6.appointments(id,rows);
     const free=(list,from,until)=>!list.some(r=>{
       const start=minutes(r.key.slice(11));
       return from<start+(r.duration||30)&&start<until;
@@ -8763,7 +9003,7 @@ globalThis.Plan7=(()=>{
         const sourceKeys=new Set(["calendarId","calendarKey","calendarText","calendarDuration","calendarLocation","location"]);
       const cleanRow=r=>r.text===r.detail?.calendarText&&r.key===r.detail?.calendarKey&&
           !r.done&&!r.carried&&!r.pinned&&!r.repeat&&!r.ink&&!r.highlight&&!r.eventKind&&
-          (r.duration??null)===(r.detail.calendarDuration??(r.key.endsWith("/23:45")?15:null))&&
+          calendarLength(r)===(r.detail.calendarDuration??Planning6.defaultLength(r.key.slice(11)))&&
           (r.detail.location||"")===(r.detail.calendarLocation||"")&&
           !!r.priority===r.key.endsWith("/priority")&&Object.keys(r.detail).every(k=>sourceKeys.has(k));
       for(const e of source){
@@ -8782,7 +9022,7 @@ globalThis.Plan7=(()=>{
           }else if(action==="link"||!cleanRow(old))reason="Keep local changes";
         }
         const [day,slot]=e.key.split("/");
-        if(!inside(day)||day<start||day>end||e.text.length>80||(!grid.includes(slot)&&slot!=="priority"))reason="Outside diary limits";
+        if(!inside(day)||day<start||day>end||e.text.length>80||(!Planning6.validTime(slot)&&slot!=="priority"))reason="Outside diary limits";
         else if(archived(day)||(old&&archived(old.key)))reason="Archived";
         else if(!reason){
           const claim=slot==="priority"?e.key+":"+e.text.toLowerCase():e.key;
@@ -9106,13 +9346,14 @@ globalThis.DiaryFive = function DiaryFive(api) {
   };
   const typeLabel = type => type==="Event" ? "All-day event" : type;
   const categories = ["Focus", ...P.categories];
-  const symbols = ["done","system","carry","todo","pen"];
+  const reviewGroups = [0, ...DiaryDecor.sectionOrder.map(i=>i+1)];
+  const reviewIcon = c => c ? DiaryDecor.glyph(c-1, settings.glyphs[c-1]) : icon("done");
   let selection, reviewWeek, eventRows, dayRows, currentDay;
   let destination;
   const plan7=Plan7.attach(api,reviewItems);
   function reviewItems(week) {
     const tasks = [], until = key(D.add(week,7));
-    for (const c of [0,3,4]) {
+    for (const c of reviewGroups) {
       for (let i=0; i<(c===0?7:1); i++) {
         const id=key(D.add(week,i))+(c===0?"/priority":"/note"+(c-1));
         for (const row of rows(id)) {
@@ -9153,14 +9394,14 @@ globalThis.DiaryFive = function DiaryFive(api) {
     };
     const n=destination;
     panel("Weekly review",`<div class="q5-lead"><div class="q5-date"><b>${P.month(week).slice(0,3)}</b>${week.getUTCDate()}</div>
-      <div><h3>Week ${D.week(week)} · ${ui.range(week)}</h3><small>Focus · To do · Notes</small></div></div>
+      <div><h3>Week ${D.week(week)} · ${ui.range(week)}</h3><small>${reviewGroups.map(c=>categories[c]).join(" · ")}</small></div></div>
       <div class="q66-counts" role="group" aria-label="Weekly completion">
         <span><b>${done}</b>Completed</span><span><b>${open}</b>Open</span><span><b>${carried}</b>Carried forward</span>
       </div>
       ${globalThis.Journal8?.weekly(settings,week)||""}
       ${archived ? '<small>Archived items are read-only. Reopen the year in Year-end refill to make changes.</small>' : ''}
       ${selection.length ? '<h3>Review open items</h3>' : ''}
-      ${group(selection.map(({row,c,action,allowCarry},i)=>`<label class="q5-choice">${icon(symbols[c])}<span><b>${esc(row.text)}</b><small>${categories[c]}${c===0?" · "+P.name(date(row.key.slice(0,10))):""}${row.repeat||row.seriesId?" · Repeats":""}</small></span>
+      ${group(selection.map(({row,c,action,allowCarry},i)=>`<label class="q5-choice">${reviewIcon(c)}<span><b>${esc(row.text)}</b><small>${categories[c]}${c===0?" · "+P.name(date(row.key.slice(0,10))):""}${row.repeat||row.seriesId?" · Repeats":""}</small></span>
       <select data-review="${i}" aria-label="Action for ${esc(row.text)}">${options([...(allowCarry?[["carry","Carry"]]:[]),["done","Done"],["leave","Leave"]],action)}</select></label>`).join("") || '<p>No open items to review for this week.</p>')}
       <label class="q5-choice">${icon("bell")}<span>Review reminder</span>
       <select id="q5-reminder">${options([["off","Off"],["sun18","Sunday at 6 pm"],["sun20","Sunday at 8 pm"],["mon07","Monday at 7 am"]],settings.reviewTime)}</select></label>
@@ -9217,14 +9458,14 @@ globalThis.DiaryFive = function DiaryFive(api) {
 
   // Template definitions are portable diary preferences. Applying one writes
   // normal entries in a single undoable transaction after an explicit preview.
-  const listNames = {priority:"Focus",note2:"To do",note3:"Notes"};
+  const listNames = {priority:"Focus", ...Object.fromEntries(DiaryDecor.sectionChoices())};
   const countTasks = n => n+" "+(n===1?"task":"tasks");
   const interval = r => r==="Never"?"Once":r;
   const taskDate = id => P.label(date(id))+" "+id.slice(0,4);
   const repeatOptions = slot => [
     ["Never","Once"], ...(slot==="priority"?[["Daily","Daily"]]:[]), ["Weekly","Weekly"]
   ];
-  const listSymbol = slot => slot==="priority"?"today":slot==="note2"?"todo":"pen";
+  const listSymbol = slot => ({priority:"today",note2:"todo",note3:"pen",note0:"system",note1:"send"})[slot];
   let templateBack, templateIndex, schedule, plannedTasks;
   function templates() {
     const saved=settings.taskTemplates;
@@ -9364,9 +9605,11 @@ globalThis.DiaryFive = function DiaryFive(api) {
     const result=await request({op:"applyTasks",...plannedTasks});
     if(!result) return;
     plannedTasks=null;
-    if (settings.taskTemplates[templateIndex].slot!=="priority") {
+    const slot=settings.taskTemplates[templateIndex].slot;
+    if (slot!=="priority") {
       state.reviewWeek=schedule.start;
       state.listsCollapsed=false;
+      state.collapsedSections.delete(Number(slot[4]));
       navigate(date(schedule.start),state.side);
     } else navigate(date(schedule.start));
   }
@@ -9484,6 +9727,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
     const timed=slot.includes(":"), daily=slot==="priority";
     if(timed) {
       const mins=Array.from({length:76},(_,i)=>(i+1)*15);
+      if(row?.duration&&!mins.includes(row.duration))mins.push(row.duration);
       box.innerHTML=`<label>Duration<select id="q5-duration">${options(mins.map(m=>[m,m<60?m+" minutes":Math.floor(m/60)+" h"+(m%60?" "+m%60+" min":"")]),row?.duration||30)}</select></label>`+
       (row?`<label class="q5-check"><input type="checkbox" id="q5-complete" ${row.done?"checked":""}>Completed</label>
        <button type="button" id="q5-copy">Copy to selected date and time</button>`:"");
@@ -9557,15 +9801,17 @@ globalThis.DiaryFive = function DiaryFive(api) {
       ${icon(r.done?"done":r.eventKind?"year":"todo")}<span ${DiaryWriting.attr(r,settings)}>${esc(r.text+Plan7.age(r))}</span>${r.repeat||r.seriesId?icon("redo"):""}</button>`).join("");
     const dom=`<div class="q5-dominant">${btn("addNote/"+id+"/priority","Focus"+icon("plus"),"q5-head","Add Focus item")}${entries}
       <small>${esc(labels.join(" · "))}</small></div>`;
-    const slots=Planning6.times().map((slot,i)=>{
+    const starts=new Set([...Planning6.times(),...Planning6.appointments(id,rows).map(r=>r.key.slice(11))]);
+    const slots=[...starts].sort().map(slot=>{
       const k=id+"/"+slot, row=rows(k)[0];
+      const minute=+slot.slice(0,2)*60+Number(slot.slice(3));
       const when=`<time>${slot}</time>`;
       if(!row) return `<button type="button" data-action="edit/${k}" class="q5-slot" data-slot="${k}">${when}<i></i></button>`;
       const category=row.detail?.category, colour=Planning6.palette[category];
       return `<div class="q5-slot" data-slot="${k}" ${colour?'style="--pm-category:'+colour+'"':""}>${when}
        <button type="button" data-action="edit/${k}" class="q5-planned ${colour?"pm-tagged":""} ${row.done?"completed":""}" ${DiaryWriting.attr(row,settings)}>
         ${colour?`<span class="pm-cat"><small>${esc(category)}</small><b>${esc(row.text)}</b></span>`:`<span>${esc(row.text)}</span>`}
-        <small>– ${clock(300+i*15+(row.duration||30))}</small></button>
+        <small>– ${clock(minute+(row.duration||30))}</small></button>
        <button type="button" data-grip="${k}" aria-label="Move ${esc(row.text)}" data-action="edit/${k}" class="q5-grip">⠿</button></div>`;
     }).join("");
     panel("Day view",top+ui.planning.daySummary(day)+dom+`<div class="q5-hours" data-today="${today}">${slots}<div class="q5-midnight">Midnight · 12 am</div>
@@ -9573,15 +9819,27 @@ globalThis.DiaryFive = function DiaryFive(api) {
       `<div class="s6-day">${btn("journal/"+id,icon("pen")+"Journal","q-secondary")}${primary("q5/week","Show in week")}</div>`,closeSheet);
     const hours=$(".q5-hours");
     const initial=today&&settings.followClock!==false ? minutes() : (settings.startHour??5)*60;
-    hours.scrollTop=position??Math.max(0,Math.floor((initial-300)/15))*46;
+    hours.scrollTop=position??dayPosition(hours,initial,false);
     for (const el of sheet.querySelectorAll("[data-grip]")) bindGrip(el);
     refresh();
+  }
+  // Rows may be taller when writing wraps and a custom start can lie
+  // between two quarter-hour lines. Follow the actual rendered time labels.
+  function dayPosition(hours,minute,interpolate){
+    const slots=[...hours.querySelectorAll("[data-slot]")];
+    const at=el=>+el.dataset.slot.slice(11,13)*60+Number(el.dataset.slot.slice(14));
+    const i=Math.max(0,slots.findLastIndex(el=>at(el)<=minute));
+    const row=slots[i],next=slots[i+1];
+    if(!interpolate)return row.offsetTop;
+    const center=el=>el.offsetTop+el.offsetHeight/2;
+    const to=next?center(next):center(hours.querySelector(".q5-midnight"));
+    return center(row)+(to-center(row))*(minute-at(row))/((next?at(next):1440)-at(row));
   }
   function refresh(){
     const mins=minutes(), marker=$(".q5-hourline");
     if(marker){
       marker.hidden=!settings.showNow||key(currentDay)!==key(D.localDate())||mins<300;
-      marker.style.top=(mins-300)/15*46+23+"px";
+      if(!marker.hidden)marker.style.top=dayPosition(marker.parentElement,mins,true)+"px";
     }
     for(const mark of paper.querySelectorAll(".q5-now")) {
       const fraction=(mins/30-Number(mark.dataset.start));
@@ -9795,7 +10053,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
 // Reject malformed records before using restored templates in controls.
 globalThis.DiaryFive.templates = value => !Array.isArray(value) ? [] : value.filter(t =>
   t && typeof t.name==="string" && t.name.trim() && t.name.length<=70 &&
-  ["priority","note2","note3"].includes(t.slot) &&
+  ["priority","note2","note3","note0","note1"].includes(t.slot) &&
   (["Never","Weekly"].includes(t.repeat) || (t.slot==="priority" && t.repeat==="Daily")) &&
   Array.isArray(t.tasks) && t.tasks.length>0 && t.tasks.length<=100 &&
   t.tasks.every(s=>typeof s==="string" && s.trim() && !/[\r\n\0]/.test(s) && s.length<=(t.slot==="priority"?80:240))
@@ -9955,10 +10213,10 @@ globalThis.DiaryRecovery = function createRecovery(api) {
   function deletedRow(d, review) {
     const row = d.entry;
     const slot = row.key.split("/")[1];
-    const symbol = slot.startsWith("note") ? (slot === "note2" ? "todo" : "pen")
-      : slot.includes(":") ? "clock" : "today";
+    const symbol = slot.startsWith("note") ? DiaryDecor.glyph(+slot[4], settings.glyphs[+slot[4]])
+      : icon(slot.includes(":") ? "clock" : "today");
     const detail = recordTitle(row.key) + (d.occurrence ? " · One occurrence" : row.repeat ? " · " + row.repeat + " series" : "");
-    const label = icon(symbol) + '<span><strong>' + esc(row.text) + '</strong>' +
+    const label = symbol + '<span><strong>' + esc(row.text) + '</strong>' +
       '<span class="q-caption">' + esc(detail) + '</span>' +
       '<small class="' + (d.daysLeft <= 3 || d.conflict ? "qr-soon" : "") + '">' +
       esc(count(d.daysLeft, "day", "days") + " left" + (d.conflict ? " · " + d.conflict : "")) +
@@ -10160,12 +10418,11 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   const visibleMask = (start) => decor.visibleMask(start, settings, state.portrait);
   // A notification can temporarily reveal a hidden list. The switches always
   // reflect the saved visibility, even while reviewing that notification.
-  const sectionSizes = (start) => decor.sectionSizes({ ...state, start, settings, reviewWeek: null });
   function setVisibleMask(mask) {
     const id = key(state.start);
     state.reviewWeek = null;
     if (state.portrait) settings.portraitWeeks[id] = mask;
-    else if (mask === 12) delete settings.weeks[id];
+    else if (mask === 15) delete settings.weeks[id];
     else settings.weeks[id] = mask;
   }
   const isVacation = (day) => decor.isVacation(day, settings);
@@ -10226,7 +10483,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     colorHolidays: true,
     holidayTint: 1,
     portraitHolidayTint: 1,
-    portraitWeeks: {},
+    portraitWeeks: {}, listCategories: 4,
     vacationTint: 1,
     breaks: [], reviewTime: "off", showNow: true, bookmark: "", overlapWarning: true, countdowns: true,
   });
@@ -10278,7 +10535,11 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     for (const group of ["weeks", "portraitWeeks"]) {
       if (!v[group] || typeof v[group] !== "object") continue;
       settings[group] = Object.fromEntries(
-        Object.entries(v[group]).filter(([k, n]) => validDate(k) && Number.isInteger(n) && n >= 0 && n <= 15)
+        Object.entries(v[group])
+          .filter(([k, n]) => validDate(k) && Number.isInteger(n) && n >= 0 && n <= 15)
+          // The two-list edition could set only the To do and Notes bits.
+          // Keep a fully hidden week hidden. Otherwise offer both restored headers.
+          .map(([k, n]) => [k, v.listCategories === 4 || n === 0 || (n & 3) ? n : n | 3])
       );
     }
     if (["System", "Light", "Dark"].includes(v.mode)) settings.mode = v.mode;
@@ -10338,6 +10599,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     sections:
       "M3 6h3M10 6h11M3 12h11m4 0h3M3 18h3m4 0h11M10 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM18 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM10 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z",
     menu: "M3 6h18M3 12h18M3 18h18",
+    send: "M21.5 2.5 15 21.2 10.8 13 2.6 8.9ZM10.8 13 21.5 2.5",
     bookmark: "M6 3h12v18l-6-4-6 4z",
     search: "M17 10.5a6.5 6.5 0 1 1-13 0a6.5 6.5 0 1 1 13 0ZM15.3 15.3 21 21",
     prev: "m15 5-7 7 7 7",
@@ -10492,7 +10754,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       year: buildYear,
       version,
       build,
-    } = window.DiaryBuild || { year: 2026, version: "0.13.5", build: "22" };
+    } = window.DiaryBuild || { year: 2026, version: "0.13.6", build: "23" };
     const studioPath=document.querySelector('script[src="bridge.js"]')?"":"src/QuoVadis/Resources/Raw/wwwroot/";
     const logo = '<img class="q-studio-logo" alt="Chunky Corduroy Studios" src="'+studioPath+'studio.webp">';
     return (
@@ -10550,22 +10812,18 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     '" ' +
     attrs +
     "></label>";
-  function slots(day) {
-    return Planning6.times();
-  }
   function validDate(d) {
     return /^\d{4}-\d\d-\d\d$/.test(d) && Number.isFinite(+date(d)) && key(date(d)) === d;
   }
   function sectionEditor() {
-    const start = D.monday(focus),
-      sizes = sectionSizes(start);
-    const rowsHtml = P.categories
-      .map((title, i) => {
-        if (i < 2) return "";
-        const b = sizes.find((v) => v.i === i),
+    const start = D.monday(focus), mask = visibleMask(start);
+    const count = decor.sectionOrder.filter(i => mask & (1 << i)).length;
+    const rowsHtml = decor.sectionOrder
+      .map(i => {
+        const title = P.categories[i], visible = mask & (1 << i),
           n = rows(key(start) + "/note" + i).length;
         const saved = n + " " + (n === 1 ? "item" : "items");
-        const detail = !b ? saved + " saved" : state.portrait ? saved : saved + " · " + b.lines + " lines";
+        const detail = visible ? saved : saved + " saved";
         const header =
           '<label class="q-showline"><span class="q-label">' +
           title +
@@ -10577,7 +10835,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
           ' this week" data-section="' +
           i +
           '" ' +
-          (b ? "checked" : "") +
+          (visible ? "checked" : "") +
           "></label>";
         const buttons = sectionIcons[i]
           .map(([label], n) =>
@@ -10592,7 +10850,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
           .join("");
         return (
           '<section class="q-section-setting' +
-          (b ? "" : " q-off") +
+          (visible ? "" : " q-off") +
           '">' +
           header +
           '<div class="q-symbols" role="group" aria-label="' +
@@ -10609,9 +10867,9 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       sub +
       "</h3>" +
       '<div class="q-summary"><h3 aria-live="polite">' +
-      (sizes.length === 2 ? "All sections visible" : sizes.length + " of 2 visible") +
+      (count === 4 ? "All sections visible" : count + " of 4 visible") +
       "</h3>" +
-      (sizes.length === 2 ? "" : btn("showAll", "Show all", "q-textact")) +
+      (count === 4 ? "" : btn("showAll", "Show all", "q-textact")) +
       "</div>" +
       '<div class="q-setting-rows">' +
       rowsHtml +
@@ -10817,12 +11075,13 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     settings.breaks = merged;
   }
   const groupNames = ["Focus", ...P.categories];
+  const groupOrder = [0, ...decor.sectionOrder.map(i => i + 1)];
   function forwardPage() {
     const start = D.monday(focus),
       items = allCandidates(),
       on = settings.forward;
-    const choices = groupNames.map((title, i) => {
-      if (i === 1 || i === 2) return "";
+    const choices = groupOrder.map(i => {
+      const title = groupNames[i];
       const n = items.filter((r) => r.cat === i).length;
       const hidden = i && !(visibleMask(start) & (1 << (i - 1)));
       const caption = n + " open" + (hidden ? " · Section hidden" : "");
@@ -10948,12 +11207,9 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     const hidden = !!settings.widgetPrivate,
       mon = D.monday(today),
       day = key(today);
-    const appointments = (id) =>
-      slots(id).flatMap((time) =>
-        rows(id + "/" + time)
-          .filter((entry) => !entry.locked && !entry.detail?.private && !entry.done && !entry.carried)
-          .map((entry) => ({ time, entry }))
-      );
+    const appointments = (id) => Planning6.appointments(id,rows)
+      .filter((entry) => !entry.locked && !entry.detail?.private && !entry.done && !entry.carried)
+      .map((entry) => ({ time:entry.key.slice(11), entry }));
     const dominant = (id) => rows(id + "/priority").filter((entry) => !entry.locked && !entry.detail?.private && !entry.done && !entry.carried);
     const active = appointments(day),
       priorities = dominant(day);
@@ -11118,7 +11374,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   const seriesBySlot = new Map();
   // These indexes hold only time strings and offsets into the current series
   // list. A restore, edit, sync, lock or unlock replaces the entire generation.
-  const timedSlots=new Set(Planning6.times()), slotsByDay=new Map(), byMonth=new Map();
+  const slotsByDay=new Map(), byMonth=new Map();
   const misses=new Set();
   let generation=0;
   function rebuild() {
@@ -11133,7 +11389,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     rows.eventSpan=0;
     for (const [k,bucket] of items) {
       const slot=k.slice(11);
-      if(timedSlots.has(slot)){
+      if(Planning6.validTime(slot)){
         const id=k.slice(0,10);
         if(!slotsByDay.has(id))slotsByDay.set(id,[]);
         slotsByDay.get(id).push(slot);
@@ -11169,7 +11425,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       }
       if(!active.length)continue;
       candidates.set(slot,active);
-      if(timedSlots.has(slot))times.push(slot);
+      if(Planning6.validTime(slot))times.push(slot);
     }
     bucket={candidates,times};
     if(byMonth.size>=12)byMonth.delete(byMonth.keys().next().value);
@@ -11185,10 +11441,6 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   }
   // Keep original IDs, source keys and repeat histories intact, including old backups.
   function rows(k) {
-    if (k.endsWith("/note3")) {
-      const prefix = k.slice(0, -1);
-      return Planning6.ordered([...sourceRows(k), ...sourceRows(prefix + "0"), ...sourceRows(prefix + "1")]);
-    }
     return Planning6.ordered(sourceRows(k));
   }
   function sourceRows(k) {
@@ -11282,7 +11534,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   } catch {}
   function menu() {
     updatePage();
-    const { version, build } = window.DiaryBuild || { version: "0.13.5", build: "22" };
+    const { version, build } = window.DiaryBuild || { version: "0.13.6", build: "23" };
     const rowsByName = new Map([
       ["w13/start","week","Plan next week","Review, carry forward and choose your Focus"],
       ["w13/weather","today","Weather strip","Forecasts in day headings · optional"],
@@ -11522,7 +11774,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   }
   function allCandidates() {
     const items = [];
-    for (const i of [0, 3, 4])
+    for (const i of groupOrder)
       for (let n = 0; n < (i === 0 ? 7 : 1); n++) {
         const d = D.add(state.start, n);
         const k = key(d) + "/" + (i === 0 ? "priority" : "note" + (i - 1));
@@ -11665,7 +11917,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       if (!validDate(day) || day < calendarStart || day > calendarEnd || !slot) continue;
       const all = slot === "priority";
       let reason = "";
-      if (!all && !slots(day).includes(slot)) reason = "Outside printed times";
+      if (!all && !Planning6.validTime(slot)) reason = "Outside printed times";
       else if (
         uids.has(e.uid) ||
         rows(e.key).some((r) => r.text.trim().toLowerCase() === e.text.trim().toLowerCase())
@@ -11935,7 +12187,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       return persist();
     }
     if (cmd === "showAll") {
-      setVisibleMask(12);
+      setVisibleMask(15);
       state.listsCollapsed = false;
       return persist("sections");
     }
@@ -12160,16 +12412,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       time = $("#appointment-time"),
       repeat = $("#appointment-repeat");
     dateField.value = initial;
-    const fillTimes = () => {
-      const old = time.value || slot;
-      const valid = validDate(dateField.value) ? slots(dateField.value) : [];
-      time.innerHTML = valid.map((t) => "<option>" + t + "</option>").join("");
-      time.value = old;
-      if (!time.value) time.selectedIndex = -1;
-    };
-    time.innerHTML = "";
-    fillTimes();
-    dateField.onchange = fillTimes;
+    Planning6.bindClock(time,slot);
     repeat.value = row?.repeat || "Never";
     repeat.disabled = !!row?.seriesId;
     $("#series-note").textContent = row?.seriesId
@@ -12180,16 +12423,17 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   }
   function appointmentFields() {
     return (
-      '<div id="appointment-dest" hidden><div class="date-time"><label>Date<input type="date" id="appointment-date" min="2026-12-21" max="2099-12-31"></label>' +
-      '<label>Time<select id="appointment-time"></select></label></div><label>Repeat<select id="appointment-repeat">' +
+      '<div id="appointment-dest" hidden>'+Planning6.clockPanel("appointment-time")+
+      '<div class="date-time"><label>Date<input type="date" id="appointment-date" min="2026-12-21" max="2099-12-31"></label>' +
+      '<label>Repeat<select id="appointment-repeat">' +
       ["Never", "Daily", "Weekly", "Fortnightly", "Monthly", "Yearly", ...Planning6.ordinals].map((v) => '<option value="'+v+'">' + v + "</option>").join("") +
-      '</select></label><p id="series-note"></p></div>'
+      '</select></label></div><p id="series-note"></p></div>'
     );
   }
   function appointmentCommand(cmd, row) {
     const dest = $("#appointment-date")?.value,
       t = $("#appointment-time")?.value;
-    if (!validDate(dest) || !t) return showError("Choose a date and an available time.");
+    if (!validDate(dest) || !Planning6.validTime(t)) return showError("Choose a date and a time between 5 am and midnight.");
     const k = dest + "/" + t;
       if (!globalThis.Schedule9 && k !== cmd.key && rows(k).length) return showError("That time is occupied. Choose another slot.");
     return { ...cmd, dest: k, repeat: $("#appointment-repeat").value, seriesId: row?.seriesId };
@@ -12355,7 +12599,7 @@ globalThis.Everyday6 = (() => {
         primary("about","Back to About"),()=>show("about"));
     }
     async function copyInfo() {
-      const b=window.DiaryBuild||{version:"0.13.5",build:22};
+      const b=window.DiaryBuild||{version:"0.13.6",build:23};
       const details=`PlanMyWeek personal edition · ${window.DiaryDesktop?"Windows":"Android"} · v${b.version} · Build ${b.build} · ${state.portrait?"Portrait":"Landscape"}`;
       const status=sheet.querySelector("#pm-status");
       try {
@@ -12439,9 +12683,20 @@ globalThis.Plan8=(()=>{
     const archived=d=>DiaryRefill.isArchived(s,d);
     const grid=Planning6.times();
     const allRows=()=>[...items.values()].flat().filter(readable);
-    const visits=d=>grid.flatMap(t=>rows(d+"/"+t));
+    const visits=d=>Planning6.appointments(d,rows);
     const free=(list,m,n)=>m>=300&&m+n<=1440&&!list.some(r=>m<end(r)&&start(r)<m+n);
-    const blocked=list=>grid.reduce((sum,t)=>sum+(free(list,minutes(t),15)?0:15),0);
+    // Count exact occupied minutes once, even when appointments overlap.
+    function gaps(list){
+      const open=[];
+      let cursor=300;
+      for(const r of list){
+        if(cursor<start(r))open.push([cursor,start(r)]);
+        cursor=Math.max(cursor,end(r));
+      }
+      if(cursor<1440)open.push([cursor,1440]);
+      return open;
+    }
+    const blocked=list=>1140-gaps(list).reduce((sum,[a,b])=>sum+b-a,0);
     const $=q=>sheet.querySelector(q),all=q=>[...sheet.querySelectorAll(q)];
     const group=x=>`<div class="q5-group">${x}</div>`;
     const page=(title,body,back=menu)=>openSheet(esc(title),'<div class="q-inner q5 p8">'+body+'</div>',back,"panel");
@@ -12455,7 +12710,7 @@ globalThis.Plan8=(()=>{
       ${value&&!projs().some(p=>p.id===value)?`<option selected value="${esc(value)}">Linked project</option>`:""}
       ${projs().filter(p=>!p.archived||p.id===value).map(p=>`<option value="${p.id}" ${p.id===value?"selected":""}>${esc(p.title)}</option>`).join("")}</select></label>`;
     const dot=c=>`<i class="p8-dot" style="background:${colour(c)}"></i>`;
-    const detail=r=>[when(day(r)),appointment(r)?slot(r):r.key.endsWith("/note2")?"To do":r.eventKind||"Focus",
+    const detail=r=>[when(day(r)),appointment(r)?slot(r):slot(r).startsWith("note")?P.categories[+slot(r)[4]]:r.eventKind||"Focus",
       r.detail?.deadline&&"Due "+r.detail.deadline, r.done?"Done":r.carried?"Carried":"",chosenProject(r)?.title].filter(Boolean).join(" · ");
     function edit(r){
       if(!readable(r))return;
@@ -12527,12 +12782,7 @@ globalThis.Plan8=(()=>{
       $("#p8-block").onclick=()=>block(days[chosen??0],back);
       actions("day",i=>compare(anchor,i));
       if(chosen===null)return;
-      const begin=days[chosen],windows=[];
-      let active;
-      for(let m=300;m<=1440;m+=15){
-        if(m<1440&&free(lists[chosen],m,15)){if(!active)active=m;}
-        else if(active){windows.push(clock(active)+"–"+clock(m));active=null;}
-      }
+      const begin=days[chosen],windows=gaps(lists[chosen]).map(([a,b])=>clock(a)+"–"+clock(b));
       $("#p8-day").innerHTML=heading(when(begin),windows.length?"Free · "+windows.join(", "):"No open times")+
         (archived(begin)?"<p>Archived week</p>":button("reserve","Reserve a time","q-primary"))+
         group(selected.map((r,i)=>card(r,i)+(!archived(begin)&&!r.repeat?
@@ -12560,9 +12810,12 @@ globalThis.Plan8=(()=>{
         <label>Available starts<select id="p8-time" required></select></label></div>
         <div class="p8-lead" role="status"></div><button class="q-primary">${r?"Confirm move":"Reserve time"}</button></form>`,back);
       const form=$("#p8-book"),where=$("#p8-date"),size=$("#p8-duration"),at=$("#p8-time");
+      if(r)Planning6.chooseValue(size,duration,length(duration));
       function refresh(){
         const old=at.value||(r?slot(r):"09:00"),id=where.value,booked=valid(id)?visits(id):[];
-        const times=valid(id)&&!archived(id)?grid.filter(t=>free(booked,minutes(t),+size.value)):[];
+        const options=new Set([...grid,...gaps(booked).map(([a])=>clock(a)),old]);
+        if(r)options.add(slot(r));
+        const times=valid(id)&&!archived(id)?[...options].sort().filter(t=>free(booked,minutes(t),+size.value)):[];
         at.innerHTML=select(times,times.includes(old)?old:times.find(t=>t>=old)||times[0]);
         form.querySelector("[role=status]").textContent=times.length?
           when(id)+" · "+at.value+" – "+clock(minutes(at.value)+Number(size.value)):"No available slots. Choose another date or duration.";
@@ -13907,8 +14160,8 @@ globalThis.Paper8=(()=>{
     // same stroke follows scrolling and rotation instead of floating on glass.
     function positions(){
       const box=paper.getBoundingClientRect(), rects=[];
-      for(const el of paper.querySelectorAll("rect.hit[data-action^='edit/']")){
-        const [,day,t]=el.dataset.action.split("/");
+      for(const el of paper.querySelectorAll('rect.grid-slot,rect.hit[data-action$="/priority"]')){
+        const [,day,t]=(el.dataset.anchor || el.dataset.action).split("/");
         if(!validDay(day)||!(t==="priority"||/^\d\d:\d\d$/.test(t)))continue;
         const r=el.getBoundingClientRect();
         if(!r.height||!r.width)continue;
@@ -14346,10 +14599,10 @@ globalThis.Organise9=(()=>{
       const without=()=>inboxItems().filter(x=>x.id!==item.id);
       page("Sort capture",`<form id="o9-file"><label>Entry<textarea rows="3" id="o9-text" maxlength="240" required>${esc(item.text)}</textarea></label>
         <label>File in<select id="o9-kind">
-          ${opt("note2","To do")}${opt("note3","Notes")}${opt("priority","Focus")}${opt("time","Appointment")}${opt("someday","Someday")}
+          ${DiaryDecor.sectionChoices().map(([k,title])=>opt(k,title)).join("")}${opt("priority","Focus")}${opt("time","Appointment")}${opt("someday","Someday")}
         </select></label>
         <label id="o9-target">Date<input type="date" id="o9-date" min="${min}" max="${max}" value="${initialDate()}" required></label>
-        <label id="o9-hour">Start time<select id="o9-time">${Planning6.times().map(t=>opt(t,t)).join("")}</select></label>
+        <label id="o9-hour">Start time<input type="time" id="o9-time" min="05:00" max="23:59"></label>
         <label>Project<select id="o9-project">${opt("","None")}${projectOptions(false)}</select></label>
         <small id="o9-preview" role="status"></small>
         <button class="q-primary">File entry</button>${button("keep","Save changes to inbox")}${button("discard","Discard capture","q-textact")}</form>`,()=>inbox());
@@ -14358,7 +14611,8 @@ globalThis.Organise9=(()=>{
       const target=()=>kind.value.startsWith("note")?key(D.monday(date(day.value))):day.value;
       function preview(){
         $("#o9-target").hidden=day.disabled=kind.value==="someday";
-        $("#o9-hour").hidden=kind.value!=="time";
+        $("#o9-hour").hidden=at.disabled=kind.value!=="time";
+        at.required=!at.disabled;
         $("#o9-preview").textContent=day.disabled?"Undated idea":!day.value?"Pick a date":
           kind.value.startsWith("note")?"Week of "+label(target()):label(day.value)+(kind.value==="time"?" · "+at.value:"")+" · Up to 80 characters";
       }
@@ -14395,7 +14649,7 @@ globalThis.Organise9=(()=>{
         const cmd={op:"save",key:k,text,createOnly:true,priority:slot==="priority"};
         if(project)cmd.detail={project};
         if(kind.value==="time"){
-          cmd.duration=slot==="23:45"?15:30;
+          cmd.duration=Planning6.defaultLength(slot);
           cmd.dest=k;
           if(!await ui.planning.check(cmd,null))return;
         }
@@ -14572,7 +14826,7 @@ globalThis.Schedule9=(()=>{
   const clock=m=>Planning6.clock(m);
   const day=r=>r.key.slice(0,10);
   const at=r=>mins(r.key.slice(11));
-  const length=r=>r.duration||(r.key.endsWith("/23:45")?15:30);
+  const length=r=>r.duration||Planning6.defaultLength(r.key.slice(11));
   const end=r=>at(r)+length(r);
   const locked=r=>r.locked||r.detail?.private&&!window.DiaryPrivateOpen;
   const name=r=>locked(r)?"Private entry":r.text;
@@ -14607,7 +14861,7 @@ globalThis.Schedule9=(()=>{
   function appointmentsFor(id,rows){
     // Blank printouts and filtered PDF exports provide their own row reader.
     // Never substitute the live diary's index for those restricted readers.
-    return rows.timed?rows.timed(id):Planning6.times().flatMap(t=>rows(id+"/"+t));
+    return Planning6.appointments(id,rows);
   }
   function dayLayout(id,rows){
     return layout(appointmentsFor(id,rows));
@@ -14635,13 +14889,13 @@ globalThis.Schedule9=(()=>{
     const visible=d=>appointmentsFor(key(d),rows).filter(r=>!locked(r));
     const panel=(title,body,back=ui.menu)=>openSheet(title,'<div class="q-inner q5 p8 s9-report">'+body+'</div>',back,"panel");
 
-    // One start per quarter hour is enforced by the store. Other overlaps
+    // One start per minute is enforced by the store. Other overlaps
     // can be kept, or moved to a neighbouring free slot after confirmation.
     async function check(cmd,row){
       const [id,slot]=cmd.dest.split("/");
       if(archived(id)||row&&archived(row.key))return showError("Reopen the archived year before changing its appointments.");
       if(row&&locked(row))return showError("Unlock private items before changing this entry.");
-      const from=mins(slot),duration=cmd.duration||row?.duration||(from===1425?15:30);
+      const from=mins(slot),duration=cmd.duration||row?.duration||Planning6.defaultLength(slot);
       const dayRows=appointmentsFor(id,rows).filter(r=>!row||cmd.op==="copy"||r.key!==row.key);
       const overlap=m=>dayRows.some(r=>at(r)<m+duration&&end(r)>m);
       const exact=dayRows.some(r=>r.key===cmd.dest);
@@ -14652,7 +14906,8 @@ globalThis.Schedule9=(()=>{
         cmd.allowOverlap=overlap(from);
         return cmd;
       }
-      const free=grid.map(mins).filter(m=>m+duration<=1440&&!overlap(m));
+      const candidates=new Set([...grid.map(mins),...dayRows.flatMap(r=>[end(r),at(r)-duration])]);
+      const free=[...candidates].filter(m=>m>=300&&m+duration<=1440&&!overlap(m)).sort((a,b)=>a-b);
       const before=free.filter(m=>m<from).pop();
       const after=free.find(m=>m>from);
       const suggested=[before,after].filter(Number.isFinite);
@@ -14672,7 +14927,7 @@ globalThis.Schedule9=(()=>{
         dlg.showModal();
       });
       if(alternate==="keep"){cmd.allowOverlap=true;return cmd;}
-      if(!grid.includes(alternate))return false;
+      if(!suggested.map(clock).includes(alternate))return false;
       cmd.dest=id+"/"+alternate;
       if(!row&&cmd.op==="save")cmd.key=cmd.dest;
       cmd.duration=duration;
@@ -14811,9 +15066,10 @@ globalThis.Schedule9=(()=>{
         drag.dest=null;
         const valid=column&&x>=bounds.left&&x<=bounds.right&&y>=bounds.top&&y<=bounds.bottom;
         if(valid){
-          const m=firstMinute+Math.round((y-column.getBoundingClientRect().top-grab)/quarter)*15;
+          const offset=isTask(r)?0:(edge?end(r):at(r))%15;
+          const m=firstMinute+offset+Math.round((y-column.getBoundingClientRect().top-grab)/quarter-offset/15)*15;
           const from=edge?at(r):Math.max(firstMinute,Math.min(1440-length(r),m));
-          const to=edge?Math.max(from+15,Math.min(1440,m)):from+length(r);
+          const to=edge?Math.min(1440,Math.max(from+Math.min(15,length(r)),m)):from+length(r);
           drag.dest={id:column.dataset.col9,from,to};
           const badge=clock(from)+" – "+clock(to);
           drag.mark.style.top=top(from)+"px";drag.mark.style.height=((to-from)/15*quarter)+"px";
@@ -14902,18 +15158,23 @@ globalThis.Schedule9=(()=>{
         dlg.innerHTML=`<h3>${isTask(r)?"Schedule To do":"Move & resize"}</h3><p>${esc(name(r))}</p>
           <form method="dialog">
           <label>Day<input type="date" name="day" required min="${min}" max="${max}" value="${d}"></label>
-          <label>Start<select name="start">${grid.map(m=>"<option>"+m+"</option>").join("")}</select></label>
+          ${Planning6.clockPanel("s9-start")}
           <label>End<select name="end"></select></label>
           ${r.seriesId?"<small>Only this occurrence will change.</small>":""}
           ${isTask(r)?"<small>This To do becomes an appointment."+(r.detail?.waiting?" Its waiting reminder ends.":"")+"</small>":""}
           <div><button value="cancel" formnovalidate>Cancel</button><button value="save">Save</button></div></form>`;
-        const {start,end:finish,day:when}=dlg.querySelector("form").elements;
+        const {end:finish,day:when}=dlg.querySelector("form").elements;
+        const start=dlg.querySelector("#s9-start");
+        start.name="start";
+        start.required=true;
         let duration=length(r);
-        start.value=clock(t);
+        Planning6.bindClock(start,clock(t));
+        const read=start.onchange;
         start.onchange=()=>{
+          read();
+          if(!start.value){finish.replaceChildren();return;}
           const n=mins(start.value);
-          finish.innerHTML=[...grid.filter(t=>mins(t)>n),"24:00"].map(t=>"<option>"+t+"</option>").join("");
-          finish.value=clock(Math.min(1440,n+duration));
+          finish.innerHTML=Planning6.endOptions(n,Math.min(1440-n,duration));
         };
         finish.onchange=()=>duration=mins(finish.value)-mins(start.value);
         start.onchange();
@@ -15080,8 +15341,8 @@ globalThis.Paper9=(()=>{
     if(!Array.isArray(lines)||!lines.length)return;
     const ns="http://www.w3.org/2000/svg",cells=new Map();
     for(const svg of page.querySelectorAll("svg.page")){
-      for(const r of svg.querySelectorAll('rect.hit[data-action^="edit/"]')){
-        const [,day,slot]=r.dataset.action.split("/");
+      for(const r of svg.querySelectorAll('rect.grid-slot,rect.hit[data-action$="/priority"]')){
+        const [,day,slot]=(r.dataset.anchor || r.dataset.action).split("/");
         const id=day+"/"+slot.replace(":15",":00").replace(":45",":30");
         const x=+r.getAttribute("x"),y=+r.getAttribute("y"),w=+r.getAttribute("width"),h=+r.getAttribute("height");
         const prev=cells.get(id);
@@ -16267,7 +16528,7 @@ globalThis.Desktop10 = (() => {
         const day = D.add(state.start,i), id = D.key(day);
         return '<button data-action="date/'+id+'" aria-pressed="'+(id===key)+'">'+days[i][0]+'<b>'+day.getUTCDate()+'</b></button>';
       }).join("");
-      const appointments = Planning6.times().flatMap(slot=>ui.rows(key+"/"+slot).filter(visible).map(row=>({slot,row})));
+      const appointments = Planning6.appointments(key,ui.rows).filter(visible).map(row=>({slot:row.key.slice(11),row}));
       const selected = appointments.map(({slot,row})=>'<button data-action="edit/'+key+'/'+slot+'"><time>'+slot+'</time><span>'+esc(row.text)+'</span></button>').join("");
       const dominant = ui.rows(key+"/priority").filter(visible);
       const label = date.toLocaleDateString("en",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"});
@@ -16289,7 +16550,7 @@ globalThis.Desktop10 = (() => {
     }
     function pinData() {
       const key = D.key(state.start);
-      const lists = [2,3].map(n=>ui.rows(key+"/note"+n).filter(visible).map(row=>({
+      const lists = DiaryDecor.sectionOrder.map(n=>ui.rows(key+"/note"+n).filter(visible).map(row=>({
         label:(row.done?"✓  ":n===2?"○  ":"")+row.text.replace(/\s+/g," "),
         target:"openNote/"+row.key+"/"+(row.id??"s"+row.seriesId)
       })));
@@ -16373,8 +16634,9 @@ globalThis.Desktop10 = (() => {
       if (!overlay.hidden || api.folio?.writing()) return;
       if(/^\d{4}-\d\d-\d\d\/planner13$/.test(target))return window.openReminder?.(target);
       if(desk?.show(target))return;
-      if (target==="newTask"||target==="newNote") act("newNote/"+D.key(state.start)+(target==="newTask"?"/note2":"/note3"));
-      else if (/^openNote\/\d{4}-\d\d-\d\d\/note[23]\/s?\d+$/.test(target)) act(target);
+      const destination={newTask:"note2",newNote:"note3",newPhone:"note0",newEmail:"note1"};
+      if (Object.hasOwn(destination,target)) act("newNote/"+D.key(state.start)+"/"+destination[target]);
+      else if (/^openNote\/\d{4}-\d\d-\d\d\/note[0-3]\/s?\d+$/.test(target)) act(target);
     };
 
     function slot(el) { return el?.closest(".hour-slot")?.dataset.action?.slice(5); }
@@ -16533,7 +16795,7 @@ globalThis.Day12=(()=>{
   const active=(h,id)=>h.starts<=id&&(!h.through||h.through>=id)&&h.days.includes(date(id).getUTCDay()||7);
   function parse(text,base=today()){
     const line=text.trim().replace(/[.!]$/,"");
-    const found=line.match(/^(.+?)\s+(today|tomorrow|(?:next\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|\d{4}-\d{2}-\d{2})\s+(?:at\s+)?(\d{1,2})(?::(00|15|30|45))?\s*(am|pm)?(?:\s+for\s+(one|two|three|a|\d+)\s*(hours?|hrs?|minutes?|mins?))?(?:,?\s+remind me (the day|\d+\s+(?:minutes?|hours?|days?)) before)?$/i);
+    const found=line.match(/^(.+?)\s+(today|tomorrow|(?:next\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|\d{4}-\d{2}-\d{2})\s+(?:at\s+)?(\d{1,2})(?::([0-5]\d))?\s*(am|pm)?(?:\s+for\s+(one|two|three|a|\d+)\s*(hours?|hrs?|minutes?|mins?))?(?:,?\s+remind me (the day|\d+\s+(?:minutes?|hours?|days?)) before)?$/i);
     if(!found)return null;
     const [,label,day,h,m,period,length,unit,alarm]=found;
     if(!label.trim()||label.trim().length>80)return null;
@@ -16553,7 +16815,7 @@ globalThis.Day12=(()=>{
     const amount=length?({one:1,two:2,three:3,a:1}[length.toLowerCase()]??Number(length)):30;
     const duration=amount*(unit&&/^h/i.test(unit)?60:1);
     const lead=!alarm?null:/^the/i.test(alarm)?1440:parseInt(alarm)*(/day/i.test(alarm)?1440:/hour/i.test(alarm)?60:1);
-    if(start<300||start+duration>1440||duration<15||duration%15||lead>10080||key(d)<"2026-12-21"||key(d)>"2100-01-03")return null;
+    if(start<300||start+duration>1440||duration<1||lead>10080||key(d)<"2026-12-21"||key(d)>"2100-01-03")return null;
     return {op:"save",key:key(d)+"/"+clock(start),text:label.trim(),duration,createOnly:true,
       ...(lead==null?{}:{priority:true,detail:{alerts:[lead]}})};
   }
@@ -16758,20 +17020,17 @@ globalThis.Desktop12 = (() => {
     const {state,ui,act,books,overlay,sheet,closeSheet,openSheet} = api;
     const pages = () => (ui.settings.pages||[]).filter(p=>p&&!p.deleted&&!p.private&&!p.locked&&p.kind==="notebook");
     const list = k => ui.rows(k).filter(r=>visible(r)&&!r.done&&!r.carried);
-    const slots = Planning6.times();
-    const appointment = (id,t) => list(id+"/"+t).map(r=>({label:t+"   "+text(r.text),target:"edit/"+id+"/"+t}));
     const focus = id => list(id+"/priority").map(r=>({label:"Focus   "+text(r.text),target:"openNote/"+id+"/priority/"+stamp(r)}));
-    function appointments(id) {
-      return slots.flatMap(t=>appointment(id,t));
+    function appointments(id,from="") {
+      return Planning6.appointments(id,ui.rows).filter(r=>visible(r)&&!r.done&&!r.carried&&r.key.slice(11)>=from)
+        .map(r=>({label:r.key.slice(11)+"   "+text(r.text),target:"edit/"+r.key}));
     }
     function upcoming(today) {
       const now=new Date(), clock=[now.getHours(),now.getMinutes()].map(n=>String(n).padStart(2,"0")).join(":");
       const rows=[];
       for(let i=0;i<7&&rows.length<12;i++) {
         const d=D.add(today,i), id=D.key(d);
-        for(const t of slots)if(i||t>=clock) {
-          for(const row of appointment(id,t)) rows.push({...row,label:title(d)+"   "+row.label});
-        }
+        for(const row of appointments(id,i?"":clock)) rows.push({...row,label:title(d)+"   "+row.label});
       }
       return rows.slice(0,12);
     }
@@ -17065,6 +17324,7 @@ globalThis.Keepsake12 = (() => {
       // day marker or a recurring instance from a private appointment.
       const onlyPublic=source=>k=>choices.entries&&inYear(k) ? (source?.(k)||[]).filter(visible) : [];
       const rows=onlyPublic(st.rows);
+      if(st.rows?.timed)rows.timed=onlyPublic(st.rows.timed);
       const ink=st.settings.paper8.drawings;
       const key=DiaryDates.key(st.start);
       const lines=choices.ink?(ink[key]||[]).filter(l=>inYear(l.id)):[];
@@ -17976,7 +18236,7 @@ globalThis.Plan13=(()=>{
       for(let i=0;i<7;i++){
         const d=add(source,i);
         const categories=[["priority",Paper.name(d)+" · Focus"]];
-        if(!i)categories.push(["note2","To do"],["note3","Notes"]);
+        if(!i)categories.push(...DiaryDecor.sectionChoices());
         for(const [slot,title] of categories)for(const r of rows(key(d)+"/"+slot)){
           if(r.eventKind||r.carried||privateRow(r))continue;
           if(r.done){done.push(r);continue;}
@@ -18145,7 +18405,7 @@ globalThis.Plan13=(()=>{
   let mobile = false;
   const state = {
     portrait:false, side:initial.has("right") ? 1 : 0, half:initial.has("second") ? 1 : 0,
-    listsCollapsed:false,
+    listsCollapsed:false, collapsedSections:new Set([0,1]),
     annual:initial.has("year"), samples:initial.has("ink"),
     year:2027, start:D.date(2027,10,8), h:740,
     read(k) { if (native) return ui.rows(k)[0]?.text || ""; return edits.get(k) ?? (this.samples ? samples[k] : "") ?? ""; },
@@ -18260,13 +18520,18 @@ globalThis.Plan13=(()=>{
     state.indexEvents?.();
     if (annual) ui?.markRepeats(state.days, state.year);
     paper.classList.toggle("weekfold", !annual);
-    for (const list of paper.querySelectorAll(".list-scroll")) listOffsets.set(list.dataset.key, list.scrollTop);
+    const prevStack=paper.querySelector(".weekly-stack")?.scrollTop||0;
+    for (const list of paper.querySelectorAll(".list-scroll:not([hidden])")) listOffsets.set(list.dataset.key, list.scrollTop);
+    if (revealAddedList) state.collapsedSections.delete(Number(revealAddedList.at(-1)));
     paper.innerHTML = (portrait ? [annual ? half : side] : [0,1]).map(n => P.page(state, n)).join("") +
       (annual ? "" : P.weeklyLists(state));
-    for (const list of paper.querySelectorAll(".list-scroll")) {
+    const stack=paper.querySelector(".weekly-stack");
+    if (stack) stack.scrollTop=prevStack;
+    for (const list of paper.querySelectorAll(".list-scroll:not([hidden])")) {
       const key = list.dataset.key;
       list.scrollTop = key === revealAddedList ? list.scrollHeight : listOffsets.get(key) || 0;
       const height = list.clientHeight;
+      if(key===revealAddedList) list.scrollIntoView({block:"nearest"});
       if (height && list.scrollHeight > height) {
         const style = list.parentElement.style;
         style.setProperty("--thumb", 100 * height / list.scrollHeight + "%");
@@ -18552,7 +18817,7 @@ globalThis.Plan13=(()=>{
       (min ? min + " min before" : "At start") + "</option>").join("");
     openSheet("Reminders", '<form id="reminders">' +
       toggle("priorities", "Focus reminders", "Daily Focus items, marked appointments and the monthly Focus on the 1st.") +
-      toggle("monday", "Monday review", "One alert for your weekly To do and Notes.") +
+      toggle("monday", "Monday review", "One alert for your To do, Notes, Phone and Email lists.") +
       '<label>Morning time<input type="time" required name="morning"></label>' +
       '<label>Appointments<select name="lead">' + leads + '</select></label>' +
       '<div class="permissions">' +
@@ -18742,7 +19007,11 @@ globalThis.Plan13=(()=>{
     const title = annual ? P.months[Number(id.slice(5))-1] + " Focus" :
       note ? P.categories[Number(slot[4])] + " · Week " + D.week(day) :
       hasList ? "Focus · " + P.label(day) : P.label(day);
+    // If the weekly block ran out of room, opening it should reveal the
+    // complete title without requiring horizontal scrolling in the editor.
+    const longTitle=native && slot.includes(":") && state.read(key).length>26;
     const fields = note ? '<textarea aria-label="Note" placeholder="Write a note" rows="3" maxlength="240"></textarea>' :
+      longTitle ? '<textarea aria-label="Entry" class="appointment-entry" rows="3" maxlength="80" autocomplete="off"></textarea>' :
       '<input aria-label="Entry" type="text" placeholder="Write an entry" maxlength="80" autocomplete="off">';
     let selector = "";
     if (!annual && !note && !hasList) {
@@ -18793,6 +19062,7 @@ globalThis.Plan13=(()=>{
       slotChanged();
       tools?.enhance(field);
       field.oninput = () => {
+        if(longTitle)field.value=field.value.replace(/[\r\n]+/g," ");
         save.disabled = !field.value.trim();
         remove.textContent = "Delete";
       };
@@ -18888,7 +19158,7 @@ globalThis.Plan13=(()=>{
     const hours = DiaryDecor.visibleHours(state);
     const start = DiaryDecor.hourOffset(state, hours);
     if (t < start || t >= start + hours) {
-      DiaryDecor.scrollHours(state,t - start);
+      DiaryDecor.scrollHours(state,Math.floor(t*2)/2 - start);
     }
   }
 
@@ -18987,6 +19257,18 @@ globalThis.Plan13=(()=>{
       case "earlierHours": case "laterHours":
         if (DiaryDecor.scrollHours(state,kind === "earlierHours" ? -3 : 3)) draw();
         return;
+      case "toggleSection": {
+        const id=Number(arg);
+        if (!DiaryDecor.sectionOrder.includes(id)) return;
+        const focused = document.activeElement?.matches("[data-week-icon]:focus-visible");
+        const closed=state.collapsedSections;
+        if(closed.has(id))closed.delete(id); else closed.add(id);
+        draw();
+        const button=paper.querySelector('[data-week-icon="'+id+'"]');
+        if(focused) button?.focus({preventScroll:true});
+        button?.closest(".week-list")?.scrollIntoView({block:"nearest"});
+        return;
+      }
       case "toggleLists": {
         const focused = document.activeElement?.matches(".lists-toggle:focus-visible");
         state.listsCollapsed = !state.listsCollapsed;
@@ -19067,9 +19349,9 @@ globalThis.Plan13=(()=>{
       origin = [e.clientX, e.clientY];
       origin.timed = !!e.target.closest(".hour-slot");
       origin.top = DiaryDecor.hourOffset(state);
-      origin.height = Math.max(17,paper.clientHeight * .72 / 12);
-      if (origin.timed && state.portrait) {
-        const slot = paper.querySelector(".hour-slot[data-action]");
+      origin.height = 25;
+      if (origin.timed) {
+        const slot = paper.querySelector(".grid-slot");
         if (slot) origin.height = Math.max(17,2*slot.getBoundingClientRect().height);
       }
     }
@@ -19095,7 +19377,7 @@ globalThis.Plan13=(()=>{
   });
   paper.addEventListener("wheel", e => {
     if(state.glasses||folio?.writing()) return;
-    if (state.annual || !overlay.hidden || e.ctrlKey || !e.deltaY || e.target.closest(".week-list")) return;
+    if (state.annual || !overlay.hidden || e.ctrlKey || !e.deltaY || e.target.closest(".weekly-stack")) return;
     e.preventDefault();
     if (DiaryDecor.scrollHours(state,Math.sign(e.deltaY))) draw();
   }, {passive:false});

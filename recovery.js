@@ -150,10 +150,10 @@ globalThis.DiaryRecovery = function createRecovery(api) {
   function deletedRow(d, review) {
     const row = d.entry;
     const slot = row.key.split("/")[1];
-    const symbol = slot.startsWith("note") ? (slot === "note2" ? "todo" : "pen")
-      : slot.includes(":") ? "clock" : "today";
+    const symbol = slot.startsWith("note") ? DiaryDecor.glyph(+slot[4], settings.glyphs[+slot[4]])
+      : icon(slot.includes(":") ? "clock" : "today");
     const detail = recordTitle(row.key) + (d.occurrence ? " · One occurrence" : row.repeat ? " · " + row.repeat + " series" : "");
-    const label = icon(symbol) + '<span><strong>' + esc(row.text) + '</strong>' +
+    const label = symbol + '<span><strong>' + esc(row.text) + '</strong>' +
       '<span class="q-caption">' + esc(detail) + '</span>' +
       '<small class="' + (d.daysLeft <= 3 || d.conflict ? "qr-soon" : "") + '">' +
       esc(count(d.daysLeft, "day", "days") + " left" + (d.conflict ? " · " + d.conflict : "")) +

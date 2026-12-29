@@ -74,7 +74,7 @@ public sealed partial class DiaryStore
     }
 
     private static int? ImportedLength9(ImportItem item, Slot slot) =>
-        slot == Slot.Appointment ? item.Duration ?? (item.Key.EndsWith("/23:45",StringComparison.Ordinal) ? 15 : (int?)null) : null;
+        slot == Slot.Appointment ? item.Duration ?? ShortDefault(item.Key) : null;
 
     private static EntryDetail Baseline9(ImportItem item, string calendar, string text) =>
         new(CalendarKey: item.Key, CalendarText: text, CalendarId: calendar, CalendarDuration: item.Duration,
@@ -121,7 +121,7 @@ public sealed partial class DiaryStore
                         Location: string.IsNullOrEmpty(old.Detail.CalendarLocation) ? null : old.Detail.CalendarLocation) ||
                     old.Repeat != null || old.Done || old.Carried || old.Ink != null || old.Highlight != null ||
                     old.Pinned == true || old.EventKind != null ||
-                    (old.Duration ?? 30) != (old.Detail.CalendarDuration ?? (old.Key.EndsWith("/23:45",StringComparison.Ordinal) ? 15 : 30)) ||
+                    (old.Duration ?? 30) != (old.Detail.CalendarDuration ?? ShortDefault(old.Key) ?? 30) ||
                     old.Priority != old.Key.EndsWith("/priority", StringComparison.Ordinal))
                     throw new InputError("A local edit needs review. Refresh the calendar preview.");
                 if (item.Action == "remove")

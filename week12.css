@@ -72,3 +72,47 @@
 :not(.portrait) > body #paper.weekfold .list-check {width:clamp(21px,2.7vw,32px)}
 :not(.portrait) > body #paper.weekfold .list-check span {width:1em;height:1em}
 :not(.portrait) > body #paper.weekfold .q6-grip {width:clamp(16px,2.1vw,24px);font-size:16px}
+
+/* One full-width stack per spread. Keep the headings reachable even if
+   an unusually short window needs to scroll the stack itself. */
+#paper .weekly-stack {
+  position:absolute;display:flex;flex-direction:column;
+  --heading-height:clamp(24px,5.7vh,38px);
+  --item-height:clamp(24px,5.7vh,38px);
+  overflow-y:auto;touch-action:pan-y pinch-zoom;
+  overscroll-behavior:contain;scrollbar-width:thin;
+}
+.portrait #paper .weekly-stack {
+  --heading-height:clamp(29px,4vh,39px);
+  --item-height:clamp(29px,4.2vh,40px);
+}
+#paper.weekfold .weekly-stack .week-list {
+  position:relative;flex:1 0 calc(var(--heading-height) + var(--item-height) + 1px);
+  grid-template-rows:var(--heading-height) minmax(0,1fr);
+}
+#paper.weekfold .weekly-stack .week-list.folded-list {
+  flex:0 0 calc(var(--heading-height) + 1px);
+}
+#paper .weekly-stack .list-scroll[hidden] {display:none}
+#paper .weekly-stack .list-scroll {
+  margin-left:16px;border-left:1px solid var(--q-line,#d6dbdf);
+  overscroll-behavior-y:auto;
+}
+#paper .weekly-stack .list-heading [data-week-icon] {flex:0 1 auto}
+#paper .weekly-stack .list-count {min-width:26px;padding:0 6px;justify-content:flex-start;flex:1}
+#paper .list-heading .list-chevron {width:15px;height:15px}
+#paper .folded-list .list-chevron {transform:rotate(-90deg)}
+#paper.weekfold .weekly-stack .list-row {height:auto;min-height:var(--item-height)}
+#paper .weekly-stack .list-text span:first-child {
+  white-space:normal;overflow-wrap:anywhere;padding-block:3px;
+}
+#paper .weekly-stack .list-text {padding-right:6px}
+#paper .weekly-stack .list-check {align-self:stretch}
+#paper .weekly-stack button.list-empty {display:flex}
+.native #sheet textarea.appointment-entry {field-sizing:content;min-height:3em;overflow-wrap:anywhere}
+@container list-space (height < 58px) {
+  #paper.weekfold .weekly-stack .list-row {min-height:100%}
+}
+@container list-space (min-height:58px) and (height < 87px) {
+  #paper.weekfold .weekly-stack .list-row {min-height:50%}
+}

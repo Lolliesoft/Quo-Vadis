@@ -27,10 +27,32 @@
 #sheet .q6-panel .q-row span {min-width:0;overflow-wrap:anywhere}
 #paper .q6-grip {touch-action:none;width:25px;flex:none;font:20px/1 Arial,sans-serif;color:var(--q-muted);align-self:stretch}
 #sheet .q5-planned i.q6-dot {width:9px;height:9px;flex:none;border-radius:50%;border:0}
-#sheet .q5-slot:nth-child(4n+1) time {font-weight:700;color:var(--q-ink)}
+#sheet .q5-slot[data-slot$=":00"] time {font-weight:700;color:var(--q-ink)}
+#sheet .q5-slot[data-slot$=":00"] i,#sheet .q5-slot[data-slot$=":30"] i {border-bottom-style:solid}
 dialog.q6-dialog {border:0;border-radius:18px;max-width:min(355px,90vw);background:Canvas;color:CanvasText;padding:22px;overflow-wrap:anywhere}
 dialog.q6-dialog h3 {margin:0}
 dialog.q6-dialog::backdrop {background:#0007}
 dialog.q6-dialog form {display:flex;justify-content:flex-end;gap:12px}
 dialog.q6-dialog button {padding:8px 14px;border-radius:12px;min-height:46px;font-size:16px}
 dialog.q6-dialog button:last-child {background:#116659;color:white}
+
+/* Keep the 24-hour value beside the AM/PM controls. */
+.native #sheet form .pm-clock {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:10px 12px;
+  margin:0 0 10px;min-width:0;border:1px solid color-mix(in srgb,var(--q-ink) 55%,var(--q-line));
+  border-radius:14px;background:var(--q-card);font-variant-numeric:tabular-nums
+}
+.native #sheet .pm-clock .pm-clock-head {display:flex;justify-content:space-between;align-items:center;color:var(--q-ink)}
+.native #sheet .pm-clock .pm-clock-head select {width:auto;min-width:90px;min-height:38px;padding:4px 7px;font-size:15px;color:var(--q-text)}
+.native #sheet form .pm-clock .pm-clock-fields {display:grid;grid-template-columns:1fr auto 1fr .84fr;gap:7px;text-align:center}
+.native #sheet form .pm-clock .pm-clock-fields label {display:block;font:13px var(--body);color:var(--q-muted)}
+.native #sheet form .pm-clock .pm-clock-fields input {padding:4px 0;margin:0 0 5px;text-align:center;font:600 32px/1 var(--body);height:68px;letter-spacing:.02em}
+.native #sheet .pm-clock input:focus {outline:2px solid var(--q-ink);outline-offset:-2px;color:var(--q-ink)}
+.native #sheet .pm-clock .pm-clock-fields b {font-size:26px;line-height:68px}
+.native #sheet form .pm-clock .pm-period {display:grid;grid-template-columns:1fr;gap:2px}
+.native #sheet form .pm-clock .pm-shortcuts {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.native #sheet form .pm-clock button {min-height:42px;min-width:0;padding:4px 0;font-size:16px;font-weight:600;border-radius:10px;background:var(--q-wash);color:var(--q-ink)}
+.native #sheet form .pm-clock button[aria-pressed=true] {background:var(--q-base);color:var(--q-basefg)}
+.native #sheet form .pm-clock .pm-clock-error:empty {display:none}
+.native #sheet form .pm-clock .pm-clock-error {color:var(--q-today);font-size:14px}
+.native #sheet .q5-fields #q6-time {width:65%;min-height:40px}

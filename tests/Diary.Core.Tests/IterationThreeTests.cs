@@ -60,11 +60,11 @@ internal static class IterationThreeTests
             var saved = File.ReadAllBytes(file+".before-v3.json");
             Check(migrated.GetProperty("migrationVerified").GetBoolean() &&
                 migrated.GetProperty("migratedCount").GetInt32()==7, "No upgrade verification.");
-            Check(File.ReadAllBytes(file+".before-v6.json").SequenceEqual(saved), "Version 2 changed entries before list consolidation.");
+            Check(File.ReadAllBytes(file+".before-v6.json").SequenceEqual(saved), "Version 2 upgrade changed entries before schema 6.");
             var phoneNote=Rows().Single(r=>r.GetProperty("id").GetString()=="9");
-            Check(phoneNote.GetProperty("key").GetString()=="2027-01-04/note3" &&
+            Check(phoneNote.GetProperty("key").GetString()=="2027-01-04/note0" &&
                 phoneNote.GetProperty("text").GetString()=="Jo" && phoneNote.GetProperty("carried").GetBoolean(),
-                "Phone item was not preserved in Notes.");
+                "Phone item changed category, content or carry state.");
             Check(store.InspectBackup(saved)==7 && Id("2027-01-05/priority")=="8", "Legacy IDs lost.");
             Check(store.GetReminderSettings()==new ReminderSettings(true,true,501,30)
                 && !store.MarkDelivered("2027-01-04/review"), "Legacy reminder state lost.");
@@ -159,7 +159,7 @@ internal static class IterationThreeTests
         finally
         {
             foreach(var path in new[]{file,other})
-                foreach (var suffix in new[]{"",".before-v3.json",".before-v6.json",".before-restore.json",".before-0.13.5.json"})
+                foreach (var suffix in new[]{"",".before-v3.json",".before-v6.json",".before-restore.json",".before-0.13.6.json"})
                     File.Delete(path+suffix);
         }
     }
@@ -171,7 +171,7 @@ internal static class IterationThreeTests
         string file = source + ".portrait";
         string first = file + ".before-0.3.2.json";
         string previous = file + ".before-0.3.3.json";
-        string backup = file + ".before-0.13.5.json";
+        string backup = file + ".before-0.13.6.json";
         File.Copy(source, file);
         try
         {

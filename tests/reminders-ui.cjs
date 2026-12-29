@@ -60,8 +60,11 @@ async function check(browser) {
   await open("2027-11-08/review");
   assert.equal(await field.inputValue(), "Revised draft");
   await save();
-  await target("edit/2027-11-08/note3").waitFor();
-  assert.ok((await page.locator("#paper").textContent()).includes("Call Ana"));
+  await target("edit/2027-11-08/note0").waitFor();
+  const phone = page.locator('.week-list[data-list="0"]');
+  if (await target("toggleSection/0").getAttribute("aria-expanded") === "false") await tap("toggleSection/0");
+  assert.match(await phone.innerText(), /Call Ana/);
+  assert.doesNotMatch(await page.locator('.week-list[data-list="3"]').innerText(), /Call Ana/);
   for (const [key, text] of [["2027-11-14/10:00","Brunch"], ["2027-11-14/16:00","Train"]]) {
     await open(key);
     await target("edit/" + key).waitFor();
@@ -94,6 +97,9 @@ async function check(browser) {
     await back();
   }
   const selector = page.locator('select[aria-label="Time or Focus"]');
+  // A shorter diary above the expanded lists can require an hours jump.
+  await open("2027-01-01/10:30");
+  assert.ok(await page.locator("#overlay").isHidden());
   await tap("edit/2027-01-01/10:30");
   await field.fill("Unsaved");
   await selector.selectOption("priority");

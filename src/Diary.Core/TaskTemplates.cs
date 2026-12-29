@@ -12,9 +12,9 @@ public sealed partial class DiaryStore
     {
         string key = request.Key ?? "";
         var (kind, start) = ParseKey(key);
-        if (key.Length < 11 || key[10..] is not ("/priority" or "/note2" or "/note3") ||
+        if (kind != Slot.Note && !key.EndsWith("/priority", StringComparison.Ordinal) ||
             request.Tasks is not { Length: > 0 and <= 100 })
-            throw new InputError("Choose Focus, To do or Notes and enter up to 100 tasks.");
+            throw new InputError("Choose Focus or a weekly list and enter up to 100 tasks.");
         string? repeat = Rule(request.Repeat);
         if (repeat is not (null or "Daily" or "Weekly") || repeat == "Daily" && kind != Slot.Priority)
             throw new InputError("Use daily repeats for Focus or weekly repeats for a weekly list.");
@@ -74,9 +74,7 @@ public sealed partial class DiaryStore
         {
             if (row.EventKind != null || row.Key.Length < 11) continue;
             string suffix = row.Key[10..];
-            // Legacy phone and email entries are part of the visible Notes list.
-            if (suffix != key[10..] && !(key.EndsWith("/note3", StringComparison.Ordinal) &&
-                suffix is "/note0" or "/note1")) continue;
+            if (suffix != key[10..]) continue;
             var body = Normal(row.Text);
             if (!tasks.TryGetValue(body, out var task)) continue;
             var origin = ParseDay(row.Key[..10]);

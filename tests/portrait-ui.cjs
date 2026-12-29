@@ -84,8 +84,7 @@ async function check(browser) {
   const listField = page.locator("#sheet textarea");
   const color = selector => paper.locator(selector).first().evaluate(el =>
     getComputedStyle(el).fill.match(/\d+/g).slice(0, 3).map(Number));
-  const times = date => paper.locator(`.hour-slot[data-action^="edit/2026-12-${date}/"]`)
-    .evaluateAll(elements => elements.map(el => el.dataset.action.split("/")[2]));
+  const times = date => paper.locator(".grid-slot").evaluateAll((els,date)=>els.map(el=>el.dataset.anchor||el.dataset.action).filter(key=>key.startsWith("edit/2026-12-"+date+"/")).map(key=>key.split("/")[2]),date);
   const bounds = id => action(id).boundingBox();
   const priorities = () => paper.locator('[data-action$="/priority"]').evaluateAll(elements =>
     elements.map(el => el.dataset.action.split("/")[1].slice(-2)));
@@ -109,14 +108,14 @@ async function check(browser) {
   await close();
 
   // Weekly content belongs to Monday, including additions from the weekend.
-  // Both preview columns stay below the last visible appointment.
+  // All four list headers stay below the last visible appointment.
   async function checkLists(day) {
-    assert.deepEqual(await visibleLists(), [2, 3]);
+    assert.deepEqual(await visibleLists(), [2, 3, 0, 1]);
     const left = await block(2).boundingBox(), right = await block(3).boundingBox();
     const last = await bounds("edit/2026-12-" + day + "/" + (await times(day)).at(-1));
     assert(left.y >= last.y + last.height - 1);
-    assert(Math.abs(left.y - right.y) < 1 && Math.abs(left.width - right.width) < 1);
-    assert(right.x >= left.x + left.width - 1);
+    assert(Math.abs(left.x - right.x) < 1 && Math.abs(left.width - right.width) < 1);
+    assert(right.y >= left.y + left.height - 1);
     assert.match(await list(2).textContent(), /Task 10/);
     assert.match(await list(3).textContent(), /Book club/);
     for (const i of [2, 3]) {
@@ -178,7 +177,7 @@ async function check(browser) {
   const expanded = await times(27);
   assert.deepEqual(expanded, await times(25));
   assert.deepEqual(expanded, await times(26));
-  const columns = await Promise.all([25, 26, 27].map(date => bounds("edit/2026-12-" + date + "/10:30")));
+  const columns = await Promise.all([25, 26, 27].map(date => paper.locator(`.grid-slot:is([data-action="edit/2026-12-${date}/10:30"],[data-anchor="edit/2026-12-${date}/10:30"])`).boundingBox()));
   for (const box of columns) {
     assert(Math.abs(box.width - columns[0].width) < 1);
     assert(Math.abs(box.y - columns[0].y) < 1);
@@ -191,7 +190,7 @@ async function check(browser) {
   const slot = await bounds(sunday + "10:30");
   assert(collapsed.length > expanded.length || slot.height > columns[2].height, "Collapse must free time space");
   await tap("toggleLists");
-  assert.deepEqual(await visibleLists(), [2, 3]);
+  assert.deepEqual(await visibleLists(), [2, 3, 0, 1]);
   await tap("toggleLists");
   await page.evaluate(() => window.openReminder("2026-12-21/review"));
   assert.equal(await action("toggleLists").getAttribute("aria-expanded"), "true");
@@ -203,22 +202,22 @@ async function check(browser) {
   assert.equal(await page.evaluate(() => window.commands.some(c => c.op === "prefs")), false,
     "A reminder may reveal a hidden list only temporarily");
   await tap("nextWeek");
-  assert.deepEqual(await visibleLists(), [3], "Respect legacy weekly choices");
+  assert.deepEqual(await visibleLists(), [3, 0], "Respect legacy weekly choices");
   await tap("nextWeek");
   assert.deepEqual(await visibleLists(), [], "A saved mask of zero must remain valid");
   await tap("nextWeek");
-  assert.deepEqual(await visibleLists(), [2, 3], "A saved portrait choice should load on startup");
+  assert.deepEqual(await visibleLists(), [2, 3, 1], "A saved portrait choice should load on startup");
   await tap("today");
-  assert.deepEqual(await visibleLists(), [2, 3]);
+  assert.deepEqual(await visibleLists(), [2, 3, 0, 1]);
   const column = await block(3).boundingBox();
   const changeLists = async (...ids) => {
     await tap("sections");
     for (const i of ids) await page.locator(`input[data-section="${i}"]`).tap();
     await tap("closeSections");
   };
-  await changeLists(2);
+  await changeLists(2,0,1);
   assert.deepEqual(await visibleLists(), [3]);
-  assert((await block(3).boundingBox()).width > column.width, "The unpaired list should gain the full row");
+  assert((await block(3).boundingBox()).height > column.height, "The remaining list should gain space");
   await tap("tab/0");
   assert.deepEqual(await visibleLists(), [3]);
   await changeLists(3);
@@ -230,13 +229,13 @@ async function check(browser) {
   await tap("menu");
   await tap("tools");
   await tap("pdf");
-  assert.deepEqual(await shownSections("#pdf-preview"), [2, 3]);
+  assert.deepEqual(await shownSections("#pdf-preview"), [2, 3, 0, 1]);
   await close();
   await close();
   await close();
   await page.setViewportSize({ width: 844, height: 390 });
   await paper.locator(".page").nth(1).waitFor();
-  assert.deepEqual(await shownSections("#paper"), [2, 3]);
+  assert.deepEqual(await shownSections("#paper"), [2, 3, 0, 1]);
   assert.match(await paper.textContent(), /Call Jo/);
   await page.setViewportSize({ width: 390, height: 844 });
   await action("tab/1").waitFor();
@@ -245,12 +244,12 @@ async function check(browser) {
   await page.locator('#sheet [data-action="showAll"]').tap();
   await tap("closeSections");
   assert.match(await paper.textContent(), /Call Jo/);
-  assert.deepEqual(await visibleLists(), [2, 3]);
+  assert.deepEqual(await visibleLists(), [2, 3, 0, 1]);
   const prefs = await page.evaluate(() => JSON.parse(window.commands.filter(c => c.op === "prefs").at(-1).prefs));
   assert.deepEqual(prefs.weeks, { "2026-12-28": 9, "2027-01-04": 0 });
-  assert.deepEqual(prefs.portraitWeeks, { "2027-01-11": 14, "2026-12-21": 12 });
+  assert.deepEqual(prefs.portraitWeeks, { "2027-01-11": 14, "2026-12-21": 15 });
   const lists = await Promise.all([2, 3].map(i => block(i).boundingBox()));
-  assert(lists[1].x > lists[0].x && lists[1].y === lists[0].y);
+  assert(lists[1].x === lists[0].x && lists[1].y > lists[0].y);
 
   // Every half-hour, including both boundaries, is reachable on Sunday.
   for (let i = 0; i < 3 && await action("earlierHours").count(); i++) await tap("earlierHours");
@@ -290,20 +289,19 @@ async function check(browser) {
   assert.equal(writes.at(-1).key, "2026-12-27/10:30");
   assert.equal(writes.at(-1).dest, writes.at(-1).key);
 
-  // Rotation places Sunday once, as a full column directly after Saturday.
+  // Rotation puts Sunday beneath the six shared time columns.
   await tap("toggleLists");
   await page.setViewportSize({ width: 844, height: 390 });
   const pages = paper.locator(".page");
   await pages.nth(1).waitFor();
   assert.equal(await action("toggleLists").count(), 0);
-  assert.equal(await action(note(0)).count(), 0);
+  assert.equal(await action(note(0)).count(), 1);
   assert.equal(await action(note(3)).count(), 1);
-  assert.equal(await pages.nth(0).locator(`[data-action^="${sunday}"]`).count(), 0);
-  assert.equal(await pages.nth(1).locator(`[data-action="${sunday}priority"]`).count(), 1);
-  assert.deepEqual(await times(26),await times(27));
-  const saturday=await bounds("edit/2026-12-26/10:30"), sundaySlot=await bounds(sunday+"10:30");
-  assert(Math.abs(sundaySlot.y-saturday.y)<1);
-  assert(Math.abs(sundaySlot.x-saturday.x-saturday.width)<1);
+  assert.equal(await pages.nth(0).locator('[data-action="'+sunday+'priority"]').count(),1);
+  assert.equal((await times(27)).length,0);
+  const strip=await bounds(sunday+"10:30");
+  const saturday=await paper.locator('.grid-slot').last().boundingBox();
+  assert(strip.y >= saturday.y + saturday.height);
   await page.setViewportSize({ width: 320, height: 700 });
   await action("tab/1").waitFor();
   assert.deepEqual(await priorities(), ["25", "26", "27"]);

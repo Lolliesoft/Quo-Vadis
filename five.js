@@ -21,13 +21,14 @@ globalThis.DiaryFive = function DiaryFive(api) {
   };
   const typeLabel = type => type==="Event" ? "All-day event" : type;
   const categories = ["Focus", ...P.categories];
-  const symbols = ["done","system","carry","todo","pen"];
+  const reviewGroups = [0, ...DiaryDecor.sectionOrder.map(i=>i+1)];
+  const reviewIcon = c => c ? DiaryDecor.glyph(c-1, settings.glyphs[c-1]) : icon("done");
   let selection, reviewWeek, eventRows, dayRows, currentDay;
   let destination;
   const plan7=Plan7.attach(api,reviewItems);
   function reviewItems(week) {
     const tasks = [], until = key(D.add(week,7));
-    for (const c of [0,3,4]) {
+    for (const c of reviewGroups) {
       for (let i=0; i<(c===0?7:1); i++) {
         const id=key(D.add(week,i))+(c===0?"/priority":"/note"+(c-1));
         for (const row of rows(id)) {
@@ -68,14 +69,14 @@ globalThis.DiaryFive = function DiaryFive(api) {
     };
     const n=destination;
     panel("Weekly review",`<div class="q5-lead"><div class="q5-date"><b>${P.month(week).slice(0,3)}</b>${week.getUTCDate()}</div>
-      <div><h3>Week ${D.week(week)} · ${ui.range(week)}</h3><small>Focus · To do · Notes</small></div></div>
+      <div><h3>Week ${D.week(week)} · ${ui.range(week)}</h3><small>${reviewGroups.map(c=>categories[c]).join(" · ")}</small></div></div>
       <div class="q66-counts" role="group" aria-label="Weekly completion">
         <span><b>${done}</b>Completed</span><span><b>${open}</b>Open</span><span><b>${carried}</b>Carried forward</span>
       </div>
       ${globalThis.Journal8?.weekly(settings,week)||""}
       ${archived ? '<small>Archived items are read-only. Reopen the year in Year-end refill to make changes.</small>' : ''}
       ${selection.length ? '<h3>Review open items</h3>' : ''}
-      ${group(selection.map(({row,c,action,allowCarry},i)=>`<label class="q5-choice">${icon(symbols[c])}<span><b>${esc(row.text)}</b><small>${categories[c]}${c===0?" · "+P.name(date(row.key.slice(0,10))):""}${row.repeat||row.seriesId?" · Repeats":""}</small></span>
+      ${group(selection.map(({row,c,action,allowCarry},i)=>`<label class="q5-choice">${reviewIcon(c)}<span><b>${esc(row.text)}</b><small>${categories[c]}${c===0?" · "+P.name(date(row.key.slice(0,10))):""}${row.repeat||row.seriesId?" · Repeats":""}</small></span>
       <select data-review="${i}" aria-label="Action for ${esc(row.text)}">${options([...(allowCarry?[["carry","Carry"]]:[]),["done","Done"],["leave","Leave"]],action)}</select></label>`).join("") || '<p>No open items to review for this week.</p>')}
       <label class="q5-choice">${icon("bell")}<span>Review reminder</span>
       <select id="q5-reminder">${options([["off","Off"],["sun18","Sunday at 6 pm"],["sun20","Sunday at 8 pm"],["mon07","Monday at 7 am"]],settings.reviewTime)}</select></label>
@@ -132,14 +133,14 @@ globalThis.DiaryFive = function DiaryFive(api) {
 
   // Template definitions are portable diary preferences. Applying one writes
   // normal entries in a single undoable transaction after an explicit preview.
-  const listNames = {priority:"Focus",note2:"To do",note3:"Notes"};
+  const listNames = {priority:"Focus", ...Object.fromEntries(DiaryDecor.sectionChoices())};
   const countTasks = n => n+" "+(n===1?"task":"tasks");
   const interval = r => r==="Never"?"Once":r;
   const taskDate = id => P.label(date(id))+" "+id.slice(0,4);
   const repeatOptions = slot => [
     ["Never","Once"], ...(slot==="priority"?[["Daily","Daily"]]:[]), ["Weekly","Weekly"]
   ];
-  const listSymbol = slot => slot==="priority"?"today":slot==="note2"?"todo":"pen";
+  const listSymbol = slot => ({priority:"today",note2:"todo",note3:"pen",note0:"system",note1:"send"})[slot];
   let templateBack, templateIndex, schedule, plannedTasks;
   function templates() {
     const saved=settings.taskTemplates;
@@ -279,9 +280,11 @@ globalThis.DiaryFive = function DiaryFive(api) {
     const result=await request({op:"applyTasks",...plannedTasks});
     if(!result) return;
     plannedTasks=null;
-    if (settings.taskTemplates[templateIndex].slot!=="priority") {
+    const slot=settings.taskTemplates[templateIndex].slot;
+    if (slot!=="priority") {
       state.reviewWeek=schedule.start;
       state.listsCollapsed=false;
+      state.collapsedSections.delete(Number(slot[4]));
       navigate(date(schedule.start),state.side);
     } else navigate(date(schedule.start));
   }
@@ -399,6 +402,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
     const timed=slot.includes(":"), daily=slot==="priority";
     if(timed) {
       const mins=Array.from({length:76},(_,i)=>(i+1)*15);
+      if(row?.duration&&!mins.includes(row.duration))mins.push(row.duration);
       box.innerHTML=`<label>Duration<select id="q5-duration">${options(mins.map(m=>[m,m<60?m+" minutes":Math.floor(m/60)+" h"+(m%60?" "+m%60+" min":"")]),row?.duration||30)}</select></label>`+
       (row?`<label class="q5-check"><input type="checkbox" id="q5-complete" ${row.done?"checked":""}>Completed</label>
        <button type="button" id="q5-copy">Copy to selected date and time</button>`:"");
@@ -472,15 +476,17 @@ globalThis.DiaryFive = function DiaryFive(api) {
       ${icon(r.done?"done":r.eventKind?"year":"todo")}<span ${DiaryWriting.attr(r,settings)}>${esc(r.text+Plan7.age(r))}</span>${r.repeat||r.seriesId?icon("redo"):""}</button>`).join("");
     const dom=`<div class="q5-dominant">${btn("addNote/"+id+"/priority","Focus"+icon("plus"),"q5-head","Add Focus item")}${entries}
       <small>${esc(labels.join(" · "))}</small></div>`;
-    const slots=Planning6.times().map((slot,i)=>{
+    const starts=new Set([...Planning6.times(),...Planning6.appointments(id,rows).map(r=>r.key.slice(11))]);
+    const slots=[...starts].sort().map(slot=>{
       const k=id+"/"+slot, row=rows(k)[0];
+      const minute=+slot.slice(0,2)*60+Number(slot.slice(3));
       const when=`<time>${slot}</time>`;
       if(!row) return `<button type="button" data-action="edit/${k}" class="q5-slot" data-slot="${k}">${when}<i></i></button>`;
       const category=row.detail?.category, colour=Planning6.palette[category];
       return `<div class="q5-slot" data-slot="${k}" ${colour?'style="--pm-category:'+colour+'"':""}>${when}
        <button type="button" data-action="edit/${k}" class="q5-planned ${colour?"pm-tagged":""} ${row.done?"completed":""}" ${DiaryWriting.attr(row,settings)}>
         ${colour?`<span class="pm-cat"><small>${esc(category)}</small><b>${esc(row.text)}</b></span>`:`<span>${esc(row.text)}</span>`}
-        <small>– ${clock(300+i*15+(row.duration||30))}</small></button>
+        <small>– ${clock(minute+(row.duration||30))}</small></button>
        <button type="button" data-grip="${k}" aria-label="Move ${esc(row.text)}" data-action="edit/${k}" class="q5-grip">⠿</button></div>`;
     }).join("");
     panel("Day view",top+ui.planning.daySummary(day)+dom+`<div class="q5-hours" data-today="${today}">${slots}<div class="q5-midnight">Midnight · 12 am</div>
@@ -488,15 +494,27 @@ globalThis.DiaryFive = function DiaryFive(api) {
       `<div class="s6-day">${btn("journal/"+id,icon("pen")+"Journal","q-secondary")}${primary("q5/week","Show in week")}</div>`,closeSheet);
     const hours=$(".q5-hours");
     const initial=today&&settings.followClock!==false ? minutes() : (settings.startHour??5)*60;
-    hours.scrollTop=position??Math.max(0,Math.floor((initial-300)/15))*46;
+    hours.scrollTop=position??dayPosition(hours,initial,false);
     for (const el of sheet.querySelectorAll("[data-grip]")) bindGrip(el);
     refresh();
+  }
+  // Rows may be taller when writing wraps and a custom start can lie
+  // between two quarter-hour lines. Follow the actual rendered time labels.
+  function dayPosition(hours,minute,interpolate){
+    const slots=[...hours.querySelectorAll("[data-slot]")];
+    const at=el=>+el.dataset.slot.slice(11,13)*60+Number(el.dataset.slot.slice(14));
+    const i=Math.max(0,slots.findLastIndex(el=>at(el)<=minute));
+    const row=slots[i],next=slots[i+1];
+    if(!interpolate)return row.offsetTop;
+    const center=el=>el.offsetTop+el.offsetHeight/2;
+    const to=next?center(next):center(hours.querySelector(".q5-midnight"));
+    return center(row)+(to-center(row))*(minute-at(row))/((next?at(next):1440)-at(row));
   }
   function refresh(){
     const mins=minutes(), marker=$(".q5-hourline");
     if(marker){
       marker.hidden=!settings.showNow||key(currentDay)!==key(D.localDate())||mins<300;
-      marker.style.top=(mins-300)/15*46+23+"px";
+      if(!marker.hidden)marker.style.top=dayPosition(marker.parentElement,mins,true)+"px";
     }
     for(const mark of paper.querySelectorAll(".q5-now")) {
       const fraction=(mins/30-Number(mark.dataset.start));
@@ -710,7 +728,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
 // Reject malformed records before using restored templates in controls.
 globalThis.DiaryFive.templates = value => !Array.isArray(value) ? [] : value.filter(t =>
   t && typeof t.name==="string" && t.name.trim() && t.name.length<=70 &&
-  ["priority","note2","note3"].includes(t.slot) &&
+  ["priority","note2","note3","note0","note1"].includes(t.slot) &&
   (["Never","Weekly"].includes(t.repeat) || (t.slot==="priority" && t.repeat==="Daily")) &&
   Array.isArray(t.tasks) && t.tasks.length>0 && t.tasks.length<=100 &&
   t.tasks.every(s=>typeof s==="string" && s.trim() && !/[\r\n\0]/.test(s) && s.length<=(t.slot==="priority"?80:240))

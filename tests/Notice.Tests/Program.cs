@@ -59,7 +59,9 @@ Check(NoticePlan.Date("2027-11-08/23:45") == monday, "Last quarter-hour appointm
 Check(NoticePlan.Date("2027-11-08/alert239-0515-30") == monday, "Custom reminder date");
 Check(NoticePlan.AlertSlot("2027-11-08/alert239-0515-30") == ("2027-11-08/05:15", "239"), "Correct custom reminder target");
 Check(!NoticePlan.IsDominant("2027-11-08/alert239-2415-30"), "No next-day clock");
-Check(!NoticePlan.IsDominant("2027-11-08/alert239-0517-30"), "Reject non-quarter alert");
+Check(NoticePlan.AlertSlot("2027-11-08/alert239-1610-30") == ("2027-11-08/16:10","239"), "Minute-specific reminder target");
+Check(NoticePlan.Date("2027-11-08/12:01") == monday, "Minute-specific appointment");
+Check(!NoticePlan.IsDominant("2027-11-08/alert239-0560-30"), "Reject malformed minute");
 Check(!NoticePlan.IsDominant("2027-11-08/alert239-0515-10081"), "Reject malformed alert lead");
 Check(NoticePlan.IsQuiet(1320, 1320, 420), "Quiet at the start of an overnight window");
 Check(NoticePlan.IsQuiet(0, 1320, 420), "Still quiet at midnight");
@@ -74,7 +76,7 @@ Check(!NoticePlan.OpenDominant("2027-11-08/priority", false, false, true), "Even
 foreach (var other in new[] { "2027-11/month", "2027-11-08/15:30", "2027-11-08/note2", "2027-11-08/note3" })
     Check(!NoticePlan.OpenDominant(other, false, false, false), "Excluded from the daily badge: " + other);
 foreach (var key in new[] { "test", "2027-11-08/event5", "2027-11-08/note0", "2027-11-08/review",
-    "2027-11-08/24:00", "2027-11-08/04:30", "2027-11-08/12:01", "2027-02-29/priority" })
+    "2027-11-08/24:00", "2027-11-08/04:30", "2027-11-08/12:60", "2027-02-29/priority" })
     Check(!NoticePlan.IsDominant(key), "Not eligible for a reminder action: " + key);
 Console.WriteLine("Passed weekly review, local-time snoozes, DST, quiet windows, Dominant badge and reminder action targets.");
 using var mobileDoc = System.Text.Json.JsonDocument.Parse("""

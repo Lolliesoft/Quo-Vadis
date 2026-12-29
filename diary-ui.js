@@ -15,12 +15,11 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   const visibleMask = (start) => decor.visibleMask(start, settings, state.portrait);
   // A notification can temporarily reveal a hidden list. The switches always
   // reflect the saved visibility, even while reviewing that notification.
-  const sectionSizes = (start) => decor.sectionSizes({ ...state, start, settings, reviewWeek: null });
   function setVisibleMask(mask) {
     const id = key(state.start);
     state.reviewWeek = null;
     if (state.portrait) settings.portraitWeeks[id] = mask;
-    else if (mask === 12) delete settings.weeks[id];
+    else if (mask === 15) delete settings.weeks[id];
     else settings.weeks[id] = mask;
   }
   const isVacation = (day) => decor.isVacation(day, settings);
@@ -81,7 +80,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     colorHolidays: true,
     holidayTint: 1,
     portraitHolidayTint: 1,
-    portraitWeeks: {},
+    portraitWeeks: {}, listCategories: 4,
     vacationTint: 1,
     breaks: [], reviewTime: "off", showNow: true, bookmark: "", overlapWarning: true, countdowns: true,
   });
@@ -133,7 +132,11 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     for (const group of ["weeks", "portraitWeeks"]) {
       if (!v[group] || typeof v[group] !== "object") continue;
       settings[group] = Object.fromEntries(
-        Object.entries(v[group]).filter(([k, n]) => validDate(k) && Number.isInteger(n) && n >= 0 && n <= 15)
+        Object.entries(v[group])
+          .filter(([k, n]) => validDate(k) && Number.isInteger(n) && n >= 0 && n <= 15)
+          // The two-list edition could set only the To do and Notes bits.
+          // Keep a fully hidden week hidden. Otherwise offer both restored headers.
+          .map(([k, n]) => [k, v.listCategories === 4 || n === 0 || (n & 3) ? n : n | 3])
       );
     }
     if (["System", "Light", "Dark"].includes(v.mode)) settings.mode = v.mode;
@@ -193,6 +196,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     sections:
       "M3 6h3M10 6h11M3 12h11m4 0h3M3 18h3m4 0h11M10 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM18 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM10 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z",
     menu: "M3 6h18M3 12h18M3 18h18",
+    send: "M21.5 2.5 15 21.2 10.8 13 2.6 8.9ZM10.8 13 21.5 2.5",
     bookmark: "M6 3h12v18l-6-4-6 4z",
     search: "M17 10.5a6.5 6.5 0 1 1-13 0a6.5 6.5 0 1 1 13 0ZM15.3 15.3 21 21",
     prev: "m15 5-7 7 7 7",
@@ -347,7 +351,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       year: buildYear,
       version,
       build,
-    } = window.DiaryBuild || { year: 2026, version: "0.13.5", build: "22" };
+    } = window.DiaryBuild || { year: 2026, version: "0.13.6", build: "23" };
     const studioPath=document.querySelector('script[src="bridge.js"]')?"":"src/QuoVadis/Resources/Raw/wwwroot/";
     const logo = '<img class="q-studio-logo" alt="Chunky Corduroy Studios" src="'+studioPath+'studio.webp">';
     return (
@@ -405,22 +409,18 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     '" ' +
     attrs +
     "></label>";
-  function slots(day) {
-    return Planning6.times();
-  }
   function validDate(d) {
     return /^\d{4}-\d\d-\d\d$/.test(d) && Number.isFinite(+date(d)) && key(date(d)) === d;
   }
   function sectionEditor() {
-    const start = D.monday(focus),
-      sizes = sectionSizes(start);
-    const rowsHtml = P.categories
-      .map((title, i) => {
-        if (i < 2) return "";
-        const b = sizes.find((v) => v.i === i),
+    const start = D.monday(focus), mask = visibleMask(start);
+    const count = decor.sectionOrder.filter(i => mask & (1 << i)).length;
+    const rowsHtml = decor.sectionOrder
+      .map(i => {
+        const title = P.categories[i], visible = mask & (1 << i),
           n = rows(key(start) + "/note" + i).length;
         const saved = n + " " + (n === 1 ? "item" : "items");
-        const detail = !b ? saved + " saved" : state.portrait ? saved : saved + " · " + b.lines + " lines";
+        const detail = visible ? saved : saved + " saved";
         const header =
           '<label class="q-showline"><span class="q-label">' +
           title +
@@ -432,7 +432,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
           ' this week" data-section="' +
           i +
           '" ' +
-          (b ? "checked" : "") +
+          (visible ? "checked" : "") +
           "></label>";
         const buttons = sectionIcons[i]
           .map(([label], n) =>
@@ -447,7 +447,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
           .join("");
         return (
           '<section class="q-section-setting' +
-          (b ? "" : " q-off") +
+          (visible ? "" : " q-off") +
           '">' +
           header +
           '<div class="q-symbols" role="group" aria-label="' +
@@ -464,9 +464,9 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       sub +
       "</h3>" +
       '<div class="q-summary"><h3 aria-live="polite">' +
-      (sizes.length === 2 ? "All sections visible" : sizes.length + " of 2 visible") +
+      (count === 4 ? "All sections visible" : count + " of 4 visible") +
       "</h3>" +
-      (sizes.length === 2 ? "" : btn("showAll", "Show all", "q-textact")) +
+      (count === 4 ? "" : btn("showAll", "Show all", "q-textact")) +
       "</div>" +
       '<div class="q-setting-rows">' +
       rowsHtml +
@@ -672,12 +672,13 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     settings.breaks = merged;
   }
   const groupNames = ["Focus", ...P.categories];
+  const groupOrder = [0, ...decor.sectionOrder.map(i => i + 1)];
   function forwardPage() {
     const start = D.monday(focus),
       items = allCandidates(),
       on = settings.forward;
-    const choices = groupNames.map((title, i) => {
-      if (i === 1 || i === 2) return "";
+    const choices = groupOrder.map(i => {
+      const title = groupNames[i];
       const n = items.filter((r) => r.cat === i).length;
       const hidden = i && !(visibleMask(start) & (1 << (i - 1)));
       const caption = n + " open" + (hidden ? " · Section hidden" : "");
@@ -803,12 +804,9 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     const hidden = !!settings.widgetPrivate,
       mon = D.monday(today),
       day = key(today);
-    const appointments = (id) =>
-      slots(id).flatMap((time) =>
-        rows(id + "/" + time)
-          .filter((entry) => !entry.locked && !entry.detail?.private && !entry.done && !entry.carried)
-          .map((entry) => ({ time, entry }))
-      );
+    const appointments = (id) => Planning6.appointments(id,rows)
+      .filter((entry) => !entry.locked && !entry.detail?.private && !entry.done && !entry.carried)
+      .map((entry) => ({ time:entry.key.slice(11), entry }));
     const dominant = (id) => rows(id + "/priority").filter((entry) => !entry.locked && !entry.detail?.private && !entry.done && !entry.carried);
     const active = appointments(day),
       priorities = dominant(day);
@@ -973,7 +971,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   const seriesBySlot = new Map();
   // These indexes hold only time strings and offsets into the current series
   // list. A restore, edit, sync, lock or unlock replaces the entire generation.
-  const timedSlots=new Set(Planning6.times()), slotsByDay=new Map(), byMonth=new Map();
+  const slotsByDay=new Map(), byMonth=new Map();
   const misses=new Set();
   let generation=0;
   function rebuild() {
@@ -988,7 +986,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     rows.eventSpan=0;
     for (const [k,bucket] of items) {
       const slot=k.slice(11);
-      if(timedSlots.has(slot)){
+      if(Planning6.validTime(slot)){
         const id=k.slice(0,10);
         if(!slotsByDay.has(id))slotsByDay.set(id,[]);
         slotsByDay.get(id).push(slot);
@@ -1024,7 +1022,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       }
       if(!active.length)continue;
       candidates.set(slot,active);
-      if(timedSlots.has(slot))times.push(slot);
+      if(Planning6.validTime(slot))times.push(slot);
     }
     bucket={candidates,times};
     if(byMonth.size>=12)byMonth.delete(byMonth.keys().next().value);
@@ -1040,10 +1038,6 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   }
   // Keep original IDs, source keys and repeat histories intact, including old backups.
   function rows(k) {
-    if (k.endsWith("/note3")) {
-      const prefix = k.slice(0, -1);
-      return Planning6.ordered([...sourceRows(k), ...sourceRows(prefix + "0"), ...sourceRows(prefix + "1")]);
-    }
     return Planning6.ordered(sourceRows(k));
   }
   function sourceRows(k) {
@@ -1137,7 +1131,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   } catch {}
   function menu() {
     updatePage();
-    const { version, build } = window.DiaryBuild || { version: "0.13.5", build: "22" };
+    const { version, build } = window.DiaryBuild || { version: "0.13.6", build: "23" };
     const rowsByName = new Map([
       ["w13/start","week","Plan next week","Review, carry forward and choose your Focus"],
       ["w13/weather","today","Weather strip","Forecasts in day headings · optional"],
@@ -1377,7 +1371,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   }
   function allCandidates() {
     const items = [];
-    for (const i of [0, 3, 4])
+    for (const i of groupOrder)
       for (let n = 0; n < (i === 0 ? 7 : 1); n++) {
         const d = D.add(state.start, n);
         const k = key(d) + "/" + (i === 0 ? "priority" : "note" + (i - 1));
@@ -1520,7 +1514,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       if (!validDate(day) || day < calendarStart || day > calendarEnd || !slot) continue;
       const all = slot === "priority";
       let reason = "";
-      if (!all && !slots(day).includes(slot)) reason = "Outside printed times";
+      if (!all && !Planning6.validTime(slot)) reason = "Outside printed times";
       else if (
         uids.has(e.uid) ||
         rows(e.key).some((r) => r.text.trim().toLowerCase() === e.text.trim().toLowerCase())
@@ -1790,7 +1784,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       return persist();
     }
     if (cmd === "showAll") {
-      setVisibleMask(12);
+      setVisibleMask(15);
       state.listsCollapsed = false;
       return persist("sections");
     }
@@ -2015,16 +2009,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       time = $("#appointment-time"),
       repeat = $("#appointment-repeat");
     dateField.value = initial;
-    const fillTimes = () => {
-      const old = time.value || slot;
-      const valid = validDate(dateField.value) ? slots(dateField.value) : [];
-      time.innerHTML = valid.map((t) => "<option>" + t + "</option>").join("");
-      time.value = old;
-      if (!time.value) time.selectedIndex = -1;
-    };
-    time.innerHTML = "";
-    fillTimes();
-    dateField.onchange = fillTimes;
+    Planning6.bindClock(time,slot);
     repeat.value = row?.repeat || "Never";
     repeat.disabled = !!row?.seriesId;
     $("#series-note").textContent = row?.seriesId
@@ -2035,16 +2020,17 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   }
   function appointmentFields() {
     return (
-      '<div id="appointment-dest" hidden><div class="date-time"><label>Date<input type="date" id="appointment-date" min="2026-12-21" max="2099-12-31"></label>' +
-      '<label>Time<select id="appointment-time"></select></label></div><label>Repeat<select id="appointment-repeat">' +
+      '<div id="appointment-dest" hidden>'+Planning6.clockPanel("appointment-time")+
+      '<div class="date-time"><label>Date<input type="date" id="appointment-date" min="2026-12-21" max="2099-12-31"></label>' +
+      '<label>Repeat<select id="appointment-repeat">' +
       ["Never", "Daily", "Weekly", "Fortnightly", "Monthly", "Yearly", ...Planning6.ordinals].map((v) => '<option value="'+v+'">' + v + "</option>").join("") +
-      '</select></label><p id="series-note"></p></div>'
+      '</select></label></div><p id="series-note"></p></div>'
     );
   }
   function appointmentCommand(cmd, row) {
     const dest = $("#appointment-date")?.value,
       t = $("#appointment-time")?.value;
-    if (!validDate(dest) || !t) return showError("Choose a date and an available time.");
+    if (!validDate(dest) || !Planning6.validTime(t)) return showError("Choose a date and a time between 5 am and midnight.");
     const k = dest + "/" + t;
       if (!globalThis.Schedule9 && k !== cmd.key && rows(k).length) return showError("That time is occupied. Choose another slot.");
     return { ...cmd, dest: k, repeat: $("#appointment-repeat").value, seriesId: row?.seriesId };

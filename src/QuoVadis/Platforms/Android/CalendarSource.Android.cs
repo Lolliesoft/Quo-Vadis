@@ -32,7 +32,7 @@ internal sealed partial class CalendarSource
             var milliseconds = cursor.GetLong(1);
             var instant = DateTimeOffset.FromUnixTimeMilliseconds(milliseconds);
             long span = cursor.IsNull(8) ? 0 : cursor.GetLong(8) - milliseconds;
-            int? duration = !allDay && span is > 0 and <= 68400000 && span % 900000 == 0 &&
+            int? duration = !allDay && span is > 0 and <= 68400000 && span % 60000 == 0 &&
                 instant.LocalDateTime.TimeOfDay.TotalMinutes + span / 60000 <= 1440 ? (int)(span / 60000) : null;
             var location = (cursor.GetString(9) ?? "").Replace('\0', ' ').Trim();
             source.Add(allDay ? instant.UtcDateTime : instant.LocalDateTime, allDay,

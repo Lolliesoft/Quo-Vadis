@@ -8,6 +8,8 @@
     dominant: ["Focus","Send the proposal"],
     todo: ["To do","Return library books"],
     notes: ["Notes","Meet by the fountain"],
+    phone: ["Phone","Call the garage"],
+    email: ["Email","Send proofs to Alex"],
     year: ["Year in View","Cottage week in August"],
     journal: ["Daily journal","Went for a walk by the lake."],
     scratchpad: ["Weekly scratchpad","Ideas for the garden"],

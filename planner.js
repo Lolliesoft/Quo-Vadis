@@ -40,7 +40,7 @@
   let mobile = false;
   const state = {
     portrait:false, side:initial.has("right") ? 1 : 0, half:initial.has("second") ? 1 : 0,
-    listsCollapsed:false,
+    listsCollapsed:false, collapsedSections:new Set([0,1]),
     annual:initial.has("year"), samples:initial.has("ink"),
     year:2027, start:D.date(2027,10,8), h:740,
     read(k) { if (native) return ui.rows(k)[0]?.text || ""; return edits.get(k) ?? (this.samples ? samples[k] : "") ?? ""; },
@@ -155,13 +155,18 @@
     state.indexEvents?.();
     if (annual) ui?.markRepeats(state.days, state.year);
     paper.classList.toggle("weekfold", !annual);
-    for (const list of paper.querySelectorAll(".list-scroll")) listOffsets.set(list.dataset.key, list.scrollTop);
+    const prevStack=paper.querySelector(".weekly-stack")?.scrollTop||0;
+    for (const list of paper.querySelectorAll(".list-scroll:not([hidden])")) listOffsets.set(list.dataset.key, list.scrollTop);
+    if (revealAddedList) state.collapsedSections.delete(Number(revealAddedList.at(-1)));
     paper.innerHTML = (portrait ? [annual ? half : side] : [0,1]).map(n => P.page(state, n)).join("") +
       (annual ? "" : P.weeklyLists(state));
-    for (const list of paper.querySelectorAll(".list-scroll")) {
+    const stack=paper.querySelector(".weekly-stack");
+    if (stack) stack.scrollTop=prevStack;
+    for (const list of paper.querySelectorAll(".list-scroll:not([hidden])")) {
       const key = list.dataset.key;
       list.scrollTop = key === revealAddedList ? list.scrollHeight : listOffsets.get(key) || 0;
       const height = list.clientHeight;
+      if(key===revealAddedList) list.scrollIntoView({block:"nearest"});
       if (height && list.scrollHeight > height) {
         const style = list.parentElement.style;
         style.setProperty("--thumb", 100 * height / list.scrollHeight + "%");
@@ -447,7 +452,7 @@
       (min ? min + " min before" : "At start") + "</option>").join("");
     openSheet("Reminders", '<form id="reminders">' +
       toggle("priorities", "Focus reminders", "Daily Focus items, marked appointments and the monthly Focus on the 1st.") +
-      toggle("monday", "Monday review", "One alert for your weekly To do and Notes.") +
+      toggle("monday", "Monday review", "One alert for your To do, Notes, Phone and Email lists.") +
       '<label>Morning time<input type="time" required name="morning"></label>' +
       '<label>Appointments<select name="lead">' + leads + '</select></label>' +
       '<div class="permissions">' +
@@ -637,7 +642,11 @@
     const title = annual ? P.months[Number(id.slice(5))-1] + " Focus" :
       note ? P.categories[Number(slot[4])] + " · Week " + D.week(day) :
       hasList ? "Focus · " + P.label(day) : P.label(day);
+    // If the weekly block ran out of room, opening it should reveal the
+    // complete title without requiring horizontal scrolling in the editor.
+    const longTitle=native && slot.includes(":") && state.read(key).length>26;
     const fields = note ? '<textarea aria-label="Note" placeholder="Write a note" rows="3" maxlength="240"></textarea>' :
+      longTitle ? '<textarea aria-label="Entry" class="appointment-entry" rows="3" maxlength="80" autocomplete="off"></textarea>' :
       '<input aria-label="Entry" type="text" placeholder="Write an entry" maxlength="80" autocomplete="off">';
     let selector = "";
     if (!annual && !note && !hasList) {
@@ -688,6 +697,7 @@
       slotChanged();
       tools?.enhance(field);
       field.oninput = () => {
+        if(longTitle)field.value=field.value.replace(/[\r\n]+/g," ");
         save.disabled = !field.value.trim();
         remove.textContent = "Delete";
       };
@@ -783,7 +793,7 @@
     const hours = DiaryDecor.visibleHours(state);
     const start = DiaryDecor.hourOffset(state, hours);
     if (t < start || t >= start + hours) {
-      DiaryDecor.scrollHours(state,t - start);
+      DiaryDecor.scrollHours(state,Math.floor(t*2)/2 - start);
     }
   }
 
@@ -882,6 +892,18 @@
       case "earlierHours": case "laterHours":
         if (DiaryDecor.scrollHours(state,kind === "earlierHours" ? -3 : 3)) draw();
         return;
+      case "toggleSection": {
+        const id=Number(arg);
+        if (!DiaryDecor.sectionOrder.includes(id)) return;
+        const focused = document.activeElement?.matches("[data-week-icon]:focus-visible");
+        const closed=state.collapsedSections;
+        if(closed.has(id))closed.delete(id); else closed.add(id);
+        draw();
+        const button=paper.querySelector('[data-week-icon="'+id+'"]');
+        if(focused) button?.focus({preventScroll:true});
+        button?.closest(".week-list")?.scrollIntoView({block:"nearest"});
+        return;
+      }
       case "toggleLists": {
         const focused = document.activeElement?.matches(".lists-toggle:focus-visible");
         state.listsCollapsed = !state.listsCollapsed;
@@ -962,9 +984,9 @@
       origin = [e.clientX, e.clientY];
       origin.timed = !!e.target.closest(".hour-slot");
       origin.top = DiaryDecor.hourOffset(state);
-      origin.height = Math.max(17,paper.clientHeight * .72 / 12);
-      if (origin.timed && state.portrait) {
-        const slot = paper.querySelector(".hour-slot[data-action]");
+      origin.height = 25;
+      if (origin.timed) {
+        const slot = paper.querySelector(".grid-slot");
         if (slot) origin.height = Math.max(17,2*slot.getBoundingClientRect().height);
       }
     }
@@ -990,7 +1012,7 @@
   });
   paper.addEventListener("wheel", e => {
     if(state.glasses||folio?.writing()) return;
-    if (state.annual || !overlay.hidden || e.ctrlKey || !e.deltaY || e.target.closest(".week-list")) return;
+    if (state.annual || !overlay.hidden || e.ctrlKey || !e.deltaY || e.target.closest(".weekly-stack")) return;
     e.preventDefault();
     if (DiaryDecor.scrollHours(state,Math.sign(e.deltaY))) draw();
   }, {passive:false});

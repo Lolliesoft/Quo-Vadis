@@ -63,8 +63,7 @@ public sealed partial class DiaryStore
         Snapshot(command, diary, "before-refill-" + label);
         foreach (var item in selected)
         {
-            string suffix = item.Key[10..] switch { "/note0" or "/note1" => "/note3", var s => s };
-            var copy = CarriedCopy(item, item.Key[..10], Day(target) + suffix, Now(command));
+            var copy = CarriedCopy(item, item.Key[..10], Day(target) + item.Key[10..], Now(command));
             WriteEntry(command, copy);
             carried.Add(item.Id);
         }

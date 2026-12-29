@@ -4,7 +4,7 @@ globalThis.Paper = (() => {
   const D = DiaryDates, A = DiaryDecor;
   const months = "January February March April May June July August September October November December".split(" ");
   const weekdays = "Sunday Monday Tuesday Wednesday Thursday Friday Saturday".split(" ");
-  const categories = ["Notes", "Notes", "To do", "Notes"];
+  const categories = ["Phone", "Email", "To do", "Notes"];
   const pad = n => String(n).padStart(2, "0");
   const name = d => weekdays[d.getUTCDay()];
   const month = d => months[d.getUTCMonth()];
@@ -25,14 +25,13 @@ globalThis.Paper = (() => {
     const left = side ? 29 : 39, right = side ? 711 : 721;
     return {left, right, col:(right - left) / 4};
   };
-  // Seven equally wide days across a two-leaf spread. Keep the fold on a
-  // page boundary so the tablet hinge control and two-up refills still work.
-  const weekBox = side => {
-    const col = 167, left = side ? 14 : 52, width = col * (side ? 3 : 4);
+  // Keep the hinge between Thursday and Friday. The right leaf shares
+  // its last two columns with the lists when Sunday is in the bottom strip.
+  const weekBox = (side, pdf=false) => {
+    const col = 167, left = side ? 14 : 52, width = col * (side ? (pdf ? 3 : 2) : 4);
     const sidebar = left + width + 5;
     return {left, width, col, sidebar, listWidth:733-sidebar};
   };
-
   const isToday = (st, d) => !st.pdf && +d === +st.today;
   const holidayEnabled = st => st.settings?.colorHolidays !== false;
   const todayFill = "var(--q-todaywash,#fff2ec)";
@@ -72,36 +71,79 @@ globalThis.Paper = (() => {
       text(right-width/2,y,label,font,"blue","middle",'textLength="'+(width-7)+'" lengthAdjust="spacingAndGlyphs"')+'</g>'};
   }
 
-  function appointment(st, slot, x, y, w, size, tilt, lanes) {
-    const lane=lanes?.get(slot);
-    if(lane?.width>1){
-      w/=lane.width;
-      x+=w*lane.lane;
-      w-=3;
-      size=Math.min(size,21);
+  // Plan the lines before drawing ink so highlights, crossed-out entries
+  // and handwriting all keep their own styling and the same click target.
+  function wrapTitle(value, limit, maxLines) {
+    const lines = [];
+    let line = "", used = 0;
+    const weight = c => /[ijlI1.,' ]/.test(c) ? .26 : /[MW@]/.test(c) ? .8 :
+      /[A-Z0-9]/.test(c) ? .56 : c.charCodeAt(0)>255 ? .85 : .46;
+    for (const word of value.trim().split(/\s+/)) {
+      const chars = Array.from(word);
+      if (line && used+.25+chars.reduce((n,c)=>n+weight(c),0)>limit) {
+        lines.push(line); line=""; used=0;
+      }
+      if (line) { line+=" "; used+=.25; }
+      for (const c of chars) {
+        if (line && used+weight(c)>limit) { lines.push(line); line=""; used=0; }
+        line+=c; used+=weight(c);
+      }
     }
-    const mark = st.isPriority(slot);
-    const star = mark ? '<path transform="translate(' + x + " " + (y-12) + ')" fill="' + todayInk +
-      '" d="M6 0 7.6 4.1 12 4.6 8.6 7.5 9.7 12 6 9.4 2.3 12 3.4 7.5 0 4.6 4.4 4.1Z"/>' : "";
-    const source = st.rows?.(slot)?.[0] ?? {text:st.read(slot)};
-    const row = globalThis.Paper8?.label(source)??source;
-    const color = globalThis.Planning6?.palette[row.detail?.category];
-    const height=Math.min(25,size*.9);
-    const tag = color ? '<g class="pm-category"><title>'+escape(row.detail.category)+'</title>'+
-      '<g opacity=".15">'+rect(x,y-height*.82,w,height,color,3)+'</g>'+
-      rect(x+(mark?14:0),y-height*.82,5,height,color,2)+'</g>' : "";
-    const quarter = slot.endsWith("15")||slot.endsWith("45");
-    const indent=(mark?15:0)+(color?8:0);
-    const prefix=quarter?text(x+indent,y,":"+slot.slice(-2),Math.min(size,14),"blue"):"";
-    const gap=indent+(quarter?19:0);
-    const badge=counter13(st,source,x+w,y,w-gap,size);
-    w-=badge.width;
-    let ink = w<=gap ? "" : globalThis.DiaryWriting ? DiaryWriting.svg(st,row,x+gap,y,w-gap,size,tilt,writing)
-      : writing(st, x + gap, y, row.text, w - gap, size, tilt);
-    if (row.done) ink = '<g class="crossed">'+ink+'</g>';
-    return star + tag + prefix + ink + badge.svg;
+    if (line) lines.push(line);
+    if (lines.length>maxLines) {
+      lines.length=maxLines;
+      lines[maxLines-1]=lines[maxLines-1].trimEnd()+"…";
+    }
+    return lines;
   }
 
+  function appointment(st, source, x, top, w, height, size) {
+    const slot = source.key, mark = st.isPriority(slot);
+    const row = globalThis.Paper8?.label(source)??source;
+    const color = globalThis.Planning6?.palette[row.detail?.category];
+    const exact = !source.sunday && !/:(00|30)$/.test(slot);
+    const indent=(mark?15:0)+(color?8:0);
+    const y=top+Math.min(size,height)*.83;
+    const badge = counter13(st,source,x+w,y,w-indent,size);
+    const width = Math.max(4,w-indent-badge.width);
+    const star = mark ? '<path transform="translate(' + x + " " + (y-12) + ')" fill="' + todayInk +
+      '" d="M6 0 7.6 4.1 12 4.6 8.6 7.5 9.7 12 6 9.4 2.3 12 3.4 7.5 0 4.6 4.4 4.1Z"/>' : "";
+    const tag=color?'<g class="pm-category"><title>'+escape(row.detail.category)+'</title>'+
+      rect(x+(mark?14:0),top,4,height,color,2)+'</g>':"";
+    const start=x+indent;
+    const clockHeight=exact && height>=size*1.7 ? Math.min(16,height*.33) : 0;
+    const stamp=clockHeight?text(start,top+clockHeight*.86,slot.slice(11),clockHeight,"mark"):"";
+    const caption=(exact&&!clockHeight?slot.slice(11)+" ":"")+row.text;
+    const available=height-clockHeight;
+    const scale=1+((st.settings?.letterSize||19)-19)*.035;
+    const maxLines=Math.max(1,Math.min(5,Math.floor(available/(size*.77*scale))));
+    // A single short word can use all the space. Reduce type slightly for longer entries.
+    const lines=wrapTitle(caption,width/(size*scale*1.08),maxLines);
+    const lineHeight=Math.min(size*scale*1.13,available/Math.max(1,lines.length));
+    const font=Math.min(size,lineHeight/scale*.93);
+    const drawLine=(state,x,y,title,w,pt)=>text(x,y,title,pt*([1,.95,.92,.76,.80][state.settings?.pen]??1),
+      "hand","start",'data-width="'+w+'" lengthAdjust="spacingAndGlyphs"');
+    let ink=lines.map((title,i)=>{
+      const baseline=top+clockHeight+lineHeight*(i+.8);
+      return globalThis.DiaryWriting ? DiaryWriting.svg(st,{...row,text:title},start,baseline,width,font,0,drawLine) :
+        drawLine(st,start,baseline,title,width,font);
+    }).join("");
+    if(row.done)ink='<g class="crossed">'+ink+'</g>';
+    return '<g class="appointment-title" pointer-events="none"><title>'+escape(row.text)+'</title>'+
+      star+tag+stamp+ink+badge.svg+'</g>';
+  }
+
+  function dayRows(st,key) {
+    if(st.rows?.timed) return st.rows.timed(key);
+    // Blank exports and the browser sampler must never consult the live diary.
+    const rows=[];
+    for(let half=10;half<48;half+=.5){
+      const slot=key+"/"+time(half), value=st.read(slot);
+      if(value) rows.push(st.rows?.(slot)?.[0]??{key:slot,text:value});
+    }
+    return rows;
+  }
+  const minutes = row => +row.key.slice(-5,-3)*60 + +row.key.slice(-2);
   function focusBox(x, y, w, bottom, current) {
     // A continuous ripple, drawn from right to left below the writing area.
     const step = w/4;
@@ -230,11 +272,10 @@ globalThis.Paper = (() => {
       (start+count < 48 ? jump(false,bottom-pad) : "");
   }
 
-  function daily(st, d, x, col, grid, endCol) {
+  function daily(st, d, x, col, grid, endCol, ruler) {
     const key = D.key(d), {bottom,start,count,first,step,end} = grid;
-    const stats=st.settings&&!st.pdf&&st.rows ? globalThis.Schedule9?.dayLayout(key,st.rows) : null;
+    const stats=st.settings && st.rows ? globalThis.Schedule9?.dayLayout(key,st.rows) : null;
     const handset = st.portrait && !st.pdf;
-    const endWidth = handset ? 44 : 33;
     const headerY = A.firstHour(st) - 23;
     const labels = A.holidayLines(d);
     const tablet = st.tablet && !st.pdf;
@@ -253,58 +294,56 @@ globalThis.Paper = (() => {
       rect(x+col-28,75,22,5,todayInk,3)+'</g>';
     if (st.settings && !st.pdf) s += hit(x,9,col,top-9,"dayView/"+key,"Open "+label(d)+(stats?.busy?" · Busy day":""));
     s += hit(x, top, col, A.firstHour(st)-13-top, "edit/" + key + "/priority", dayLabel(st,d) + " · Focus or appointment");
-    if (st.rows) {
-      for (let h=10;h<start+count;h+=.5) {
-        const slot=key+"/"+time(h), lane=stats?.lanes.get(slot);
-        const length=(stats?lane?.row:st.rows(slot)[0])?.duration||(lane?.width>1?30:0);
-        if (!length || length<=30 && !(lane?.width>1) || h+length/30<=start) continue;
-        const y=first+Math.max(h-start,0)*step;
-        const height=step*(Math.min(h+length/30,start+count)-Math.max(h,start));
-        const colour=globalThis.Planning6?.palette[(stats?lane?.row:st.rows(slot)[0])?.detail?.category] || blue;
-        const w=(col-24)/(lane?.width||1);
-        s+='<g class="q5-duration" pointer-events="none" opacity=".13">'+rect(x+18+(lane?.lane||0)*w,y-step*.52,w-(lane?.width>1?3:0),height,colour,5)+'</g>';
-      }
+    // Fixed half-hour anchors keep pen strokes and drag targets stable. Draw
+    // timed entries separately, positioned to the minute within the same grid.
+    const entries=stats ? [...stats.lanes.values()].map(cell=>cell.row) : dayRows(st,key);
+    const gutter=x-22;
+    s+=line(x,first,x,end,"light-rule");
+    const from=start*30, through=(start+count)*30;
+    const baseline=m=>first+(m-from)*step/30;
+    const timed=entries.filter(r=>minutes(r)<through && minutes(r)+(r.duration||30)>from);
+    for(let i=0;i<count;i++){
+      const half=start+i, slot=time(half), slotKey=key+"/"+slot;
+      const full=half%2===0,y=first+step*i,size=Math.min(handset?21:18,step*.95);
+      s+=line(x+1,y,x+col-1,y,full?"light-rule":"dot");
+      if(ruler)s+=text(gutter,y+size*.3,full?Math.floor(half/2):"30",full?size:size*.7,"time-label","middle");
+      const filled=timed.some(r=>r.key===slotKey);
+      s+=filled ? `<rect class="grid-slot" data-anchor="edit/${slotKey}" x="${x}" y="${y}" width="${col}" height="${step}" fill="transparent" pointer-events="none"/>` :
+        hit(x,y,col,step,"edit/"+slotKey,label(d)+" "+slot,true,"hour-slot grid-slot");
     }
-    for (let i = 0; i < count; i++) {
-      const half = start+i, slot = time(half), slotKey = key+"/"+slot;
-      const hour = Math.floor(half/2), full = half%2 === 0;
-      const y = first + step*i;
-      const size = Math.min(handset ? 21 : 18, step*1.04);
-      if (full) {
-        s += line(x+(handset ? 21 : 18), y+2, x+col-(endCol ? endWidth : 6), y+2, "dot") +
-          text(x+6, y+3, hour, size, "", "middle");
-        if (endCol) s += text(x+col-1, y+3, civil(hour), size*(handset ? .8 : .71), "", "end");
-      } else {
-        s += text(x+6, y+3, i ? "30" : slot, i && !handset ? size*.7 : size*.76, "", i ? "middle" : "start");
-      }
-      const later=key+"/"+time(half+.5), hasLater=!!st.read(later), both=hasLater && !!st.read(slotKey);
-      if (st.read(slotKey) || hasLater) {
-        const crowded = (i+1 < count && (st.read(key+"/"+time(half+1)) || st.read(key+"/"+time(half+1.5)))) ||
-          (i && (st.read(key+"/"+time(half-1)) || st.read(key+"/"+time(half-.5))));
-        const left = !i && !full ? 48 : handset ? 24 : 21;
-        const inkSize = Math.min(28, step*(crowded ? .88 : 1.18), i ? 28 : 23);
-          const width=col-left-(endCol && full ? endWidth+1 : 10);
-        if (st.read(slotKey)) s += appointment(st,slotKey,x+left,y-(both?step*.25:0),width,
-            both?Math.min(24,step*.46):inkSize, both?0:full ? -1.1 : .6,stats?.lanes);
-          if (hasLater) s += appointment(st,later,x+left,y+(both?step*.25:0),width,both?Math.min(24,step*.46):inkSize,both?0:.6,stats?.lanes);
-      }
-      const hitTop=y-Math.min(17,.6*step);
-      if (!hasLater || both) s += hit(x, hitTop, col, both?step/2:step, "edit/"+slotKey, appointmentLabel(st,slotKey,label(d)+" "+slot), true, "hour-slot");
-      if (hasLater) s += hit(x, hitTop+(both?step/2:0), col, both?step/2:step, "edit/"+later, appointmentLabel(st,later,label(d)+" "+time(half+.5)), true, "hour-slot");
+    for(const [index,row] of timed.entries()){
+      const at=minutes(row),lane=stats?.lanes.get(row.key), fraction=col/(lane?.width||1);
+      const left=x+(lane?.lane||0)*fraction+3,width=fraction-6;
+      const duration=row.duration||30;
+      const until=Math.min(through,at+duration),top=baseline(Math.max(from,at));
+      const height=baseline(until)-top;
+      const colour=globalThis.Planning6?.palette[row.detail?.category]||blue;
+      s+='<g class="q5-duration" pointer-events="none" opacity=".13">'+rect(left,top,width,height,colour,4)+'</g>';
+      const next=timed.slice(index+1).find(r=>{
+        const other=stats?.lanes.get(r.key);
+        return !other||other.width===1||other.lane===(lane?.lane||0);
+      });
+      // Borrow an empty line for short appointments without changing the shaded duration.
+      const room=baseline(next?minutes(next):through)-top;
+      const size=st.pdf?17:handset?23:19;
+      const inkHeight=Math.min(room,Math.max(height,Math.min(size*2.4,step*2)));
+      const readable=Math.max(inkHeight,Math.min(size,step*.75));
+      const inkTop=Math.min(top,end-readable);
+      s+=appointment(st,row,left+3,inkTop+1,width-6,Math.max(4,readable-2),size);
+      // A custom start must remain directly tappable, including at 23:59.
+      const targetHeight=Math.min(readable,Math.max(Math.min(height,step),step*.8));
+      s+=hit(left,inkTop,width,targetHeight,"edit/"+row.key,appointmentLabel(st,row.key,label(d)+" "+row.key.slice(11)),
+        true,"hour-slot booked-slot");
     }
     if (st.settings && st.settings.showNow!==false && isToday(st,d)) {
       s+='<g class="q5-now" data-start="'+start+'" data-count="'+count+'" data-top="'+first+'" data-step="'+step+
-         '" style="display:none"><path d="M'+(x+24)+' 0h'+(col-27)+'" stroke="currentColor" stroke-width="2"/>'+
-         '<circle cx="'+(x+24)+'" cy="0" r="5" fill="currentColor"/></g>';
+         '" style="display:none;pointer-events:none"><path d="M'+(x+5)+' 0h'+(col-7)+'" stroke="currentColor" stroke-width="2"/>'+
+         '<circle cx="'+(x+5)+'" cy="0" r="5" fill="currentColor"/></g>';
     }
-    if (start + count === 48) {
-      s += text(x+6, end+3, "24", st.portrait ? 17 : 13, "blue", "middle");
-      if (endCol) s += text(x+col-1, end+3, "Midnight · 12 am", st.portrait ? 13 : 11, "blue", "end");
-    }
+    if (ruler && start+count===48)
+      s+=text(gutter,end+4,"24",st.portrait?17:14,"blue time-label","middle",'aria-label="Midnight"');
     return s;
   }
-
-
   function miniMonth(st, d, x, top, w, bottom) {
     const y = d.getUTCFullYear(), m = d.getUTCMonth();
     const rows = D.monthGrid(y,m).filter(row=>row.some(Boolean));
@@ -336,10 +375,16 @@ globalThis.Paper = (() => {
       '<path d="M5 44Q22 40 40 45M54 45Q72 40 89 44" fill="none" stroke="var(--wf-accent)" stroke-width="1.6" stroke-linecap="round"/>' +
       text(23.5,30,"Week",18,"wf-weekday on-ink","middle") +
       text(70,31,wk,22,"wf-number on-ink","middle") + '</g>';
-    return text(x,40,month(d).toUpperCase(),22,"wf-weekday blue") +
-      text(x,63,d.getUTCFullYear(),17,"wf-month") + book +
-      hit(x,6,w,67,"menu","Week " + wk + " · Planner menu") +
-      miniMonth(st,d,x,78,w,bottom);
+    const previous = D.date(d.getUTCFullYear(),d.getUTCMonth()-1,1);
+    const cell=(w-8)/2;
+    const calendars=st.pdf ? miniMonth(st,d,x,78,w,bottom) : [previous,d].map((date,i)=>{
+      const left=x+(cell+8)*i;
+      const name=month(date)+(date.getUTCFullYear()===d.getUTCFullYear()?"":" "+date.getUTCFullYear());
+      return text(left+cell/2,77,name,17,"wf-weekday","middle")+miniMonth(st,date,left,84,cell,bottom);
+    }).join("");
+    return text(x,40,month(d).toUpperCase()+(st.pdf?"":" "+d.getUTCFullYear()),22,"wf-weekday blue") +
+      (st.pdf?text(x,63,d.getUTCFullYear(),17,"wf-month"):"")+book+
+      hit(x,6,w,55,"menu","Week " + wk + " · Planner menu") + calendars;
   }
   function noteRows(st, slot) {
     return st.noteItems?.(slot) ?? (st.read(slot) || "").split("\n").filter(Boolean).map(text => ({text}));
@@ -355,7 +400,7 @@ globalThis.Paper = (() => {
       s += '<path d="M3 6h3M10 6h11M3 12h11m4 0h3M3 18h3m4 0h11M10 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM18 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM10 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z" transform="translate(' +
         (x + 7) + ' ' + (center-12) + ')" fill="none" stroke="' + blue + '" stroke-width="2"/>' +
         text(x+40, center+size*.35, "Sections", size, "mark") +
-        text(x+w-6, center+size*.35, blocks.length + "/2", size-1, "mark", "end") +
+        text(x+w-6, center+size*.35, blocks.length + "/4", size-1, "mark", "end") +
         hit(x, start, w, top-start, "sections", "Weekly sections and icons");
       // The app overlays interactive, independently scrollable lists.
       if (st.settings && blocks.length) return s;
@@ -401,7 +446,7 @@ globalThis.Paper = (() => {
     const center = y + bar / 2;
     let s = rect(x, y, width, bar, highlight, 10);
     s += text(x+15,center+8,"Weekly lists",24,"mark") +
-      text(x+width-60,center+8,count+"/2",23,"mark","end");
+      text(x+width-60,center+8,count+"/4",23,"mark","end");
     if (!count) {
       return s + hit(x,y,width,bar,"sections","All lists hidden. Choose weekly sections");
     }
@@ -437,15 +482,16 @@ globalThis.Paper = (() => {
     const layout = st.portrait ? A.portraitLayout(st) :
       {expanded:!!st.settings, blocks:A.sectionSizes(st)};
     const {expanded, blocks} = layout, shortcuts = st.portrait ? writingBar(st,layout) : "";
-    if (!expanded) return shortcuts;
+    if (!expanded || !blocks.length) return shortcuts;
     const {sidebar,listWidth} = weekBox(1);
-    return shortcuts + blocks.map(({i, col, span, y, height}) => {
+    const horizontal = st.portrait
+      ? `left:${100*inset/750}%;width:${100*portraitWidth/750}%`
+      : `right:calc(var(--wf-leaf) * ${(750-sidebar-listWidth)/750});width:calc(var(--wf-leaf) * ${listWidth/750})`;
+    const top=blocks[0].y, placement=`${horizontal};top:${100*top/st.h}%;bottom:${100*30/st.h}%`;
+    const closed=st.collapsedSections??new Set([0,1]);
+    const groups=blocks.map(({i}) => {
       const key = D.key(st.start) + "/note" + i, rows = noteRows(st,key);
-      const name = categories[i], label = "Weekly " + name;
-      const horizontal = st.portrait
-        ? `left:${100*(inset+col*portraitWidth/2)/750}%;width:${100*span*portraitWidth/1500}%`
-        : `right:calc(var(--wf-leaf) * ${(750-sidebar-listWidth)/750});width:calc(var(--wf-leaf) * ${listWidth/750})`;
-      const placement = `${horizontal};top:${100*y/st.h}%;height:${100*height/st.h}%`;
+      const name = categories[i], label = "Weekly " + name, open=!closed.has(i);
       const contents = rows.map(row => {
         const id = escape(row.id ?? (row.seriesId?"s"+row.seriesId:""));
         const check = i === 2 && id ? `<button class="list-check" role="checkbox" aria-checked="${!!row.done}" ` +
@@ -457,43 +503,82 @@ globalThis.Paper = (() => {
         return `<div class="list-row${row.done ? " completed" : ""}">${check}` +
           `<button class="list-text" ${globalThis.DiaryWriting?.attr(row,st.settings)??""} data-action="openNote/${key}/${id}"><span>${escape(globalThis.Paper8?.label(row)?.text??row.text)}</span>${carried}</button>${grip}</div>`;
       }).join("");
-      return `<section class="week-list${col ? " split" : ""}${blocks.length > 2 ? " compact" : ""}" ` +
-        `data-list="${i}" aria-label="${label}" style="${placement}">` +
-        `<div class="list-heading"><button data-action="edit/${key}" data-week-icon="${i}" aria-label="${label} · ${rows.length} items">` +
-        A.glyph(i,st.settings?.glyphs?.[i]) + name + `<small>${rows.length}</small></button>` +
+      return `<section class="week-list${open?"":" folded-list"}" data-list="${i}" aria-label="${label}">` +
+        `<div class="list-heading"><button data-action="toggleSection/${i}" data-week-icon="${i}" aria-expanded="${open}" aria-controls="list-entries-${i}" aria-label="${label} · ${rows.length} items">` +
+        '<svg class="q-icon list-chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>'+
+        A.glyph(i,st.settings?.glyphs?.[i]) + name + `</button>` +
+        `<button class="list-count" data-action="edit/${key}" aria-label="Open all ${name} items"><small>${rows.length}</small></button>`+
         `<button class="list-add" data-action="addNote/${key}" aria-label="Add to ${name}">` +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg></button></div>' +
-        `<div class="list-scroll" data-key="${key}" role="group" aria-label="${name} entries">` +
+        `<div id="list-entries-${i}" class="list-scroll" data-key="${key}" role="group" aria-label="${name} entries"${open?"":" hidden"}>` +
         (contents || `<button class="list-empty" data-action="newNote/${key}" aria-label="Write in ${name}"></button>`) +
         '</div></section>';
     }).join("");
+    return shortcuts+'<div class="weekly-stack" style="'+placement+'">'+groups+'</div>';
   }
-
   function portraitWeek(st, side) {
     const layout = A.portraitLayout(st);
     const grid = timetable(st,layout.bottom,layout.hours);
-    const left = inset, width = portraitWidth, days = side ? 3 : 4;
+    const left = 48, width = 750-left-inset, days = side ? 3 : 4;
     const col = width / days;
     let s = "";
     for (let i = 0; i < days; i++) {
-      s += daily(st,D.add(st.start,side*4+i),left+col*i,col,grid,i===days-1);
+      s += daily(st,D.add(st.start,side*4+i),left+col*i,col,grid,i===days-1,i===0);
     }
     return s + scheduleControls(st,left,width,grid) + listBar(st,left,width,layout);
   }
 
+  function sundayStrip(st,side,box,top) {
+    const d=D.add(st.start,6), key=D.key(d), {left,col,width}=box;
+    const current=isToday(st,d), rows=dayRows(st,key);
+    const shade=current?todayFill:shadeWeekend(st,d)?weekendFill:highlight;
+    let s='<g class="sunday-strip">'+rect(left,top,width,st.h-top-12,shade,6);
+    const openDay=st.settings?"dayView/"+key:"edit/"+key+"/priority";
+    if(!side) {
+      const labels=A.holidayLines(d);
+      s+=heading(st,d,left,top+6,col)+annotation(st,labels,left+col-10,st.h-21,true)+
+        hit(left,top,col,st.h-top-12,openDay,dayLabel(st,d))+
+        focusBox(left+col+5,top+21,col-10,st.h-25,current)+
+        priorityLines(st,key+"/priority",left+col+11,top+50,col-20,18,2,top+46)+
+        hit(left+col,top,col,st.h-top-12,"edit/"+key+"/priority",dayLabel(st,d)+" · Focus");
+    }
+    const start=left+(side?0:col*2);
+    const split=rows.length===2?1:2;
+    const part=side?rows.slice(split,4):rows.slice(0,split);
+    const span=col*2/Math.max(1,part.length);
+    if(!part.length) {
+      const message=side?"Open Sunday":rows.length?"":"Add appointment";
+      const action=!side&&!rows.length?"edit/"+key+"/09:00":openDay;
+      s+=text(start+15,top+55,message,19,"mark")+hit(start,top,col*2,st.h-top-12,action,message+" · "+label(d));
+    }
+    part.forEach((row,i)=>{
+      const x=start+span*i, more=side && i===1 && rows.length>4;
+      const time=minutes(row), stamp=(Math.floor(time/60)%12||12)+":"+pad(time%60)+(time<720?" am":" pm");
+      s+=line(x,top+12,x,st.h-23,"wf-divider")+text(x+11,top+27,stamp,18,"mark")+
+        appointment(st,{...row,sunday:true},x+10,top+33,span-20,st.h-top-51,19)+
+        hit(x,top,span,st.h-top-12,"edit/"+row.key,appointmentLabel(st,row.key,label(d)+" "+stamp),true,"sunday-event");
+      if(more) s+=text(x+span-12,top+27,"+"+(rows.length-4),18,"mark","end")+
+        hit(x+span-61,top,61,38,openDay,"See all Sunday appointments");
+    });
+    return s+"</g>";
+  }
+
   function weekPage(st, side) {
     if (st.portrait && !st.pdf) return portraitWeek(st,side);
-    const {left, width, col, sidebar, listWidth} = weekBox(side);
-    const grid = timetable(st,st.h - 18);
-    const days = side ? 3 : 4;
+    // Keep seven full columns on printouts so even busy Sundays and pen marks print.
+    const box=weekBox(side,st.pdf);
+    const {left, width, col, sidebar, listWidth} = box;
+    const bottom=st.h-(st.pdf?18:112);
+    const grid = timetable(st,bottom);
+    const days = side ? (st.pdf?3:2) : 4;
     let s = "";
     for (let i = 0; i < days; i++) {
-      s += daily(st, D.add(st.start, side*4+i), left + col*i, col, grid, i === days-1);
+      s += daily(st, D.add(st.start, side*4+i), left + col*i, col, grid, i === days-1, !side && !i);
     }
+    if (!st.pdf) s+=sundayStrip(st,side,box,bottom+2);
     if (side) s += notes(st, sidebar, listWidth, st.h);
     return s + scheduleControls(st, left, width, grid);
   }
-
   // The date of each phase is taken at the offset printed on the insert.
   function moon(x, y, phase) {
     const fill = "var(--q-muted,#616c73)";

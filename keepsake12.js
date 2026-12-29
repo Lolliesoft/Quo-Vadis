@@ -96,6 +96,7 @@ globalThis.Keepsake12 = (() => {
       // day marker or a recurring instance from a private appointment.
       const onlyPublic=source=>k=>choices.entries&&inYear(k) ? (source?.(k)||[]).filter(visible) : [];
       const rows=onlyPublic(st.rows);
+      if(st.rows?.timed)rows.timed=onlyPublic(st.rows.timed);
       const ink=st.settings.paper8.drawings;
       const key=DiaryDates.key(st.start);
       const lines=choices.ink?(ink[key]||[]).filter(l=>inYear(l.id)):[];

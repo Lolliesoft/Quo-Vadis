@@ -124,7 +124,7 @@ globalThis.DiarySearch = function createSearch(api) {
     query = { text: "", range: "", type: "", status: "all", from: key(state.start), to: key(add(state.start, 6)), page: 0 };
     const dates = [["", "All dates"], ["week", range(state.start)], ["last", "Previous week"],
       ["next", "Next week"], ["year", String(state.year)], ["custom", "Date range…"]];
-    const types = ["Focus", "Appointment", ...P.categories.slice(2), "Birthday", "Anniversary", "Event", "Holiday", "Payment", "Journal"];
+    const types = ["Focus", "Appointment", ...A.sectionOrder.map(i=>P.categories[i]), "Birthday", "Anniversary", "Event", "Holiday", "Payment", "Journal"];
     openSheet("Search diary", `<div class="q-inner qf-search">
       <label class="qf-bar">${icon("search")}<input id="find-entry" type="search" aria-label="Search diary"
         autocomplete="off" placeholder="Try “Dentist appointments last year”"></label>
@@ -297,7 +297,10 @@ globalThis.DiarySearch = function createSearch(api) {
       state.half = Number(+id.slice(5) > 6);
       render();
     } else {
-      if (note(row)) state.reviewWeek = id;
+      if (note(row)) {
+        state.reviewWeek = id;
+        state.collapsedSections.delete(Number(type[4]));
+      }
       navigate(date(id), note(row) ? 1 : undefined);
       if (timed(row)) { revealTime(type); render(); }
     }
@@ -318,7 +321,7 @@ globalThis.DiarySearch = function createSearch(api) {
     for (let i = 0; i < 7; i++) {
       const dayKey = key(add(start,i));
       output.push(...rows(dayKey + "/priority"));
-      for (const time of Planning6.times()) output.push(...rows(dayKey + "/" + time));
+      output.push(...Planning6.appointments(dayKey,rows));
       if (!i) for (let j = 0; j < 4; j++) output.push(...rows(dayKey + "/note" + j));
     }
     return output;
@@ -405,7 +408,10 @@ globalThis.DiarySearch = function createSearch(api) {
       return showError("The selected entries are already present or the times are booked.");
     }
     const firstPicked = [...chosen].find(({row}) => timed(row)) || [...chosen][0];
-    if (note(firstPicked.row)) state.reviewWeek = key(target);
+    if (note(firstPicked.row)) {
+      state.reviewWeek = key(target);
+      state.collapsedSections.delete(Number(slot(firstPicked.row)[4]));
+    }
     navigate(date(firstPicked.dest), note(firstPicked.row) ? 1 : undefined);
     if (timed(firstPicked.row)) { revealTime(slot(firstPicked.row)); render(); }
   }

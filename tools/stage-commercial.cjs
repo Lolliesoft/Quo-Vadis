@@ -28,7 +28,8 @@ function stage(){
     let data=read(from).replaceAll(original,previewId);
     const file=path.basename(name);
     if(file==="QuoVadis.csproj")
-      data=data.replace("<ApplicationTitle>PlanMyWeek</ApplicationTitle>","<ApplicationTitle>PlanMyWeek Preview</ApplicationTitle>");
+      data=data.replace("<ApplicationTitle>PlanMyWeek</ApplicationTitle>","<ApplicationTitle>PlanMyWeek Preview</ApplicationTitle>")
+        .replace("android-arm64;android-x64","android-arm64;android-arm");
     if(file==="PlanMyWeek.Windows.csproj")
       data=data.replace("<AssemblyName>PlanMyWeek</AssemblyName>","<AssemblyName>PlanMyWeekPreview</AssemblyName>");
     if(file==="Program.cs" && name.includes("PlanMyWeek.Windows"))

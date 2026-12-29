@@ -24,8 +24,8 @@ public sealed partial class DiaryStore
         ValidateOrganise8(row);
         if (row.Ink is < 1 or > 6 || row.Highlight is < 1 or > 6)
             throw new InputError("Choose an ink and highlighter from the palette.");
-        if (row.Duration is int duration && (kind != Slot.Appointment || duration is < 15 or > 1140 ||
-            duration % 15 != 0 || Minutes(row.Key) + duration > 1440))
+        if (row.Duration is int duration && (kind != Slot.Appointment || duration is < 1 or > 1140 ||
+            Minutes(row.Key) + duration > 1440))
             throw new InputError("Choose a duration that ends by midnight.");
         if (row.Detail is { } d)
         {
@@ -69,6 +69,11 @@ public sealed partial class DiaryStore
     private static int Minutes(string key) =>
         int.Parse(key.AsSpan(11, 2), CultureInfo.InvariantCulture) * 60 +
         int.Parse(key.AsSpan(14, 2), CultureInfo.InvariantCulture);
+
+    // Null is the legacy 30-minute default. Keep it for ordinary starts so
+    // opening or syncing an older diary never rewrites unchanged entries.
+    private static int? ShortDefault(string key) =>
+        key.Length == 16 && key[13] == ':' && Minutes(key) > 1410 ? 1440 - Minutes(key) : null;
 
     private static bool Booked(IEnumerable<Entry> entries, Entry target, DateOnly day, string? ignore = null,
         bool allowOverlap = false)
@@ -186,7 +191,7 @@ public sealed partial class DiaryStore
             Repeat = rule, Skip = rule == null ? null : row.Skip, Pinned = r.Pinned ?? row.Pinned,
             Ink = r.Ink == 0 ? null : r.Ink ?? row.Ink, Highlight = r.Highlight == 0 ? null : r.Highlight ?? row.Highlight,
             Detail = details == new EntryDetail() ? null : details,
-            Duration = r.Duration ?? row.Duration ?? (kind == Slot.Appointment && Minutes(dest) == 1425 ? 15 : (int?)null),
+            Duration = r.Duration ?? row.Duration ?? ShortDefault(dest),
             EventKind = ev, Span = ev == null ? null : r.Span ?? row.Span,
             AlertDays = ev == null ? null : r.AlertDays ?? row.AlertDays
         };
@@ -250,8 +255,7 @@ public sealed partial class DiaryStore
         int order = 0;
         foreach (var item in selected)
         {
-            if (string.IsNullOrEmpty(item?.Key) || item.Key != request.Key && !(request.Key.EndsWith("/note3") &&
-                item.Key[..^1] == request.Key[..^1] && item.Key[^1] is '0' or '1')) throw Stale();
+            if (item?.Key != request.Key) throw Stale();
             var row = Resolve(rows, item);
             if (!seen.Add(row.Id)) throw Stale();
             var detail = row.Detail ?? new EntryDetail();

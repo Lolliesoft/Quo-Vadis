@@ -90,7 +90,7 @@ globalThis.Mobile6 = (() => {
     if(!move)return false;
     const day=move[1], slot=(move[2]||move[5])+":"+(move[3]||move[6]);
     const time=new Date(day+"T00:00:00Z");
-    if(!Number.isFinite(+time)||DiaryDates.key(time)!==day||day<"2026-12-21"||day>"2099-12-31"||!Planning6.times().includes(slot))return true;
+    if(!Number.isFinite(+time)||DiaryDates.key(time)!==day||day<"2026-12-21"||day>"2099-12-31"||!Planning6.validTime(slot))return true;
     const row=ui.rows(day+"/"+slot).find(r=>!r.locked && !r.detail?.private && !r.done && !r.carried &&
       (move[4] ? String(r.id||r.seriesId)===move[4] : r.priority));
     ui.navigate(time);
@@ -202,16 +202,14 @@ globalThis.Mobile6 = (() => {
   function upcoming(rows, settings) {
     const result = [], d = DiaryDates, today = d.localDate(), now = new Date();
     const time = String(now.getHours()).padStart(2,"0") + ":" + String(now.getMinutes()).padStart(2,"0");
-    const slots = Planning6.times();
     for (let i = 0; i <= 30; i++) {
       const date = d.add(today,i), day = d.key(date);
       if (day > "2099-12-31" || settings.archives?.[Math.max(2027,date.getUTCFullYear())] != null) continue;
-      for (const t of slots) {
+      for (const entry of Planning6.appointments(day,rows)) {
+        const key=entry.key,t=key.slice(11);
         if (!i && t <= time) continue;
-        const key = day + "/" + t;
-        for (const entry of rows(key))
-          if (!entry.locked && !entry.detail?.private && !entry.done && !entry.carried)
-            result.push({key, entry, time:t, date:date.getUTCDate()+" "+Paper.month(date).slice(0,3)});
+        if (!entry.locked && !entry.detail?.private && !entry.done && !entry.carried)
+          result.push({key, entry, time:t, date:date.getUTCDate()+" "+Paper.month(date).slice(0,3)});
       }
     }
     return result;

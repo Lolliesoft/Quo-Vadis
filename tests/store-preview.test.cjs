@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const access = require("../store-preview/access.js");
-const restricted = ["dominant","todo","notes","year"];
+const restricted = ["dominant","todo","notes","phone","email","year"];
 const editable = ["appointment","journal","scratchpad","notebook"];
 test("Upgrading requires explicit confirmation and preserves the paid term",()=>{
   const s=access.start("US");

@@ -55,7 +55,7 @@ internal static class SixTests
             store.GetReminders(clock.GetUtcNow(),TimeZoneInfo.Utc);
             var load=Send(new {op="load"});
             Check(load.GetProperty("layoutCheck").GetProperty("count").GetInt32()==2,"Missing copied row check");
-            foreach (string label in new[]{"before-v6","before-0.5.5","before-0.13.5"})
+            foreach (string label in new[]{"before-v6","before-0.5.5","before-0.13.6"})
                 Check(original.SequenceEqual(File.ReadAllBytes(path+"."+label+".json")), "Safety copy mismatch impl. "+label);
             Check(store.ExportBackup().SequenceEqual(original), "Migration changed archive");
             Check(Send(new {op="recentlyDeleted"}).GetProperty("deleted").GetArrayLength()==1,"Lost the local bin");
@@ -97,6 +97,18 @@ internal static class SixTests
             var alerts=store.GetReminders(clock.GetUtcNow(),TimeZoneInfo.Utc).Where(r=>r.Body=="Client").ToArray();
             Check(alerts.Length==2 && (alerts[1].When-alerts[0].When).TotalMinutes==1425,"Custom reminders missing");
             foreach(var a in alerts) Check(store.MarkDelivered(a.Key),"Duplicate alert");
+            const string exact = monday+"/16:10";
+            Send(new {op="save",key=exact,text="Exact start",duration=37,repeat="Weekly",detail=new {alerts=new[]{10}}});
+            Send(new {op="save",key=exact,text="Duplicate",createOnly=true},false);
+            Send(new {op="save",key=monday+"/16:46",text="Overlaps by one minute"},false);
+            Send(new {op="save",key=monday+"/16:47",text="Adjacent"});
+            Send(new {op="save",key=monday+"/23:59",duration=2,text="After midnight"},false);
+            Send(new {op="save",key="2027-01-05/23:59",text="Last minute"});
+            Check(store.ReadRange(day,day.AddDays(8)).Any(r=>r.Key=="2027-01-11/16:10"),"Lost exact repeat");
+            var entries = Send(new {op="load"}).GetProperty("entries").EnumerateArray();
+            Check(entries.Any(r=>r.GetProperty("key").GetString()==exact&&r.GetProperty("duration").GetInt32()==37),"Lost exact duration");
+            Check(entries.Any(r=>r.GetProperty("key").GetString()=="2027-01-05/23:59"&&r.GetProperty("duration").GetInt32()==1),"Late default duration");
+            Check(store.GetReminders(clock.GetUtcNow(),TimeZoneInfo.Utc).Any(r=>r.Key.EndsWith("-1610-10")&&r.When.Hour==16&&r.When.Minute==0),"Lost minute-specific alert");
             var backup=store.ExportBackup();
             store.RestoreBackup(backup);
             Check(backup.SequenceEqual(store.ExportBackup()),"Details lost in portable backup");
@@ -105,7 +117,7 @@ internal static class SixTests
         finally
         {
             if (Directory.Exists(path+".before-v6.json")) Directory.Delete(path+".before-v6.json");
-            foreach(string suffix in new[]{"",".before-v6.json",".before-0.5.5.json",".before-0.13.5.json",".before-restore.json"})
+            foreach(string suffix in new[]{"",".before-v6.json",".before-0.5.5.json",".before-0.13.6.json",".before-restore.json"})
                 File.Delete(path+suffix);
         }
     }

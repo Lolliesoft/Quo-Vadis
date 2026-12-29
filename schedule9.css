@@ -48,10 +48,10 @@
 .s9-memory b {color:var(--q-ink);display:block;font-size:13px}
 dialog.s9-conflict,dialog.s9-precise {width:min(355px,90vw);background:var(--q-card,Canvas);color:var(--q-text,CanvasText)}
 dialog.s9-conflict form,.native #sheet dialog.s9-precise form {display:grid;gap:10px;margin:0;padding:0;grid-template-columns:minmax(0,1fr)}
-dialog.q6-dialog.s9-conflict button,.native #sheet dialog.s9-precise button {background:var(--q-wash);color:var(--q-ink);font-size:15px;padding:8px 12px}
-dialog.s9-conflict form div,.native #sheet dialog.s9-precise form div {display:flex;justify-content:flex-end;gap:10px}
+dialog.q6-dialog.s9-conflict button,.native #sheet dialog.s9-precise button[value] {background:var(--q-wash);color:var(--q-ink);font-size:15px;padding:8px 12px}
+dialog.s9-conflict form div,.native #sheet dialog.s9-precise form>div:last-child {display:flex;justify-content:flex-end;gap:10px}
 .native #sheet dialog.s9-precise button[value=save],dialog.q6-dialog.s9-conflict button[value=keep] {color:var(--q-basefg);background:var(--q-base)}
-.native #sheet dialog.s9-precise label {display:grid;grid-template-columns:54px minmax(0,1fr);gap:10px;font-size:15px;align-items:center}
+.native #sheet dialog.s9-precise form>label {display:grid;grid-template-columns:54px minmax(0,1fr);gap:10px;font-size:15px;align-items:center}
 .native #sheet dialog.s9-precise :is(select,input) {min-width:0;width:100%;min-height:40px;padding:6px;margin:0}
 @media(max-height:480px) {
   .native #sheet.s9-panel {display:grid;grid-template-rows:auto minmax(0,1fr)}

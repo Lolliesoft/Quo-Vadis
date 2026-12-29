@@ -14,7 +14,7 @@ test("Native bridge preview gates respect trial, limited, read-only, annual and 
   const sync={op:"sync10",action:"sync"};
   for(const command of [appointment,list,sync])assert.equal(gate(s,command),"");
   access.open(s,5);
-  for(const key of ["2027-01-04/priority","2027-01-04/note2","2027-01-04/note3","2027-01/month"])
+  for(const key of ["2027-01-04/priority","2027-01-04/note0","2027-01-04/note1","2027-01-04/note2","2027-01-04/note3","2027-01/month"])
     assert.equal(gate(s,{op:"save",key}),"limited");
   assert.equal(gate(s,{op:"convert",dest:list.key}),"limited");
   assert.equal(gate(s,{op:"weekPlan13"}),"limited");
@@ -54,7 +54,7 @@ test("The staged bridge retains drafts and blocks expiry writes before they reac
   let day=1;
   const load=()=>{
     const box={nodeName:"DIALOG",listeners:{},open:false,
-      querySelector(){return {focus(){}};},showModal(){this.open=true;},setAttribute(){},
+      querySelector(){return {focus(){},insertAdjacentHTML(){}};},querySelectorAll(){return [];},showModal(){this.open=true;},setAttribute(){},
       addEventListener(event,callback){this.listeners[event]=callback;},
       tap(name){this.listeners.click({target:{closest:()=>({dataset:{billing:name}})}});}};
     const context=vm.createContext({

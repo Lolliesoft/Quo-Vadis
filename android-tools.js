@@ -81,6 +81,7 @@ globalThis.AndroidTools = function AndroidTools(api) {
     state.half = Number(day.getUTCMonth() >= 6);
     if (slot.startsWith("note")) {
       state.listsCollapsed = false;
+      state.collapsedSections.delete(Number(slot[4]));
       if (!state.portrait) state.side = 1;
       // Temporarily reveal a hidden destination without changing its switch.
       const mask = DiaryDecor.visibleMask(state.start, ui.settings, state.portrait);
@@ -93,8 +94,7 @@ globalThis.AndroidTools = function AndroidTools(api) {
   async function quick(from = "quick") {
     const today = D.localDate(), date = today < first || D.monday(today) > last ? state.start : today;
     const shared = from === "shared";
-    const choices = [["note2","To do"],["note3","Notes"],["priority","Focus"],["time","Appointment"]];
-    const times = Planning6.times().map(t => "<option>" + t + "</option>").join("");
+    const choices = [...DiaryDecor.sectionChoices(),["priority","Focus"],["time","Appointment"]];
     openSheet(shared ? "Add from Android" : "Quick add",
       '<form id="qa-add"><textarea aria-label="Entry" placeholder="Write an entry" rows="3"></textarea>' +
       '<button type="button" id="p7-interpret">Read as appointment</button>'+
@@ -103,8 +103,8 @@ globalThis.AndroidTools = function AndroidTools(api) {
       choices.map(([key,label]) => '<option value="' + key + '">' + label + '</option>').join("") +
       '</select></label><label><span id="qa-when"></span><input id="qa-date" type="date" min="' +
       D.key(first) + '" max="2099-12-31" value="' + D.key(date) + '" required></label></div>' +
-      '<div id="qa-timed" class="date-time" hidden><label>Time<select id="qa-time">' + times +
-      '</select></label><label><input id="qa-urgent" type="checkbox">Focus</label></div>' +
+      '<div id="qa-timed" hidden>'+Planning6.clockPanel("qa-time")+
+      '<label><input id="qa-urgent" type="checkbox">Focus</label></div>' +
       '<div class="date-time p7-quick" id="p7-quick-time" hidden><label>Duration<select id="p7-quick-length">' +
       Array.from({length:76},(_,i)=>'<option value="'+((i+1)*15)+'">'+((i+1)*15)+' min</option>').join("")+
       '</select></label><label>Remind me<select id="p7-quick-lead"><option value="">No extra reminder</option>'+
@@ -116,7 +116,7 @@ globalThis.AndroidTools = function AndroidTools(api) {
       type = $("#qa-type"), time = $("#qa-time"), save = $(".save");
     type.value = shared ? "note3" : from === "dominant" ? "priority" : "note2";
     const now = new Date();
-    time.selectedIndex = Math.min(75, Math.max(0, Math.ceil((now.getHours()*60 + now.getMinutes())/15)-20));
+    Planning6.bindClock(time,Planning6.times()[Math.min(75, Math.max(0, Math.ceil((now.getHours()*60 + now.getMinutes())/15)-20))]);
     const note = () => type.value.startsWith("note");
     const picked = () => new Date(day.value + "T00:00:00Z");
     const length=$("#p7-quick-length"),lead=$("#p7-quick-lead");
@@ -133,8 +133,8 @@ globalThis.AndroidTools = function AndroidTools(api) {
       type.value="time";
       field.value=result.title;
       day.value=result.day;
-      time.value=result.at;
-      length.value=result.duration||"";
+      time.setClock(result.at);
+      Planning6.chooseValue(length,result.duration||"",result.duration+" min");
       if(result.lead!=null&&![...lead.options].some(o=>o.value===String(result.lead)))
         lead.add(new Option(result.lead+" minutes before",String(result.lead)));
       lead.value=result.lead??"";
@@ -143,7 +143,7 @@ globalThis.AndroidTools = function AndroidTools(api) {
     $("#p7-restore").onclick=()=>{
       $("#p7-phrase").hidden=true;
       $("#p7-interpret").hidden=false;
-      field.value=original.phrase;day.value=original.day;time.value=original.time;type.value=original.type;
+      field.value=original.phrase;day.value=original.day;time.setClock(original.time);type.value=original.type;
       length.value=original.length;lead.value=original.lead;original=null;
       field.dispatchEvent(new Event("input",{bubbles:true}));
     };
@@ -154,13 +154,13 @@ globalThis.AndroidTools = function AndroidTools(api) {
       $("#p7-quick-time").hidden=type.value!=="time";
       const timed=type.value==="time";
       const start=time.value?+time.value.slice(0,2)*60+Number(time.value.slice(3)):0;
-      if (timed&&!original&&start===1425&&+length.value>15)length.value="15";
+      if(timed&&start>1410&&+length.value>1440-start)Planning6.chooseValue(length,1440-start,(1440-start)+" min");
       const tooLate=timed&&start+Number(length.value)>1440;
       $("#qa-when").textContent = note() ? "Week containing" : "Date";
       const detail = note() && day.value ? "Week of " + P.label(D.monday(picked())) + " · " : "";
-      form.querySelector("[role=status]").textContent = detail + size + " / " + limit +
+      form.querySelector("p[role=status]").textContent = detail + size + " / " + limit +
         (size > limit ? " · Shorten this entry to save it." : "");
-      if(tooLate)form.querySelector("[role=status]").textContent="Choose a duration ending by midnight.";
+      if(tooLate)form.querySelector("p[role=status]").textContent="Choose a duration ending by midnight.";
       save.disabled = !day.value || !size || size > limit || (timed&&(!time.value||!length.value||tooLate));
     };
     form.oninput = form.onchange = update;

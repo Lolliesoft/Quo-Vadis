@@ -37,6 +37,26 @@ internal static class SyncMerge10Tests
         try
         {
             DiaryStore New(string name) => new(Path.Combine(dir.FullName, name + ".sqlite"));
+            var weekly = New("lists");
+            var weeklyPeer = New("lists-peer");
+            var lists = new[] { "note0", "note1", "note2", "note3" }.Select(slot => "2027-12-27/" + slot).ToArray();
+            foreach (var key in lists) Send(weekly, new { op = "save", key, text = "Check in" });
+            Send(weekly, new { op = "prefs", prefs = """{"listCategories":4,"weeks":{"2027-12-27":12}}""" });
+            var style = new SyncScope10(Appearance:true);
+            var publication = Sync(weekly, null, null, style);
+            Sync(weeklyPeer, null, publication.Remote, style);
+            Require(Entries(weeklyPeer).Select(e => e["key"]!.ToString()).Order().SequenceEqual(lists),
+                "same-title weekly entries merged across sections");
+            var visibility = JsonNode.Parse(weeklyPeer.GetPreferences())!;
+            Require(visibility["listCategories"]!.GetValue<int>() == 4 && visibility["weeks"]!["2027-12-27"]!.GetValue<int>() == 12,
+                "hidden Phone or Email selection lost on peer");
+            var originals = Entries(weeklyPeer);
+            Send(weeklyPeer, new { op = "refill", year = 2027, cover = 5, ids = originals.Select(e => e["id"]!.ToString()).ToArray() });
+            var nextMonday = new DateOnly(2028, 1, 3);
+            Require(weeklyPeer.ReadRange(nextMonday, nextMonday).Select(e => e.Key[11..]).Order()
+                .SequenceEqual(lists.Select(k => k[11..])), "refill changed a list destination");
+            Require(Entries(weeklyPeer).Take(4).Select(e => e.ToJsonString()).SequenceEqual(originals.Select(e => e.ToJsonString())),
+                "refill changed an archived weekly entry");
             const string slot = "2028-01-03/11:00", task = "2028-01-03/priority";
             var a = New("phone");
             var b = New("windows");

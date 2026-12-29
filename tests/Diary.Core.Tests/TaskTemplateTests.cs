@@ -46,9 +46,15 @@ internal static class TaskTemplateTests
             Check(delivered.SequenceEqual(store.ExportBackup()),"Template redo lost a task");
             Call(new {op="applyTasks",key=monday,repeat="Weekly",tasks=new[]{"Errand"}});
             Check(store.ReadRange(new(2028,1,3),new(2028,1,16)).Count==2,"Weekly repeats missing");
-            Call(new {op="applyTasks",key="2027-12-27/note3",repeat="Weekly",tasks=new[]{"Garage"}},false);
+            // Identical text can legitimately appear in different weekly lists.
+            foreach (int list in new[] { 3, 1, 0 })
+            {
+                var task = new {op="applyTasks",key="2027-12-27/note"+list,repeat="Weekly",tasks=new[]{"Garage"}};
+                if (list != 0) Call(task);
+                Call(task,false);
+            }
             Call(new {op="applyTasks",key=monday,repeat="Daily",tasks=new[]{"Errand"}},false);
-            Call(new {op="applyTasks",key="2027-12-27/note1",tasks=new[]{"Bad slot"}},false);
+            Call(new {op="applyTasks",key="2027-12-27/note4",tasks=new[]{"Bad slot"}},false);
             Call(new {op="applyTasks",key="2027-12-27/08:00",tasks=new[]{"Bad slot"}},false);
             Call(new {op="applyTasks",key=daily,tasks=new[]{"Good",new string('x',81)}},false);
             Call(new {op="applyTasks",key=daily,tasks=new[]{"Bad rule"},repeat="Yearly"},false);

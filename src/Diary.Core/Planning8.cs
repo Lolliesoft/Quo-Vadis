@@ -31,7 +31,7 @@ public sealed partial class DiaryStore
             d.WaitingFor is { } who && (who.Length > 80 || who.Contains('\0')))
             throw new InputError("Check the waiting name and choose up to 10 different tags.");
         if (d.CalendarLocation is { } place && (place.Length > 240 || place.Contains('\0')) ||
-            d.CalendarDuration is int duration && (duration is < 15 or > 1140 || duration % 15 != 0))
+            d.CalendarDuration is < 1 or > 1140)
             throw new InputError("Check the original calendar duration and location.");
         if (d.TravelMinutes is < 1 or > 1440 || d.TimeZone is { } zone && (zone.Length is 0 or > 96 ||
             zone.Contains("..", StringComparison.Ordinal) || zone.StartsWith('/') ||

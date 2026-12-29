@@ -171,6 +171,17 @@ internal sealed partial class PlannerWindow
         if (!weekPanel.TopMost || !notePanel.TopMost || weekPanel.Controls.OfType<ListBox>().Single().Items.Count != 1
              || notePanel.Controls.OfType<TextBox>().Single().Text != note.Body)
             throw new InvalidDataException("Desktop preview did not display the test items.");
+        using var pinned = new ScratchWindow(Icon, _ => { });
+        var sections = new[] { "To do", "Notes", "Phone", "Email" };
+        var lists = sections.Select(label => new[] { new { label, target = "today" } }).ToArray();
+        for (int tab = 0; tab < sections.Length; ++tab)
+        {
+            pinned.UpdateList(JsonSerializer.SerializeToElement(new
+                { caption = "Week", paper = "#fafafa", ink = "#111111", tab, lists }));
+            var rows = pinned.Controls.OfType<ListBox>().Single().Items;
+            if (rows.Count != 1 || rows[0]?.ToString() != sections[tab])
+                throw new InvalidDataException("Pinned weekly lists opened the wrong section.");
+        }
         var original = settings;
         settings = settings with { Tray = true, Agenda = true };
         trayUpcoming = [entry];

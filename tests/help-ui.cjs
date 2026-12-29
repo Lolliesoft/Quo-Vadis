@@ -104,7 +104,7 @@ async function check(browser) {
   await back();
   await back();
   const tour = [
-    "Day view", "drag", "To do and Notes", "My Diaries", "Review finished items", "Notebook", "Weekly scratchpad", "Daily journal",
+    "Day view", "drag", "To do, Notes, Phone or Email", "My Diaries", "Review finished items", "Notebook", "Weekly scratchpad", "Daily journal",
     "Waiting for", "Home screen & alerts", "Themes & writing", "Fingerprint lock",
     "Backup health", "Compare two weeks", "Projects", "Write on this week", "Habits", "Make private", "Quick capture", "Move & resize", "Money planner", "Daily digest", "Print a refill", "Sync Centre", "Year-end refill"
   ];

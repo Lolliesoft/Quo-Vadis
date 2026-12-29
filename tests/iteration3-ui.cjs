@@ -83,9 +83,11 @@ async function check(browser) {
   await target("edit/2027-11-08/09:00").waitFor();
   const first = () => page.locator("#paper .hour-slot").first().getAttribute("data-action");
   assert.match(await first(), /09:00$/);
-  await page.mouse.move(85, 360);
+  const slot = await target("edit/2027-11-08/09:00").boundingBox();
+  const x = slot.x + slot.width / 2, y = slot.y + slot.height / 2;
+  await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(85, 660, { steps: 5 });
+  await page.mouse.move(x, y + 9 * slot.height, { steps: 5 });
   await page.mouse.up();
   assert.match(await first(), /05:00$/);
   await page.waitForTimeout(320);
@@ -108,7 +110,7 @@ async function check(browser) {
   await shot("sections");
   await page.locator('input[data-section="2"]').tap();
   const prefs = () => page.evaluate(() => window.prefs);
-  assert.equal((await prefs()).portraitWeeks["2027-11-08"], 8);
+  assert.equal((await prefs()).portraitWeeks["2027-11-08"], 11);
   assert.equal((await prefs()).weeks["2027-11-08"], undefined);
   await tap("glyph/3/1");
   assert.equal((await prefs()).glyphs[3], 1);

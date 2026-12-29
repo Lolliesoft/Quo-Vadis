@@ -148,6 +148,9 @@ globalThis.DiaryDecor = (() => {
       ['Page','<path d="M6 3h12.5A2.5 2.5 0 0 1 21 5.5V14l-7 7H5.5A2.5 2.5 0 0 1 3 18.5v-13A2.5 2.5 0 0 1 5.5 3ZM14 21v-5a2 2 0 0 1 2-2h5M7 8h10M7 12h5"/>']
     ]
   ];
+  // The stored note numbers and mask bits stay stable even when the display order changes.
+  const sectionOrder = [2, 3, 0, 1];
+  const sectionChoices = () => sectionOrder.map(i => ["note" + i, Paper.categories[i]]);
   const defaults = [1, 2, 0, 0];
   const iconPath = (i,n) => (sectionIcons[i][n] ?? sectionIcons[i][defaults[i]])[1];
   const glyph = (i,n) => '<svg aria-hidden="true" class="q-icon" viewBox="0 0 24 24">' + iconPath(i,n) + '</svg>';
@@ -156,15 +159,16 @@ globalThis.DiaryDecor = (() => {
     // A choice made before the split still applies on both pages. New portrait
     // choices never modify the masks used for the paper spread and printing.
     const mask = (portrait ? settings?.portraitWeeks?.[week] : undefined) ?? settings?.weeks?.[week];
-    return Number.isInteger(mask) && mask >= 0 && mask <= 15 ? (mask & 12) | (mask & 3 ? 8 : 0) : 12;
+    return Number.isInteger(mask) && mask >= 0 && mask <= 15 ? mask : 15;
   }
   const firstHour = st => st.portrait !== false || st.tablet ? 232 : 216;
-  const sectionTop = st => st.pdf ? 268 : 306;
+  const sectionTop = st => st.pdf ? 268 : 260;
   // Scroll position is shared by the whole spread but stays out of the
   // persisted diary. Rotating, writing and turning to the other half of a
   // week should all preserve it. A new day or week gets a fresh position.
   const timeKey = st => dayKey(st.start) + "/" + dayKey(st.today ?? D.localDate());
-  const visibleHours = st => st.pdf ? 19 : st.portrait ? portraitLayout(st).hours : 12;
+  const visibleHours = st => st.pdf ? 19 : st.portrait ? portraitLayout(st).hours :
+    Math.max(5, Math.min(8, Math.floor(((st.h || 740) - 370) / 58)));
   function resetHours(st) {
     const today = st.today ?? D.localDate();
     st.hourDate = timeKey(st);
@@ -194,23 +198,21 @@ globalThis.DiaryDecor = (() => {
     const h = st.h || 1170;
     const mask = visibleMask(st.start, st.settings, true);
     const review = st.reviewWeek === dayKey(st.start);
-    const visible = [2, 3].filter(i => (mask & (1 << i)) ||
+    const visible = sectionOrder.filter(i => (mask & (1 << i)) ||
       (review && st.noteItems?.(st.reviewWeek + "/note" + i)?.length));
     const expanded = visible.length > 0 && !st.listsCollapsed;
-    // A single row of actual buttons, including when both lists are hidden.
+    // A single row of actual buttons, including when all lists are hidden.
     // Convert the desired touch height into the drawing's 750-unit coordinates.
     const bar = st.settings ? Math.min(118,Math.ceil(46*h/(st.paperHeight||h/2))) : 68;
-    const rowCount = Math.ceil(visible.length / 2);
-    const space = Math.round(Math.min(336, Math.max(260, h * .23)));
-    const height = space / Math.max(1, rowCount);
-    const bottom = h - 30 - bar - (expanded ? rowCount * height : 0);
+    const space = Math.round(Math.min(540, h * .34, h - bar - 575));
+    const height = space / Math.max(1, visible.length);
+    const bottom = h - 30 - bar - (expanded ? space : 0);
     const maxHours = expanded ? 7 : 10;
     // Reserve space for both time arrows on small screens and in split view.
     const hours = Math.min(maxHours, st.settings?.visibleHours || maxHours,
       Math.max(3, Math.floor((bottom - firstHour(st) - 120) / 72)));
     const blocks = visible.map((i, position) => ({
-      i, col:position % 2, span:position === visible.length-1 && !(position % 2) ? 2 : 1,
-      y:bottom + bar + Math.floor(position / 2) * height, height
+      i, y:bottom + bar + position * height, height
     }));
     return {bottom, bar, expanded, blocks, hours};
   }
@@ -219,7 +221,7 @@ globalThis.DiaryDecor = (() => {
     const mask = visibleMask(st.start, st.settings);
     const weights = [3, 3, 5, 5];
     const review = !st.pdf && st.reviewWeek === dayKey(st.start);
-    const visible = [2, 3].filter(i => mask & (1 << i) ||
+    const visible = sectionOrder.filter(i => mask & (1 << i) ||
       (review && st.noteItems?.(st.reviewWeek + "/note" + i)?.length));
     const sum = visible.reduce((total, i) => total + weights[i], 0);
     const step = st.portrait === false ? 25 : st.pdf ? 29 : 39;
@@ -265,6 +267,6 @@ globalThis.DiaryDecor = (() => {
     for (const el of constrained) el.setAttribute("textLength", el.dataset.width);
   }
   return { configure, blankSpread, holidayKeys, holidayLabel, holidayLines, isPublic, isVacation,
-    sectionIcons, iconPath, glyph, visibleMask, firstHour, sectionTop, sectionSizes,
+    sectionOrder, sectionChoices, sectionIcons, iconPath, glyph, visibleMask, firstHour, sectionTop, sectionSizes,
     resetHours, visibleHours, hourOffset, scrollHours, portraitLayout, fit };
 })();
