@@ -73,7 +73,7 @@ globalThis.Paper = (() => {
 
   // Plan the lines before drawing ink so highlights, crossed-out entries
   // and handwriting all keep their own styling and the same click target.
-  function wrapTitle(value, limit, maxLines) {
+  function wrapTitle(value, limit, maxLines=Infinity) {
     const lines = [];
     let line = "", used = 0;
     const weight = c => /[ijlI1.,' ]/.test(c) ? .26 : /[MW@]/.test(c) ? .8 :
@@ -96,6 +96,11 @@ globalThis.Paper = (() => {
     }
     return lines;
   }
+
+  // A planned line has already been wrapped. Fit the selected pen to the
+  // available width without applying the single-line character cutoff again.
+  const drawLine=(state,x,y,title,w,pt)=>text(x,y,title,pt*([1,.95,.92,.76,.80][state.settings?.pen]??1),
+    "hand","start",'data-width="'+w+'" lengthAdjust="spacingAndGlyphs"');
 
   function appointment(st, source, x, top, w, height, size) {
     const slot = source.key, mark = st.isPriority(slot);
@@ -121,8 +126,6 @@ globalThis.Paper = (() => {
     const lines=wrapTitle(caption,width/(size*scale*1.08),maxLines);
     const lineHeight=Math.min(size*scale*1.13,available/Math.max(1,lines.length));
     const font=Math.min(size,lineHeight/scale*.93);
-    const drawLine=(state,x,y,title,w,pt)=>text(x,y,title,pt*([1,.95,.92,.76,.80][state.settings?.pen]??1),
-      "hand","start",'data-width="'+w+'" lengthAdjust="spacingAndGlyphs"');
     let ink=lines.map((title,i)=>{
       const baseline=top+clockHeight+lineHeight*(i+.8);
       return globalThis.DiaryWriting ? DiaryWriting.svg(st,{...row,text:title},start,baseline,width,font,0,drawLine) :
@@ -157,38 +160,75 @@ globalThis.Paper = (() => {
       text(x+w-45.5,y+7,"Focus",21,"wf-label","middle") + '</g>';
   }
 
-  function item(st, row, x, y, w, size, tilt, overflow = 0) {
-    row=globalThis.Paper8?.label(row)??row;
+  function item(st, row, x, y, w, size, tilt, overflow, lines=[row.text], step=0) {
+    const carried = row.carried && !row.done;
     const more = overflow > 0 ? "+" + overflow : "";
     const countWidth = more ? 7 + 10 * more.length : 0;
-    const carried = row.carried && !row.done;
-    const badge=counter13(st,row.eventSource13||row,x+w-countWidth,y,w-countWidth,size);
-    const width = w - countWidth - (carried ? 22 : 0) - badge.width;
-    let ink = globalThis.DiaryWriting ? DiaryWriting.svg(st,row,x,y,width,size,tilt,writing) :
-      writing(st, x, y, row.text.replace(/\s+/g, " "), width, size, tilt);
+    const firstInset = lines.length===1 ? countWidth : 0;
+    const lastY = y + (lines.length-1)*step;
+    const badge=counter13(st,row.eventSource13||row,x+w-firstInset,y,w-firstInset,size);
+    const pen = step ? drawLine : writing;
+    let ink = lines.map((title,i) => {
+      const width = w - (i===lines.length-1 ? countWidth : 0) - (i===0 ? badge.width+(carried?22:0) : 0);
+      return globalThis.DiaryWriting ? DiaryWriting.svg(st,{...row,text:title},x,y+i*step,width,size,tilt,pen) :
+        pen(st,x,y+i*step,title.replace(/\s+/g, " "),width,size,tilt);
+    }).join("");
     if (row.done || carried) ink = '<g class="' + (row.done ? "crossed" : "carried") + '">' + ink + "</g>";
     if (carried) {
-      ink += '<path d="M' + (x + w - countWidth - 18) + ' ' + (y - size*.3) +
+      ink += '<path d="M' + (x + w - firstInset - 18) + ' ' + (y - size*.3) +
         'h16l-6-5m6 5-6 5" stroke="' + blue + '" stroke-width="2" fill="none"/>';
     }
-    if (more) ink += rect(x+w-countWidth, y-17, countWidth, 21, highlight, 5) +
-      text(x+w-countWidth/2, y-1, more, 15, "mark", "middle");
+    const countSize = Math.min(15,size*.8);
+    if (more) ink += rect(x+w-countWidth, lastY-countSize, countWidth, countSize*1.25, highlight, 4) +
+      text(x+w-countWidth/2, lastY-1, more, countSize, "mark", "middle");
     return ink+badge.svg;
   }
 
   // Keep the original /priority key so existing diary entries stay attached to their dates.
-  function priorityLines(st, key, x, y, w, size, capacity, firstY = y) {
+  function priorityLines(st, key, x, top, w, height, size, capacity) {
     let rows = st.priorityItems?.(key);
     if (rows && st.eventsFor && key.endsWith("/priority")) {
       const events = st.eventsFor(key.slice(0,10)).map(r=>({...r,eventSource13:r,
         text:(r.key===key ? r.eventKind==="Birthday"?"☆ ":r.eventKind==="Anniversary"?"♡ ":"◆ ":"↳ ")+r.text}));
       rows = [...events,...rows.filter(r=>!r.eventKind)];
     }
-    if (!rows) return writing(st, x, y, st.read(key), w, size);
-    const top = rows.length > 1 ? firstY : y;
-    return rows.slice(0, capacity).map((row, i) =>
-      item(st, row, x, top + i * (size + 1), w, size, i % 2 ? -1 : -2,
-        i === capacity-1 ? rows.length-capacity : 0)).join("");
+    if (!rows) {
+      const value=st.read(key);
+      rows=value ? [{text:value}] : [];
+    }
+    // The ripple, holiday labels and the Sunday strip bound the writing area.
+    // Count physical lines for layout and whole omitted entries for the badge.
+    const scale = 1+((st.settings?.letterSize||19)-19)*.035;
+    const visible = [];
+    let used = 0;
+    for (const source of rows) {
+      const row=globalThis.Paper8?.label(source)??source;
+      const value=row.text.trim();
+      if (!value) continue;
+      const inset=row.carried && !row.done ? 22 : counter13(st,row.eventSource13||row,x+w,top,w,size).width;
+      // Fit a long first entry in full, then use any leftover lines for
+      // complete entries. Never show just the beginning of the next one.
+      const lineWidth = () => (w-inset)/(Math.min(size*scale,height*.94/capacity)*1.04);
+      let lines=wrapTitle(value,lineWidth());
+      if (!used && lines.length>capacity) {
+        capacity=Math.max(capacity,Math.min(lines.length,Math.floor(height/15)));
+        // Even an unbroken title can use all the lines. DiaryDecor.fit
+        // adjusts the glyph width for the selected handwriting face.
+        for (let limit=lineWidth(); lines.length>capacity; limit*=1.15)
+          lines=wrapTitle(value,limit);
+      }
+      if (used+lines.length>capacity) break;
+      visible.push({row,lines,start:used});
+      used+=lines.length;
+      if (used===capacity) break;
+    }
+    const step = height/capacity;
+    const font = Math.min(size,step*.94/scale);
+    return visible.map(({row,lines,start},i) => {
+      const y = top+(start+.79)*step;
+      const more = i===visible.length-1 ? rows.length-visible.length : 0;
+      return '<g class="focus-entry">'+item(st,row,x,y,w,font,0,more,lines,step)+'</g>';
+    }).join("");
   }
 
   function dayLabel(st, d) {
@@ -224,11 +264,17 @@ globalThis.Paper = (() => {
     return '<g class="wf-heading'+(current?' wf-current':'')+'">' + weekday + monthLine + number + (globalThis.Plan13?.weather(st,d,x,top,w)||'') + '</g>';
   }
 
+  function holidayMetrics(labels, compact) {
+    const normal = labels.length > 2 ? (compact ? 9 : 11) : (compact ? 13 : 17);
+    const spacing = compact ? 1 : 2;
+    // Also bound stacked custom holidays so there are always two Focus lines.
+    const step = Math.min(normal+spacing,(compact?33:39)/Math.max(1,labels.length));
+    return {step,size:Math.max(1,step-spacing),height:step*labels.length};
+  }
   function annotation(st, labels, right, bottom, compact = false) {
     // Boxing Day and the first day of Kwanzaa can share their date with
     // the U.S. observance of Christmas. Keep the same space for entries.
-    const size = labels.length > 2 ? (compact ? 9 : 11) : (compact ? 13 : 17);
-    const step = size + (compact ? 1 : 2);
+    const {size,step} = holidayMetrics(labels,compact);
     return labels.map(({label,publicDay}, i) => {
       const value = label.toUpperCase();
       const y = bottom - (labels.length - 1 - i) * step;
@@ -279,16 +325,16 @@ globalThis.Paper = (() => {
     const headerY = A.firstHour(st) - 23;
     const labels = A.holidayLines(d);
     const tablet = st.tablet && !st.pdf;
-    const lines = tablet ? (labels.length ? 2 : 4) :
-      labels.length ? (headerY>=205 && labels.length===1 ? 2 : 1) : 3;
+    const holidayHeight = holidayMetrics(labels,!st.portrait).height;
+    const lines = labels.length ? 2 : tablet ? 4 : 3;
     const shade = isToday(st,d) ? todayFill : shadeWeekend(st,d) ? weekendFill : null;
     let s = shade ? rect(x+1, 10, col-2, bottom-10, shade, 8) : "";
     s += heading(st, d, x, 18, col) +
       (!endCol ? line(x+col, 12, x+col, 89,"wf-divider") : "") +
       focusBox(x+6, 100, col-12, headerY, isToday(st,d)) +
       annotation(st, labels, x+col-13, headerY-16, !st.portrait) +
-      priorityLines(st, key + "/priority", x + 12, 141, col - 24, tablet ? 19 : handset ? 24 : 21,
-        lines, tablet ? 132 : 136);
+      priorityLines(st, key + "/priority", x+12, 117, col-24, headerY-130-holidayHeight,
+        tablet ? 19 : handset ? 24 : 21, lines);
     const top = st.settings || st.pdf ? 82 : 9;
     if (stats?.busy) s+='<g class="s9-busy-day"><title>Six or more hours booked</title>'+
       rect(x+col-28,75,22,5,todayInk,3)+'</g>';
@@ -421,7 +467,7 @@ globalThis.Paper = (() => {
         A.iconPath(i, st.settings?.glyphs?.[i]) + "</g>";
       rows.slice(0, lines).forEach((row,j) => {
         const yy = y + step * (j+.86);
-        s += item(st, row, left, yy, right-left, size, j % 2 ? 0 : -1.2, j === lines-1 ? rows.length-lines : 0);
+        s += item(st, globalThis.Paper8?.label(row)??row, left, yy, right-left, size, j % 2 ? 0 : -1.2, j === lines-1 ? rows.length-lines : 0);
       });
       s += hit(x, y, w, height, "edit/" + slot, "Weekly " + categories[i] + " · " + rows.length + " items");
       if(i===2 && !st.pdf) rows.slice(0,lines).forEach((r,j)=>{
@@ -493,7 +539,12 @@ globalThis.Paper = (() => {
     const closed=st.collapsedSections??new Set([0,1]);
     const groups=blocks.map(({i}) => {
       const key = D.key(st.start) + "/note" + i, rows = noteRows(st,key);
-      const name = categories[i], label = "Weekly " + name, open=!closed.has(i);
+      const name = categories[i], label = "Weekly " + name, open=rows.length>0 && !closed.has(i);
+      const iconName = A.glyph(i,st.settings?.glyphs?.[i]) + name;
+      const heading = rows.length
+        ? `<button data-action="toggleSection/${i}" data-week-icon="${i}" aria-expanded="${open}" aria-controls="list-entries-${i}" aria-label="${label} · ${rows.length} items">` +
+          '<svg class="q-icon list-chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>' + iconName + '</button>'
+        : `<span data-week-icon="${i}">${iconName}</span>`;
       const contents = rows.map(row => {
         const id = escape(row.id ?? (row.seriesId?"s"+row.seriesId:""));
         const check = i === 2 && id ? `<button class="list-check" role="checkbox" aria-checked="${!!row.done}" ` +
@@ -509,15 +560,11 @@ globalThis.Paper = (() => {
           `<button class="list-text" ${globalThis.DiaryWriting?.attr(row,st.settings)??""} data-action="openNote/${key}/${id}"><span>${escape(globalThis.Paper8?.label(row)?.text??row.text)}</span>${address}${carried}</button>${action}${grip}</div>`;
       }).join("");
       return `<section class="week-list${open?"":" folded-list"}" data-list="${i}" aria-label="${label}">` +
-        `<div class="list-heading"><button data-action="toggleSection/${i}" data-week-icon="${i}" aria-expanded="${open}" aria-controls="list-entries-${i}" aria-label="${label} · ${rows.length} items">` +
-        '<svg class="q-icon list-chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>'+
-        A.glyph(i,st.settings?.glyphs?.[i]) + name + `</button>` +
+        `<div class="list-heading">${heading}` +
         `<button class="list-count" data-action="edit/${key}" aria-label="Open all ${name} items"><small>${rows.length}</small></button>`+
         `<button class="list-add" data-action="addNote/${key}" aria-label="Add to ${name}">` +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg></button></div>' +
-        `<div id="list-entries-${i}" class="list-scroll" data-key="${key}" role="group" aria-label="${name} entries"${open?"":" hidden"}>` +
-        (contents || `<button class="list-empty" data-action="newNote/${key}" aria-label="Write in ${name}"></button>`) +
-        '</div></section>';
+        `<div id="list-entries-${i}" class="list-scroll" data-key="${key}" role="group" aria-label="${name} entries"${open?"":" hidden"}>${contents}</div></section>`;
     }).join("");
     return shortcuts+'<div class="weekly-stack" style="'+placement+'">'+groups+'</div>';
   }
@@ -545,7 +592,7 @@ globalThis.Paper = (() => {
       s+=heading(st,d,left,top+6,col)+annotation(st,labels,left+col-10,st.h-21,true)+
         hit(left,top,col,st.h-top-12,openDay,dayLabel(st,d))+
         focusBox(left+col+5,top+21,col-10,st.h-25,current)+
-        priorityLines(st,key+"/priority",left+col+11,top+50,col-20,18,2,top+46)+
+        priorityLines(st,key+"/priority",left+col+11,top+38,col-22,st.h-top-74,18,3)+
         hit(left+col,top,col,st.h-top-12,"edit/"+key+"/priority",dayLabel(st,d)+" · Focus");
     }
     // Two three-hour columns on each leaf. Follow the shared time ruler,
@@ -640,7 +687,7 @@ globalThis.Paper = (() => {
         `<path class="year12-frame" d="M${x+5} 140 h${w-10} V${top-10} q${-(w-10)/4} 7 ${-(w-10)/2} 0 t${-(w-10)/2} 0 Z"/>` +
         rect(x+w-53,129,44,20,selected?blue:highlight,5) +
         text(x+w-31,144,"Focus",15,selected?"year12-now on-ink":"blue","middle") +
-        priorityLines(st,priorityKey,x+8,top-15,w-16,16,st.portrait?5:2,163) +
+        priorityLines(st,priorityKey,x+8,151,w-16,top-167,16,st.portrait?5:2) +
         hit(x, 91, w, top-91, "edit/" + priorityKey, months[m] + " · Focus");
       for (let day = 1; day <= days; day++) {
         const d = D.date(year, m, day), wd = d.getUTCDay(), id = D.key(d), y = top + row*(day-1);

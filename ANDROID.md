@@ -13,6 +13,10 @@ dotnet build src/QuoVadis/QuoVadis.csproj -f net11.0-android -c Release -p:Andro
 
 The signing script creates `artifacts/PlanMyWeek-Personal.apk` and verifies the signature. On its first run it generates a private signing identity under `%LOCALAPPDATA%\Lolliesoft\QuoVadis\Signing`. The password is protected by Windows for the current user. Keep that identity and Windows account available for future updates. Do not share the signing folder or check it into Git. The APK produced directly by the build may use a different development signature. Install the one from **artifacts**.
 
+## Build 25 · Personal APK
+
+Run `./tools/Update-Android.ps1 -Apk artifacts/PlanMyWeek-Personal-0.13.8-build25.apk` with the main phone connected. The update keeps the existing diary, verifies a fresh recovery copy and leaves earlier copies intact. Focus entries wrap and empty weekly lists stay compact. The separate subscription test app is `PlanMyWeek-Preview-0.13.8-Paywall-Test.apk`.
+
 ## Build 24 · Personal APK
 
 Update in place using `./tools/Update-Android.ps1 -Apk artifacts/PlanMyWeek-Personal-0.13.7-build24.apk`. The private recovery check compares all saved entries and preferences on first open. Keep the existing installation, recovery copies and cloud pairing. Update Windows before using the new optional Phone and Email fields. Android opens the dialer or an email draft and leaves the final Call or Send action to you.

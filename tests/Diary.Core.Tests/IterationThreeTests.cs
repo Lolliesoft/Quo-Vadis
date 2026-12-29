@@ -159,7 +159,7 @@ internal static class IterationThreeTests
         finally
         {
             foreach(var path in new[]{file,other})
-                foreach (var suffix in new[]{"",".before-v3.json",".before-v6.json",".before-restore.json",".before-0.13.7.json"})
+                foreach (var suffix in new[]{"",".before-v3.json",".before-v6.json",".before-restore.json",".before-0.13.8.json"})
                     File.Delete(path+suffix);
         }
     }
@@ -171,7 +171,7 @@ internal static class IterationThreeTests
         string file = source + ".portrait";
         string first = file + ".before-0.3.2.json";
         string previous = file + ".before-0.3.3.json";
-        string backup = file + ".before-0.13.7.json";
+        string backup = file + ".before-0.13.8.json";
         File.Copy(source, file);
         try
         {

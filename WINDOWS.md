@@ -2,6 +2,10 @@
 
 This is the permanently unlocked personal edition. It shares the planner, fonts, local SQLite engine and encrypted sync format with the Android app. It is an unsigned development build. No store or subscription sign-in is needed.
 
+## Personal edition 0.13.8 · Build 25
+
+Focus entries wrap in the weekly spread, Sunday strip and Year in View. Select the box to read the full list. An empty weekly list shows its name, count and **+** button. Adding an item restores the arrow for expanding or collapsing the list.
+
 ## Personal edition 0.13.7 · Build 24
 
 Phone and Email accept a separate optional number or address. Select the handset or paper plane to pass only that destination to the app associated with TEL or MAILTO in Windows. Select the text to edit. Update both devices before syncing new contact fields. Monday review opens Mon–Thu. The left corner of the current week is torn. Scroll the shared schedule for earlier or later Sunday hours, or select Sunday’s date to open its full day.

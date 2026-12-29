@@ -101,6 +101,8 @@
 #paper .weekly-stack .list-heading [data-week-icon] {flex:0 1 auto}
 #paper .weekly-stack .list-count {min-width:26px;padding:0 6px;justify-content:flex-start;flex:1}
 #paper .list-heading .list-chevron {width:15px;height:15px}
+#paper .list-heading span[data-week-icon] {display:inline-flex;align-items:center}
+#paper .list-heading span[data-week-icon]::before {content:"";width:15px}
 #paper .folded-list .list-chevron {transform:rotate(-90deg)}
 #paper.weekfold .weekly-stack .list-row {height:auto;min-height:var(--item-height)}
 #paper .weekly-stack .list-text span:first-child {
@@ -108,7 +110,6 @@
 }
 #paper .weekly-stack .list-text {padding-right:6px}
 #paper .weekly-stack .list-check {align-self:stretch}
-#paper .weekly-stack button.list-empty {display:flex}
 .native #sheet textarea.appointment-entry {field-sizing:content;min-height:3em;overflow-wrap:anywhere}
 @container list-space (height < 58px) {
   #paper.weekfold .weekly-stack .list-row {min-height:100%}

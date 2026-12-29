@@ -4,6 +4,8 @@ PlanMyWeek is a personal weekly diary for Android and Windows. In portrait, **Mo
 
 ## [Iteration 13 · Your bookshelf and weekly planning assistant](ITERATION-13.md)
 
+**0.13.8 · Build 25** wraps Focus text inside the box, including Sunday in landscape. A **+N** count shows how many more entries you can read by opening the box. Empty weekly lists keep their name, count and **+** button. The arrow appears when the list has items.
+
 **0.13.7 · Build 24** adds optional phone numbers and email addresses to weekly entries and Quick add. Tap the text to edit or use the handset or paper plane to open the matching app with just the destination. Update both devices before syncing these new fields. The Monday review opens Mon–Thu. On the current week the left corner is torn and the right corner is intact. Past weeks have two torn corners and future weeks have none.
 
 **0.13.6 · Build 23** restores Phone and Email as separate weekly lists. They start collapsed below To do and Notes. Existing Notes stay where you filed them. Appointment titles wrap and can start at any minute. The weekly view uses one time column. Turn the phone sideways to see Sunday below the other days, a wider list area and the previous and current months. Select Sunday for the full schedule.

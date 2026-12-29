@@ -60,7 +60,10 @@ async function check(browser){
   await tap("contact13/"+email+"/2");
   assert.deepEqual(await latest("contact13"),{op:"contact13",action:"email",value:"jamie@example.com"});
   assert.equal(await page.evaluate(()=>sent.filter(c=>c.op==="save").length),2);
-  await tap("toggleSection/2");await tap("toggleSection/3");
+  for (const i of [2,3]) {
+    assert.equal(await act("toggleSection/"+i).count(),0);
+    assert.ok(await act("addNote/2026-12-28/note"+i).isVisible());
+  }
   await shot("contact-lists");
   await page.setViewportSize({width:844,height:390});
   await paper.locator(".page").nth(1).waitFor();
