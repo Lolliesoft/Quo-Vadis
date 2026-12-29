@@ -42,7 +42,7 @@ globalThis.AndroidTools = function AndroidTools(api) {
     bar.className = "qa-tools";
     bar.innerHTML = action("voice", microphone + "Dictate") + action("share", share + "Share") +
       '<div class="qa-contacts"></div>';
-    field.after(bar);
+    (field.form?.querySelector(".contact-done13") || field).after(bar);
     const links = bar.lastElementChild, shareButton = bar.querySelector("[data-tool=share]");
     bar.querySelector("[data-tool=voice]").onclick = () => dictate(field);
     shareButton.onclick = () => {
@@ -103,6 +103,7 @@ globalThis.AndroidTools = function AndroidTools(api) {
       choices.map(([key,label]) => '<option value="' + key + '">' + label + '</option>').join("") +
       '</select></label><label><span id="qa-when"></span><input id="qa-date" type="date" min="' +
       D.key(first) + '" max="2099-12-31" value="' + D.key(date) + '" required></label></div>' +
+      Planning6.contactField("note0")+Planning6.contactField("note1")+
       '<div id="qa-timed" hidden>'+Planning6.clockPanel("qa-time")+
       '<label><input id="qa-urgent" type="checkbox">Focus</label></div>' +
       '<div class="date-time p7-quick" id="p7-quick-time" hidden><label>Duration<select id="p7-quick-length">' +
@@ -151,6 +152,10 @@ globalThis.AndroidTools = function AndroidTools(api) {
       const limit = note() ? 240 : 80;
       const size = field.value.trim().length;
       $("#qa-timed").hidden = type.value !== "time";
+      for(const label of form.querySelectorAll("[data-contact-slot]")){
+        label.hidden=label.dataset.contactSlot!==type.value;
+        label.querySelector("input").disabled=label.hidden;
+      }
       $("#p7-quick-time").hidden=type.value!=="time";
       const timed=type.value==="time";
       const start=time.value?+time.value.slice(0,2)*60+Number(time.value.slice(3)):0;
@@ -173,7 +178,10 @@ globalThis.AndroidTools = function AndroidTools(api) {
       const key = D.key(note() ? D.monday(picked()) : picked()) + "/" + slot;
       if (timed && ui.rows(key).length) return showError("That time is occupied. Choose another slot.");
       const text = field.value.trim();
+      const contact=Planning6.contactFor(slot);
+      const value=contact && $("#contact-"+contact.field).value.trim();
       if (!await request({op:"save", key, text, createOnly:true,
+          ...(value?{detail:{[contact.field]:value}}:{}),
           ...(timed?{duration:Number(length.value),...(lead.value!==""?{detail:{alerts:[Number(lead.value)]}}:{})}:{}),
           priority:slot === "priority" || (timed && $("#qa-urgent").checked)})) return;
       closeSheet();

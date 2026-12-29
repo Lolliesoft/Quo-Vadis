@@ -351,7 +351,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       year: buildYear,
       version,
       build,
-    } = window.DiaryBuild || { year: 2026, version: "0.13.6", build: "23" };
+    } = window.DiaryBuild || { year: 2026, version: "0.13.7", build: "24" };
     const studioPath=document.querySelector('script[src="bridge.js"]')?"":"src/QuoVadis/Resources/Raw/wwwroot/";
     const logo = '<img class="q-studio-logo" alt="Chunky Corduroy Studios" src="'+studioPath+'studio.webp">';
     return (
@@ -1131,7 +1131,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   } catch {}
   function menu() {
     updatePage();
-    const { version, build } = window.DiaryBuild || { version: "0.13.6", build: "23" };
+    const { version, build } = window.DiaryBuild || { version: "0.13.7", build: "24" };
     const rowsByName = new Map([
       ["w13/start","week","Plan next week","Review, carry forward and choose your Focus"],
       ["w13/weather","today","Weather strip","Forecasts in day headings · optional"],

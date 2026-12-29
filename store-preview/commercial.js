@@ -23,7 +23,7 @@
     const mode=api.mode(s);
     if(mode==="trial"||mode==="subscriber")return "";
     if(mode==="readOnly")return "readOnly";
-    if(protectedSlot(cmd)||["review","weekPlan13","applyTasks","carryBatch","carryWeek","routine","reorder","pin",
+    if(protectedSlot(cmd)||["contact13","review","weekPlan13","applyTasks","carryBatch","carryWeek","routine","reorder","pin",
         "convert","undo","redo","restore","recover"].includes(cmd.op))return "limited";
     return "";
   }

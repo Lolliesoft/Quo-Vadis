@@ -32,7 +32,7 @@ public sealed partial class DiaryStore
         var years = prefs["archives"] as JsonObject;
         var ids = local.Entries.ToDictionary(e => e.Id);
         var uids = local.Entries.Where(e => e.CalendarUid != null).ToDictionary(e => e.CalendarUid!);
-        var known = local.Entries.ToLookup(e => (e.Key, e.Text));
+        var known = local.Entries.ToLookup(e => (e.Key, e.Text, ContactKey(e.Detail)));
         var incoming = new List<Entry>();
         var timed = local.Entries.Where(e => e.Key.Contains(':')).ToList();
         var additions = new List<string>();
@@ -57,7 +57,7 @@ public sealed partial class DiaryStore
         {
             ids.TryGetValue(item.Id, out var here);
             if (here == null && item.CalendarUid != null) uids.TryGetValue(item.CalendarUid, out here);
-            here ??= known[(item.Key, item.Text)].FirstOrDefault();
+            here ??= known[(item.Key, item.Text, ContactKey(item.Detail))].FirstOrDefault();
             if (here != null && SameEntry(here, item with { Id = here.Id }))
             {
                 same++;

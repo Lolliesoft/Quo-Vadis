@@ -264,7 +264,7 @@ globalThis.DiarySearch = function createSearch(api) {
       if (query.type && section(row) !== query.type &&
           !(query.type === "Focus" && row.priority && !row.eventKind)) return false;
       if (!text) return true;
-      const words = slug([row.text, row.body, row.detail?.notes, row.detail?.location, row.detail?.category, row.key, description(row), section(row),
+      const words = slug([row.text, row.body, Planning6.contactValue(row), row.detail?.notes, row.detail?.location, row.detail?.category, row.key, description(row), section(row),
         slot(row) === "month" ? "" : P.label(date(day(row)))].join(" "));
       return terms.every(term => words.includes(term));
     });

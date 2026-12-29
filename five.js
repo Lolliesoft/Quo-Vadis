@@ -114,7 +114,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
     const describe=row=>{
       const to=target(row),k=key(to)+row.key.slice(10);
       if(DiaryRefill.isArchived(settings,k))return "Archived · choose a different week";
-      const match=rows(k).find(r=>r.text.toLowerCase()===row.text.toLowerCase());
+      const match=rows(k).find(r=>Planning6.itemIdentity(r)===Planning6.itemIdentity(row));
       if(match&&match.seriesId!==(row.seriesId||row.id))return "Skip duplicate · "+P.label(to);
       return "Carry to "+P.label(to)+" · "+to.getUTCFullYear();
     };

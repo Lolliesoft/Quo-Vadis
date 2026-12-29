@@ -18,7 +18,7 @@ public sealed partial class DiaryStore
             ?? throw new InvalidDataException("Invalid sync entry.");
 
         private static string Identity(Entry e) => e.CalendarUid is string uid ? "uid:" + uid :
-            e.Key + "/" + e.Text.Trim().ToUpperInvariant();
+            e.Key + "/" + e.Text.Trim().ToUpperInvariant() + ContactKey(e.Detail);
 
         // Android IDs and provider baselines are meaningful only on the importing
         // phone. Share ordinary appointments so importing a calendar on another

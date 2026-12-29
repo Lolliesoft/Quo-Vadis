@@ -11,22 +11,25 @@ test("Native bridge preview gates respect trial, limited, read-only, annual and 
   const s=access.start();
   const appointment={op:"save",key:"2027-01-04/07:30"};
   const list={op:"save",key:"2027-01-04/note2"};
+  const contact={op:"contact13",action:"email",value:"jamie@example.com"};
   const sync={op:"sync10",action:"sync"};
-  for(const command of [appointment,list,sync])assert.equal(gate(s,command),"");
+  for(const command of [appointment,list,sync,contact])assert.equal(gate(s,command),"");
   access.open(s,5);
   for(const key of ["2027-01-04/priority","2027-01-04/note0","2027-01-04/note1","2027-01-04/note2","2027-01-04/note3","2027-01/month"])
     assert.equal(gate(s,{op:"save",key}),"limited");
   assert.equal(gate(s,{op:"convert",dest:list.key}),"limited");
   assert.equal(gate(s,{op:"weekPlan13"}),"limited");
+  assert.equal(gate(s,contact),"limited");
   assert.equal(gate(s,appointment),"");
   assert.equal(gate(s,sync),"plus");
   access.open(s,35);
-  for(const command of [appointment,list,{op:"undo"},{op:"prefs"},{op:"delete"}])
+  for(const command of [appointment,list,contact,{op:"undo"},{op:"prefs"},{op:"delete"}])
     assert.equal(gate(s,command),"readOnly");
   for(const op of ["load","print","calendarExport","backup","journalAccess","weather13"])assert.equal(gate(s,{op}),"");
   access.begin(s,"annual");
   access.confirm(s,true);
   assert.equal(gate(s,list),"");
+  assert.equal(gate(s,contact),"");
   assert.equal(gate(s,sync),"plus");
   access.beginUpgrade(s);
   access.upgrade(s,true);

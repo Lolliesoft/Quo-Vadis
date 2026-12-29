@@ -259,11 +259,12 @@ globalThis.Plan7=(()=>{
         const target=id+k.slice(10),start=minutes(k.slice(11)),duration=row.duration||30;
         const reason=archived(id)?"Archived":row.detail?.originYear>Number(id.slice(0,4))?"Before original year":
           k.includes(":")?!free(appointments(id),start,start+duration)?"Booked":"":
-          rows(target).some(r=>r.text.toLowerCase()===row.text.toLowerCase())?"Already present":"";
+          rows(target).some(r=>Planning6.itemIdentity(r)===Planning6.itemIdentity(row))?"Already present":"";
         arr.set(id,reason);update();
       };
       $("#p7-copy").onclick=async()=>{
-        if($("form [aria-label=Entry], form [aria-label=Note]")?.value!==row.text)
+        if($("form [aria-label=Entry], form [aria-label=Note]")?.value!==row.text ||
+            ($(".contact-field13 input")?.value.trim()||"")!==Planning6.contactValue(row))
           return showError("Save your new wording first, then copy the saved entry.");
         const tasks=[...arr].filter(([,r])=>!r).map(([id])=>id);
         if(tasks.length&&await request({op:"copyDates",key:k,id:row.id,seriesId:row.seriesId,tasks})){

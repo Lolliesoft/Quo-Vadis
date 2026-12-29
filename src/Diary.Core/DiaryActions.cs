@@ -35,7 +35,7 @@ public sealed partial class DiaryStore
         if (row.Done || row.Carried) return 0;
         if (!Occurs(row,target,key[10..]))
         {
-            if (MatchingTask(ReadEntries(parent), Day(target)+key[10..], target, row.Text)) return 0;
+            if (MatchingTask(ReadEntries(parent), Day(target)+key[10..], target, row.Text, row.Detail)) return 0;
             WriteEntry(parent,CarriedCopy(row, key[..10], Day(target)+key[10..], Now(parent)));
         }
         WriteEntry(parent,row with { Carried=true, CarriedTo=Day(target) });

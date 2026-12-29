@@ -248,7 +248,7 @@ globalThis.Diary9=(()=>{
       const indexed=new Map(),duplicates=[],broken=[];
       for(const row of [...items.values()].flat()){
         if(row.locked||row.detail?.private||row.carried)continue;
-        const token=row.key+"|"+row.text.trim().toLowerCase();
+        const token=row.key+"|"+Planning6.itemIdentity(row);
         if(indexed.has(token))duplicates.push(row);
         indexed.set(token,row);
         if(row.detail?.clip&&!s.paper8?.clips?.[row.detail.clip]?.data)broken.push(row);

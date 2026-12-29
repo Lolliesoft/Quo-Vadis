@@ -140,7 +140,7 @@ globalThis.Plan13=(()=>{
           if(r.eventKind||r.carried||privateRow(r))continue;
           if(r.done){done.push(r);continue;}
           const already=rows(key(add(d,7))+r.key.slice(10)).some(q=>!privateRow(q)&&
-            q.text.trim().toLowerCase()===r.text.trim().toLowerCase()&&q.id!==r.id&&q.seriesId!==r.id);
+            Planning6.itemIdentity(q)===Planning6.itemIdentity(r)&&q.id!==r.id&&q.seriesId!==r.id);
           tasks.push({r,title,action:"leave",already});
         }
       }

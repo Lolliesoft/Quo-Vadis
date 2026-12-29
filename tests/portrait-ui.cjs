@@ -193,6 +193,7 @@ async function check(browser) {
   assert.deepEqual(await visibleLists(), [2, 3, 0, 1]);
   await tap("toggleLists");
   await page.evaluate(() => window.openReminder("2026-12-21/review"));
+  assert.equal(await action("edit/2026-12-21/priority").count(),1,"Monday review opens Mon–Thu");
   assert.equal(await action("toggleLists").getAttribute("aria-expanded"), "true");
   await tap(note(3));
   assert.match((await page.locator("#sheet .edit-item").allTextContents()).join(" "), /Call Jo/);

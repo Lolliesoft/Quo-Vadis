@@ -45,7 +45,16 @@ async function test(browser){
     await page.mouse.move(dest.x+dest.width/2,dest.y+dest.height/2,{steps:5});
     await page.mouse.up();await page.waitForTimeout(320);
   };
-  await drag(await page.locator(".q6-grip").last().boundingBox(),await target("edit/2027-11-10/14:00").boundingBox());
+  // The second row can be below the first list's scroll window when all
+  // four headings are visible. Drag the visible grip, not the Notes header.
+  const grip=page.locator(".q6-grip").last();
+  await grip.scrollIntoViewIfNeeded();
+  const box=await grip.boundingBox();
+  assert.ok(await grip.evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+  }));
+  await drag(box,await target("edit/2027-11-10/14:00").boundingBox());
   assert.equal((await cmd()).op,"convert");
   assert.equal((await cmd()).dest,"2027-11-10/14:00");
   await tap("edit/2027-11-10/11:15");

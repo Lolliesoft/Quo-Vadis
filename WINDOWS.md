@@ -2,6 +2,12 @@
 
 This is the permanently unlocked personal edition. It shares the planner, fonts, local SQLite engine and encrypted sync format with the Android app. It is an unsigned development build. No store or subscription sign-in is needed.
 
+## Personal edition 0.13.7 · Build 24
+
+Phone and Email accept a separate optional number or address. Select the handset or paper plane to pass only that destination to the app associated with TEL or MAILTO in Windows. Select the text to edit. Update both devices before syncing new contact fields. Monday review opens Mon–Thu. The left corner of the current week is torn. Scroll the shared schedule for earlier or later Sunday hours, or select Sunday’s date to open its full day.
+
+The coral dot next to the menu means changes need review. Open **Sync Centre → Review changes** to compare versions and choose which to keep. Keep both is available for some entries.
+
 ## Personal edition 0.13.5 · Build 22
 
 Open **My Diaries** to browse covers and **Plan next week** to review unfinished items. **Reading & motion** and **Weather strip** apply just to this device. Sunday prompts require desktop notifications and the app running, including in the tray. The optional weather service uses your selected coordinates. The commercial development service is separate from this package.

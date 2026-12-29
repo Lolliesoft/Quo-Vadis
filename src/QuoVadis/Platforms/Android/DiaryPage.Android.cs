@@ -1,3 +1,4 @@
+using Android.Content;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Diary.Core;
@@ -30,6 +31,9 @@ public sealed partial class DiaryPage
         using var document = JsonDocument.Parse(json);
         var command = document.RootElement;
         string? op = command.GetProperty("op").GetString();
+        // Never queue a call or draft behind a lock or across a switch of tasks.
+        if (op == "contact13")
+            return (await MainThread.InvokeOnMainThreadAsync(() => OpenContact(command)), false);
         if (op=="sync10" && command.TryGetProperty("background",out var background) &&
             background.ValueKind==JsonValueKind.True &&
             !await MainThread.InvokeOnMainThreadAsync(()=>Current.InForeground11 && !Current.DiaryCovered11))
@@ -149,6 +153,31 @@ public sealed partial class DiaryPage
                 }
                 using (var result = JsonDocument.Parse(response))
                     return (response, result.RootElement.GetProperty("ok").GetBoolean());
+        }
+    }
+
+    private string OpenContact(JsonElement command)
+    {
+        if (Window?.Handler?.PlatformView is not MainActivity owner || owner != Platform.CurrentActivity ||
+            !owner.InForeground11 || owner.DiaryCovered11 || !owner.HasWindowFocus)
+            return Failed("Return to your unlocked diary and tap again.");
+
+        var destination = ContactAction13.Destination(command);
+        if (destination == null) return Failed("Check the phone number or email address and try again.");
+        bool dial = destination.Scheme == "tel";
+        try
+        {
+            // ACTION_DIAL leaves Call to the user. SENDTO with mailto: opens
+            // an email composer containing just the recipient.
+            using var data = Android.Net.Uri.Parse(destination.AbsoluteUri);
+            using var request = new Intent(dial ? Intent.ActionDial : Intent.ActionSendto, data);
+            owner.StartActivity(request);
+            return Success;
+        }
+        catch (Exception e) when (e is ActivityNotFoundException or Java.Lang.SecurityException)
+        {
+            return Failed(dial ? "Couldn’t open the dialer. Check your default phone app."
+                               : "Couldn’t open a draft. Check your email app.");
         }
     }
 

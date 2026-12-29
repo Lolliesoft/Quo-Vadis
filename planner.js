@@ -302,7 +302,10 @@
       pending = false;
     }
     if (!response?.ok || (storage && !Array.isArray(response.entries))) {
-      if(!command.background)showError(response?.error || "The diary didn't respond. Please try again.");
+      if(!command.background){
+        if(command.op==="contact13" && overlay.hidden) openSheet(command.action==="dial"?"Phone":"Email", "");
+        showError(response?.error || "The diary didn't respond. Please try again.");
+      }
       return false;
     }
     if (!storage) return response;
@@ -418,17 +421,19 @@
       if (!Number.isFinite(+day) || D.key(day) !== id || day < first || day > D.add(last,6)) return;
       state.annual = false;
       state.start = D.monday(day);
-      state.side = Number(slot === "review" || [0,5,6].includes(day.getUTCDay()));
+      state.side = Number(slot !== "review" && [0,5,6].includes(day.getUTCDay()));
       if (slot === "review") {
+        state.selectedDate = D.key(state.start);
         state.listsCollapsed = false;
-        state.reviewWeek = D.key(state.start);
+        state.reviewWeek = state.selectedDate;
+        DiaryDecor.resetHours(state);
       }
       if (slot.includes(":")) revealTime(slot);
     }
     closeSheet();
     render();
-    // Leave the right page visible for a weekly review. A stale alert never creates a new entry.
-    if (ui.rows(key).length) editor(id, slot);
+    // A review opens the week itself. A stale alert never creates a new entry.
+    if (slot !== "review" && ui.rows(key).length) editor(id, slot);
   }
 
   async function reminderRequest(owner, command) {
@@ -591,6 +596,14 @@
       };
       const edit = li.querySelector(".edit-item");
       edit.textContent = row.text;
+      const destination=Planning6.contactValue(row);
+      if(destination){
+        const address=document.createElement("small");
+        address.className="contact-value13";
+        address.textContent=destination;
+        edit.append(address);
+        edit.insertAdjacentHTML("afterend",Planning6.contactButton(row));
+      }
       DiaryWriting.decorate(edit,row,ui.settings);
       if (row.eventKind || row.repeat && row.repeat !== "Never" || row.seriesId) {
         const caption = document.createElement("small");
@@ -622,7 +635,7 @@
       const label = note ? P.categories[Number(slot[4])] : annual || slot === "priority" ? "Focus" : slot;
       const body = rows.map(row=>{
         const detail=row.detail||{};
-        const lines=[row.eventKind,detail.location,detail.notes,row.duration ? row.duration+" min" : "",
+        const lines=[row.eventKind,Planning6.contactValue(row),detail.location,detail.notes,row.duration ? row.duration+" min" : "",
           row.done ? "Completed" : row.carried ? "Carried forward" : ""].filter(Boolean);
         return '<div class="yr6-read"><b>'+P.escape(row.text)+'</b>'+
           lines.map(text=>'<p>'+P.escape(text)+'</p>').join("")+'</div>';
@@ -645,7 +658,10 @@
     // If the weekly block ran out of room, opening it should reveal the
     // complete title without requiring horizontal scrolling in the editor.
     const longTitle=native && slot.includes(":") && state.read(key).length>26;
-    const fields = note ? '<textarea aria-label="Note" placeholder="Write a note" rows="3" maxlength="240"></textarea>' :
+    const contact=native && Planning6.contactFor(slot);
+    const fields = contact ? '<label class="contact-entry13">Entry<textarea aria-label="Note" placeholder="Write a reminder" rows="2" maxlength="240"></textarea></label>'+
+      Planning6.contactField(slot,listRow)+'<label class="contact-done13"><input type="checkbox" id="contact-completed" '+(listRow?.done?'checked':'')+'>Completed</label>' :
+      note ? '<textarea aria-label="Note" placeholder="Write a note" rows="3" maxlength="240"></textarea>' :
       longTitle ? '<textarea aria-label="Entry" class="appointment-entry" rows="3" maxlength="80" autocomplete="off"></textarea>' :
       '<input aria-label="Entry" type="text" placeholder="Write an entry" maxlength="80" autocomplete="off">';
     let selector = "";
@@ -871,10 +887,17 @@
     switch (kind) {
       case "edit": return editor(arg, slot);
       case "addNote": case "newNote": return editor(arg, slot, null);
-      case "openNote": case "checkNote": {
+      case "contact13": case "openNote": case "checkNote": {
         if (!native) return editor(arg, slot);
         const row = state.noteItems(arg + "/" + slot).find(r => String(r.id ?? "s"+r.seriesId) === rowId);
         if (!row) return;
+        if(kind==="contact13"){
+          const value=Planning6.contactValue(row);
+          if(!value)return;
+          const {action}=Planning6.contactFor(slot);
+          // Hand off only the selected destination. Do not mark the item done.
+          return request({op:"contact13",action,value},false);
+        }
         if (kind === "openNote") return editor(arg, slot, row);
         return toggleDone(row);
       }
@@ -982,7 +1005,7 @@
     if (e.isPrimary) {
       five?.hold(e, () => { origin = null; suppress = performance.now() + 400; });
       origin = [e.clientX, e.clientY];
-      origin.timed = !!e.target.closest(".hour-slot");
+      origin.timed = !!e.target.closest(".hour-slot,.sunday-slot");
       origin.top = DiaryDecor.hourOffset(state);
       origin.height = 25;
       if (origin.timed) {

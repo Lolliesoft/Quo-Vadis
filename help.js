@@ -215,9 +215,10 @@ globalThis.DiaryHelp = function createHelp(api) {
     document.querySelector('#sheet [data-action="safe/tip/' + step + '"]').focus();
   }
   function releases(index = 0) {
-    const { version, build } = window.DiaryBuild || { version:"0.13.6", build:23 };
+    const { version, build } = window.DiaryBuild || { version:"0.13.7", build:24 };
     const notes = [
-      [version + " · Build " + build, "Set an appointment to any minute. Titles wrap beside a single time column. Tap each weekly heading to fold or open To do, Notes, Phone and Email. Tap the count to see the whole list. In landscape, find Sunday below the other days and two calendars above the lists."],
+      [version + " · Build " + build, "Add a number to Phone or an address to Email. Tap the handset or paper plane to open your calling or email app. Only the destination is shared. In landscape, Sunday has Focus and four time columns. Scroll the week for earlier or later hours, or tap Sunday for the full day."],
+      ["0.13.6 · Build 23", "Set an appointment to any minute. Titles wrap beside a single time column. Tap each weekly heading to fold or open To do, Notes, Phone and Email. Tap the count to see the whole list. In landscape, find Sunday below the other days and two calendars above the lists."],
       ["0.13.5 · Build 22", "Open My Diaries for your personal bookshelf. Plan next week brings together your open items, appointments and Focus. Try coloured weekly bookmarks, sticky notes, countdowns, flexible repeats, search phrases, weather and Reading & motion."],
       ["0.12.5 · Build 21", "Look for Focus above each day and Year in View on the year page. Try My Day, check Sync Centre and manage connected devices. On Windows, keep a mini planner and sticky notes beside your work."],
       ["0.11.5 · Build 19", "Connect Google Drive for automatic encrypted sync. Pause on one device, review competing edits and check which device received your changes. Choose where to get reminders."],

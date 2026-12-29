@@ -29,6 +29,10 @@ public sealed partial class DiaryStore
             throw new InputError("Choose a duration that ends by midnight.");
         if (row.Detail is { } d)
         {
+            if (d.PhoneNumber is string phone && !ContactAction13.ValidPhone(phone))
+                throw new InputError("Check the phone number or leave it blank.");
+            if (d.EmailAddress is string email && !ContactAction13.ValidEmail(email))
+                throw new InputError("Enter one email address or leave it blank.");
             if (d.OriginYear is int year && (year < 1 || year > day.Year))
                 throw new InputError("Choose a starting year on or before this date.");
             if (d.CalendarId != null && (!ValidUid(d.CalendarId) || d.CalendarText is not { Length: > 0 and <= 80 } ||
@@ -211,7 +215,7 @@ public sealed partial class DiaryStore
             var date = ParseDay(r.Key![..10]);
             var to = r.Dest == null ? date.AddDays(7) : ParseDay(r.Dest);
             if (to <= date || kind == Slot.Note && to.DayOfWeek != DayOfWeek.Monday) throw new InputError("Choose a later week.");
-            if (!Occurs(source, to, r.Key![10..]) && MatchingTask(rows, Day(to) + r.Key![10..], to, source.Text))
+            if (!Occurs(source, to, r.Key![10..]) && MatchingTask(rows, Day(to) + r.Key![10..], to, source.Text, source.Detail))
                 return 0;
             Exclude(command, source, r.Key!);
             var copy = Detached(source, r.Key!, Now(command));
@@ -289,6 +293,8 @@ public sealed partial class DiaryStore
         var detail = r.Detail ?? source.Detail ?? new EntryDetail();
         var next = detail with
         {
+            PhoneNumber = detail.PhoneNumber ?? source.Detail?.PhoneNumber,
+            EmailAddress = detail.EmailAddress ?? source.Detail?.EmailAddress,
             Project = detail.Project ?? source.Detail?.Project, Deadline = detail.Deadline ?? source.Detail?.Deadline,
             Steps = detail.Steps ?? source.Detail?.Steps, Private = detail.Private ?? source.Detail?.Private,
             Clip = copy ? null : detail.Clip ?? source.Detail?.Clip, Stamp = detail.Stamp ?? source.Detail?.Stamp,
@@ -336,7 +342,7 @@ public sealed partial class DiaryStore
                     if (target > LastMonday.AddDays(6)) throw new InputError("No following week is available.");
                     if (!Occurs(source, target, selected.Key[10..]))
                     {
-                        if (MatchingTask(rows, key, target, entry.Text)) continue;
+                        if (MatchingTask(rows, key, target, entry.Text, entry.Detail)) continue;
                         var copy = CarriedCopy(entry, selected.Key[..10], key, Now(command));
                         WriteEntry(command, copy);
                         rows.Add(copy);
@@ -356,8 +362,7 @@ public sealed partial class DiaryStore
                 var copy = Detached(source, key, Now(command));
                 if (copy.Detail?.Clip != null) copy = copy with { Detail = copy.Detail with { Clip = null } };
                 if (kind == Slot.Appointment ? Booked(rows, copy, target) :
-                    rows.Any(e => (e.Key == key || Occurs(e, target, selected.Key[10..])) &&
-                        string.Equals(e.Text, source.Text, StringComparison.OrdinalIgnoreCase))) continue;
+                    MatchingTask(rows, key, target, copy.Text, copy.Detail)) continue;
                 WriteEntry(command, copy);
                 rows.Add(copy);
             }

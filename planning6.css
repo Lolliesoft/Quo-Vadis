@@ -1,4 +1,37 @@
 /* Appointment and follow-up details live inside the existing mobile editor. */
+.native #sheet .contact-entry13, .native #sheet .contact-field13:not([hidden]) {
+  display:grid;min-width:0;gap:6px;font:500 15px/1.3 var(--body);
+}
+#sheet .contact-field13[hidden] {display:none}
+#sheet .contact-entry13 textarea {min-height:64px}
+#sheet .contact-field13 small {font-weight:400;color:var(--q-muted)}
+#sheet .contact-field13>span:last-child {display:flex;align-items:center;position:relative}
+#sheet .contact-field13 .q-icon {position:absolute;left:12px;width:19px;height:19px;color:var(--q-ink);pointer-events:none}
+#sheet .contact-field13 input {padding-left:41px;min-height:45px;font:400 16px/1.35 var(--body);color:var(--q-text);width:100%}
+.native #sheet label.contact-done13 {display:flex;align-items:center;gap:10px;min-height:40px;font:500 15px var(--body)}
+#sheet .contact-done13 input {flex:none;width:18px;height:18px;margin:0}
+#paper .weekly-stack .with-contact13 .list-text {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding-block:4px;row-gap:1px;
+}
+#paper .weekly-stack .with-contact13 .list-text span:first-child {padding-block:0;white-space:normal;overflow-wrap:anywhere}
+#paper .with-contact13 .list-carried {grid-area:1/2}
+#paper .contact-value13,#sheet .note-item .contact-value13 {
+  grid-column:1/-1;display:block;font:400 14px/1.25 var(--body);color:var(--q-ink);
+  overflow-wrap:anywhere;text-decoration:none;white-space:normal;
+}
+#paper .weekly-stack .week-list:has(.with-contact13) {flex-basis:calc(var(--heading-height) + 50px)}
+#paper .weekly-stack .week-list.folded-list:has(.with-contact13) {flex-basis:calc(var(--heading-height) + 1px)}
+#paper .weekly-stack .contact-go13,#sheet .contact-go13 {
+  flex:0 0 44px;height:44px;align-self:center;display:grid;place-items:center;padding:0;color:var(--q-ink);
+}
+#paper .contact-go13 .q-icon,#sheet .contact-go13 .q-icon {
+  background:var(--q-wash);width:33px;height:33px;padding:7px;border-radius:50%;
+}
+#paper .contact-go13:is(:hover,:focus-visible) .q-icon,#sheet .contact-go13:is(:hover,:focus-visible) .q-icon {
+  background:var(--q-base);color:var(--q-basefg);
+}
+#sheet .q6-sorting .contact-go13 {display:none}
+:root:not(.portrait) #paper .contact-value13 {font-size:clamp(12px,1.4vw,15px)}
 #sheet .q6-edit, #sheet .q6-options, #sheet #q6-dates:not([hidden]) {
   min-width:0; display:grid; grid-template-columns:minmax(0,1fr); gap:10px;
 }

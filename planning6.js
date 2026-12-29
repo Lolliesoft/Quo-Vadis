@@ -1,6 +1,40 @@
 // Quarter-hour shortcuts and exact appointments share the paper grid and undo journal.
 globalThis.Planning6 = (() => {
   const dayMs=86400000;
+  // Weekly contact fields are separate from the private wording of the reminder.
+  const contacts={
+    note0:{field:"phoneNumber",label:"Phone number",type:"tel",limit:40,action:"dial",verb:"Open dialer for",placeholder:"Add a phone number",
+      path:"M4 3h4l2 5-2.5 2A15 15 0 0 0 14 16l2-2.5 5 2V20q0 2-2 2C10 21 3 14 2 5q0-2 2-2Z"},
+    note1:{field:"emailAddress",label:"Email address",type:"email",limit:254,action:"email",verb:"Compose email to",placeholder:"name@example.com",
+      path:"M2 10L22 2l-8 20-3.5-8.5ZM10.5 13.5 22 2"}
+  };
+  const contactFor=slot=>contacts[slot];
+  function contactValue(row){
+    if(!row || row.locked || row.detail?.private && !window.DiaryPrivateOpen)return "";
+    const spec=contactFor(row.key?.split("/")[1]);
+    return spec ? row.detail?.[spec.field]?.trim() || "" : "";
+  }
+  function itemIdentity(r){
+    return JSON.stringify([r.text.trim().toLowerCase(),r.detail?.phoneNumber?.trim()||"",
+      r.detail?.emailAddress?.trim().toLowerCase()||""]);
+  }
+  const contactIcon=path=>'<svg aria-hidden="true" class="q-icon" viewBox="0 0 24 24"><path d="'+path+'"/></svg>';
+  function contactField(slot,row){
+    const c=contactFor(slot);
+    if(!c)return "";
+    const path=slot==="note1"?"M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM3 6l9 7 9-7":c.path;
+    return '<label class="contact-field13" data-contact-slot="'+slot+'"><span>'+c.label+' <small>(optional)</small></span>'+
+      '<span>'+contactIcon(path)+'<input type="'+c.type+'" id="contact-'+c.field+'" autocomplete="off" autocapitalize="none" spellcheck="false" '+
+      'inputmode="'+c.type+'" maxlength="'+c.limit+'" placeholder="'+c.placeholder+'" value="'+Paper.escape(contactValue(row))+'"></span></label>';
+  }
+  function contactButton(row){
+    const value=contactValue(row);
+    if(!value)return "";
+    const c=contactFor(row.key.split("/")[1]);
+    const ref=row.id??"s"+row.seriesId;
+    return '<button type="button" class="contact-go13" data-action="contact13/'+Paper.escape(row.key+"/"+ref)+
+      '" aria-label="'+c.verb+' '+Paper.escape(value)+'">'+contactIcon(c.path)+'</button>';
+  }
   const date=id=>new Date(id+"T00:00:00Z");
   const clock=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
   const mins=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
@@ -269,6 +303,12 @@ globalThis.Planning6 = (() => {
     }
     function values(cmd,row,trigger){
       const d={};
+      const contact=contactFor(cmd.key.split("/")[1]);
+      if(contact){
+        const field=$("#contact-"+contact.field);
+        if(field && (field.value.trim() || row?.detail?.[contact.field])) d[contact.field]=field.value.trim();
+        if($("#contact-completed"))cmd.done=$("#contact-completed").checked;
+      }
       if(["Anniversary","Birthday"].includes(cmd.eventKind)&&$("#p7-year")?.value) d.originYear=Number($("#p7-year").value);
       if(cmd.repeat && cmd.repeat!=="Never" && $("#q6-until")?.value) d.until=$("#q6-until").value;
       if(cmd.key.includes(":")){
@@ -437,5 +477,6 @@ globalThis.Planning6 = (() => {
     }
     return {list,fields,values,handle,notification,daySummary,check,upcoming};
   }
-  return Object.assign(create,{times:()=>times,validTime,defaultLength,appointments,clockPanel,bindClock,chooseValue,endOptions,ordinals,ordered,occurs,palette,clock,shortTitle});
+  return Object.assign(create,{times:()=>times,validTime,defaultLength,appointments,clockPanel,bindClock,chooseValue,endOptions,ordinals,ordered,occurs,palette,clock,shortTitle,
+    contactFor,contactField,contactValue,contactButton,itemIdentity});
 })();

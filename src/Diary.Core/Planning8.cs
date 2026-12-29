@@ -57,6 +57,8 @@ public sealed partial class DiaryStore
         var tags = change.Tags ?? previous?.Tags;
         return change with
         {
+            PhoneNumber = Optional(change.PhoneNumber?.Trim() ?? previous?.PhoneNumber),
+            EmailAddress = Optional(change.EmailAddress?.Trim() ?? previous?.EmailAddress),
             Tags = tags is { Length: 0 } ? null : tags,
             WaitingFor = change.Waiting == null ? null : Optional(change.WaitingFor ?? previous?.WaitingFor),
             TimeZone = Optional(change.TimeZone ?? previous?.TimeZone),
@@ -124,7 +126,7 @@ public sealed partial class DiaryStore
             if (row.Done || row.Carried) throw Stale();
             bool staysHere = weekly && to.DayOfWeek != DayOfWeek.Monday;
             string target = Day(to) + selected.Key[10..];
-            if (!staysHere && MatchingTask(entries, target, to, row.Text)) continue;
+            if (!staysHere && MatchingTask(entries, target, to, row.Text, row.Detail)) continue;
             if (selected.SeriesId != null) Exclude(command, original, selected.Key);
             if (staysHere)
             {

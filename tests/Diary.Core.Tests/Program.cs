@@ -8,6 +8,7 @@ if(args.Contains("--sync12"))
     return;
 }
 
+ContactDataTests.Run();
 Iteration13Tests.Run();
 Iteration12Tests.Run();
 if(args.Contains("--day12"))return;
@@ -125,7 +126,7 @@ try
 finally
 {
     File.Delete(path);
-    File.Delete(path + ".before-0.13.6.json");
+    File.Delete(path + ".before-0.13.7.json");
 }
 
 ReminderTests.Run();

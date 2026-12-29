@@ -6,6 +6,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Win32;
 using Windows.Security.Credentials.UI;
+using Windows.System;
 
 namespace PlanMyWeek.Windows;
 
@@ -200,6 +201,7 @@ internal sealed partial class PlannerWindow : Form
         const string denied = "Unlock with Windows Hello to continue.";
         switch (op)
         {
+            case "contact13": return await OpenContact(c);
             case "sync10": return await DeviceCommand(c);
             case "weather13": return await Forecast13.FetchAsync(c);
             case "notify11":
@@ -255,6 +257,30 @@ internal sealed partial class PlannerWindow : Form
                 var response = await Task.Run(() => store.Handle(raw, restrictPrivate: !privateOpen));
                 if (op is not ("load" or "history12" or "recentlyDeleted" or "previewTasks") && WasSuccessful(response)) LocalCommit();
                 return response;
+        }
+    }
+
+    async Task<string> OpenContact(JsonElement command)
+    {
+        bool Ready() => !test && !locked && !IsDisposed && Visible && WindowState != FormWindowState.Minimized &&
+            (ActiveForm == this || ContainsFocus);
+        const string inactive = "Return to your unlocked diary and tap again.";
+        if (!Ready()) return Fail(inactive);
+        var destination = ContactAction13.Destination(command);
+        if (destination == null) return Fail("Check the phone number or email address and try again.");
+        string unavailable = destination.Scheme == "tel"
+            ? "Choose a calling app for TEL in Windows Default apps."
+            : "Choose an email app for MAILTO in Windows Default apps.";
+        try
+        {
+            if (await Launcher.QueryUriSupportAsync(destination, LaunchQuerySupportType.Uri) != LaunchQuerySupportStatus.Available)
+                return Fail(unavailable);
+            if (!Ready()) return Fail(inactive);
+            return await Launcher.LaunchUriAsync(destination) ? Ok : Fail(unavailable);
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            return Fail(unavailable);
         }
     }
 

@@ -2819,6 +2819,39 @@ h1 span{font:400 .89em var(--body);letter-spacing:-.02em;color:#647483}
 @media(max-width:360px){.q5-lead,.q5-choice{gap:6px}.q5-choice svg{width:16px}.native #sheet .q5-choice select{font-size:14px}}
 
 /* Appointment and follow-up details live inside the existing mobile editor. */
+.native #sheet .contact-entry13, .native #sheet .contact-field13:not([hidden]) {
+  display:grid;min-width:0;gap:6px;font:500 15px/1.3 var(--body);
+}
+#sheet .contact-field13[hidden] {display:none}
+#sheet .contact-entry13 textarea {min-height:64px}
+#sheet .contact-field13 small {font-weight:400;color:var(--q-muted)}
+#sheet .contact-field13>span:last-child {display:flex;align-items:center;position:relative}
+#sheet .contact-field13 .q-icon {position:absolute;left:12px;width:19px;height:19px;color:var(--q-ink);pointer-events:none}
+#sheet .contact-field13 input {padding-left:41px;min-height:45px;font:400 16px/1.35 var(--body);color:var(--q-text);width:100%}
+.native #sheet label.contact-done13 {display:flex;align-items:center;gap:10px;min-height:40px;font:500 15px var(--body)}
+#sheet .contact-done13 input {flex:none;width:18px;height:18px;margin:0}
+#paper .weekly-stack .with-contact13 .list-text {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding-block:4px;row-gap:1px;
+}
+#paper .weekly-stack .with-contact13 .list-text span:first-child {padding-block:0;white-space:normal;overflow-wrap:anywhere}
+#paper .with-contact13 .list-carried {grid-area:1/2}
+#paper .contact-value13,#sheet .note-item .contact-value13 {
+  grid-column:1/-1;display:block;font:400 14px/1.25 var(--body);color:var(--q-ink);
+  overflow-wrap:anywhere;text-decoration:none;white-space:normal;
+}
+#paper .weekly-stack .week-list:has(.with-contact13) {flex-basis:calc(var(--heading-height) + 50px)}
+#paper .weekly-stack .week-list.folded-list:has(.with-contact13) {flex-basis:calc(var(--heading-height) + 1px)}
+#paper .weekly-stack .contact-go13,#sheet .contact-go13 {
+  flex:0 0 44px;height:44px;align-self:center;display:grid;place-items:center;padding:0;color:var(--q-ink);
+}
+#paper .contact-go13 .q-icon,#sheet .contact-go13 .q-icon {
+  background:var(--q-wash);width:33px;height:33px;padding:7px;border-radius:50%;
+}
+#paper .contact-go13:is(:hover,:focus-visible) .q-icon,#sheet .contact-go13:is(:hover,:focus-visible) .q-icon {
+  background:var(--q-base);color:var(--q-basefg);
+}
+#sheet .q6-sorting .contact-go13 {display:none}
+:root:not(.portrait) #paper .contact-value13 {font-size:clamp(12px,1.4vw,15px)}
 #sheet .q6-edit, #sheet .q6-options, #sheet #q6-dates:not([hidden]) {
   min-width:0; display:grid; grid-template-columns:minmax(0,1fr); gap:10px;
 }
@@ -4839,7 +4872,7 @@ globalThis.Paper = (() => {
     const slot = source.key, mark = st.isPriority(slot);
     const row = globalThis.Paper8?.label(source)??source;
     const color = globalThis.Planning6?.palette[row.detail?.category];
-    const exact = !source.sunday && !/:(00|30)$/.test(slot);
+    const exact = !/:(00|30)$/.test(slot);
     const indent=(mark?15:0)+(color?8:0);
     const y=top+Math.min(size,height)*.83;
     const badge = counter13(st,source,x+w,y,w-indent,size);
@@ -5107,7 +5140,8 @@ globalThis.Paper = (() => {
   function indexBlock(st, x, w, bottom) {
     const d = !st.pdf && +D.monday(st.today)===+st.start ? st.today : D.add(st.start,3);
     const wk = D.week(st.start);
-    const book = '<g class="wf-book" transform="translate('+(x+w-94)+' 20)">' +
+    const scale=st.pdf?1:.84;
+    const book = '<g class="wf-book" transform="translate('+(x+w-94*scale)+' '+(st.pdf?20:14)+') scale('+scale+')">' +
       '<path d="M0 6Q0 4 2 3Q23 -3 47 5Q71 -3 92 3Q94 4 94 6V40Q94 42 92 41Q69 36 47 44Q25 36 2 41Q0 42 0 40Z"/>' +
       '<path d="M47 6V43" stroke="var(--q-paper,#fffefa)" stroke-width="1.6" opacity=".85"/>' +
       '<path d="M5 44Q22 40 40 45M54 45Q72 40 89 44" fill="none" stroke="var(--wf-accent)" stroke-width="1.6" stroke-linecap="round"/>' +
@@ -5120,8 +5154,9 @@ globalThis.Paper = (() => {
       const name=month(date)+(date.getUTCFullYear()===d.getUTCFullYear()?"":" "+date.getUTCFullYear());
       return text(left+cell/2,77,name,17,"wf-weekday","middle")+miniMonth(st,date,left,84,cell,bottom);
     }).join("");
-    return text(x,40,month(d).toUpperCase()+(st.pdf?"":" "+d.getUTCFullYear()),22,"wf-weekday blue") +
-      (st.pdf?text(x,63,d.getUTCFullYear(),17,"wf-month"):"")+book+
+    const title=st.pdf ? text(x,40,month(d).toUpperCase(),22,"wf-weekday blue")+text(x,63,d.getUTCFullYear(),17,"wf-month") :
+      text(x+w/2,41,month(d).toUpperCase()+" "+d.getUTCFullYear(),22,"wf-weekday wf-calendar-title blue","middle");
+    return title+book+
       hit(x,6,w,55,"menu","Week " + wk + " · Planner menu") + calendars;
   }
   function noteRows(st, slot) {
@@ -5238,8 +5273,11 @@ globalThis.Paper = (() => {
         const carried = row.carried || depth ? '<span class="list-carried" aria-label="Carried forward">↗'+(depth||"")+'</span>' : "";
         const grip=i===2 && id && !row.done && !row.carried?
           `<button class="q6-grip" data-task="${id}" data-action="openNote/${key}/${id}" aria-label="Drag ${escape(row.text)} to a time or tap to edit">⠿</button>`:"";
-        return `<div class="list-row${row.done ? " completed" : ""}">${check}` +
-          `<button class="list-text" ${globalThis.DiaryWriting?.attr(row,st.settings)??""} data-action="openNote/${key}/${id}"><span>${escape(globalThis.Paper8?.label(row)?.text??row.text)}</span>${carried}</button>${grip}</div>`;
+        const destination=i<2 && globalThis.Planning6?.contactValue(row);
+        const address=destination?'<small class="contact-value13">'+escape(destination)+'</small>':"";
+        const action=destination?Planning6.contactButton(row):"";
+        return `<div class="list-row${row.done ? " completed" : ""}${destination?" with-contact13":""}">${check}` +
+          `<button class="list-text" ${globalThis.DiaryWriting?.attr(row,st.settings)??""} data-action="openNote/${key}/${id}"><span>${escape(globalThis.Paper8?.label(row)?.text??row.text)}</span>${address}${carried}</button>${action}${grip}</div>`;
       }).join("");
       return `<section class="week-list${open?"":" folded-list"}" data-list="${i}" aria-label="${label}">` +
         `<div class="list-heading"><button data-action="toggleSection/${i}" data-week-icon="${i}" aria-expanded="${open}" aria-controls="list-entries-${i}" aria-label="${label} · ${rows.length} items">` +
@@ -5266,10 +5304,11 @@ globalThis.Paper = (() => {
     return s + scheduleControls(st,left,width,grid) + listBar(st,left,width,layout);
   }
 
-  function sundayStrip(st,side,box,top) {
+  function sundayStrip(st,side,box,grid) {
+    const top=grid.bottom+2;
     const d=D.add(st.start,6), key=D.key(d), {left,col,width}=box;
     const current=isToday(st,d), rows=dayRows(st,key);
-    const shade=current?todayFill:shadeWeekend(st,d)?weekendFill:highlight;
+    const shade=current?todayFill:shadeWeekend(st,d)?weekendFill:"transparent";
     let s='<g class="sunday-strip">'+rect(left,top,width,st.h-top-12,shade,6);
     const openDay=st.settings?"dayView/"+key:"edit/"+key+"/priority";
     if(!side) {
@@ -5280,24 +5319,37 @@ globalThis.Paper = (() => {
         priorityLines(st,key+"/priority",left+col+11,top+50,col-20,18,2,top+46)+
         hit(left+col,top,col,st.h-top-12,"edit/"+key+"/priority",dayLabel(st,d)+" · Focus");
     }
-    const start=left+(side?0:col*2);
-    const split=rows.length===2?1:2;
-    const part=side?rows.slice(split,4):rows.slice(0,split);
-    const span=col*2/Math.max(1,part.length);
-    if(!part.length) {
-      const message=side?"Open Sunday":rows.length?"":"Add appointment";
-      const action=!side&&!rows.length?"edit/"+key+"/09:00":openDay;
-      s+=text(start+15,top+55,message,19,"mark")+hit(start,top,col*2,st.h-top-12,action,message+" · "+label(d));
+    // Two three-hour columns on each leaf. Follow the shared time ruler,
+    // always beginning on a whole hour and ending no later than midnight.
+    const start=Math.min(12,Math.floor(grid.start/2))*2;
+    const step=(st.h-top-20)/6;
+    for(let column=0;column<2;column++){
+      const x=left+col*((side?0:2)+column);
+      s+='<g class="sunday-column">'+line(x,top+5,x,st.h-17,"light-rule");
+      for(let i=0;i<6;i++){
+        const half=start+(side*2+column)*6+i, slot=key+"/"+time(half);
+        const full=i%2===0, hour=half/2, y=top+4+i*step;
+        const right=x+col-(full?39:5), inkX=x+25;
+        const matches=rows.filter(r=>Math.floor(minutes(r)/30)===half);
+        const [row]=matches;
+        s+=text(x+12,y+step*.78,full?hour:"30",full?16:12,"sunday-time","middle");
+        if(full)s+=text(x+col-5,y+step*.72,civil(hour),12,"sunday-civil","end");
+        if(!row){
+          s+=line(inkX,y+step*.62,right,y+step*.62,"dot")+
+            hit(x,y,col,step,"edit/"+slot,label(d)+" "+time(half),true,"sunday-slot");
+          continue;
+        }
+        // A compact line points to the exact saved minute. If several starts
+        // share it, Day view keeps every appointment individually accessible.
+        const more=matches.length-1;
+        s+=appointment(st,row,inkX,y,right-inkX-(more?24:0),step,16);
+        if(more)s+=text(right,y+step*.8,"+"+more,13,"mark","end");
+        const title=appointmentLabel(st,row.key,label(d)+" "+row.key.slice(11));
+        s+=hit(x,y,col,step,more?openDay:"edit/"+row.key,
+          more?title+" · "+more+" more · Open Sunday":title,true,"sunday-slot sunday-event");
+      }
+      s+="</g>";
     }
-    part.forEach((row,i)=>{
-      const x=start+span*i, more=side && i===1 && rows.length>4;
-      const time=minutes(row), stamp=(Math.floor(time/60)%12||12)+":"+pad(time%60)+(time<720?" am":" pm");
-      s+=line(x,top+12,x,st.h-23,"wf-divider")+text(x+11,top+27,stamp,18,"mark")+
-        appointment(st,{...row,sunday:true},x+10,top+33,span-20,st.h-top-51,19)+
-        hit(x,top,span,st.h-top-12,"edit/"+row.key,appointmentLabel(st,row.key,label(d)+" "+stamp),true,"sunday-event");
-      if(more) s+=text(x+span-12,top+27,"+"+(rows.length-4),18,"mark","end")+
-        hit(x+span-61,top,61,38,openDay,"See all Sunday appointments");
-    });
     return s+"</g>";
   }
 
@@ -5306,14 +5358,14 @@ globalThis.Paper = (() => {
     // Keep seven full columns on printouts so even busy Sundays and pen marks print.
     const box=weekBox(side,st.pdf);
     const {left, width, col, sidebar, listWidth} = box;
-    const bottom=st.h-(st.pdf?18:112);
+    const bottom=st.h-(st.pdf?18:134);
     const grid = timetable(st,bottom);
     const days = side ? (st.pdf?3:2) : 4;
     let s = "";
     for (let i = 0; i < days; i++) {
       s += daily(st, D.add(st.start, side*4+i), left + col*i, col, grid, i === days-1, !side && !i);
     }
-    if (!st.pdf) s+=sundayStrip(st,side,box,bottom+2);
+    if (!st.pdf) s+=sundayStrip(st,side,box,grid);
     if (side) s += notes(st, sidebar, listWidth, st.h);
     return s + scheduleControls(st, left, width, grid);
   }
@@ -5388,7 +5440,9 @@ globalThis.Paper = (() => {
   }
 
   function corner(st, side) {
-    const torn = !st.annual && D.add(st.start, 7) <= (st.today ?? D.localDate());
+    // The left corner belongs to the page already turned. On the current
+    // spread only the right corner is still waiting to be torn.
+    const torn = !st.annual && D.add(st.start, side ? 7 : 0) <= (st.today ?? D.localDate());
     // Mirror the same 48-unit perforation at the two outer edges. The uneven
     // paper fibres and a sliver of sheets below it reveal the blue binding.
     const edge = torn
@@ -5930,7 +5984,7 @@ globalThis.DiarySearch = function createSearch(api) {
       if (query.type && section(row) !== query.type &&
           !(query.type === "Focus" && row.priority && !row.eventKind)) return false;
       if (!text) return true;
-      const words = slug([row.text, row.body, row.detail?.notes, row.detail?.location, row.detail?.category, row.key, description(row), section(row),
+      const words = slug([row.text, row.body, Planning6.contactValue(row), row.detail?.notes, row.detail?.location, row.detail?.category, row.key, description(row), section(row),
         slot(row) === "month" ? "" : P.label(date(day(row)))].join(" "));
       return terms.every(term => words.includes(term));
     });
@@ -6350,9 +6404,10 @@ globalThis.DiaryHelp = function createHelp(api) {
     document.querySelector('#sheet [data-action="safe/tip/' + step + '"]').focus();
   }
   function releases(index = 0) {
-    const { version, build } = window.DiaryBuild || { version:"0.13.6", build:23 };
+    const { version, build } = window.DiaryBuild || { version:"0.13.7", build:24 };
     const notes = [
-      [version + " · Build " + build, "Set an appointment to any minute. Titles wrap beside a single time column. Tap each weekly heading to fold or open To do, Notes, Phone and Email. Tap the count to see the whole list. In landscape, find Sunday below the other days and two calendars above the lists."],
+      [version + " · Build " + build, "Add a number to Phone or an address to Email. Tap the handset or paper plane to open your calling or email app. Only the destination is shared. In landscape, Sunday has Focus and four time columns. Scroll the week for earlier or later hours, or tap Sunday for the full day."],
+      ["0.13.6 · Build 23", "Set an appointment to any minute. Titles wrap beside a single time column. Tap each weekly heading to fold or open To do, Notes, Phone and Email. Tap the count to see the whole list. In landscape, find Sunday below the other days and two calendars above the lists."],
       ["0.13.5 · Build 22", "Open My Diaries for your personal bookshelf. Plan next week brings together your open items, appointments and Focus. Try coloured weekly bookmarks, sticky notes, countdowns, flexible repeats, search phrases, weather and Reading & motion."],
       ["0.12.5 · Build 21", "Look for Focus above each day and Year in View on the year page. Try My Day, check Sync Centre and manage connected devices. On Windows, keep a mini planner and sticky notes beside your work."],
       ["0.11.5 · Build 19", "Connect Google Drive for automatic encrypted sync. Pause on one device, review competing edits and check which device received your changes. Choose where to get reminders."],
@@ -6454,7 +6509,7 @@ globalThis.AndroidTools = function AndroidTools(api) {
     bar.className = "qa-tools";
     bar.innerHTML = action("voice", microphone + "Dictate") + action("share", share + "Share") +
       '<div class="qa-contacts"></div>';
-    field.after(bar);
+    (field.form?.querySelector(".contact-done13") || field).after(bar);
     const links = bar.lastElementChild, shareButton = bar.querySelector("[data-tool=share]");
     bar.querySelector("[data-tool=voice]").onclick = () => dictate(field);
     shareButton.onclick = () => {
@@ -6515,6 +6570,7 @@ globalThis.AndroidTools = function AndroidTools(api) {
       choices.map(([key,label]) => '<option value="' + key + '">' + label + '</option>').join("") +
       '</select></label><label><span id="qa-when"></span><input id="qa-date" type="date" min="' +
       D.key(first) + '" max="2099-12-31" value="' + D.key(date) + '" required></label></div>' +
+      Planning6.contactField("note0")+Planning6.contactField("note1")+
       '<div id="qa-timed" hidden>'+Planning6.clockPanel("qa-time")+
       '<label><input id="qa-urgent" type="checkbox">Focus</label></div>' +
       '<div class="date-time p7-quick" id="p7-quick-time" hidden><label>Duration<select id="p7-quick-length">' +
@@ -6563,6 +6619,10 @@ globalThis.AndroidTools = function AndroidTools(api) {
       const limit = note() ? 240 : 80;
       const size = field.value.trim().length;
       $("#qa-timed").hidden = type.value !== "time";
+      for(const label of form.querySelectorAll("[data-contact-slot]")){
+        label.hidden=label.dataset.contactSlot!==type.value;
+        label.querySelector("input").disabled=label.hidden;
+      }
       $("#p7-quick-time").hidden=type.value!=="time";
       const timed=type.value==="time";
       const start=time.value?+time.value.slice(0,2)*60+Number(time.value.slice(3)):0;
@@ -6585,7 +6645,10 @@ globalThis.AndroidTools = function AndroidTools(api) {
       const key = D.key(note() ? D.monday(picked()) : picked()) + "/" + slot;
       if (timed && ui.rows(key).length) return showError("That time is occupied. Choose another slot.");
       const text = field.value.trim();
+      const contact=Planning6.contactFor(slot);
+      const value=contact && $("#contact-"+contact.field).value.trim();
       if (!await request({op:"save", key, text, createOnly:true,
+          ...(value?{detail:{[contact.field]:value}}:{}),
           ...(timed?{duration:Number(length.value),...(lead.value!==""?{detail:{alerts:[Number(lead.value)]}}:{})}:{}),
           priority:slot === "priority" || (timed && $("#qa-urgent").checked)})) return;
       closeSheet();
@@ -6674,6 +6737,40 @@ globalThis.AndroidTools = function AndroidTools(api) {
 // Quarter-hour shortcuts and exact appointments share the paper grid and undo journal.
 globalThis.Planning6 = (() => {
   const dayMs=86400000;
+  // Weekly contact fields are separate from the private wording of the reminder.
+  const contacts={
+    note0:{field:"phoneNumber",label:"Phone number",type:"tel",limit:40,action:"dial",verb:"Open dialer for",placeholder:"Add a phone number",
+      path:"M4 3h4l2 5-2.5 2A15 15 0 0 0 14 16l2-2.5 5 2V20q0 2-2 2C10 21 3 14 2 5q0-2 2-2Z"},
+    note1:{field:"emailAddress",label:"Email address",type:"email",limit:254,action:"email",verb:"Compose email to",placeholder:"name@example.com",
+      path:"M2 10L22 2l-8 20-3.5-8.5ZM10.5 13.5 22 2"}
+  };
+  const contactFor=slot=>contacts[slot];
+  function contactValue(row){
+    if(!row || row.locked || row.detail?.private && !window.DiaryPrivateOpen)return "";
+    const spec=contactFor(row.key?.split("/")[1]);
+    return spec ? row.detail?.[spec.field]?.trim() || "" : "";
+  }
+  function itemIdentity(r){
+    return JSON.stringify([r.text.trim().toLowerCase(),r.detail?.phoneNumber?.trim()||"",
+      r.detail?.emailAddress?.trim().toLowerCase()||""]);
+  }
+  const contactIcon=path=>'<svg aria-hidden="true" class="q-icon" viewBox="0 0 24 24"><path d="'+path+'"/></svg>';
+  function contactField(slot,row){
+    const c=contactFor(slot);
+    if(!c)return "";
+    const path=slot==="note1"?"M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM3 6l9 7 9-7":c.path;
+    return '<label class="contact-field13" data-contact-slot="'+slot+'"><span>'+c.label+' <small>(optional)</small></span>'+
+      '<span>'+contactIcon(path)+'<input type="'+c.type+'" id="contact-'+c.field+'" autocomplete="off" autocapitalize="none" spellcheck="false" '+
+      'inputmode="'+c.type+'" maxlength="'+c.limit+'" placeholder="'+c.placeholder+'" value="'+Paper.escape(contactValue(row))+'"></span></label>';
+  }
+  function contactButton(row){
+    const value=contactValue(row);
+    if(!value)return "";
+    const c=contactFor(row.key.split("/")[1]);
+    const ref=row.id??"s"+row.seriesId;
+    return '<button type="button" class="contact-go13" data-action="contact13/'+Paper.escape(row.key+"/"+ref)+
+      '" aria-label="'+c.verb+' '+Paper.escape(value)+'">'+contactIcon(c.path)+'</button>';
+  }
   const date=id=>new Date(id+"T00:00:00Z");
   const clock=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
   const mins=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
@@ -6942,6 +7039,12 @@ globalThis.Planning6 = (() => {
     }
     function values(cmd,row,trigger){
       const d={};
+      const contact=contactFor(cmd.key.split("/")[1]);
+      if(contact){
+        const field=$("#contact-"+contact.field);
+        if(field && (field.value.trim() || row?.detail?.[contact.field])) d[contact.field]=field.value.trim();
+        if($("#contact-completed"))cmd.done=$("#contact-completed").checked;
+      }
       if(["Anniversary","Birthday"].includes(cmd.eventKind)&&$("#p7-year")?.value) d.originYear=Number($("#p7-year").value);
       if(cmd.repeat && cmd.repeat!=="Never" && $("#q6-until")?.value) d.until=$("#q6-until").value;
       if(cmd.key.includes(":")){
@@ -7110,7 +7213,8 @@ globalThis.Planning6 = (() => {
     }
     return {list,fields,values,handle,notification,daySummary,check,upcoming};
   }
-  return Object.assign(create,{times:()=>times,validTime,defaultLength,appointments,clockPanel,bindClock,chooseValue,endOptions,ordinals,ordered,occurs,palette,clock,shortTitle});
+  return Object.assign(create,{times:()=>times,validTime,defaultLength,appointments,clockPanel,bindClock,chooseValue,endOptions,ordinals,ordered,occurs,palette,clock,shortTitle,
+    contactFor,contactField,contactValue,contactButton,itemIdentity});
 })();
 
 </script>
@@ -8875,11 +8979,12 @@ globalThis.Plan7=(()=>{
         const target=id+k.slice(10),start=minutes(k.slice(11)),duration=row.duration||30;
         const reason=archived(id)?"Archived":row.detail?.originYear>Number(id.slice(0,4))?"Before original year":
           k.includes(":")?!free(appointments(id),start,start+duration)?"Booked":"":
-          rows(target).some(r=>r.text.toLowerCase()===row.text.toLowerCase())?"Already present":"";
+          rows(target).some(r=>Planning6.itemIdentity(r)===Planning6.itemIdentity(row))?"Already present":"";
         arr.set(id,reason);update();
       };
       $("#p7-copy").onclick=async()=>{
-        if($("form [aria-label=Entry], form [aria-label=Note]")?.value!==row.text)
+        if($("form [aria-label=Entry], form [aria-label=Note]")?.value!==row.text ||
+            ($(".contact-field13 input")?.value.trim()||"")!==Planning6.contactValue(row))
           return showError("Save your new wording first, then copy the saved entry.");
         const tasks=[...arr].filter(([,r])=>!r).map(([id])=>id);
         if(tasks.length&&await request({op:"copyDates",key:k,id:row.id,seriesId:row.seriesId,tasks})){
@@ -9439,7 +9544,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
     const describe=row=>{
       const to=target(row),k=key(to)+row.key.slice(10);
       if(DiaryRefill.isArchived(settings,k))return "Archived · choose a different week";
-      const match=rows(k).find(r=>r.text.toLowerCase()===row.text.toLowerCase());
+      const match=rows(k).find(r=>Planning6.itemIdentity(r)===Planning6.itemIdentity(row));
       if(match&&match.seriesId!==(row.seriesId||row.id))return "Skip duplicate · "+P.label(to);
       return "Carry to "+P.label(to)+" · "+to.getUTCFullYear();
     };
@@ -10754,7 +10859,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       year: buildYear,
       version,
       build,
-    } = window.DiaryBuild || { year: 2026, version: "0.13.6", build: "23" };
+    } = window.DiaryBuild || { year: 2026, version: "0.13.7", build: "24" };
     const studioPath=document.querySelector('script[src="bridge.js"]')?"":"src/QuoVadis/Resources/Raw/wwwroot/";
     const logo = '<img class="q-studio-logo" alt="Chunky Corduroy Studios" src="'+studioPath+'studio.webp">';
     return (
@@ -11534,7 +11639,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   } catch {}
   function menu() {
     updatePage();
-    const { version, build } = window.DiaryBuild || { version: "0.13.6", build: "23" };
+    const { version, build } = window.DiaryBuild || { version: "0.13.7", build: "24" };
     const rowsByName = new Map([
       ["w13/start","week","Plan next week","Review, carry forward and choose your Focus"],
       ["w13/weather","today","Weather strip","Forecasts in day headings · optional"],
@@ -12599,7 +12704,7 @@ globalThis.Everyday6 = (() => {
         primary("about","Back to About"),()=>show("about"));
     }
     async function copyInfo() {
-      const b=window.DiaryBuild||{version:"0.13.6",build:23};
+      const b=window.DiaryBuild||{version:"0.13.7",build:24};
       const details=`PlanMyWeek personal edition · ${window.DiaryDesktop?"Windows":"Android"} · v${b.version} · Build ${b.build} · ${state.portrait?"Portrait":"Landscape"}`;
       const status=sheet.querySelector("#pm-status");
       try {
@@ -15675,7 +15780,7 @@ globalThis.Diary9=(()=>{
       const indexed=new Map(),duplicates=[],broken=[];
       for(const row of [...items.values()].flat()){
         if(row.locked||row.detail?.private||row.carried)continue;
-        const token=row.key+"|"+row.text.trim().toLowerCase();
+        const token=row.key+"|"+Planning6.itemIdentity(row);
         if(indexed.has(token))duplicates.push(row);
         indexed.set(token,row);
         if(row.detail?.clip&&!s.paper8?.clips?.[row.detail.clip]?.data)broken.push(row);
@@ -18241,7 +18346,7 @@ globalThis.Plan13=(()=>{
           if(r.eventKind||r.carried||privateRow(r))continue;
           if(r.done){done.push(r);continue;}
           const already=rows(key(add(d,7))+r.key.slice(10)).some(q=>!privateRow(q)&&
-            q.text.trim().toLowerCase()===r.text.trim().toLowerCase()&&q.id!==r.id&&q.seriesId!==r.id);
+            Planning6.itemIdentity(q)===Planning6.itemIdentity(r)&&q.id!==r.id&&q.seriesId!==r.id);
           tasks.push({r,title,action:"leave",already});
         }
       }
@@ -18667,7 +18772,10 @@ globalThis.Plan13=(()=>{
       pending = false;
     }
     if (!response?.ok || (storage && !Array.isArray(response.entries))) {
-      if(!command.background)showError(response?.error || "The diary didn't respond. Please try again.");
+      if(!command.background){
+        if(command.op==="contact13" && overlay.hidden) openSheet(command.action==="dial"?"Phone":"Email", "");
+        showError(response?.error || "The diary didn't respond. Please try again.");
+      }
       return false;
     }
     if (!storage) return response;
@@ -18783,17 +18891,19 @@ globalThis.Plan13=(()=>{
       if (!Number.isFinite(+day) || D.key(day) !== id || day < first || day > D.add(last,6)) return;
       state.annual = false;
       state.start = D.monday(day);
-      state.side = Number(slot === "review" || [0,5,6].includes(day.getUTCDay()));
+      state.side = Number(slot !== "review" && [0,5,6].includes(day.getUTCDay()));
       if (slot === "review") {
+        state.selectedDate = D.key(state.start);
         state.listsCollapsed = false;
-        state.reviewWeek = D.key(state.start);
+        state.reviewWeek = state.selectedDate;
+        DiaryDecor.resetHours(state);
       }
       if (slot.includes(":")) revealTime(slot);
     }
     closeSheet();
     render();
-    // Leave the right page visible for a weekly review. A stale alert never creates a new entry.
-    if (ui.rows(key).length) editor(id, slot);
+    // A review opens the week itself. A stale alert never creates a new entry.
+    if (slot !== "review" && ui.rows(key).length) editor(id, slot);
   }
 
   async function reminderRequest(owner, command) {
@@ -18956,6 +19066,14 @@ globalThis.Plan13=(()=>{
       };
       const edit = li.querySelector(".edit-item");
       edit.textContent = row.text;
+      const destination=Planning6.contactValue(row);
+      if(destination){
+        const address=document.createElement("small");
+        address.className="contact-value13";
+        address.textContent=destination;
+        edit.append(address);
+        edit.insertAdjacentHTML("afterend",Planning6.contactButton(row));
+      }
       DiaryWriting.decorate(edit,row,ui.settings);
       if (row.eventKind || row.repeat && row.repeat !== "Never" || row.seriesId) {
         const caption = document.createElement("small");
@@ -18987,7 +19105,7 @@ globalThis.Plan13=(()=>{
       const label = note ? P.categories[Number(slot[4])] : annual || slot === "priority" ? "Focus" : slot;
       const body = rows.map(row=>{
         const detail=row.detail||{};
-        const lines=[row.eventKind,detail.location,detail.notes,row.duration ? row.duration+" min" : "",
+        const lines=[row.eventKind,Planning6.contactValue(row),detail.location,detail.notes,row.duration ? row.duration+" min" : "",
           row.done ? "Completed" : row.carried ? "Carried forward" : ""].filter(Boolean);
         return '<div class="yr6-read"><b>'+P.escape(row.text)+'</b>'+
           lines.map(text=>'<p>'+P.escape(text)+'</p>').join("")+'</div>';
@@ -19010,7 +19128,10 @@ globalThis.Plan13=(()=>{
     // If the weekly block ran out of room, opening it should reveal the
     // complete title without requiring horizontal scrolling in the editor.
     const longTitle=native && slot.includes(":") && state.read(key).length>26;
-    const fields = note ? '<textarea aria-label="Note" placeholder="Write a note" rows="3" maxlength="240"></textarea>' :
+    const contact=native && Planning6.contactFor(slot);
+    const fields = contact ? '<label class="contact-entry13">Entry<textarea aria-label="Note" placeholder="Write a reminder" rows="2" maxlength="240"></textarea></label>'+
+      Planning6.contactField(slot,listRow)+'<label class="contact-done13"><input type="checkbox" id="contact-completed" '+(listRow?.done?'checked':'')+'>Completed</label>' :
+      note ? '<textarea aria-label="Note" placeholder="Write a note" rows="3" maxlength="240"></textarea>' :
       longTitle ? '<textarea aria-label="Entry" class="appointment-entry" rows="3" maxlength="80" autocomplete="off"></textarea>' :
       '<input aria-label="Entry" type="text" placeholder="Write an entry" maxlength="80" autocomplete="off">';
     let selector = "";
@@ -19236,10 +19357,17 @@ globalThis.Plan13=(()=>{
     switch (kind) {
       case "edit": return editor(arg, slot);
       case "addNote": case "newNote": return editor(arg, slot, null);
-      case "openNote": case "checkNote": {
+      case "contact13": case "openNote": case "checkNote": {
         if (!native) return editor(arg, slot);
         const row = state.noteItems(arg + "/" + slot).find(r => String(r.id ?? "s"+r.seriesId) === rowId);
         if (!row) return;
+        if(kind==="contact13"){
+          const value=Planning6.contactValue(row);
+          if(!value)return;
+          const {action}=Planning6.contactFor(slot);
+          // Hand off only the selected destination. Do not mark the item done.
+          return request({op:"contact13",action,value},false);
+        }
         if (kind === "openNote") return editor(arg, slot, row);
         return toggleDone(row);
       }
@@ -19347,7 +19475,7 @@ globalThis.Plan13=(()=>{
     if (e.isPrimary) {
       five?.hold(e, () => { origin = null; suppress = performance.now() + 400; });
       origin = [e.clientX, e.clientY];
-      origin.timed = !!e.target.closest(".hour-slot");
+      origin.timed = !!e.target.closest(".hour-slot,.sunday-slot");
       origin.top = DiaryDecor.hourOffset(state);
       origin.height = 25;
       if (origin.timed) {

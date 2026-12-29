@@ -101,7 +101,7 @@ globalThis.Paper = (() => {
     const slot = source.key, mark = st.isPriority(slot);
     const row = globalThis.Paper8?.label(source)??source;
     const color = globalThis.Planning6?.palette[row.detail?.category];
-    const exact = !source.sunday && !/:(00|30)$/.test(slot);
+    const exact = !/:(00|30)$/.test(slot);
     const indent=(mark?15:0)+(color?8:0);
     const y=top+Math.min(size,height)*.83;
     const badge = counter13(st,source,x+w,y,w-indent,size);
@@ -369,7 +369,8 @@ globalThis.Paper = (() => {
   function indexBlock(st, x, w, bottom) {
     const d = !st.pdf && +D.monday(st.today)===+st.start ? st.today : D.add(st.start,3);
     const wk = D.week(st.start);
-    const book = '<g class="wf-book" transform="translate('+(x+w-94)+' 20)">' +
+    const scale=st.pdf?1:.84;
+    const book = '<g class="wf-book" transform="translate('+(x+w-94*scale)+' '+(st.pdf?20:14)+') scale('+scale+')">' +
       '<path d="M0 6Q0 4 2 3Q23 -3 47 5Q71 -3 92 3Q94 4 94 6V40Q94 42 92 41Q69 36 47 44Q25 36 2 41Q0 42 0 40Z"/>' +
       '<path d="M47 6V43" stroke="var(--q-paper,#fffefa)" stroke-width="1.6" opacity=".85"/>' +
       '<path d="M5 44Q22 40 40 45M54 45Q72 40 89 44" fill="none" stroke="var(--wf-accent)" stroke-width="1.6" stroke-linecap="round"/>' +
@@ -382,8 +383,9 @@ globalThis.Paper = (() => {
       const name=month(date)+(date.getUTCFullYear()===d.getUTCFullYear()?"":" "+date.getUTCFullYear());
       return text(left+cell/2,77,name,17,"wf-weekday","middle")+miniMonth(st,date,left,84,cell,bottom);
     }).join("");
-    return text(x,40,month(d).toUpperCase()+(st.pdf?"":" "+d.getUTCFullYear()),22,"wf-weekday blue") +
-      (st.pdf?text(x,63,d.getUTCFullYear(),17,"wf-month"):"")+book+
+    const title=st.pdf ? text(x,40,month(d).toUpperCase(),22,"wf-weekday blue")+text(x,63,d.getUTCFullYear(),17,"wf-month") :
+      text(x+w/2,41,month(d).toUpperCase()+" "+d.getUTCFullYear(),22,"wf-weekday wf-calendar-title blue","middle");
+    return title+book+
       hit(x,6,w,55,"menu","Week " + wk + " · Planner menu") + calendars;
   }
   function noteRows(st, slot) {
@@ -500,8 +502,11 @@ globalThis.Paper = (() => {
         const carried = row.carried || depth ? '<span class="list-carried" aria-label="Carried forward">↗'+(depth||"")+'</span>' : "";
         const grip=i===2 && id && !row.done && !row.carried?
           `<button class="q6-grip" data-task="${id}" data-action="openNote/${key}/${id}" aria-label="Drag ${escape(row.text)} to a time or tap to edit">⠿</button>`:"";
-        return `<div class="list-row${row.done ? " completed" : ""}">${check}` +
-          `<button class="list-text" ${globalThis.DiaryWriting?.attr(row,st.settings)??""} data-action="openNote/${key}/${id}"><span>${escape(globalThis.Paper8?.label(row)?.text??row.text)}</span>${carried}</button>${grip}</div>`;
+        const destination=i<2 && globalThis.Planning6?.contactValue(row);
+        const address=destination?'<small class="contact-value13">'+escape(destination)+'</small>':"";
+        const action=destination?Planning6.contactButton(row):"";
+        return `<div class="list-row${row.done ? " completed" : ""}${destination?" with-contact13":""}">${check}` +
+          `<button class="list-text" ${globalThis.DiaryWriting?.attr(row,st.settings)??""} data-action="openNote/${key}/${id}"><span>${escape(globalThis.Paper8?.label(row)?.text??row.text)}</span>${address}${carried}</button>${action}${grip}</div>`;
       }).join("");
       return `<section class="week-list${open?"":" folded-list"}" data-list="${i}" aria-label="${label}">` +
         `<div class="list-heading"><button data-action="toggleSection/${i}" data-week-icon="${i}" aria-expanded="${open}" aria-controls="list-entries-${i}" aria-label="${label} · ${rows.length} items">` +
@@ -528,10 +533,11 @@ globalThis.Paper = (() => {
     return s + scheduleControls(st,left,width,grid) + listBar(st,left,width,layout);
   }
 
-  function sundayStrip(st,side,box,top) {
+  function sundayStrip(st,side,box,grid) {
+    const top=grid.bottom+2;
     const d=D.add(st.start,6), key=D.key(d), {left,col,width}=box;
     const current=isToday(st,d), rows=dayRows(st,key);
-    const shade=current?todayFill:shadeWeekend(st,d)?weekendFill:highlight;
+    const shade=current?todayFill:shadeWeekend(st,d)?weekendFill:"transparent";
     let s='<g class="sunday-strip">'+rect(left,top,width,st.h-top-12,shade,6);
     const openDay=st.settings?"dayView/"+key:"edit/"+key+"/priority";
     if(!side) {
@@ -542,24 +548,37 @@ globalThis.Paper = (() => {
         priorityLines(st,key+"/priority",left+col+11,top+50,col-20,18,2,top+46)+
         hit(left+col,top,col,st.h-top-12,"edit/"+key+"/priority",dayLabel(st,d)+" · Focus");
     }
-    const start=left+(side?0:col*2);
-    const split=rows.length===2?1:2;
-    const part=side?rows.slice(split,4):rows.slice(0,split);
-    const span=col*2/Math.max(1,part.length);
-    if(!part.length) {
-      const message=side?"Open Sunday":rows.length?"":"Add appointment";
-      const action=!side&&!rows.length?"edit/"+key+"/09:00":openDay;
-      s+=text(start+15,top+55,message,19,"mark")+hit(start,top,col*2,st.h-top-12,action,message+" · "+label(d));
+    // Two three-hour columns on each leaf. Follow the shared time ruler,
+    // always beginning on a whole hour and ending no later than midnight.
+    const start=Math.min(12,Math.floor(grid.start/2))*2;
+    const step=(st.h-top-20)/6;
+    for(let column=0;column<2;column++){
+      const x=left+col*((side?0:2)+column);
+      s+='<g class="sunday-column">'+line(x,top+5,x,st.h-17,"light-rule");
+      for(let i=0;i<6;i++){
+        const half=start+(side*2+column)*6+i, slot=key+"/"+time(half);
+        const full=i%2===0, hour=half/2, y=top+4+i*step;
+        const right=x+col-(full?39:5), inkX=x+25;
+        const matches=rows.filter(r=>Math.floor(minutes(r)/30)===half);
+        const [row]=matches;
+        s+=text(x+12,y+step*.78,full?hour:"30",full?16:12,"sunday-time","middle");
+        if(full)s+=text(x+col-5,y+step*.72,civil(hour),12,"sunday-civil","end");
+        if(!row){
+          s+=line(inkX,y+step*.62,right,y+step*.62,"dot")+
+            hit(x,y,col,step,"edit/"+slot,label(d)+" "+time(half),true,"sunday-slot");
+          continue;
+        }
+        // A compact line points to the exact saved minute. If several starts
+        // share it, Day view keeps every appointment individually accessible.
+        const more=matches.length-1;
+        s+=appointment(st,row,inkX,y,right-inkX-(more?24:0),step,16);
+        if(more)s+=text(right,y+step*.8,"+"+more,13,"mark","end");
+        const title=appointmentLabel(st,row.key,label(d)+" "+row.key.slice(11));
+        s+=hit(x,y,col,step,more?openDay:"edit/"+row.key,
+          more?title+" · "+more+" more · Open Sunday":title,true,"sunday-slot sunday-event");
+      }
+      s+="</g>";
     }
-    part.forEach((row,i)=>{
-      const x=start+span*i, more=side && i===1 && rows.length>4;
-      const time=minutes(row), stamp=(Math.floor(time/60)%12||12)+":"+pad(time%60)+(time<720?" am":" pm");
-      s+=line(x,top+12,x,st.h-23,"wf-divider")+text(x+11,top+27,stamp,18,"mark")+
-        appointment(st,{...row,sunday:true},x+10,top+33,span-20,st.h-top-51,19)+
-        hit(x,top,span,st.h-top-12,"edit/"+row.key,appointmentLabel(st,row.key,label(d)+" "+stamp),true,"sunday-event");
-      if(more) s+=text(x+span-12,top+27,"+"+(rows.length-4),18,"mark","end")+
-        hit(x+span-61,top,61,38,openDay,"See all Sunday appointments");
-    });
     return s+"</g>";
   }
 
@@ -568,14 +587,14 @@ globalThis.Paper = (() => {
     // Keep seven full columns on printouts so even busy Sundays and pen marks print.
     const box=weekBox(side,st.pdf);
     const {left, width, col, sidebar, listWidth} = box;
-    const bottom=st.h-(st.pdf?18:112);
+    const bottom=st.h-(st.pdf?18:134);
     const grid = timetable(st,bottom);
     const days = side ? (st.pdf?3:2) : 4;
     let s = "";
     for (let i = 0; i < days; i++) {
       s += daily(st, D.add(st.start, side*4+i), left + col*i, col, grid, i === days-1, !side && !i);
     }
-    if (!st.pdf) s+=sundayStrip(st,side,box,bottom+2);
+    if (!st.pdf) s+=sundayStrip(st,side,box,grid);
     if (side) s += notes(st, sidebar, listWidth, st.h);
     return s + scheduleControls(st, left, width, grid);
   }
@@ -650,7 +669,9 @@ globalThis.Paper = (() => {
   }
 
   function corner(st, side) {
-    const torn = !st.annual && D.add(st.start, 7) <= (st.today ?? D.localDate());
+    // The left corner belongs to the page already turned. On the current
+    // spread only the right corner is still waiting to be torn.
+    const torn = !st.annual && D.add(st.start, side ? 7 : 0) <= (st.today ?? D.localDate());
     // Mirror the same 48-unit perforation at the two outer edges. The uneven
     // paper fibres and a sliver of sheets below it reveal the blue binding.
     const edge = torn

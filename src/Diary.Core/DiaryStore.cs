@@ -333,7 +333,8 @@ internal sealed record EntryDetail(string? Notes = null, string? Location = null
     string? Project = null, string? Deadline = null, TaskStep8[]? Steps = null,
     bool? Private = null, string? Clip = null, string? Stamp = null,
     string[]? Tags = null, string? WaitingFor = null, int? CalendarDuration = null, string? CalendarLocation = null,
-    string? TimeZone = null, int? TravelMinutes = null);
+    string? TimeZone = null, int? TravelMinutes = null,
+    string? PhoneNumber = null, string? EmailAddress = null);
 internal sealed record LayoutCheck(int Count, bool SnapshotSaved);
 internal sealed record Response(bool Ok, List<Entry>? Entries = null, string? Error = null, string? Prefs = null,
     int? Changed = null, int? MigratedCount = null, bool? MigrationVerified = null, LayoutCheck? LayoutCheck = null,

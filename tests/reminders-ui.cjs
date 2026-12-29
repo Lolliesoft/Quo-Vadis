@@ -61,6 +61,8 @@ async function check(browser) {
   assert.equal(await field.inputValue(), "Revised draft");
   await save();
   await target("edit/2027-11-08/note0").waitFor();
+  await target("edit/2027-11-08/priority").waitFor();
+  assert.equal(await target("edit/2027-11-12/priority").count(),0);
   const phone = page.locator('.week-list[data-list="0"]');
   if (await target("toggleSection/0").getAttribute("aria-expanded") === "false") await tap("toggleSection/0");
   assert.match(await phone.innerText(), /Call Ana/);

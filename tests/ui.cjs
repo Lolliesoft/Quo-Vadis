@@ -33,7 +33,8 @@ async function check(browser, mobile) {
   const corners = async (type, count) =>
     assert.equal(await paper.locator(".corner." + type).count(), count);
   await setToday(14); // Sunday of the displayed week.
-  await corners("intact", mobile ? 1 : 2);
+  await corners("torn", 1);
+  await corners("intact", mobile ? 0 : 1);
   await setToday(15); // The same spread is now in the past.
   await corners("torn", mobile ? 1 : 2);
   if (mobile) {
@@ -64,7 +65,8 @@ async function check(browser, mobile) {
   await checkInk("Buy paper");
   await corners("torn", 2);
   await act("next"); // The corner shortcuts still turn the pages.
-  await corners("intact", 2);
+  assert.equal(await paper.locator(".page").first().locator(".corner.torn").count(),1);
+  assert.equal(await paper.locator(".page").last().locator(".corner.intact").count(),1);
   await act("next");
   await corners("intact", 2);
   await act("prev");

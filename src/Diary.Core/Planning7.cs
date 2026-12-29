@@ -5,9 +5,16 @@ namespace Diary.Core;
 
 public sealed partial class DiaryStore
 {
-    private static bool MatchingTask(List<Entry> rows, string key, DateOnly day, string title) =>
+    // The same reminder can apply to two different people. A missing contact
+    // contributes nothing, preserving the original matching and sync keys.
+    private static string ContactKey(EntryDetail? detail) =>
+        detail?.PhoneNumber == null && detail?.EmailAddress == null ? "" :
+            "\0" + detail?.PhoneNumber + "\0" + detail?.EmailAddress?.ToUpperInvariant();
+
+    private static bool MatchingTask(List<Entry> rows, string key, DateOnly day, string title, EntryDetail? detail = null) =>
         rows.Any(e => (e.Key == key || Occurs(e, day, key[10..])) &&
-            string.Equals(e.Text.Trim(), title.Trim(), StringComparison.OrdinalIgnoreCase));
+            string.Equals(e.Text.Trim(), title.Trim(), StringComparison.OrdinalIgnoreCase) &&
+            ContactKey(e.Detail) == ContactKey(detail));
 
     // One confirmed preview is one transaction and one undo, even if the week
     // changed through a widget after the preview was opened.
@@ -38,7 +45,7 @@ public sealed partial class DiaryStore
             var copy = Detached(source, dest, Now(command));
             copy = copy with { Detail = copy.Detail is null ? null :
                 copy.Detail with { Waiting = null, Follow = null, Trail = null, Clip = null } };
-            if (kind == Slot.Appointment ? Booked(rows, copy, day) : MatchingTask(rows, dest, day, copy.Text))
+            if (kind == Slot.Appointment ? Booked(rows, copy, day) : MatchingTask(rows, dest, day, copy.Text, copy.Detail))
                 throw new InputError("A date is already in use. Preview your selection again.");
             WriteEntry(command, copy);
             rows.Add(copy);

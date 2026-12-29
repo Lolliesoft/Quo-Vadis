@@ -61,6 +61,24 @@ internal sealed partial class WindowsSyncHost
 
 internal sealed partial class PlannerWindow
 {
+    static void CheckContactDestinations()
+    {
+        static string? Target(string action, string value)
+        {
+            var command = JsonSerializer.SerializeToElement(new { action, value, text = "Private reminder" });
+            return ContactAction13.Destination(command)?.AbsoluteUri;
+        }
+
+        if (Target("dial", "+1 (613) 555-0142") != "tel:+16135550142" ||
+            Target("email", "jamie+team@example.com") != "mailto:jamie%2Bteam@example.com" ||
+            Target("email", "jamie@example.com?bcc=extra@example.com") != null ||
+            Target("email", "a%0D%0Abcc@example.com") != null ||
+            Target("email", "a@example.com,b@example.com") != null ||
+            Target("dial", "6135550142;1234") != null ||
+            Target("dial", "tel:123") != null || Target("call", "123") != null)
+            throw new InvalidDataException("Unexpected contact destination.");
+    }
+
     // Exercise the actual packaged WebView, transport and SQLite on synthetic
     // data. The test profile cannot enable startup, notifications or the tray.
     async Task SelfTest()
@@ -69,6 +87,7 @@ internal sealed partial class PlannerWindow
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
         var token = timeout.Token;
         CheckDesktopViews();
+        CheckContactDestinations();
         await host.TestGoogle(token);
         await TestAutomaticFolder(token);
         string sample = $"PMW10-{new string('A',32)}-{new string('b',32)}-000000000001.pmw";
