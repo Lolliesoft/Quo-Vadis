@@ -27,6 +27,10 @@ internal sealed class Link10
     public bool Relay { get; set; }
     public long Until { get; set; }
     public bool Review { get; set; }
+    public int ReviewAt15 { get; set; } = 5;
+    public string UndoBefore15 { get; set; } = "";
+    public string UndoAfter15 { get; set; } = "";
+    public long UndoWhen15 { get; set; }
     public string? Account { get; set; }
     public string? DriveFolder { get; set; }
     public string? MicrosoftClientId { get; set; }
@@ -218,6 +222,7 @@ public sealed partial class SyncEngine10(DiaryStore store, string root, ISyncHos
             var link=JsonSerializer.Deserialize(head,LinkJson10.Default.Link10) ?? throw new InvalidDataException();
             byte[]? baseline=body.Length==0?null:body;
             if (action=="status") return Status(link, check:Flag(command,"check"));
+            if (action is "previewUndo15" or "undo15") return Undo15(command,link,baseline,key,action=="undo15");
             if (action=="compare14") return await CompareDevice14(command,link,baseline,key,token);
             if(action is "rename12" or "rotate12" or "pending12" or "versions12" or "preview12" or "restore12")
                 return await Manage12(command,action,link,baseline,key,token);
@@ -235,6 +240,12 @@ public sealed partial class SyncEngine10(DiaryStore store, string root, ISyncHos
             }
             if (action=="settings")
             {
+                if (command.TryGetProperty("reviewAt15",out var limit))
+                {
+                    if(limit.ValueKind!=JsonValueKind.Number || !limit.TryGetInt32(out int count) || count is <1 or >100)
+                        return Error("Choose a review threshold between 1 and 100.");
+                    link.ReviewAt15=count;
+                }
                 link.Scope=new(Flag(command,"journal"),Flag(command,"money"),Flag(command,"attachments"),Flag(command,"appearance"));
                 link.Position=Flag(command,"position");
                 if(!link.Position){link.Place="";link.Moved=0;}
@@ -291,6 +302,8 @@ public sealed partial class SyncEngine10(DiaryStore store, string root, ISyncHos
             var fields=Node(link,LinkJson10.Default.Link10)!.AsObject();
             fields.Remove("folder");
             fields.Remove("check");
+            fields.Remove("undoBefore15");
+            fields.Remove("undoAfter15");
             fields.Remove("account");
             fields.Remove("driveFolder");
             fields.Remove("microsoftClientId");
@@ -379,6 +392,7 @@ public sealed partial class SyncEngine10(DiaryStore store, string root, ISyncHos
         var original=store.ExportBackup();
         var current=original;
         long highest=store.SyncHighWater10();
+        var explicitDeletes=heads.Count==1 && baseline!=null ? store.DeletedHere15(link.Last) : null;
         byte[]? merged=null;
         int add=0,edit=0,remove=0,pages=0;
         // Start with a branch that already contains the device baseline.
@@ -389,7 +403,8 @@ public sealed partial class SyncEngine10(DiaryStore store, string root, ISyncHos
         {
             var data=heads.Count==0?null:heads[i].Data;
             bool fork=i!=0 || heads.Count>0 && !link.Peers.All(p=>Includes(heads[i].Header.Peers,p));
-            var result=DiaryStore.MergeSync10(current,baseline,data,link.Scope,choices,highest,fork);
+            var result=DiaryStore.MergeVerified15(current,baseline,data,link.Scope,choices,highest,fork,
+                explicitDeletes,link.ReviewAt15);
             if (result.Conflicts.Length>0)
             {
                 link.Review=true;
@@ -402,7 +417,8 @@ public sealed partial class SyncEngine10(DiaryStore store, string root, ISyncHos
                         ["remote"]=c.Remote,["both"]=c.CanKeepBoth });
                 var author=heads.Count==0?null:heads[i].Header.Peers.Single(p=>p.Id==heads[i].Header.Writer);
                 return new JsonObject { ["ok"]=true,["conflicts"]=items,["total"]=result.Conflicts.Length,
-                    ["otherDevice"]=author?.Name,["published"]=author?.When,["combined"]=i>0 }.ToJsonString();
+                    ["otherDevice"]=author?.Name,["published"]=author?.When,["combined"]=i>0,
+                    ["previousCopy"]=author?.Id==link.Id }.ToJsonString();
             }
             current=result.Local;
             baseline=result.Baseline;
@@ -458,6 +474,9 @@ public sealed partial class SyncEngine10(DiaryStore store, string root, ISyncHos
         {
             try { store.ApplySync10(original,current); }
             catch (InvalidDataException) { return Error("The diary changed or could not be verified. Reopen it and compare again before applying changes."); }
+            link.UndoBefore15=DiaryStore.Stamp15(original);
+            link.UndoAfter15=DiaryStore.Stamp15(current);
+            link.UndoWhen15=Now;
         }
         link.Review=false;
         ClearRetry(link);

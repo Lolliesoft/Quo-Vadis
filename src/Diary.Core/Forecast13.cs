@@ -38,7 +38,7 @@ public static class Forecast13
                 return Unavailable;
             var path = FormattableString.Invariant($"https://api.met.no/weatherapi/locationforecast/2.0/compact?lat={lat:F2}&lon={lon:F2}");
             using var request = new HttpRequestMessage(HttpMethod.Get, path);
-            request.Headers.UserAgent.ParseAdd("PlanMyWeek/0.14.5 (+https://github.com/Lolliesoft/Quo-Vadis)");
+            request.Headers.UserAgent.ParseAdd("PlanMyWeek/0.15.4 (+https://github.com/Lolliesoft/Quo-Vadis)");
             if (cmd.TryGetProperty("modified", out var modified) && modified.ValueKind == JsonValueKind.String &&
                 DateTimeOffset.TryParseExact(modified.GetString(),"R",CultureInfo.InvariantCulture,DateTimeStyles.AssumeUniversal,out var since))
                 request.Headers.IfModifiedSince = since;

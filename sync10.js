@@ -36,6 +36,16 @@ globalThis.Sync10=(()=>{
     }
     const waiting=()=>!status?.exchange&&(!status?.online||status.link?.wifi&&!status.onWifi);
     const peers14=()=>status.link.peers.filter(p=>p.id!==status.link.id);
+    const receipt15=(l,p)=>l.direct&&l.seen?.includes(p.id)&&l.receipts?.[p.id];
+    function receipts15(l){
+      if(!l.direct||!peers14().length)return "";
+      return '<div class="s15-receipts">'+peers14().map(p=>{
+        const at=receipt15(l,p);
+        return '<div><b>'+esc(p.name)+'</b><span>'+esc(at?"Confirmed this copy · "+when(at):
+          l.seen?.includes(p.id)?"Confirmed this copy":l.receipts?.[p.id]?"Waiting · Last confirmation "+when(l.receipts[p.id]):
+          "Waiting for first confirmation")+'</span></div>';
+      }).join("")+'</div>';
+    }
     function badge(){
       const l=status?.link;
       const confirmed=l?.direct&&l.last&&peers14().length&&peers14().every(p=>l.seen?.includes(p.id));
@@ -107,13 +117,15 @@ globalThis.Sync10=(()=>{
         (l.direct?(l.auto?"Automatic sync is on. ":"Sync manually. ")+(l.seen?.length>1?(l.seen.length===2?"One other device":(l.seen.length-1)+" other devices")+" confirmed this revision.":"Check My Devices for confirmation."):
          l.relay?"Plug the paired phone into your PC. Keep PlanMyWeek running on Windows. The PC’s Google Drive folder handles uploads.":
          status.exchange?"Open the newest file, sync, then save the updated file for your other device.":"Your drive handles uploads. Check the other device to confirm delivery.");
-      panel("Sync Centre",'<section class="s10-head"><div>'+icon("devices10")+'<span>'+esc(l.provider)+' · '+esc(l.name)+'</span></div><h3>'+title+'</h3><p>'+when(l.last)+'</p></section>'+
+      panel("Sync Centre",'<section class="s10-head"><div>'+icon("devices10")+'<span>'+esc(l.provider)+' · '+esc(l.name)+'</span></div><h3>'+title+'</h3><p>'+(l.last?"Last check · ":"")+when(l.last)+'</p></section>'+
+        receipts15(l)+
         (message!==title&&message!==detail&&(message||note)?'<p role="status" class="s10-notice">'+esc(message||note)+'</p>':"")+
         '<p>'+esc(detail)+'</p>'+
         (delayed()&&!paused()?'<p class="s10-notice">'+(l.auto?"Next automatic check":"Try again")+' · '+when(l.retry||l.rateUntil)+'</p>':"")+
         (paused()?go("resume","Resume sync"):reconnect()?go("retrySignIn","Reconnect "+esc(l.provider)):go("run",review?"Review changes":"Sync now"))+
         group(row("compare14","devices10","Compare my devices","See entry differences without syncing"),
           row("pending12","archive","Waiting to sync","Review additions, edits and removals"),
+          l.undoWhen15&&!review?row("previewUndo15","clock","Undo last sync","Preview incoming changes from "+when(l.undoWhen15)):"",
           l.direct?row("driveTest","done","Test connection","Check access without changing your entries"):"",
           l.direct?row("versions12","clock","Cloud versions","Preview a previous copy"):"",
           l.provider==="OneDrive"&&status.oneDriveAvailable?row("oneDrive","devices10","OneDrive connection","Review or sign in again"):"",
@@ -145,6 +157,8 @@ globalThis.Sync10=(()=>{
           group(option("auto","Automatic sync","Check after edits, on opening and when you reconnect.",l.auto||newlyPaired&&l.direct),
           status.exchange?"":option("wifi","Wi-Fi or wired only","Wait before checking over mobile data.",l.wifi)))+
         (typeof reminders==="boolean"?group(option("notify","Reminders on this device","Switch off here to avoid duplicate alerts. Your individual reminder choices are kept.",reminders)):"")+
+        '<h3>Deletion protection</h3><label class="s15-limit">Review deletions at or above<input type="number" inputmode="numeric" id="s15-limit" min="1" max="100" step="1" value="'+esc(l.reviewAt15??5)+'"></label>'+
+        '<p>Count entries per sync, from 1 to 100. Choose 1 to review every removal. Below the limit, a deliberate deletion syncs if the other copy is unchanged. Edited entries and unverified removals still need review.</p>'+
         '<h3>Also include</h3>'+group(option("journal","Daily journal","Journal pages and reflections",s.journal),
           option("money","Money planner","Payments and renewals",s.money),
           option("attachments","Photos and attachments","Include larger files on this device",s.attachments),
@@ -178,7 +192,7 @@ globalThis.Sync10=(()=>{
     function compare14(){
       const l=status.link, others=peers14();
       const devices=others.length?others.map((p,i)=>row("read14/"+i,"devices10",p.name,
-        "Last known upload · "+when(p.when))).join(""):row("read14/latest","devices10","Find another device","Read the other upload from this diary");
+        receipt15(l,p)?"Confirmed this copy · "+when(receipt15(l,p)):"Last known upload · "+when(p.when))).join(""):row("read14/latest","devices10","Find another device","Read the other upload from this diary");
       const offline=waiting()&&l.direct;
       panel("Compare my devices",'<section class="s10-head"><div>'+icon("devices10")+esc(l.name)+'</div>'+
         '<h3>Read-only comparison</h3><p>Check saved entries against a device’s last shared copy. This leaves both diaries unchanged.</p></section>'+
@@ -229,6 +243,7 @@ globalThis.Sync10=(()=>{
       const repeat=result.hereRepeats+result.otherRepeats;
       panel("Compare my devices",'<div class="s14-counts">'+card(l.name,result.localCount)+card(other,result.otherCount)+'</div>'+
         '<p>'+esc(source)+' · '+dates14(result.when)+'</p>'+
+        (result.source==="older"?'<p class="s10-notice">This upload predates your latest shared copy. The device has yet to confirm that copy. Differences may already be resolved.</p>':"")+
         '<div class="s14-tally">'+metric("Match",result.matching)+metric("Only here",result.onlyHere)+
           metric("Only in copy",result.onlyOther)+metric("Edited",result.different)+'</div>'+
         '<p>Counts include saved diary entries. Repeating series count once. Pages and settings are separate.</p>'+
@@ -362,20 +377,68 @@ globalThis.Sync10=(()=>{
       }catch{showError("Couldn’t prepare the recovery kit for printing.");}
       finally{copy.remove();}
     }
-    function conflicts(info){
+    async function previewUndo15(){
+      if(busy)return;
+      const preview=await call("previewUndo15");
+      if(!preview?.ok||!q(".s10"))return;
+      const count=(value,label)=>'<div><b>'+esc(value)+'</b><span>'+label+'</span></div>';
+      panel("Undo last sync",'<h3>'+esc(dates14(preview.when))+'</h3>'+
+        '<p>Return this device to the moment before the last incoming changes. Other devices and the cloud keep their current copies.</p>'+
+        '<div class="s14-tally s15-summary">'+count(preview.added,"Restore")+count(preview.edited,"Revert")+count(preview.removed,"Remove")+'</div>'+
+        (preview.prefs?'<p>Notebook pages or other synced collections will also return to their previous state.</p>':"")+
+        '<p class="s10-notice">Sync will pause here. Check your diary and compare the devices before resuming.</p>'+
+        go("undo15","Undo here and pause sync")+btn("s10/laterUndo15","Cancel","q-secondary"));
+      q('[data-action="s10/undo15"]').onclick=async e=>{
+        e.stopPropagation();
+        if(busy)return;
+        const button=e.currentTarget;
+        busy=true;button.disabled=true;
+        try{
+          const info=await call("undo15",{proof:preview.proof,confirm:true});
+          if(!info?.ok)return;
+          accept(info);
+          if(info.reload&&await request({op:"load"}))render();
+          overview(info.message);
+        }finally{busy=false;button.disabled=false;badge();}
+      };
+    }
+    function conflicts(info,selected=[]){
       review=true;badge();
-      const peer=info.otherDevice||"Other device";
+      const peer=info.previousCopy?"Earlier shared copy":info.otherDevice||"Other device";
+      const here=info.combined?"Combined copy":status.link.name;
+      const options=[["local",here],["remote",peer]];
+      const partial=info.total>info.conflicts.length;
       panel("Review changes",'<p>'+info.total+' to review. Choose which version to keep. Nothing changes until all differences are resolved.</p>'+
         (info.published?'<p class="s10-notice">'+esc(peer)+' · Uploaded '+dates14(info.published)+'</p>':"")+
+        (info.conflicts.length>1?'<div class="s15-bulk">'+options.map(([v,label])=>
+          '<button type="button" data-bulk15="'+v+'">Preview all from '+esc(label)+'</button>').join("")+'</div>'+
+          (partial?'<p>Bulk choices cover these '+info.conflicts.length+' items only. Review the next page separately.</p>':""):"")+
         info.conflicts.map((c,i)=>'<fieldset><legend>'+esc(c.kind)+'</legend>'+
-          [["local",info.combined?"Combined copy":status.link.name,c.local],["remote",peer,c.remote],...(c.both?[["both","Keep both","Save both versions"]]:[])].map(([v,label,t])=>
-          '<label class="s10-option"><input type="radio" name="v'+i+'" value="'+v+'"><span>'+esc(label)+'<small>'+esc(t)+'</small></span></label>').join("")+'</fieldset>').join("")+
+          [["local",here,c.local],["remote",peer,c.remote],...(c.both?[["both","Keep both","Save both versions"]]:[])].map(([v,label,t])=>
+          '<label class="s10-option"><input type="radio" name="v'+i+'" value="'+v+'" '+(selected[i]===v?"checked":"")+'><span>'+esc(label)+'<small>'+esc(t)+'</small></span></label>').join("")+'</fieldset>').join("")+
         '<p class="s14-progress" role="status"></p>'+
         go("resolve",info.total>info.conflicts.length?"Continue reviewing":"Apply choices and sync")+btn("s10/later","Decide later","q-secondary"));
       const progress=()=>q(".s14-progress").textContent=sheet.querySelectorAll(".s10 input[type=radio]:checked").length+
         " of "+info.conflicts.length+" selected on this page";
       q(".s10").onchange=progress;
       progress();
+      for (const [v,label] of options){
+        const bulk=q('[data-bulk15="'+v+'"]');
+        if(!bulk)continue;
+        bulk.onclick=()=>{
+          const previous=info.conflicts.map((c,i)=>q('input[name=v'+i+']:checked')?.value);
+          const removed=info.conflicts.filter(c=>["Deleted","Recently deleted"].includes(c[v])).length;
+          const back=()=>conflicts(info,previous);
+          panel("Preview choices",'<h3>'+esc(label)+'</h3>'+
+            '<p>Keep this version for '+info.conflicts.length+' conflicts on this page. Other compatible changes still sync normally.</p>'+
+            '<p class="s10-notice">'+removed+' selected for removal · '+(info.conflicts.length-removed)+' selected to keep</p>'+
+            group(info.conflicts.map(c=>'<div class="s14-change"><b>'+esc(c.kind)+'</b><p>'+esc(c[v])+'</p><small>Replaces '+esc(c[v==="local"?"remote":"local"])+'</small></div>').join(""))+
+            go("applyAll15","Use these selections")+btn("s10/cancelAll15","Back to individual choices","q-secondary")+
+            '<p>You can change any selection before applying the sync.</p>',back);
+          q('[data-action="s10/applyAll15"]').onclick=e=>{e.stopPropagation();conflicts(info,info.conflicts.map(()=>v));};
+          q('[data-action="s10/cancelAll15"]').onclick=e=>{e.stopPropagation();back();};
+        };
+      }
       q('[data-action="s10/resolve"]').onclick=e=>{
         e.stopPropagation();
         for(const [i,c] of info.conflicts.entries()){
@@ -445,6 +508,8 @@ globalThis.Sync10=(()=>{
         return home();
       }
       if(id==="compare14")return compare14();
+      if(id==="previewUndo15")return previewUndo15();
+      if(id==="laterUndo15")return overview();
       if(id==="read14")return read14(action.split("/")[2],Number(action.split("/")[3])||0);
       if(id==="diagnostics"){
         const l=status.link,b=window.DiaryBuild||{};
@@ -509,12 +574,15 @@ globalThis.Sync10=(()=>{
       if(id==="leave")return confirmLeave();
       let info;
       if(id==="save"){
+        const reviewAt15=Number(q("#s15-limit")?.value);
+        if(!Number.isInteger(reviewAt15)||reviewAt15<1||reviewAt15>100)return showError("Choose a review threshold between 1 and 100.");
         if(typeof reminders==="boolean"&&checked("notify")!==reminders){
           const change=await request({op:"notify11",action:"set",enabled:checked("notify")},false);
           if(!change)return;
           reminders=change.enabled;
         }
         const args=Object.fromEntries(["auto","wifi","journal","money","appearance","position","attachments"].map(k=>[k,checked(k)]));
+        args.reviewAt15=reviewAt15;
         if(!q("[name=wifi]"))args.wifi=status.link.wifi;
         info=await call("settings",args);
         if(info)newlyPaired=false;

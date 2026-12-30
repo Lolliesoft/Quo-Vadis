@@ -55,6 +55,7 @@ public sealed partial class DiaryPage
             return (Failed("Journal is locked. No changes were made."),false);
         switch (op)
         {
+            case "recovery15": return (await RecoveryRequest15(command),false);
             case "weather13": return (await Forecast13.FetchAsync(command),false);
             case "notify11":
                 return (await Task.Run(()=>service.DeviceNotifications11(command)),false);

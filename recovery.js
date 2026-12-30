@@ -106,6 +106,8 @@ globalThis.DiaryRecovery = function createRecovery(api) {
       else if (c.op === "pin") message = c.pinned ? "Pinned to search" : "Unpinned";
       else if (c.op === "organise8") message = "Task details saved";
       else if (c.op === "tomorrow8") message = "Tomorrow planned";
+      else if (c.op === "schedule15") message = "Schedule saved";
+      else if (c.op === "batch15") message = "Selected entries updated";
       else if (c.op === "weekPlan13") message = "Weekly plan saved";
       else if (c.op === "review") message = "Weekly review saved";
       else if (c.op === "copy") message = "Appointment copied";
@@ -146,6 +148,7 @@ globalThis.DiaryRecovery = function createRecovery(api) {
   }
 
   const available = () => deleted.filter(d => !d.conflict);
+  const history15 = globalThis.Recovery15?.attach({...api,panel,heading,group,info,dateTime,openBin,binPage});
   const picked = () => available().filter(d => selected.has(d.id));
   function deletedRow(d, review) {
     const row = d.entry;
@@ -167,11 +170,12 @@ globalThis.DiaryRecovery = function createRecovery(api) {
     const total = available().length, n = picked().length;
     panel("Recently deleted", '<div class="qr-bin">' +
       heading("bin", "Kept for 30 days", "Restore entries to their original dates or weekly lists.") +
+      (history15?.binRows()||"") +
       (deleted.length ?
         '<div class="qr-title">' + n + ' selected' +
         (total ? btn("safe/all", n === total ? "Deselect all" : "Select all") : "") + '</div>' +
         group(deleted.map(d => deletedRow(d, false)).join("")) :
-        info("done", "Nothing to recover. Deleted diary entries will appear here.")) + '</div>' +
+        (history15?.binRows() ? "" : info("done", "Nothing to recover. Deleted diary entries will appear here."))) + '</div>' +
       (deleted.length ? toolButton("safe/review", "Review & restore (" + n + ")", n > 0) : link("close", "Back to diary")),
       menu, preserve);
     inlineBar();
@@ -189,6 +193,7 @@ globalThis.DiaryRecovery = function createRecovery(api) {
   }
   async function openBin() {
     if (!await request({ op:"recentlyDeleted" })) return;
+    if (history15 && !await history15.readBin()) return;
     selected.clear();
     binPage();
   }
@@ -308,6 +313,8 @@ globalThis.DiaryRecovery = function createRecovery(api) {
   }
   async function dispatch(action, index) {
     switch (action) {
+      case "history15": return history15.home();
+      case "bin15": return history15.confirmBin(index);
       case "close": return closeSheet();
       case "hide": dismissBar(); sheet.querySelector(".qr-bar")?.remove(); return;
       case "reverse": return reverse();

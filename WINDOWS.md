@@ -2,6 +2,12 @@
 
 This is the permanently unlocked personal edition. It shares the planner, fonts, local SQLite engine and encrypted sync format with the Android app. It is an unsigned development build. No store or subscription sign-in is needed.
 
+## Personal edition 0.15.4 · Build 27
+
+Open **Plan my time** for working hours, suggested appointment times and week templates. **My Day** shows calls, deadlines and remaining availability. Use **People & follow-ups** for contact history and **Activity & recovery** for a previous week's entries. In Sync Centre the automatic removal review threshold starts at five. Undoing the last incoming sync pauses sync on that computer until you resume it.
+
+The Windows update uses the same diary and Google Drive connection. Update both personal installations before editing new fields. See [Iteration 15](ITERATION-15.md) for details.
+
 ## Personal edition 0.14.5 · Build 26
 
 Open **Desktop tools → Weekly companion** for a resizable agenda and lists window. Pin it to keep it on top. Use **Win + H** for dictation while a text field is active. The system contact picker depends on the contacts available to Windows. You can always enter a phone number or email address yourself.

@@ -263,9 +263,8 @@ globalThis.Organise9=(()=>{
       };
       $("#o9-discard").onclick=async e=>{
         const b=e.currentTarget;
-        if(!b.dataset.confirm){b.dataset.confirm="yes";b.textContent="Discard permanently? Tap again";return;}
-        s.organise9.inbox=without();
-        if(await persist(null))inbox();
+        if(!b.dataset.confirm){b.dataset.confirm="yes";b.textContent="Move to Recently deleted for 30 days? Tap again";return;}
+        if(await Recovery15.discard(api,"inbox",item))inbox("Moved to Recently deleted");
       };
       $("#o9-file").onsubmit=async e=>{
         e.preventDefault();

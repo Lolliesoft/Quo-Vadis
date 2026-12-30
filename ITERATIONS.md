@@ -339,3 +339,7 @@ See [Iteration 13](ITERATION-13.md) for the upgrade path, samples and features a
 Build 26 adds device comparison, adaptive list sizes, tasks and follow-ups, appointment preparation and travel, project links and Inbox filing. The eight additions cover voice, contact picking, custom lists, dragging between lists and onto the timetable, optional progress, draft recovery, the Android weekly widget and the Windows companion.
 
 See [Iteration 14](ITERATION-14.md) for setup and recovery details.
+
+## Iteration 15 · Smarter personal planning
+
+Build 27 covers 15.0 through 15.4 and eight related improvements. See [Iteration 15](ITERATION-15.md) for details. The 15.5 commercial milestone is deferred.

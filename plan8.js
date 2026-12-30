@@ -113,13 +113,14 @@ globalThis.Plan8=(()=>{
       if(k.endsWith("/month")||row?.locked)return;
       const d=row?.detail||{},timed=k.includes(":"),times=row&&timed;
       const projectsAvailable=projs().length||d.project;
-      const title=timed?"Preparation checklist":"Deadline & subtasks";
+      const title=timed?"Preparation checklist":"Deadline & subtasks · Time estimate";
       const count=d.steps?.length||0, completed=d.steps?.filter(t=>t.done).length||0;
       const html=`<div id="p8-editor" class="q6-edit">
         ${times?`<details><summary>Appointment history</summary><div id="p8-inline"></div></details>`:""}
-        <details ${d.project||d.deadline||count?"open":""}><summary>${title}${projectsAvailable?" · Project":""}</summary>
+        <details ${d.project||d.deadline||d.estimateMinutes||count?"open":""}><summary>${title}${projectsAvailable?" · Project":""}</summary>
         <div class="q6-options">${projectsAvailable?projectSelect("tag",d.project):""}
-        ${!timed?`<label>Due date${inputDate("deadline",d.deadline)}</label>
+        ${!timed?`<label>Time estimate · minutes<input id="p8-estimate" type="number" inputmode="numeric" min="5" max="720" step="1" placeholder="30" value="${Number(d.estimateMinutes)||""}"></label>
+         <label>Due date${inputDate("deadline",d.deadline)}</label>
          <label class="q6-check"><input type="checkbox" id="p8-remind" ${d.dueReminder?"checked":""}>Remind me on the due date</label>
          <small>Uses your morning time. Enable Focus reminders on this device.</small>`:""}
         <div class="o14-progress" aria-live="polite" ${count?"":"hidden"}><progress max="${count||1}" value="${completed}"></progress><small></small></div>
@@ -151,6 +152,11 @@ globalThis.Plan8=(()=>{
     function update(command){
       const d=command.detail||{};
       if($("#p8-tag"))d.project=$("#p8-tag").value;
+      const estimate=$("#p8-estimate");
+      if(estimate&&!estimate.validity.valid){
+        showError("Choose a time estimate between 5 and 720 minutes.");return false;
+      }
+      if(estimate&&(estimate.value||estimate.defaultValue))d.estimateMinutes=+estimate.value;
       const due=$("#p8-deadline"),toggle=$("#p8-remind");
       if(due&&(due.value||due.defaultValue))d.deadline=due.value;
       if(toggle&&(toggle.checked||toggle.defaultChecked))d.dueReminder=!!due.value&&toggle.checked;

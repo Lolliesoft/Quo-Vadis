@@ -82,7 +82,7 @@ globalThis.Paper8=(()=>{
     function redact(result){
       if(!locked())return;
       const protect=r=>!r?.detail?.private?r:{id:r.id,key:r.key,priority:r.priority,duration:r.duration,repeat:r.repeat,
-        done:r.done,carried:r.carried,skip:r.skip,locked:true,detail:{private:true,until:r.detail.until},text:"🔒 Private"};
+        done:r.done,carried:r.carried,skip:r.skip,locked:true,detail:{private:true,until:r.detail.until,bufferBefore:r.detail.bufferBefore,bufferAfter:r.detail.bufferAfter,travelMinutes:r.detail.travelMinutes},text:"🔒 Private"};
       result.entries=result.entries.map(protect);
       for(const d of result.deleted||[])d.entry=protect(d.entry);
     }

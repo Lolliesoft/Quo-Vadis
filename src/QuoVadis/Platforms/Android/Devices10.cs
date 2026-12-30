@@ -21,7 +21,7 @@ public sealed partial class DiaryPage
         if (action=="scan") return await ScanCode10Async();
         if (action is "kit" or "sync" or "export" or "disconnect" or "driveConnect" or "driveJoin"
             or "rotate12" or "versions12" or "preview12" or "restore12" or "pending12" or "compare14" or "rename12"
-            or "driveTest" or "drivePreview" or "driveSwitch"
+            or "driveTest" or "drivePreview" or "driveSwitch" or "previewUndo15" or "undo15"
             or "driveStart" or "driveRevert" or "driveCleanup" or "driveStorage" or "relay")
         {
             bool privateData=await Task.Run(store.HasPrivateData);

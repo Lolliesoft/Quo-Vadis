@@ -120,6 +120,50 @@ globalThis.DiarySearch = function createSearch(api) {
       default: return null;
     }
   }
+  function savedFilters(){
+    const bucket="pmw.savedSearches15";
+    const read=()=>{
+      try{
+        const list=JSON.parse(localStorage.getItem(bucket)||"[]");
+        return Array.isArray(list)?list.filter(f=>typeof f?.name==="string"&&typeof f.text==="string"&&
+          ["all","open","pins"].includes(f.status)&&["","week","last","next","year","custom"].includes(f.range)&&
+          (f.range!=="custom"||valid(f.from)&&valid(f.to))).slice(0,40):[];
+      }catch{return [];}
+    };
+    function write(list){
+      try{localStorage.setItem(bucket,JSON.stringify(list));paint();}
+      catch{showError("Could not save searches on this device.");}
+    }
+    function paint(){
+      const list=read(),host=$("#d15-search-list");
+      host.innerHTML=list.map((item,i)=>'<div><button type="button" data-load15="'+i+'">'+esc(item.name)+'</button>'+
+        '<button type="button" aria-label="Remove saved search '+esc(item.name)+'" data-remove15="'+i+'">Remove</button></div>').join("")||
+        '<p>Save the words, dates, entry type and status to reuse on this device.</p>';
+      host.onclick=e=>{
+        const el=e.target.closest("button");if(!el)return;
+        if(el.dataset.remove15!==undefined){
+          if(el.dataset.confirm!=="yes"){el.dataset.confirm="yes";el.textContent="Confirm";return;}
+          list.splice(+el.dataset.remove15,1);write(list);return;
+        }
+        const f=list[+el.dataset.load15];
+        query={text:f.text,range:f.range,type:f.type,status:f.status,from:f.from,to:f.to,literal:!!f.literal,page:0};
+        $("#find-entry").value=query.text;
+        for(const key of ["range","type","from","to"])$("#qf-"+key).value=query[key];
+        $("#qf-custom").hidden=query.range!=="custom";
+        candidates=null;refresh();$("#d15-searches").open=false;
+      };
+    }
+    $("#d15-save-search").onclick=()=>{
+      const name=$("#d15-search-name").value.trim()||query.text.trim().slice(0,64);
+      if(!name)return showError("Name this saved search.");
+      if(query.range==="custom"&&(!valid(query.from)||!valid(query.to)||query.from>query.to))return showError("Choose a valid range first.");
+      const list=read();
+      if(list.some(r=>r.name.toLowerCase()===name.toLowerCase()))return showError("Choose a different name for the saved search.");
+      if(list.length>=40)return showError("Remove an unused saved search first.");
+      write([{...query,name},...list]);$("#d15-search-name").value="";
+    };
+    paint();
+  }
   function search() {
     query = { text: "", range: "", type: "", status: "all", from: key(state.start), to: key(add(state.start, 6)), page: 0 };
     const dates = [["", "All dates"], ["week", range(state.start)], ["last", "Previous week"],
@@ -138,6 +182,10 @@ globalThis.DiarySearch = function createSearch(api) {
           <input type="date" min="${key(first)}" max="${lastDate}" id="qf-${k}" value="${query[k]}"></label>`).join("")}
       </div>
       <div id="qf-tabs" class="q-segments" role="group" aria-label="Entry status"></div>
+      <details id="d15-searches"><summary>Saved searches</summary>
+        <label>Shortcut name<input maxlength="64" id="d15-search-name" placeholder="Use search words"></label>
+        <button type="button" class="d15-button" id="d15-save-search">Save current search</button>
+        <div id="d15-search-list"></div></details>
       <div id="hits" aria-live="polite"></div>
       <div class="qf-link">${btn("routine", icon("week") + "Copy weekly routine", "q-textact")}</div>
       </div>`, null, "panel");
@@ -152,6 +200,7 @@ globalThis.DiarySearch = function createSearch(api) {
     }
     candidates = null;
     refresh();
+    savedFilters();
     $("#find-entry").focus();
   }
 

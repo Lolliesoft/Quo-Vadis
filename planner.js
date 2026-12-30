@@ -89,10 +89,12 @@
   const collection13 = native && globalThis.Collection13?.attach(mobileApi);
   const tools13 = native && globalThis.Tools13?.attach(mobileApi);
   mobileApi.tools13=tools13;
+  mobileApi.schedule15=native && globalThis.Schedule15?.attach(mobileApi);
   const plan13 = native && globalThis.Plan13?.attach(mobileApi);
   const day12 = native && globalThis.Day12?.attach(mobileApi);
   const organise14 = native && globalThis.Organise14?.attach(mobileApi);
   mobileApi.appointments14 = native && globalThis.Appointments14?.attach(mobileApi);
+  mobileApi.diary15=native && globalThis.Diary15?.attach(mobileApi);
   const week14 = native && globalThis.Week14?.attach(mobileApi);
   mobileApi.canSync11 = () => ready && !pending && !queuedReminder && !state.glasses &&
     !origin && !folio?.writing() && overlay.hidden;
@@ -709,6 +711,7 @@
         folio?.fields(row,key);
         diary9?.fields(row,key);
         mobileApi.appointments14?.fields(row,key,field);
+        mobileApi.diary15?.fields(row,key,field);
         day12?.history(row,field);
         DiaryWriting.edit(sheet,row,ui.settings);
         if (priority) {
@@ -776,6 +779,7 @@
         if (organise9 && !organise9.update(command)) return;
         if (diary9 && !diary9.update(command)) return;
         if (mobileApi.appointments14 && !mobileApi.appointments14.update(command)) return;
+        if (mobileApi.diary15 && !mobileApi.diary15.update(command)) return;
         if (folio && !await folio.update(command)) return;
         if (await request(command)) {
           books.clearEditor();
@@ -793,6 +797,7 @@
           }
           closeSheet();
           render();
+          if(!row?.done)mobileApi.diary15?.afterSave(command);
         }
       };
       books.watchEntry(field, () => ({key, original:row || null}));
@@ -879,6 +884,8 @@
     if (kind === "quickAdd" || kind === "voiceAdd") return tools?.quick(kind === "voiceAdd" ? "voice" : "quick");
     if (kind==="p8") return plan8?.handle(action);
     if (kind==="o14") return organise14?.handle(action);
+    if (kind==="s15") return mobileApi.schedule15?.handle(action);
+    if (kind==="d15") return mobileApi.diary15?.handle(action);
     if (kind==="week14") return week14?.handle(action);
     if (kind==="o9") return organise9?.handle(action);
     if (schedule9?.handle(kind)) return;

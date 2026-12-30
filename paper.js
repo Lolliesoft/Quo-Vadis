@@ -528,6 +528,7 @@ globalThis.Paper = (() => {
   // scaling and accessibility. The SVG still owns the shared time ruler.
   const inset = 21, portraitWidth = 750 - 2*inset;
   function weeklyLists(st) {
+    if(st.quiet15)return "";
     const layout = st.portrait ? A.portraitLayout(st) :
       {expanded:!!st.settings, blocks:A.sectionSizes(st)};
     const {expanded, blocks} = layout, shortcuts = st.portrait ? writingBar(st,layout) : "";
@@ -635,6 +636,7 @@ globalThis.Paper = (() => {
     if (st.portrait && !st.pdf) return portraitWeek(st,side);
     // Keep seven full columns on printouts so even busy Sundays and pen marks print.
     const box=weekBox(side,st.pdf);
+    if(st.quiet15 && !st.pdf && side){box.width=714;box.col=357;}
     const {left, width, col, sidebar, listWidth} = box;
     const bottom=st.h-(st.pdf?18:134);
     const grid = timetable(st,bottom);
@@ -644,7 +646,7 @@ globalThis.Paper = (() => {
       s += daily(st, D.add(st.start, side*4+i), left + col*i, col, grid, i === days-1, !side && !i);
     }
     if (!st.pdf) s+=sundayStrip(st,side,box,grid);
-    if (side) s += notes(st, sidebar, listWidth, st.h);
+    if (side && (!st.quiet15 || st.pdf)) s += notes(st, sidebar, listWidth, st.h);
     return s + scheduleControls(st, left, width, grid);
   }
   // The date of each phase is taken at the offset printed on the insert.

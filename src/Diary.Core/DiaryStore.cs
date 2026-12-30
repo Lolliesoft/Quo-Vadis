@@ -225,6 +225,8 @@ public sealed partial class DiaryStore(string databasePath, TimeProvider? clock 
         if (request.Op is "copyDates" or "calendarChanges" or "freeBooking") return PlanBatch(command,request);
         if (request.Op is "organise8" or "tomorrow8") return Organise8(command,request);
         if (request.Op == "applyTasks") return ApplyTasks(command, request);
+        if (request.Op == "schedule15") return Schedule15(command, request);
+        if (request.Op == "batch15") return Batch15(command, request);
         if (request.Op == "weekPlan13") return Weekly13(command, request);
         if (request.Op is "routine" or "review") return Batch(command, request);
         if (request.Op == "carryBatch" && request.Selection != null)
@@ -315,7 +317,7 @@ internal sealed record Request(string? Op, string? Key = null, string? Id = null
     bool? Pinned = null, int? Ink = null, int? Highlight = null, int? Duration = null,
     string? EventKind = null, int? Span = null, int? AlertDays = null, string? Start = null,
     Selection[]? Selection = null, bool CreateOnly = false, EntryDetail? Detail = null, bool AllowOverlap = false,
-    int? Year = null, int? Cover = null, string[]? Tasks = null, int PrepMinutes = 0, int TravelMinutes = 0, bool Confirmed = false);
+    int? Year = null, int? Cover = null, string[]? Tasks = null, int PrepMinutes = 0, int TravelMinutes = 0, bool Confirmed = false, PlanStep15[]? Blocks = null);
 internal sealed record Selection(string Key, string? Id = null, string? SeriesId = null, string? Action = null, string? Expected = null);
 internal sealed record ImportItem(string Key, string Text, string? CalendarUid = null, bool Priority = false,
     string? Repeat = null, string? Uid = null, string? CalendarId = null, string? Action = null,
@@ -336,7 +338,9 @@ internal sealed record EntryDetail(string? Notes = null, string? Location = null
     string? TimeZone = null, int? TravelMinutes = null,
     string? PhoneNumber = null, string? EmailAddress = null,
     int? BufferBefore = null, int? BufferAfter = null, string? CompletionNote = null,
-    bool? DueReminder = null);
+    bool? DueReminder = null, int? EstimateMinutes = null,
+    string? Person = null, string? Outcome = null, int? FollowInterval = null,
+    long? ActualStart = null, long? ActualEnd = null);
 internal sealed record LayoutCheck(int Count, bool SnapshotSaved);
 internal sealed record Response(bool Ok, List<Entry>? Entries = null, string? Error = null, string? Prefs = null,
     int? Changed = null, int? MigratedCount = null, bool? MigrationVerified = null, LayoutCheck? LayoutCheck = null,

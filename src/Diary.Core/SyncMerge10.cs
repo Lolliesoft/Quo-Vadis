@@ -95,7 +95,9 @@ public sealed partial class DiaryStore
 
     // Check for background saves inside the same transaction as the safety
     // copy, bin, replacement and read-back. Never replace device alarm state.
-    public int ApplySync10(byte[] expected, byte[] replacement)
+    public int ApplySync10(byte[] expected, byte[] replacement) => ApplySyncRows(expected, replacement, false);
+
+    private int ApplySyncRows(byte[] expected, byte[] replacement, bool undo)
     {
         var merged = Decode(replacement);
         return Transact(command =>
@@ -111,10 +113,10 @@ public sealed partial class DiaryStore
             command.CommandText = "SELECT seq FROM sqlite_sequence WHERE name='entries'";
             var seq = (long?)command.ExecuteScalar() ?? 0;
             var oldIds = previous.Select(e => e.Id).ToHashSet();
-            if (additions.Any(e => !oldIds.Contains(e.Id) && long.Parse(e.Id, CultureInfo.InvariantCulture) <= seq))
+            if (!undo && additions.Any(e => !oldIds.Contains(e.Id) && long.Parse(e.Id, CultureInfo.InvariantCulture) <= seq))
                 throw new InvalidDataException("An entry number changed. Review the sync again.");
 
-            Snapshot(command, current, "before-sync");
+            Snapshot(command, current, undo ? "before-undo-sync" : "before-sync");
             if (previous.Count != 0 || additions.Count != 0)
             {
                 var retained = additions.Select(e => e.Id).ToHashSet();
@@ -132,7 +134,11 @@ public sealed partial class DiaryStore
                 command.CommandText = "DELETE FROM entry_change";
                 command.ExecuteNonQuery();
             }
-            if (current.Prefs != merged.Prefs) WritePrefs(command, merged.Prefs);
+            if (current.Prefs != merged.Prefs)
+            {
+                RecoverSyncedLists15(command, current.Prefs, merged.Prefs);
+                WritePrefs(command, merged.Prefs);
+            }
             VerifyUpgrade(merged, Capture(command, 6));
             return merged.Entries.Count;
         });
@@ -153,6 +159,7 @@ public sealed partial class DiaryStore
         {
             ProjectEntries();
             ProjectPrefs();
+            InspectDeletions15();
             foreach (var group in local.Groups.Keys.Union(before.Groups.Keys).Union(cloud.Groups.Keys))
             {
                 if (!Enabled(group)) continue;
@@ -179,6 +186,7 @@ public sealed partial class DiaryStore
                 if (removed.Count > 0) baseline.Removed[group] = result.Removed[group] = removed;
                 else { baseline.Removed.Remove(group); result.Removed.Remove(group); }
             }
+            CarryDeletions15();
             var rows = ToLocalEntries();
             int pages = WritePreferences();
             var target = source with { Entries = rows, Prefs = prefsChanged ? prefs.ToJsonString() : source.Prefs };
@@ -222,6 +230,7 @@ public sealed partial class DiaryStore
                 // just like a batch deletion. Confirm removals of user data.
                 else if (concurrent && right == null && !cloud.Deleted(name,id)) winner = left;
                 else if (concurrent && left == null && last == null && !before.Deleted(name,id)) winner = right;
+                else if (name == Entries && agreedDeletes15.Contains(id)) winner = null;
                 else if ((last != null && (left == null || right == null) ||
                     left == null && before.Deleted(name,id) && concurrent ||
                     right == null && cloud.Deleted(name,id) && !before.Deleted(name,id)) && Destructive(name))
@@ -291,6 +300,7 @@ public sealed partial class DiaryStore
                 Entries => "Diary entry", Pages => "Notebook page", Journals => "Daily journal",
                 "money9.rows" => "Payment", "planning8.projects" => "Project", "organise9.inbox" => "Inbox",
                 "organise14.sections" => "Weekly section", "organise14.customItems" => "Weekly list item",
+                "schedule15.templates" => "Week template",
                 "journal8.reflections" => "Reflection", "journal8.habits" => "Habit",
                 "paper7.ribbons" => "Weekly bookmark", "paper7.notes" => "Sticky note",
                 "tools13.routines" => "Flexible routine", "tools13.pins" => "Countdown",

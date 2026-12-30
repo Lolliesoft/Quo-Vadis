@@ -199,7 +199,7 @@ public sealed partial class SyncEngine10
             Part(parts,data.AsSpan(pos));
             await Put(CloudName(name),Pack(3,header,parts.ToArray(),key),ct);
         }
-        public async Task Acknowledge(Link10 link,CancellationToken ct)
+        public async Task Acknowledge(Link10 link,CancellationToken ct,bool readOnly=false)
         {
             // A receipt is written only after this peer has committed this
             // exact vector of revisions. No polling heartbeat or diary text.
@@ -211,7 +211,7 @@ public sealed partial class SyncEngine10
                 string name="PMW11-"+vault+"-"+peer.Id+"-"+Fingerprint(body)+".receipt";
                 if(!index.ContainsKey(name))
                 {
-                    if(peer.Id!=link.Id)continue;
+                    if(readOnly || peer.Id!=link.Id)continue;
                     await Put(name,Pack(5,"{}"u8.ToArray(),body,key),ct);
                 }
                 var data=Unpack(5,await Fetch(name,ct),key);

@@ -41,9 +41,17 @@ public sealed partial class SyncEngine10
         // With direct sync the other device can receive a more recent shared
         // revision without needing to upload anything. Compare against that
         // exact acknowledged state instead of reporting spurious differences.
-        if (link.Direct && baseline!=null && writer.Seq==prior && link.Seen.Contains(writer.Id)
+        if (link.Direct && baseline!=null && writer.Seq==prior
             && link.Peers.Any(p=>!Includes(revision.Header.Peers,p)))
-            return Report(baseline,"receipt",writer.Name,link.Receipts.GetValueOrDefault(writer.Id,link.Last));
+        {
+            // Receipts can arrive after the most recent background check.
+            // Verify them against this vector, without writing to either diary.
+            if (!link.Seen.Contains(writer.Id))
+                await cloud!.Acknowledge(link,ct,readOnly:true);
+            if (link.Seen.Contains(writer.Id))
+                return Report(baseline,"receipt",writer.Name,link.Receipts.GetValueOrDefault(writer.Id,link.Last));
+            return Report(revision.Data,"older",writer.Name,writer.When);
+        }
         return Report(revision.Data,"upload",writer.Name,writer.When);
     }
 }

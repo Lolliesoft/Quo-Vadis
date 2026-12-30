@@ -53,7 +53,7 @@ internal sealed partial class PlannerWindow
         if (automatic && action != "sync") return Fail("Use Sync Centre for this action.");
         if (action is ("kit" or "sync" or "export" or "disconnect" or "driveConnect" or "driveJoin"
             or "rotate12" or "versions12" or "preview12" or "restore12" or "pending12" or "compare14" or "rename12"
-            or "driveTest" or "drivePreview" or "driveSwitch"
+            or "driveTest" or "drivePreview" or "driveSwitch" or "previewUndo15" or "undo15"
             or "driveStart" or "driveRevert" or "driveCleanup" or "driveStorage" or "relay") && NeedsUnlock)
         {
             if (automatic) return """{"ok":true,"locked":true}""";

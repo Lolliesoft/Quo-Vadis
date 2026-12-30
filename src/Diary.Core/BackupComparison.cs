@@ -171,6 +171,7 @@ public sealed partial class DiaryStore
             // Refuse a merge that would make the combined diary impossible to back up.
             Decode(Encode(merged));
             Snapshot(command, current, "before-merge");
+            Activity15(command,"Merged from backup",count);
             InsertEntries(command, plan.Entries);
             if (current.Prefs != merged.Prefs) WritePrefs(command, merged.Prefs);
             using var put = Mutation(command);

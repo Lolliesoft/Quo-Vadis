@@ -9,8 +9,8 @@
     <Nullable>enable</Nullable>
     <ApplicationTitle>PlanMyWeek</ApplicationTitle>
     <ApplicationId>com.lolliesoft.quovadis</ApplicationId>
-    <ApplicationDisplayVersion>0.14.5</ApplicationDisplayVersion>
-    <ApplicationVersion>26</ApplicationVersion>
+    <ApplicationDisplayVersion>0.15.4</ApplicationDisplayVersion>
+    <ApplicationVersion>27</ApplicationVersion>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
   </PropertyGroup>
@@ -33,7 +33,7 @@
     <MauiAsset Include="Resources/Raw/**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
     <AssemblyMetadata Include="BuildYear" Value="$([System.DateTime]::UtcNow.Year)" />
     <MauiAsset Include="../../calendar.js;../../moons.js;../../decoration.js;../../paper.js;../../planner.js;../../planner.css;../../paper-extra.css;../../diary-ui.js;../../diary-ui.css;../../five.js;../../five.css;../../android-tools.js;../../android-tools.css;../../help.js;../../help.css;../../writing.js;../../writing.css;../../search.js;../../search.css" LogicalName="wwwroot/%(Filename)%(Extension)" />
-    <MauiAsset Include="../../*6.js;../../*6.css;../../*7.js;../../*7.css;../../*8.js;../../*8.css;../../*9.js;../../*9.css;../../*10.js;../../*10.css;../../*11.js;../../*11.css;../../*12.js;../../*12.css;../../*13.js;../../*13.css;../../*14.js;../../*14.css;../../mockups/iteration6/*.svg" LogicalName="wwwroot/%(Filename)%(Extension)" />
+    <MauiAsset Include="../../*6.js;../../*6.css;../../*7.js;../../*7.css;../../*8.js;../../*8.css;../../*9.js;../../*9.css;../../*10.js;../../*10.css;../../*11.js;../../*11.css;../../*12.js;../../*12.css;../../*13.js;../../*13.css;../../*14.js;../../*14.css;../../*15.js;../../*15.css;../../mockups/iteration6/*.svg" LogicalName="wwwroot/%(Filename)%(Extension)" />
     <MauiAsset Include="../../fonts/*" LogicalName="wwwroot/fonts/%(Filename)%(Extension)" />
     <MauiAsset Include="../../tools/holidays-MIT.txt" LogicalName="wwwroot/holidays-MIT.txt" />
     <MauiAsset Include="../../recovery.js" LogicalName="wwwroot/recovery.js" />

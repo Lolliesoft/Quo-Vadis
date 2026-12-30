@@ -69,7 +69,7 @@ globalThis.Day12=(()=>{
       }
       const habits=(s.journal8?.habits||[]).filter(h=>active(h,id));
       const list=arr=>arr.map(r=>line((r.done?"✓ ":"")+r.text,r.detail?.deadline?"Due "+r.detail.deadline:"")).join("");
-      panel("My Day",summary()+primary("today","Open today in the diary")+
+      panel("My Day",summary()+(api.diary15?.overview()||"")+entryRow("d15/people","people","People & follow-ups")+entryRow("s15/start","clock","Plan my time")+primary("today","Open today in the diary")+
         group("Appointments",visits(appointments(id)))+group("Focus",list(focus(id)))+group("Weekly To do",list(tasks(d)))+
         group("Birthdays · next 31 days",birthdays.join(""))+
         group("Payments · next 7 days",payments(id,key(add(d,6))).map(x=>line(x.r.name,x.d)).join(""))+
@@ -78,7 +78,7 @@ globalThis.Day12=(()=>{
     }
     function morning(auto=false){
       const a=s.alerts9;
-      panel(auto?"Good morning":"Morning briefing",summary()+primary("day12/today","Open My Day")+
+      panel(auto?"Good morning":"Morning briefing",summary()+(api.diary15?.overview()||"")+primary("day12/today","Open My Day")+
         (auto?btn("dismiss","Back to diary","q-secondary"):group("Morning options",
          '<label class="s10-option"><input id="briefOpen" type="checkbox" '+(a.briefOpen?"checked":"")+'>Show once on opening before noon</label>'+
          '<label class="s10-option"><input id="briefPush" type="checkbox" '+(a.briefing?"checked":"")+'>Send a notification</label>'+

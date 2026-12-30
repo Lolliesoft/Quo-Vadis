@@ -140,7 +140,7 @@ public sealed partial class SyncEngine10
         try
         {
             var next=new Link10 { Name=link.Name, Folder="drive11", Provider=link.Provider, Direct=true, New=true,
-                Scope=link.Scope, Position=link.Position, Wifi=link.Wifi, Auto=link.Auto, Account=link.Account,
+                Scope=link.Scope, Position=link.Position, Wifi=link.Wifi, Auto=link.Auto, Account=link.Account, ReviewAt15=link.ReviewAt15,
                 MicrosoftClientId=link.MicrosoftClientId };
             await OpenDrive(next,fresh,false,true,ct);
             if(cloud!.Names().Length!=0) throw new InvalidDataException();

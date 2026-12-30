@@ -215,9 +215,10 @@ globalThis.DiaryHelp = function createHelp(api) {
     document.querySelector('#sheet [data-action="safe/tip/' + step + '"]').focus();
   }
   function releases(index = 0) {
-    const { version, build } = window.DiaryBuild || { version:"0.14.5", build:26 };
+    const { version, build } = window.DiaryBuild || { version:"0.15.4", build:27 };
     const notes = [
-      [version + " · Build " + build, "Adjust the weekly lists, check progress, compare devices and organise projects. Add travel time and preparation steps to appointments. Find the new controls in Weekly layout and Lists & projects."],
+      [version + " · Build " + build, "Hold Today for My Day. Plan tasks around working hours, link contacts, check in, reuse weeks and review activity. Explore the new sync safeguards and recovery controls."],
+      ["0.14.5 · Build 26", "Adjust the weekly lists, check progress, compare devices and organise projects. Add travel time and preparation steps to appointments. Find the new controls in Weekly layout and Lists & projects."],
       ["0.13.8 · Build 25", "Longer Focus entries wrap onto the next line. Empty weekly lists take up just one row. Tap + to add your first item."],
       ["0.13.7 · Build 24", "Add a number to Phone or an address to Email. Tap the handset or paper plane to open your calling or email app. Only the destination is shared. In landscape, Sunday has Focus and four time columns. Scroll the week for earlier or later hours, or tap Sunday for the full day."],
       ["0.13.6 · Build 23", "Set an appointment to any minute. Titles wrap beside a single time column. Tap each weekly heading to fold or open To do, Notes, Phone and Email. Tap the count to see the whole list. In landscape, find Sunday below the other days and two calendars above the lists."],

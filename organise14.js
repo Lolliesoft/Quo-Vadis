@@ -160,10 +160,10 @@ globalThis.Organise14=(()=>{
           '<p>No items yet.</p>')+(!archived(week())?primary("o14/add/"+list.id,"Add item"):"<p>Archived diary</p>")+
           btn("o14/start","Sort & filter","q-secondary"),closeSheet);
     }
-    async function replace(row,remove=false){
+    async function replace(row){
       if(archived(row.week))return showError("Reopen the archived year to edit this list.");
       const previous=saved(row.id);
-      const updated=previous?prefs().customItems.flatMap(x=>x.id!==row.id?[x]:remove?[]:[row]):[...prefs().customItems,row];
+      const updated=previous?prefs().customItems.map(x=>x.id!==row.id?x:row):[...prefs().customItems,row];
       return save({...prefs(),customItems:updated},row.week);
     }
     function edit(sectionId,r=null){
@@ -197,8 +197,8 @@ globalThis.Organise14=(()=>{
       };
       if(r)q("#o14-remove").onclick=async e=>{
         const b=e.currentTarget;
-        if(!b.dataset.confirm){b.dataset.confirm="1";b.textContent="Delete permanently? Tap again";return;}
-        if(await replace(r,true))closeSheet();
+        if(!b.dataset.confirm){b.dataset.confirm="1";b.textContent="Move to Recently deleted for 30 days? Tap again";return;}
+        if(await Recovery15.discard(api,"list",r))closeSheet();
       };
     }
     function customSection(list){

@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 
 internal static class SyncEngine10Tests
 {
-    private sealed class Host(string folder,string device) : ISyncHost10, IExchange10
+    internal sealed class Host(string folder,string device) : ISyncHost10, IExchange10
     {
         public string? Secret;
         public string DeviceName=>device;
@@ -41,7 +41,7 @@ internal static class SyncEngine10Tests
     {
         if (!ok) throw new Exception("Sync engine check failed — "+detail);
     }
-    static JsonNode Command(SyncEngine10 engine, string action,object? args=null,bool ok=true)
+    internal static JsonNode Command(SyncEngine10 engine, string action,object? args=null,bool ok=true)
     {
         var c=JsonSerializer.SerializeToNode(args??new{})!.AsObject();
         c["op"]="sync10";c["action"]=action;

@@ -9,7 +9,7 @@ public sealed partial class DiaryStore
     private static EntryDetail? DetachedDetail8(Entry source, string key)
     {
         if (source.Detail is not { } old) return null;
-        var detail = old with { Until = null, Order = null,
+        var detail = old with { Until = null, Order = null, ActualStart = null, ActualEnd = null, Outcome = null,
             CalendarId = null, CalendarKey = null, CalendarText = null, CalendarDuration = null, CalendarLocation = null };
         if (source.Repeat == null || key == source.Key) return detail;
         string? deadline = null;
@@ -42,6 +42,8 @@ public sealed partial class DiaryStore
             d.Project?.Contains('\0') == true || d.Clip?.Contains('\0') == true || d.Stamp?.Contains('\0') == true)
             throw new InputError("Check the project, clip and stamp.");
         if (d.Deadline is not null) ParseDay(d.Deadline);
+        if (d.EstimateMinutes is < 5 or > 720)
+            throw new InputError("Choose a time estimate between 5 and 720 minutes.");
         if (d.DueReminder == true && d.Deadline == null)
             throw new InputError("Choose a deadline for the reminder.");
         if (d.BufferBefore is < 1 or > 720 || d.BufferAfter is < 1 or > 720 ||
@@ -63,12 +65,18 @@ public sealed partial class DiaryStore
         var tags = change.Tags ?? previous?.Tags;
         return change with
         {
+            Person = Optional(change.Person?.Trim() ?? previous?.Person),
+            Outcome = copy ? null : Optional(change.Outcome?.Trim() ?? previous?.Outcome),
+            FollowInterval = change.FollowInterval == 0 ? null : change.FollowInterval ?? previous?.FollowInterval,
+            ActualStart = copy || change.ActualStart == 0 ? null : change.ActualStart ?? previous?.ActualStart,
+            ActualEnd = copy || change.ActualEnd == 0 ? null : change.ActualEnd ?? previous?.ActualEnd,
             PhoneNumber = Optional(change.PhoneNumber?.Trim() ?? previous?.PhoneNumber),
             EmailAddress = Optional(change.EmailAddress?.Trim() ?? previous?.EmailAddress),
             Tags = tags is { Length: 0 } ? null : tags,
             WaitingFor = change.Waiting == null ? null : Optional(change.WaitingFor ?? previous?.WaitingFor),
             TimeZone = Optional(change.TimeZone ?? previous?.TimeZone),
             TravelMinutes = change.TravelMinutes == 0 ? null : change.TravelMinutes ?? previous?.TravelMinutes,
+            EstimateMinutes = change.EstimateMinutes == 0 ? null : change.EstimateMinutes ?? previous?.EstimateMinutes,
             BufferBefore = change.BufferBefore == 0 ? null : change.BufferBefore ?? previous?.BufferBefore,
             BufferAfter = change.BufferAfter == 0 ? null : change.BufferAfter ?? previous?.BufferAfter,
             CompletionNote = copy ? null : Optional(change.CompletionNote ?? previous?.CompletionNote),

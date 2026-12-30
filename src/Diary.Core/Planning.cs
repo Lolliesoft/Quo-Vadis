@@ -29,6 +29,12 @@ public sealed partial class DiaryStore
             throw new InputError("Choose a duration that ends by midnight.");
         if (row.Detail is { } d)
         {
+            if (d.Person is { Length: > 100 } || d.Outcome is { Length: > 500 } ||
+                d.Person?.Contains('\0') == true || d.Outcome?.Contains('\0') == true || d.FollowInterval is < 1 or > 365)
+                throw new InputError("Check the contact, outcome and follow-up interval.");
+            if (d.ActualStart is < 1 or > 253402300799999 || d.ActualEnd is < 1 or > 253402300799999 ||
+                d.ActualEnd.HasValue && (!d.ActualStart.HasValue || d.ActualEnd < d.ActualStart))
+                throw new InputError("Check the actual start and finish.");
             if (d.PhoneNumber is string phone && !ContactAction13.ValidPhone(phone))
                 throw new InputError("Check the phone number or leave it blank.");
             if (d.EmailAddress is string email && !ContactAction13.ValidEmail(email))
@@ -293,6 +299,12 @@ public sealed partial class DiaryStore
         var detail = r.Detail ?? source.Detail ?? new EntryDetail();
         var next = detail with
         {
+            EstimateMinutes = detail.EstimateMinutes ?? source.Detail?.EstimateMinutes,
+            Person = detail.Person ?? source.Detail?.Person,
+            Outcome = copy ? null : detail.Outcome ?? source.Detail?.Outcome,
+            FollowInterval = detail.FollowInterval ?? source.Detail?.FollowInterval,
+            ActualStart = copy ? null : detail.ActualStart ?? source.Detail?.ActualStart,
+            ActualEnd = copy ? null : detail.ActualEnd ?? source.Detail?.ActualEnd,
             PhoneNumber = detail.PhoneNumber ?? source.Detail?.PhoneNumber,
             EmailAddress = detail.EmailAddress ?? source.Detail?.EmailAddress,
             Project = detail.Project ?? source.Detail?.Project, Deadline = detail.Deadline ?? source.Detail?.Deadline,

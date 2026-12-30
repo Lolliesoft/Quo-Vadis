@@ -1,0 +1,37 @@
+/* Scheduling shares the app's reading size, palette and native controls. */
+#sheet .s15{display:flex;flex-direction:column;gap:16px;overflow-wrap:anywhere;width:100%;max-width:680px;margin-inline:auto;line-height:1.4}
+#sheet .s15>*{flex:none;margin:0;min-width:0}
+#sheet .s15 small{display:block;font-size:14px;line-height:1.4;color:var(--q-muted);margin:3px 0}
+#sheet .s15 header{padding:16px 18px;border-radius:4px 16px 16px 4px;border-left:5px solid var(--q-ink);background:var(--q-wash)}
+#sheet .s15 header strong{display:block;color:var(--q-ink);font-size:23px;letter-spacing:-.025em}
+#sheet .s15 :is(input:not([type=checkbox]),select){
+  display:block;min-width:0;width:100%;max-width:100%;padding:8px;min-height:46px;
+  margin-top:5px;background:var(--q-card);border:1px solid var(--q-rule);border-radius:9px;color:var(--q-text);font:inherit
+}
+#sheet .s15 input[type=checkbox]{appearance:auto;flex-shrink:0;width:23px;height:23px;margin:0;accent-color:var(--q-ink);background:none;border:none}
+#sheet .s15 input[type=checkbox]::before,#sheet .s15 input[type=checkbox]::after{display:none}
+#sheet .s15 input:disabled{opacity:.48}
+#sheet .s15 :is(.s15-subnav,.s15-hours>div){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:center}
+#sheet .s15 .s15-subnav button{margin:0;min-width:0;height:auto;padding:8px;white-space:normal;min-height:48px}
+#sheet .s15 .s15-task{display:grid;grid-template-columns:minmax(0,1fr) 82px;gap:14px;align-items:center}
+#sheet .s15 :is(.s15-task,.s15-choice,.s15-template,.s15-hours){padding-bottom:12px;border-bottom:1px solid var(--q-line)}
+#sheet .s15 .s15-choice,#sheet .s15 .s15-hours>label{display:flex;align-items:center;gap:14px;min-height:44px}
+#sheet .s15 .s15-hours>label{font-weight:600}
+#sheet .s15 .s15-task .s15-choice{border:none;padding:0}
+#sheet .s15 .s15-task>label:last-child{font-size:14px;color:var(--q-muted)}
+#sheet .s15 .s15-task input[type=number]{font-size:17px}
+#sheet .s15 .s15-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:10px 0}
+#sheet .s15-bars button{display:flex;flex-direction:column;align-items:center;justify-content:end;min-width:0;margin:0;gap:4px;
+  background:var(--q-card);color:var(--q-ink);border:none;border-radius:6px;min-height:98px;height:auto;padding:6px 0}
+#sheet .s15-bars i{display:flex;align-items:end;width:12px;height:44px;border-radius:6px;background:var(--q-wash);overflow:hidden}
+#sheet .s15-bars b{width:100%;background:var(--q-ink);border-radius:6px}
+#sheet .s15-bars .s15-busy b{background:var(--q-today,var(--q-ink))}
+#sheet .s15-bars .s15-busy small,#sheet .s15-carry{font-weight:700;color:var(--q-ink)}
+#sheet .s15-bars button[aria-pressed=true]{outline:2px solid var(--q-ink);outline-offset:-2px}
+#sheet .s15-bars :is(span,small){font-size:13px;line-height:1.3}
+#sheet .s15-overview{background:var(--q-wash);border-radius:14px;padding:14px 11px}
+#sheet .s15-overview>strong{font-size:20px;color:var(--q-ink)}
+@media (max-width:360px){
+  #sheet .s15-bars :is(span,small){font-size:11px}
+  #sheet .s15 .s15-subnav{grid-template-columns:minmax(0,1fr)}
+}

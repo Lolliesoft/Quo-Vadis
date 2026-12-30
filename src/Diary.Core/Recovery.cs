@@ -47,6 +47,7 @@ public sealed partial class DiaryStore
             """;
         command.Parameters.AddWithValue("$retention", RetentionMs);
         command.ExecuteNonQuery();
+        ExpireLists15(command);
     }
 
     private static Response ApplyWithRecovery(SqliteCommand command, Request request)
@@ -103,6 +104,8 @@ public sealed partial class DiaryStore
         if (change.Before.Count != 0 || change.After.Count != 0)
         {
             UpdateBin(command, added, removed);
+            if (request.Op == "delete" && request.SeriesId == null)
+                RecordDelete15(command, added.Single());
             (token, expires) = Remember(command, change, now);
         }
         return new Response(true, after, Changed: changed, UndoToken: token, UndoExpiresAt: expires,
@@ -176,6 +179,7 @@ public sealed partial class DiaryStore
         command.Parameters.AddWithValue("$next", next);
         command.ExecuteNonQuery();
         var after = ReadEntries(command);
+        Activity15(command,redo ? "Redid change" : "Undid change",1);
         return new Response(true, after, Deleted: DeletedList(command, after, now),
             UndoToken: redo ? next : null, RedoToken: redo ? null : next, UndoExpiresAt: expires);
     }

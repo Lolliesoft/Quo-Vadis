@@ -349,6 +349,16 @@ internal static class Automatic11Tests
         pc.Sync();
         pc.CheckContents();
         phone.Sync();
+        phone.Write("Test a receipt after upload");
+        phone.Sync();
+        var writes=drive.Writes;
+        var stale=phone.Send("compare14");
+        Check(stale["source"]?.ToString()=="older" && drive.Writes==writes,"stale upload mislabeled");
+        pc.Sync();
+        writes=drive.Writes;
+        var confirmed=phone.Send("compare14");
+        Check(confirmed["source"]?.ToString()=="receipt" && confirmed["total"]?.ToString()=="0" &&
+            drive.Writes==writes,"read-only confirmation of newer receipt");
         var saved=phone.Backup;
         drive.Account=new("wrong-account",0,0);
         phone.Send("sync",ok:false);

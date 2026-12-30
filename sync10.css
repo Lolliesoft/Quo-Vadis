@@ -62,6 +62,13 @@ html[data-sync10] #desk10 .w10-sync::before {width:8px;height:8px;margin-right:5
 #sheet .s14-change p {margin:7px 0;color:var(--q-text)}
 #sheet .s14-change p b {display:block;color:var(--q-ink);font-size:13px}
 #sheet .s10 summary {padding:10px 0;color:var(--q-ink);font-weight:600;cursor:pointer}
+#sheet .s10 .s15-receipts div {display:flex;justify-content:space-between;align-items:baseline;gap:5px 10px;flex-wrap:wrap;padding:9px 2px;border-bottom:1px solid var(--q-line);font-size:14px}
+#sheet .s10 .s15-receipts b {color:var(--q-ink)}
+#sheet .s10 .s15-limit {display:flex;flex-direction:row;align-items:center;gap:12px;justify-content:space-between}
+#sheet .s10 .s15-limit input {max-width:85px;font-size:18px;text-align:center}
+#sheet .s10 .s15-bulk {display:grid;gap:8px;margin-bottom:12px}
+#sheet .s10 .s15-bulk button {padding:12px 14px;min-height:46px;text-align:left;white-space:normal;overflow-wrap:anywhere;border-radius:12px;color:var(--q-ink);background:var(--q-wash);font-weight:600;cursor:pointer}
+#sheet .s10 .s15-summary {grid-template-columns:repeat(3,minmax(0,1fr))}
 #printKit10 {display:none}
 @media print {
   html.native body:has(#printKit10)>:not(#printKit10){display:none!important}

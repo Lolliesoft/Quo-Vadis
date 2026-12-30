@@ -21,6 +21,7 @@ public sealed partial class DiaryStore
 
     private static void Remember12(SqliteCommand c, List<Entry> before, List<Entry> after)
     {
+        EntryActivity15(c,before,after);
         if (before.Count==0) return;
         HistoryTable(c);
         var next=after.ToDictionary(e=>e.Id);

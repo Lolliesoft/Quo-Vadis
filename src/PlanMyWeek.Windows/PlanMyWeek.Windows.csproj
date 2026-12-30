@@ -5,8 +5,8 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationIcon>Weekfold.ico</ApplicationIcon>
-    <Version>0.14.5</Version>
-    <FileVersion>0.14.5.26</FileVersion>
+    <Version>0.15.4</Version>
+    <FileVersion>0.15.4.27</FileVersion>
     <AssemblyName>PlanMyWeek</AssemblyName>
     <RootNamespace>PlanMyWeek.Windows</RootNamespace>
     <Company>Chunky Corduroy Studios Inc.</Company>

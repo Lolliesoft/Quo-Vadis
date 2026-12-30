@@ -93,6 +93,7 @@ async function check(browser){
   await page.selectOption("#qa-type","note0");
   await fill("#qa-add textarea","Keep my title");
   await tap(".a14-contact:visible");await tap('.a14-choose [value="v1"]');
+  await page.locator(".a14-choose").waitFor({state:"detached"});
   assert.equal(await page.locator("#contact-phoneNumber").inputValue(),"5550102");
   assert.equal(await page.locator("#qa-add textarea").inputValue(),"Keep my title");
   await save();

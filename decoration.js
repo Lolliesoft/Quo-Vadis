@@ -201,10 +201,10 @@ globalThis.DiaryDecor = (() => {
     const visible = sectionOrder.filter(i => (mask & (1 << i)) ||
       (review && st.noteItems?.(st.reviewWeek + "/note" + i)?.length));
     if(!visible.length && st.layout14?.extra.length)visible.push(4);
-    const expanded = visible.length > 0 && !st.listsCollapsed;
+    const expanded = !st.quiet15 && visible.length > 0 && !st.listsCollapsed;
     // A single row of actual buttons, including when all lists are hidden.
     // Convert the desired touch height into the drawing's 750-unit coordinates.
-    const bar = st.settings ? Math.min(118,Math.ceil(46*h/(st.paperHeight||h/2))) : 68;
+    const bar = st.quiet15 ? 0 : st.settings ? Math.min(118,Math.ceil(46*h/(st.paperHeight||h/2))) : 68;
     const auto=st.layout14 && globalThis.Week14?.space(st,visible,bar);
     const space = auto?.height ?? Math.round(Math.min(540, h * .34, h - bar - 575));
     const height = space / Math.max(1, visible.length);

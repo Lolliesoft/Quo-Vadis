@@ -201,6 +201,7 @@ internal sealed partial class PlannerWindow : Form
         const string denied = "Unlock with Windows Hello to continue.";
         switch (op)
         {
+            case "recovery15": return await RecoveryRequest15(c);
             case "contact13": return await OpenContact(c);
             case "android8" when ActionOf(c) is "contact" or "contactEmail":
                 return await PickContact14(ActionOf(c) == "contactEmail");

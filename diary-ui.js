@@ -228,6 +228,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5",
     dark: "M21 14A9.2 9.2 0 0 1 10 3 9.2 9.2 0 1 0 21 14Z",
     system: "M7 2.5h10q1.5 0 1.5 1.5v16q0 1.5-1.5 1.5H7q-1.5 0-1.5-1.5V4q0-1.5 1.5-1.5ZM11 18.5h2",
+    people: "M3 21v-2a6 6 0 0 1 12 0v2M9 3a4 4 0 1 1 0 8 4 4 0 1 1 0-8M16 4q6 3 0 7M17 14q5 1 5 7",
     pen: "M4 16 17 3q1-1 2 0l2 2q1 1 0 2L8 20l-5 1ZM15 5l4 4",
     plus: "M5 12h14M12 5v14",
     carry: "M4 6h8a5 5 0 0 1 5 5v8m-5-5 5 5 5-5",
@@ -352,7 +353,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       year: buildYear,
       version,
       build,
-    } = window.DiaryBuild || { year: 2026, version: "0.14.5", build: "26" };
+    } = window.DiaryBuild || { year: 2026, version: "0.15.4", build: "27" };
     const studioPath=document.querySelector('script[src="bridge.js"]')?"":"src/QuoVadis/Resources/Raw/wwwroot/";
     const logo = '<img class="q-studio-logo" alt="Chunky Corduroy Studios" src="'+studioPath+'studio.webp">';
     return (
@@ -1126,13 +1127,13 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   const find = DiarySearch({...api,settings,recordTitle,rows,icon,btn,navigate,openYear,menu,range,entryRow,primary});
   const refill = DiaryRefill.attach({...api,settings,menu,entryRow,covers,primary,btn,show,persist,hydrate,navigate,openYear});
   const menuGroups = [
-    ["Plan", ["day12/today","w13/start","shelf7","day12/capture","day12/morning","day12/evening","day12/report","quickAdd","o9/inbox","glance7","p8/tomorrow","p8/compare","schedule9","balance9","lastyear9","p8/tasks","free7","weeklyReview","dayView","jumpDate","bookmark"]],
+    ["Plan", ["day12/today","s15/start","s15/templates","d15/batch","d15/reflect","w13/start","shelf7","day12/capture","day12/morning","day12/evening","day12/report","quickAdd","o9/inbox","glance7","p8/tomorrow","p8/compare","schedule9","balance9","lastyear9","p8/tasks","free7","weeklyReview","dayView","jumpDate","bookmark"]],
     ["Write", ["notebook","scratch","journal","sticky7","folio/ink","folio/signs","j8/index","j8/reflection","drafts"]],
-    ["Organise", ["o14/start","p8/someday","p8/projects","p8/history","waiting","o9/tags","o9/shopping","o9/packing","d9/money","t13/countdowns","countdowns","events","t13/routines","taskTemplates","routine","tools","folio/refill9","years","yearLayers7","refill"]],
+    ["Organise", ["d15/people","d15/saved","o14/start","p8/someday","p8/projects","p8/history","waiting","o9/tags","o9/shopping","o9/packing","d9/money","t13/countdowns","countdowns","events","t13/routines","taskTemplates","routine","tools","folio/refill9","years","yearLayers7","refill"]],
     ["Goals & habits", ["j8/habits","j8/goals","j8/annual","j8/keepsake"]],
     ["Android", ["a8/centre","d9/digest","a8/links","a8/style","a8/lock"]],
-    ["Personalise", ["week14/options","w13/read","w13/weather","themes","custom7","reading7","diaryLayout","folio/shortcuts","folio/dates","paperOptions","cover","folio/cover","folio/inside","sections","reminders","widgets"]],
-    ["Protect & recover", ["s10/home","d9/health","safe/lock","privacy7","folio/private","folio/storage","transfer7","safe/bin","safe/auto","safe/health","backup"]],
+    ["Personalise", ["d15/quiet","s15/hours","week14/options","w13/read","w13/weather","themes","custom7","reading7","diaryLayout","folio/shortcuts","folio/dates","paperOptions","cover","folio/cover","folio/inside","sections","reminders","widgets"]],
+    ["Protect & recover", ["s10/home","safe/history15","d9/health","safe/lock","privacy7","folio/private","folio/storage","transfer7","safe/bin","safe/auto","safe/health","backup"]],
     ["Help", ["safe/tour","about"]]
   ];
   let collapsed = [];
@@ -1142,16 +1143,25 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   } catch {}
   function menu() {
     updatePage();
-    const { version, build } = window.DiaryBuild || { version: "0.14.5", build: "26" };
+    const { version, build } = window.DiaryBuild || { version: "0.15.4", build: "27" };
     const rowsByName = new Map([
       ["w13/start","week","Plan next week","Review, carry forward and choose your Focus"],
+      ["s15/start","clock","Plan my time","Find openings and balance the week"],
+      ["s15/hours","clock","Working hours","Set a schedule for each weekday"],
+      ["s15/templates","week","Week templates","Save and reuse a weekly plan"],
+      ["d15/people","people","People & follow-ups","History, calls and unanswered email"],
+      ["d15/batch","todo","Select multiple entries","Move, copy, group or complete"],
+      ["d15/reflect","pen","Weekly reflection","Accomplishments, open tasks and highlights"],
+      ["d15/saved","search","Saved searches","Run your favourite filters"],
+      ["d15/quiet","pen","Distraction-free mode","Hide controls and weekly lists while you write"],
+      ["safe/history15","archive","Activity & recovery","Compare a week or restore one entry"],
       ["o14/start","todo","Lists & projects","Sort, filter and organise your week"],
       ["week14/options","week","Weekly layout","List space, progress and Focus"],
       ["w13/weather","today","Weather strip","Forecasts in day headings · optional"],
       ["w13/read","style","Reading & motion","Larger controls, contrast and quieter transitions"],
       ["t13/routines","todo","Flexible routines","Repeat Focus items and weekly tasks"],
       ["t13/countdowns","clock","Weekly countdowns","Choose dates to watch on the spread"],
-      ["day12/today","today","My Day","Today’s plans, payments, habits and journal"],
+      ["day12/today","today","My Day","Hold Today for calls, deadlines and available time"],
       ["day12/capture","pen","Add in plain English","Preview an appointment offline"],
       ["day12/morning","bell","Morning briefing","Personal summary and notification time"],
       ["day12/evening","clock","Evening wrap-up","Reflect and choose what moves to tomorrow"],
@@ -1425,6 +1435,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     const note = api.verifiedCount();
     return (
       '<div class="q-inner">' +
+      entryRow("safe/history15", "archive", "Activity & recovery", "Compare a week or restore one entry") +
       entryRow("safe/auto", "lock", "Automatic backups", "Encrypted copies and backup history") +
       entryRow("refill/cloud", "backup", "Encrypted cloud copy", "Google Drive, OneDrive or local storage") +
       entryRow("safe/open", "folder", "Open encrypted backup", "Compare, merge or replace from a .qvb file") +
