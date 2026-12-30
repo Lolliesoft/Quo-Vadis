@@ -46,6 +46,20 @@ globalThis.Schedule9=(()=>{
   function dayLayout(id,rows){
     return layout(appointmentsFor(id,rows));
   }
+  // Include the adjoining dates when an arrival or departure can cross
+  // midnight. Use the reader passed by the caller, including its privacy mask.
+  function occupied(id,rows){
+    const result=[];
+    for(const offset of [-1,0,1]){
+      const dayKey=key(D.add(date(id),offset));
+      for(const row of appointmentsFor(dayKey,rows)){
+        const start=at(row)+1440*offset,finish=start+length(row);
+        const from=start-(row.detail?.bufferBefore||0),to=finish+(row.detail?.bufferAfter||0);
+        if(from<2160 && to>-720)result.push({row,from,to,start,finish,offset});
+      }
+    }
+    return result.sort((a,b)=>a.from-b.from);
+  }
   function attach(api){
     const {ui,sheet,state,openSheet,closeSheet,showError,first,last,request,revealTime}=api;
     const {rows,settings}=ui;
@@ -53,7 +67,7 @@ globalThis.Schedule9=(()=>{
     const archived=d=>DiaryRefill.isArchived(settings,d);
     const $=q=>sheet.querySelector(q),all=q=>[...sheet.querySelectorAll(q)];
     const disabled=x=>x?" disabled":"";
-    const isTask=r=>r.key.endsWith("/note2");
+    const isTask=r=>/\/note[0-3]$/.test(r.key);
     const movable=r=>!!r&&!locked(r)&&!archived(r.key)&&!r.repeat&&
       (r.key.includes(":")||isTask(r)&&!r.carried&&!r.done);
     const navigation=anchor=>`<div class="s9-week">
@@ -76,17 +90,22 @@ globalThis.Schedule9=(()=>{
       if(archived(id)||row&&archived(row.key))return showError("Reopen the archived year before changing its appointments.");
       if(row&&locked(row))return showError("Unlock private items before changing this entry.");
       const from=mins(slot),duration=cmd.duration||row?.duration||Planning6.defaultLength(slot);
-      const dayRows=appointmentsFor(id,rows).filter(r=>!row||cmd.op==="copy"||r.key!==row.key);
-      const overlap=m=>dayRows.some(r=>at(r)<m+duration&&end(r)>m);
-      const exact=dayRows.some(r=>r.key===cmd.dest);
+      if(api.appointments14 && !api.appointments14.readBuffers(cmd))return false;
+      const pre=cmd.detail?.bufferBefore??row?.detail?.bufferBefore??0;
+      const post=cmd.detail?.bufferAfter??row?.detail?.bufferAfter??0;
+      const intervals=occupied(id,rows).filter(r=>!row||cmd.op==="copy"||r.row.key!==row.key);
+      const clashes=(r,m)=>r.from<m+duration+post && r.to>m-pre;
+      const overlap=m=>intervals.some(r=>clashes(r,m));
+      const exact=intervals.some(r=>r.row.key===cmd.dest);
       const fits=from+duration<=1440;
-      const same=cmd.op!=="copy"&&row?.key===cmd.dest&&length(row)===duration;
+      const same=cmd.op!=="copy"&&row?.key===cmd.dest&&length(row)===duration &&
+        pre===(row.detail?.bufferBefore||0) && post===(row.detail?.bufferAfter||0);
       if(same)return cmd;
       if(fits&&!exact&&(!settings.overlapWarning||!overlap(from))){
         cmd.allowOverlap=overlap(from);
         return cmd;
       }
-      const candidates=new Set([...grid.map(mins),...dayRows.flatMap(r=>[end(r),at(r)-duration])]);
+      const candidates=new Set([...grid.map(mins),...intervals.flatMap(r=>[r.to+pre,r.from-duration-post])]);
       const free=[...candidates].filter(m=>m>=300&&m+duration<=1440&&!overlap(m)).sort((a,b)=>a-b);
       const before=free.filter(m=>m<from).pop();
       const after=free.find(m=>m>from);
@@ -94,10 +113,17 @@ globalThis.Schedule9=(()=>{
       const alternate=await new Promise(resolve=>{
         const dlg=document.createElement("dialog");
         dlg.className="q6-dialog s9-conflict";
-        const booked=dayRows.find(r=>exact?r.key===cmd.dest:at(r)<from+duration&&end(r)>from);
-        dlg.innerHTML=`<h3>${!fits?"Ends after midnight":exact?"Start time occupied":"Appointments overlap"}</h3>
+        const collisions=intervals.filter(r=>clashes(r,from));
+        const bufferOnly=collisions.length>0&&collisions.every(r=>r.start>=from+duration||r.finish<=from);
+        const conflicts=collisions.map(({row:r,start,finish,offset})=>{
+          const travel=start>=from+duration||finish<=from;
+          const when=offset?short(date(day(r)))+" · ":"";
+          return '<li><b>'+when+clock(at(r))+'–'+clock(end(r))+'</b> '+esc(name(r))+
+            (travel?" · Travel buffer":"")+'</li>';
+        }).join("");
+        dlg.innerHTML=`<h3>${!fits?"Ends after midnight":exact?"Start time occupied":bufferOnly?"Travel time overlaps":"Appointments overlap"}</h3>
           <p>${esc(P.label(date(id)))} · ${esc(slot)} · ${hours(duration)}</p>
-          <p>${!fits?"Choose a time that ends by midnight.":esc(name(booked))+" runs from "+clock(at(booked))+" to "+clock(end(booked))+"."}</p>
+          ${!fits?"<p>Choose a time that ends by midnight.</p>":'<ul class="a14-overlaps">'+conflicts+'</ul>'}
           <form method="dialog">
           ${suggested.length?"<b>Move to an open time</b>":"<p>No opening of this length remains today.</p>"}
           ${suggested.map(m=>`<button value="${clock(m)}">${clock(m)} – ${clock(m+duration)}</button>`).join("")}
@@ -335,13 +361,13 @@ globalThis.Schedule9=(()=>{
         const d=day(r),t=isTask(r)?540:at(r);
         const dlg=document.createElement("dialog");
         dlg.className="q6-dialog s9-precise";
-        dlg.innerHTML=`<h3>${isTask(r)?"Schedule To do":"Move & resize"}</h3><p>${esc(name(r))}</p>
+        dlg.innerHTML=`<h3>${isTask(r)?"Schedule weekly item":"Move & resize"}</h3><p>${esc(name(r))}</p>
           <form method="dialog">
           <label>Day<input type="date" name="day" required min="${min}" max="${max}" value="${d}"></label>
           ${Planning6.clockPanel("s9-start")}
           <label>End<select name="end"></select></label>
           ${r.seriesId?"<small>Only this occurrence will change.</small>":""}
-          ${isTask(r)?"<small>This To do becomes an appointment."+(r.detail?.waiting?" Its waiting reminder ends.":"")+"</small>":""}
+          ${isTask(r)?"<small>This item becomes an appointment."+(r.detail?.waiting?" Its waiting reminder ends.":"")+"</small>":""}
           <div><button value="cancel" formnovalidate>Cancel</button><button value="save">Save</button></div></form>`;
         const {end:finish,day:when}=dlg.querySelector("form").elements;
         const start=dlg.querySelector("#s9-start");
@@ -376,5 +402,5 @@ globalThis.Schedule9=(()=>{
     }
     return {handle,open,movable,check};
   }
-  return {attach,dayLayout};
+  return {attach,dayLayout,occupied};
 })();

@@ -334,7 +334,9 @@ internal sealed record EntryDetail(string? Notes = null, string? Location = null
     bool? Private = null, string? Clip = null, string? Stamp = null,
     string[]? Tags = null, string? WaitingFor = null, int? CalendarDuration = null, string? CalendarLocation = null,
     string? TimeZone = null, int? TravelMinutes = null,
-    string? PhoneNumber = null, string? EmailAddress = null);
+    string? PhoneNumber = null, string? EmailAddress = null,
+    int? BufferBefore = null, int? BufferAfter = null, string? CompletionNote = null,
+    bool? DueReminder = null);
 internal sealed record LayoutCheck(int Count, bool SnapshotSaved);
 internal sealed record Response(bool Ok, List<Entry>? Entries = null, string? Error = null, string? Prefs = null,
     int? Changed = null, int? MigratedCount = null, bool? MigrationVerified = null, LayoutCheck? LayoutCheck = null,

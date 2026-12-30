@@ -27,7 +27,8 @@ public sealed partial class DiaryWidget : BroadcastReceiver
         (typeof(DiaryWidget), null), (typeof(DominantWidget), "Dominant"),
         (typeof(UpcomingWidget), "Upcoming"), (typeof(TodoWidget), "To do"),
         (typeof(WeekWidget), "This week"), (typeof(ShoppingWidget), "Shopping"),
-        (typeof(PageWidget), "Notebook"), (typeof(CountdownWidget), "Countdown")
+        (typeof(PageWidget), "Notebook"), (typeof(CountdownWidget), "Countdown"),
+        (typeof(WeeklyListsWidget), "Weekly lists")
     ];
     private static readonly object WidgetGate = new();
     private const string VoicePermit = "quickVoicePermit";
@@ -174,12 +175,18 @@ public sealed partial class DiaryWidget : BroadcastReceiver
         {
             "Dominant" => "Dominant", "This week" => "This week", "Upcoming" => "Upcoming",
             "Notebook" => "Notebook", "Shopping" => "Shopping", "Countdown" => "Countdown",
-            "To do" => "To do", _ => "Today"
+            "To do" => "To do", "Weekly lists" => "Weekly lists", _ => "Today"
         });
         bool weekly = style is "This week" or "To do";
         bool hide = DiaryProtection.PrivateWidget ||
             (p.TryGetProperty("widgetPrivate", out var privacy) && privacy.ValueKind == JsonValueKind.True);
         var today = DateOnly.FromDateTime(DateTime.Now);
+        views.SetViewVisibility(Resource.Id.weekly_lists14, Android.Views.ViewStates.Gone);
+        if (style == "Weekly lists")
+        {
+            WeeklyListsWidget.Populate(views, store, widgetId, today, accent, hide || DiaryProtection.Read().Enabled, alerts);
+            return;
+        }
         if (style is "Notebook" or "Shopping")
         {
             ShowPage(views, store, accent, style == "Shopping", hide || DiaryProtection.Read().Enabled);

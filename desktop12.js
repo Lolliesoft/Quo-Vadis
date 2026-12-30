@@ -39,11 +39,22 @@ globalThis.Desktop12 = (() => {
           label:text(r.text),target:"openNote/"+r.key+"/"+stamp(r)
         }))};
       }
-      if(key==="mini") {
+      if(key==="mini"||key==="companion") {
         const rows=[];
         for(let i=0;i<7;i++){
           const d=D.add(state.start,i), day=D.key(d);
           rows.push({label:title(d),target:"date/"+day,heading:true},...focus(day),...appointments(day));
+        }
+        if(key==="companion"){
+          const weeklyRows=[];
+          for(const i of DiaryDecor.sectionOrder){
+            const k=weekly()+"/note"+i,active=list(k);
+            if(!active.length)continue;
+            weeklyRows.push({heading:true,label:(globalThis.Organise14?.name(state,i)||Paper.categories[i])+" · "+active.length,target:"date/"+weekly()});
+            for(const row of active)weeklyRows.push({label:text(row.text),target:"openNote/"+k+"/"+stamp(row)});
+          }
+          const dark=ui.settings.mode==="Dark" || ui.settings.mode==="System"&&matchMedia("(prefers-color-scheme:dark)").matches;
+          return {key,heading:caption(),rows,weeklyRows,target:"today",colour:dark?"#25232f":"#fbfaff"};
         }
         return {key,heading:caption(),rows,target:"today"};
       }
@@ -117,6 +128,7 @@ globalThis.Desktop12 = (() => {
       openSheet("Desktop tools",'<div class="q-inner w12-tools"><h3>Always on top</h3>'+
         '<div class="w12-grid">'+button("mini","Mini planner","Browse a week at a time")+button("today","Today","Focus and appointments")+
         button("next","Upcoming","Next seven days")+button("tasks","To do","This week’s open tasks")+'</div>'+
+        button("companion","Weekly companion","Switch between your schedule and weekly lists in a resizable window")+
         '<h3>Floating sticky notes</h3><p>Pin as many as you need. Close a window to unpin it. Private writing stays in your diary.</p>'+
         '<div class="w12-grid">'+button("new","Add weekly note")+button("slip","Edit week sticker")+'</div>'+
         (slip?button("slip/"+weekly(),"Pin this week’s sticker",text(slip.text).slice(0,80)):"")+

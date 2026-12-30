@@ -1,0 +1,48 @@
+/* Inherit the active paper, contrast, type and colour settings. */
+.native #sheet .o14 form {margin-block:8px 14px;gap:14px}
+.native #sheet .o14 form .o14-check {
+  display:flex;align-items:center;gap:10px;min-height:42px;
+  color:var(--q-text);font-weight:500
+}
+.native #sheet .o14 .o14-check input {
+  width:45px;height:26px;min-width:45px;margin:0;accent-color:var(--q-ink)
+}
+.native #sheet.panel .p8 :is(.p8-sub,.p8-check,.p8-someday) input[type=checkbox] {appearance:auto;accent-color:var(--q-ink)}
+.native #sheet.panel .p8 :is(.p8-sub,.p8-check,.p8-someday) input[type=checkbox]::after {display:none}
+.native #sheet .o14 .o14-name {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end
+}
+.native #sheet .o14-name .o14-check {margin:0}
+.native #sheet .o14 :is(small,p) {line-height:1.4}
+.native #sheet .o14 .p8-controls {align-items:end}
+.native #sheet .o14 .p8-controls button {margin:0}
+#sheet .o14-pin {
+  display:inline-flex;flex:0 0 38px;align-self:stretch;min-height:44px;
+  padding:0;color:var(--q-muted);background:none;border:0
+}
+#sheet .o14-pin[aria-pressed=true] {color:var(--q-ink)}
+#sheet .o14-pin[aria-pressed=true] svg {fill:currentColor}
+#sheet .q6-sorting .o14-pin {display:none}
+#sheet .o14-sort {width:100%;min-height:44px;margin-bottom:10px}
+.native #sheet .o14-follow {display:flex;gap:5px;flex-wrap:wrap}
+.native #sheet .o14-follow button {flex:1 1 auto;width:auto;font-size:14px;min-height:40px;padding:6px 8px}
+#sheet .o14-progress:not([hidden]) {
+  display:grid;grid-template-columns:minmax(40px,1fr) auto;gap:10px;align-items:center
+}
+#sheet .o14-progress progress {width:100%;height:8px;display:block;accent-color:var(--q-ink)}
+#sheet .o14-progress small {color:var(--q-ink);font-variant-numeric:tabular-nums}
+#paper .weekly-stack .list-text:has(.o14-meta) {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 4px;padding-block:3px
+}
+#paper .weekly-stack .list-text:has(.o14-meta) > span:first-child {padding-block:0}
+#paper .weekly-stack .o14-meta {
+  grid-column:1/-1;display:block;white-space:normal;overflow-wrap:anywhere;
+  color:var(--q-ink);font:500 clamp(11px,1.4vw,13px)/1.3 var(--body);
+  font-variant-numeric:tabular-nums;text-decoration:none
+}
+#paper .weekly-stack .o14-late {color:var(--q-today)}
+#paper .weekly-stack [data-week-icon] {
+  min-width:0;white-space:nowrap;overflow:hidden;text-align:left
+}
+#paper .weekly-stack [data-week-icon] svg {flex-shrink:0}
+#paper .weekly-stack .o14-list :disabled {opacity:.45}

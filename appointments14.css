@@ -1,0 +1,25 @@
+/* Keep the existing editor rhythm and palette at phone and desktop widths. */
+#sheet #a14-editor {display:grid;gap:10px;min-width:0}
+#sheet #a14-editor details[open] {padding-bottom:10px}
+#sheet #a14-editor details[open]>:not(summary) {margin-top:8px}
+#sheet #a14-editor .a14-grid {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(124px,100%),1fr));gap:8px;
+}
+#sheet #a14-editor :is(input,textarea,label,details) {min-width:0;max-width:100%}
+#sheet #a14-editor small:not(:empty) {display:block;line-height:1.4}
+#sheet #a14-editor small[role=status]:not(:empty) {color:var(--q-ink);font-weight:600}
+#sheet .a14-swatches {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+#sheet .q6-edit .a14-swatches button {min-height:39px;padding:5px;background:transparent}
+#sheet .q6-edit .a14-swatches button[aria-pressed=true] {background:var(--q-wash)}
+#sheet .a14-swatches i {display:block;border-radius:50%;width:22px;height:22px;background:var(--a14-swatch)}
+#sheet .a14-swatches button[aria-pressed=true] i {outline:2px solid var(--q-ink);outline-offset:3px}
+.native #sheet form .a14-contact {
+  grid-column:1/-1;min-height:42px;padding:7px 10px;font:600 15px var(--body);
+  border-radius:12px;background:var(--q-wash);color:var(--q-ink);overflow-wrap:anywhere;
+}
+.native #sheet form .contact-field13[hidden]+.a14-contact {display:none}
+dialog.a14-choose form {flex-direction:column;margin-top:12px}
+dialog.a14-choose button {border:1px solid currentColor}
+dialog.a14-choose,dialog.s9-conflict {max-height:90dvh;overflow-y:auto}
+dialog.s9-conflict .a14-overlaps {margin:12px 0;padding:0;list-style:none}
+dialog.s9-conflict .a14-overlaps li {padding:8px 0;border-top:1px solid #80808055}

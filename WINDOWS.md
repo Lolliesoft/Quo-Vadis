@@ -2,6 +2,12 @@
 
 This is the permanently unlocked personal edition. It shares the planner, fonts, local SQLite engine and encrypted sync format with the Android app. It is an unsigned development build. No store or subscription sign-in is needed.
 
+## Personal edition 0.14.5 · Build 26
+
+Open **Desktop tools → Weekly companion** for a resizable agenda and lists window. Pin it to keep it on top. Use **Win + H** for dictation while a text field is active. The system contact picker depends on the contacts available to Windows. You can always enter a phone number or email address yourself.
+
+Use **Compare my devices** in the sync centre to check the most recently shared versions of the diary. Update both devices before using new task or appointment details. See [Iteration 14](ITERATION-14.md) for the planning and recovery controls.
+
 ## Personal edition 0.13.8 · Build 25
 
 Focus entries wrap in the weekly spread, Sunday strip and Year in View. Select the box to read the full list. An empty weekly list shows its name, count and **+** button. Adding an item restores the arrow for expanding or collapsing the list.

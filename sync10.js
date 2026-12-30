@@ -16,7 +16,7 @@ globalThis.Sync10=(()=>{
     const checked=name=>!!q('[name="'+name+'"]')?.checked;
     const call=(action,args={})=>request({op:"sync10",action,...args},false);
     const raw=(action,args={})=>window.DiaryNative.request({op:"sync10",action,...args});
-    let status, busy=false, dirty=false, votes={}, note="",lastWeek="",lastPlace="",moved=false;
+    let status, busy=false, dirty=false, votes={}, note="",lastWeek="",lastPlace="",moved=false,returnTo14=menu;
     let newlyPaired=false,autoTimer, review=false, reminders, reloadPending=false, pollTimer, focusTimer, serial=0, once=false;
     let networkRestored=false,idleChecks=0,busyChecks=0;
     const reconnect=()=>status?.link?.direct&&["auth","account","permission"].includes(status.link.retryReason);
@@ -35,14 +35,30 @@ globalThis.Sync10=(()=>{
       if(p?.kind==="notebook"&&!p.private&&p.id){lastPlace="page/"+p.id;moved=true;if(status?.link?.position)schedule(4000);}
     }
     const waiting=()=>!status?.exchange&&(!status?.online||status.link?.wifi&&!status.onWifi);
+    const peers14=()=>status.link.peers.filter(p=>p.id!==status.link.id);
     function badge(){
       const l=status?.link;
-      const flag=!status?.connected?"":review?"Review":paused()?"Paused":waiting()?(status.online?"Wi-Fi":"Offline"):
-        busy?"Syncing":reconnect()?"Sign in":l.problem?"Retry":dirty?"Pending":l.notice?"Waiting":l.direct&&l.last?"Drive ✓":l.relay&&l.relayTime?"USB ✓":"";
-      const tag=document.querySelector("#phone-header .heading small");
-      if(tag)tag.dataset.state=flag;
+      const confirmed=l?.direct&&l.last&&peers14().length&&peers14().every(p=>l.seen?.includes(p.id));
+      const flag=!status?.connected?"":busy?"Syncing":review?"Review":paused()?"Paused":waiting()?(status.online?"Wi-Fi":"Offline"):
+        reconnect()?"Sign in":l.problem?"Retry":dirty?"Queued":l.notice?"Waiting":confirmed?"Synced":
+        l.direct&&l.last?"Sent":l.relay&&l.relayTime?"USB":l.last?"Checked":"Ready";
       if(flag)document.documentElement.dataset.sync10=flag;
       else delete document.documentElement.dataset.sync10;
+      const bar=document.getElementById("phone-header");
+      if(!bar)return;
+      let action=bar.querySelector(".s14-badge");
+      if(!flag)return action?.remove();
+      if(!action){
+        action=document.createElement("button");
+        action.type="button";
+        action.className="s14-badge";
+        action.dataset.action="s10/status14";
+        bar.insertBefore(action,bar.querySelector('[data-action="search"]'));
+      }
+      action.textContent=flag;
+      action.setAttribute("aria-label","Sync Centre · "+flag);
+      action.title=flag==="Synced"?"Other devices confirmed this revision":flag==="Sent"?"Waiting for device confirmation":
+        flag==="Review"?"Choose which changes to keep":"Sync Centre · "+flag;
     }
     function accept(info){
       status=info;
@@ -61,7 +77,7 @@ globalThis.Sync10=(()=>{
     }
     let lastWarning12="";
     async function home(){
-      panel("Sync Centre","<p>Checking this device…</p>",menu);
+      panel("Sync Centre","<p>Checking this device…</p>",returnTo14);
       const info=await call("status",{check:true});
       if(!info) {
         q(".s10")?.insertAdjacentHTML("beforeend",row("leave","lock","Reconnect with a recovery kit","Forget this link if the device key is unavailable"));
@@ -80,7 +96,7 @@ globalThis.Sync10=(()=>{
           (status.oneDriveAvailable?group(row("oneDrive","devices10","Automatic OneDrive sync","Connect a Microsoft account")):"")+
           (status.googleAvailable?group(row("google","devices10","Automatic Google Drive sync","Start here or join your existing diary")):"")+
           group(row("create","folder","Connect a folder","OneDrive or Google Drive"),row("join","devices10","Pair another device","Scan or enter your recovery code"))+
-          '<p>Use the same private folder on all your devices. PlanMyWeek encrypts the diary before saving it there. Keep using automatic backups for recovery.</p>'+group(entryRow("safe/auto","backup","Automatic backups","Check your recovery options")),menu);
+          '<p>Use the same private folder on all your devices. PlanMyWeek encrypts the diary before saving it there. Keep using automatic backups for recovery.</p>'+group(entryRow("safe/auto","backup","Automatic backups","Check your recovery options")),returnTo14);
         return;
       }
       const l=status.link;
@@ -96,7 +112,8 @@ globalThis.Sync10=(()=>{
         '<p>'+esc(detail)+'</p>'+
         (delayed()&&!paused()?'<p class="s10-notice">'+(l.auto?"Next automatic check":"Try again")+' · '+when(l.retry||l.rateUntil)+'</p>':"")+
         (paused()?go("resume","Resume sync"):reconnect()?go("retrySignIn","Reconnect "+esc(l.provider)):go("run",review?"Review changes":"Sync now"))+
-        group(row("pending12","archive","Waiting to sync","Review additions, edits and removals"),
+        group(row("compare14","devices10","Compare my devices","See entry differences without syncing"),
+          row("pending12","archive","Waiting to sync","Review additions, edits and removals"),
           l.direct?row("driveTest","done","Test connection","Check access without changing your entries"):"",
           l.direct?row("versions12","clock","Cloud versions","Preview a previous copy"):"",
           l.provider==="OneDrive"&&status.oneDriveAvailable?row("oneDrive","devices10","OneDrive connection","Review or sign in again"):"",
@@ -108,7 +125,7 @@ globalThis.Sync10=(()=>{
         (status.exchange?group(row("import","folder","Open encrypted file","Choose the latest .pmw from the other device"),row("export","backup","Save encrypted file","Choose your shared drive after syncing")):"")+
         (l.position&&l.place?group(row("place","bookmark","Continue where I left off",l.place.startsWith("week/")?"Week of "+l.place.split("/")[1]:"Notebook page")):"")+
         group(row("options","sections","Sync preferences","Choose what travels with you"),paused()?"":row("pause","clock","Pause sync","One hour, until tomorrow or indefinitely"),row("peers","devices10","My Devices",l.peers.length?new Set([...l.peers.map(p=>p.id),l.id]).size+" seen in this diary":"This device"),row("history","clock","Sync history","Recent checks and changes"),row("media","folder","Attachments",l.scope.attachments?"Included in sync":"Kept locally"))+
-        group(row("diagnostics","info","Connection details","Safe summary for support"),row("kit","lock","Pairing & recovery kit","Show QR code or print a copy"),row("leave","close","Disconnect this device","Keep all local entries")),menu);
+        group(row("diagnostics","info","Connection details","Safe summary for support"),row("kit","lock","Pairing & recovery kit","Show QR code or print a copy"),row("leave","close","Disconnect this device","Keep all local entries")),returnTo14);
       note="";
     }
     function setup(join){
@@ -149,12 +166,82 @@ globalThis.Sync10=(()=>{
       const others=l.peers.filter(p=>p.id!==l.id);
       panel("My Devices",'<section class="s10-head"><div>'+icon("devices10")+esc(l.name)+' · This device</div><p>'+
         (paused()?"Paused":waiting()?"Offline":l.problem?"Needs attention":"Connected")+' · Last sync '+when(l.last)+'</p></section>'+
-        group(row("rename","pen","Rename this device",l.name),row("options","bell","Reminder delivery",reminders===false?"Off here":"Choose reminders on each device"))+
+        group(row("compare14","devices10","Compare my devices","Read-only comparison of saved entries"),
+          row("rename","pen","Rename this device",l.name),row("options","bell","Reminder delivery",reminders===false?"Off here":"Choose reminders on each device"))+
         others.map(p=>group('<div class="s10-device">'+icon("devices10")+'<span>'+esc(p.name)+'<small>'+
           (l.seen?.includes(p.id)?"Confirmed latest copy":"Waiting for confirmation")+' · '+(l.receipts?.[p.id]?"Last receipt "+when(l.receipts[p.id]):"Last upload "+when(p.when))+'</small></span></div>'+
           (l.direct?row("lost/"+p.id,"lock","Retire this device","Review changes to your recovery code"):""))).join("")+
         '<p>Connection times reflect verified activity. An offline device may have newer entries.</p>'+
         group(row("kit","devices10","Pair another device","Recovery code and QR"),row("leave","close","Disconnect this device","Keep your diary here")));
+    }
+    const dates14=v=>v?new Date(v).toLocaleString(undefined,{year:"numeric",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"Time unavailable";
+    function compare14(){
+      const l=status.link, others=peers14();
+      const devices=others.length?others.map((p,i)=>row("read14/"+i,"devices10",p.name,
+        "Last known upload · "+when(p.when))).join(""):row("read14/latest","devices10","Find another device","Read the other upload from this diary");
+      const offline=waiting()&&l.direct;
+      panel("Compare my devices",'<section class="s10-head"><div>'+icon("devices10")+esc(l.name)+'</div>'+
+        '<h3>Read-only comparison</h3><p>Check saved entries against a device’s last shared copy. This leaves both diaries unchanged.</p></section>'+
+        (offline?'<p>Reconnect to check another device. The saved copy is available offline after your first successful sync.</p>':
+          '<h3>Compare with</h3>'+group(devices))+
+        (l.last?group(row("read14/saved","clock","Last sync on this device",dates14(l.last)+" · Available offline")):"")+
+        '<p>Changes still on another phone or PC cannot appear until that device shares them. A receipt confirms the copy it received.</p>'+
+        (l.last||!offline?"":row("options","sections","Sync preferences","Check connection settings")));
+    }
+    function slot14(key){
+      const [day,slot]=String(key||"").split("/");
+      const date=new Date(day+(day.length===7?"-01":"")+"T00:00:00Z");
+      const label=isNaN(date)?"Diary":date.toLocaleDateString(undefined,{year:"numeric",month:"short",day:day.length===7?undefined:"numeric",timeZone:"UTC"});
+      const category={priority:"Focus",month:"Monthly focus",note0:"Phone",note1:"Email",note2:"To do",note3:"Notes"};
+      return label+" · "+(category[slot]||slot);
+    }
+    async function read14(target,offset=0){
+      const l=status.link, saved=target==="saved";
+      const peer=saved||target==="latest"?"":peers14()[+target]?.id;
+      if(peer==null)return compare14();
+      const result=await call("compare14",{saved,peer,offset});
+      if(!result?.items||!q(".s10"))return;
+      const other=result.name;
+      const card=(name,count)=>'<div><span>'+esc(name)+'</span><b>'+count+'</b></div>';
+      const metric=(label,count)=>'<div><b>'+count+'</b><span>'+label+'</span></div>';
+      const detail=(name,title,done)=>title?'<p><b>'+esc(name)+'</b> '+esc(title)+(done?" · Completed":"")+'</p>':"";
+      const one=r=>{
+        const label=r.kind==="other"?"Only in copy":r.kind==="here"?"Only here":"Edited";
+        const both=r.localChange&&r.otherChange;
+        const why=r.removed?(r.removed==="here"?"Removed here":"Removed in copy"):
+          saved?"Changed since last sync":both?"Both differ from last sync":r.localChange?"Changed here since last sync":
+          r.otherChange?"Copy differs from last sync":"";
+        return '<article class="s14-change"><div><strong>'+esc(r.hidden?"Private entry":slot14(r.key))+
+          '</strong><span>'+label+'</span></div>'+(r.hidden?"":detail(l.name,r.here,r.completed==="here")+
+          (r.otherKey?'<small>'+esc(slot14(r.otherKey))+'</small>':"")+detail(other,r.other,r.completed==="other")+
+          (r.here&&r.here===r.other&&!r.completed&&!r.otherKey?'<small>Details or settings differ.</small>':"")+
+          (r.changed?'<small>Last recorded edit here · '+dates14(r.changed)+'</small>':""))+
+          (why?'<small>'+why+'</small>':"")+'</article>';
+      };
+      const end=result.offset+result.items.length;
+      const page=(n,title)=>btn("s10/read14/"+target+"/"+n,title,"q-secondary");
+      const extra={"pages":"Notebook","journal":"Journal","money9.rows":"Money planner","appearance":"Appearance",
+        "settings":"Settings","planning8.projects":"Projects","organise9.inbox":"Inbox",
+        "organise14.sections":"Weekly sections","organise14.customItems":"Custom weekly items"};
+      const optional=[["journal","Journal"],["money","Money planner"],["attachments","Attachments"],["appearance","Appearance"]];
+      const excluded=optional.filter(([key])=>!l.scope[key]).map(([,label])=>label);
+      const source=result.source==="saved"?"Last successful sync":result.source==="receipt"?"Confirmed by "+other:"Uploaded by "+other;
+      const repeat=result.hereRepeats+result.otherRepeats;
+      panel("Compare my devices",'<div class="s14-counts">'+card(l.name,result.localCount)+card(other,result.otherCount)+'</div>'+
+        '<p>'+esc(source)+' · '+dates14(result.when)+'</p>'+
+        '<div class="s14-tally">'+metric("Match",result.matching)+metric("Only here",result.onlyHere)+
+          metric("Only in copy",result.onlyOther)+metric("Edited",result.different)+'</div>'+
+        '<p>Counts include saved diary entries. Repeating series count once. Pages and settings are separate.</p>'+
+        (repeat?'<p class="s10-notice">Possible repeats · '+result.hereRepeats+' here and '+result.otherRepeats+' in the copy. Matching titles in one slot may be intentional. Nothing was removed.</p>':"")+
+        (result.total?'<h3>Differences'+(result.total>100?' · '+(result.offset+1)+'–'+end+' of '+result.total:"")+'</h3>'+
+          group(result.items.map(one).join(""))+(result.offset?page(Math.max(0,result.offset-100),"Previous differences"):"")+
+          (end<result.total?page(end,"More differences"):""):'<p class="s10-notice">All saved entries match this copy.</p>')+
+        (result.collections.length?'<details><summary>Other differences</summary>'+result.collections.map(c=>
+          '<p>'+esc(extra[c.group]||c.group.replaceAll("."," · "))+' · '+c.differences+'</p>').join("")+'</details>':"")+
+        '<p>'+(excluded.length?"Excluded here · "+excluded.join(", ")+". ":"")+
+          'An offline device may have newer changes. Comparing never merges or removes anything.</p>'+
+        (paused()||waiting()||reconnect()?"":go("run",review?"Review changes":"Sync now"))+
+        btn("s10/compare14","Compare another copy","q-secondary"),compare14);
     }
     async function manage12(id,arg){
       const l=status.link;
@@ -277,11 +364,18 @@ globalThis.Sync10=(()=>{
     }
     function conflicts(info){
       review=true;badge();
+      const peer=info.otherDevice||"Other device";
       panel("Review changes",'<p>'+info.total+' to review. Choose which version to keep. Nothing changes until all differences are resolved.</p>'+
+        (info.published?'<p class="s10-notice">'+esc(peer)+' · Uploaded '+dates14(info.published)+'</p>':"")+
         info.conflicts.map((c,i)=>'<fieldset><legend>'+esc(c.kind)+'</legend>'+
-          [["local","This device",c.local],["remote","Other device",c.remote],...(c.both?[["both","Keep both","Save both versions"]]:[])].map(([v,label,t])=>
-          '<label class="s10-option"><input type="radio" name="v'+i+'" value="'+v+'"><span>'+label+'<small>'+esc(t)+'</small></span></label>').join("")+'</fieldset>').join("")+
+          [["local",info.combined?"Combined copy":status.link.name,c.local],["remote",peer,c.remote],...(c.both?[["both","Keep both","Save both versions"]]:[])].map(([v,label,t])=>
+          '<label class="s10-option"><input type="radio" name="v'+i+'" value="'+v+'"><span>'+esc(label)+'<small>'+esc(t)+'</small></span></label>').join("")+'</fieldset>').join("")+
+        '<p class="s14-progress" role="status"></p>'+
         go("resolve",info.total>info.conflicts.length?"Continue reviewing":"Apply choices and sync")+btn("s10/later","Decide later","q-secondary"));
+      const progress=()=>q(".s14-progress").textContent=sheet.querySelectorAll(".s10 input[type=radio]:checked").length+
+        " of "+info.conflicts.length+" selected on this page";
+      q(".s10").onchange=progress;
+      progress();
       q('[data-action="s10/resolve"]').onclick=e=>{
         e.stopPropagation();
         for(const [i,c] of info.conflicts.entries()){
@@ -346,7 +440,12 @@ globalThis.Sync10=(()=>{
     }
     async function handle(action){
       const id=action.split("/")[1];
-      if(id==="home")return home();
+      if(id==="home"||id==="status14"){
+        returnTo14=id==="status14"?closeSheet:menu;
+        return home();
+      }
+      if(id==="compare14")return compare14();
+      if(id==="read14")return read14(action.split("/")[2],Number(action.split("/")[3])||0);
       if(id==="diagnostics"){
         const l=status.link,b=window.DiaryBuild||{};
         const fields=[["PlanMyWeek",String(b.version||"preview")+" · "+(b.build||"")],

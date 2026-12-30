@@ -296,6 +296,7 @@ public sealed partial class DiaryStore
             PhoneNumber = detail.PhoneNumber ?? source.Detail?.PhoneNumber,
             EmailAddress = detail.EmailAddress ?? source.Detail?.EmailAddress,
             Project = detail.Project ?? source.Detail?.Project, Deadline = detail.Deadline ?? source.Detail?.Deadline,
+            DueReminder = kind == Slot.Appointment ? null : detail.DueReminder ?? source.Detail?.DueReminder,
             Steps = detail.Steps ?? source.Detail?.Steps, Private = detail.Private ?? source.Detail?.Private,
             Clip = copy ? null : detail.Clip ?? source.Detail?.Clip, Stamp = detail.Stamp ?? source.Detail?.Stamp,
             Tags = detail.Tags ?? source.Detail?.Tags,

@@ -204,15 +204,21 @@ globalThis.Organise9=(()=>{
       refresh();
     };
 
+    // Filing remains an individual, confirmed save, including when entered
+    // from the planning assistant. Carry choices stay in the assistant draft.
+    let reviewInbox=null;
+    api.reviewInbox14=(day,done)=>{reviewInbox={day,done};inbox();};
     function inbox(message=""){
       const saved=inboxItems();
-      page("Quick capture",`<form id="o9-capture">
+      page(reviewInbox?"Review inbox":"Quick capture",`${reviewInbox?`<p>File items for the week of ${esc(reviewInbox.day)}. Filing saves each item immediately, separately from your plan.</p>
+        ${button("resume","Back to planning")}`:""}<form id="o9-capture">
         <label>Inbox<textarea rows="3" id="o9-idea" maxlength="240" required placeholder="Save a thought now. Sort it later."></textarea></label>
         <button class="q-primary">Save to inbox</button></form>
         ${message?`<div class="p8-lead" role="status">${esc(message)}</div>`:""}
         <h3>To sort · ${saved.length}</h3>${group(saved.map((x,i)=>row(i,x.text,
           x.added?new Date(x.added).toLocaleDateString():"File this item")).join("")||"<p>Nothing to sort.</p>")}
-        ${tip("The inbox is visible whenever the diary is open. Use a private entry for sensitive information.")}`);
+        ${tip("The inbox is visible whenever the diary is open. Use a private entry for sensitive information.")}`,reviewInbox?.done||menu);
+      if(reviewInbox)$("#o9-resume").onclick=reviewInbox.done;
       $("#o9-capture").onsubmit=async e=>{
         e.preventDefault();
         const text=$("#o9-idea").value.trim();
@@ -224,24 +230,27 @@ globalThis.Organise9=(()=>{
     }
     function file(item){
       const without=()=>inboxItems().filter(x=>x.id!==item.id);
+      const custom=globalThis.Organise14?.custom(state)||[];
       page("Sort capture",`<form id="o9-file"><label>Entry<textarea rows="3" id="o9-text" maxlength="240" required>${esc(item.text)}</textarea></label>
         <label>File in<select id="o9-kind">
-          ${DiaryDecor.sectionChoices().map(([k,title])=>opt(k,title)).join("")}${opt("priority","Focus")}${opt("time","Appointment")}${opt("someday","Someday")}
+          ${DiaryDecor.sectionChoices().map(([k,title])=>opt(k,globalThis.Organise14?.name(state,+k[4])||title)).join("")}
+          ${custom.map(r=>opt("custom-"+r.id,r.name)).join("")}${opt("priority","Focus")}${opt("time","Appointment")}${opt("someday","Someday")}
         </select></label>
-        <label id="o9-target">Date<input type="date" id="o9-date" min="${min}" max="${max}" value="${initialDate()}" required></label>
+        <label id="o9-target">Date<input type="date" id="o9-date" min="${min}" max="${max}" value="${reviewInbox?.day||initialDate()}" required></label>
         <label id="o9-hour">Start time<input type="time" id="o9-time" min="05:00" max="23:59"></label>
         <label>Project<select id="o9-project">${opt("","None")}${projectOptions(false)}</select></label>
         <small id="o9-preview" role="status"></small>
         <button class="q-primary">File entry</button>${button("keep","Save changes to inbox")}${button("discard","Discard capture","q-textact")}</form>`,()=>inbox());
       const kind=$("#o9-kind"),day=$("#o9-date"),at=$("#o9-time");
       at.value="09:00";
-      const target=()=>kind.value.startsWith("note")?key(D.monday(date(day.value))):day.value;
+      const weekly=()=>kind.value.startsWith("note")||kind.value.startsWith("custom-");
+      const target=()=>weekly()?key(D.monday(date(day.value))):day.value;
       function preview(){
         $("#o9-target").hidden=day.disabled=kind.value==="someday";
         $("#o9-hour").hidden=at.disabled=kind.value!=="time";
         at.required=!at.disabled;
         $("#o9-preview").textContent=day.disabled?"Undated idea":!day.value?"Pick a date":
-          kind.value.startsWith("note")?"Week of "+label(target()):label(day.value)+(kind.value==="time"?" · "+at.value:"")+" · Up to 80 characters";
+          weekly()?"Week of "+label(target()):label(day.value)+(kind.value==="time"?" · "+at.value:"")+" · Up to 80 characters";
       }
       $("#o9-file").onchange=preview;preview();
       $("#o9-keep").onclick=async()=>{
@@ -271,6 +280,16 @@ globalThis.Organise9=(()=>{
         }
         const slot=kind.value==="time"?at.value:kind.value,k=target()+"/"+slot;
         if(archived(k)||archived(day.value))return showError("Choose a date outside the archive.");
+        const list=custom.find(r=>"custom-"+r.id===slot);
+        if(list){
+          const row={id:uid(),week:target(),section:list.id,text,done:false,pinned:false,project};
+          const organise14={...s.organise14,customItems:[...s.organise14.customItems,row]};
+          const organise9={...s.organise9,inbox:without()};
+          const prefs=JSON.stringify({...s,organise9,organise14});
+          if(!await request({op:"prefs",key:row.week+"/note2",prefs}))return;
+          Object.assign(s,{organise9,organise14});ui.confirmSettings(prefs);
+          render();return inbox("Filed · "+list.name);
+        }
         if(!slot.startsWith("note")&&text.length>80)return showError("Use up to 80 characters for this entry, or choose Notes.");
         if(ui.rows(k).some(r=>readable(r)&&norm(r.text)===norm(text)))return showError("This item is already on that page.");
         const cmd={op:"save",key:k,text,createOnly:true,priority:slot==="priority"};
@@ -431,7 +450,7 @@ globalThis.Organise9=(()=>{
     function handle(action){
       switch(action){
         case "o9/tags":byTag();break;
-        case "o9/inbox":inbox();break;
+        case "o9/inbox":reviewInbox=null;inbox();break;
         case "o9/shopping":lists("shopping");break;
         case "o9/packing":lists("packing");break;
         default:return false;

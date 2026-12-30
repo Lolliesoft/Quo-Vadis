@@ -128,14 +128,14 @@ globalThis.Plan13=(()=>{
 
     let draft;
     const privateRow=r=>r.locked||r.detail?.private;
-    function start(day){
+    function start(day,previous=null){
       const source=day?D.monday(date(day)):state.start;
       if(!(source>=first&&source<last))return panel("Plan next week","<p>Choose a week with another Monday in your diary.</p>");
       const next=add(source,7),tasks=[],done=[];
       for(let i=0;i<7;i++){
         const d=add(source,i);
         const categories=[["priority",Paper.name(d)+" · Focus"]];
-        if(!i)categories.push(...DiaryDecor.sectionChoices());
+        if(!i)categories.push(...DiaryDecor.sectionChoices().map(([slot,title])=>[slot,globalThis.Organise14?.name(state,+slot[4])||title]));
         for(const [slot,title] of categories)for(const r of rows(key(d)+"/"+slot)){
           if(r.eventKind||r.carried||privateRow(r))continue;
           if(r.done){done.push(r);continue;}
@@ -144,7 +144,14 @@ globalThis.Plan13=(()=>{
           tasks.push({r,title,action:"leave",already});
         }
       }
-      draft={source,next,tasks,done,focus:Array(7).fill("")};
+      if(previous){
+        const choices=new Map(previous.tasks.map(t=>[t.r.key+"/"+(t.r.id||t.r.seriesId),t.action]));
+        for(const t of tasks){
+          const choice=choices.get(t.r.key+"/"+(t.r.id||t.r.seriesId));
+          if(choice&&!(t.already&&choice==="carry"))t.action=choice;
+        }
+      }
+      draft={source,next,tasks,done,focus:previous?.focus||Array(7).fill("")};
       step(0);
     }
     const clock=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
@@ -157,12 +164,12 @@ globalThis.Plan13=(()=>{
           if(!privateRow(r)&&!r.done&&!r.carried)agenda.push([r.eventKind||"Focus",r.text]);
         }
         let cursor=9*60;
-        for(const {row:r} of Schedule9.dayLayout(id,rows).lanes.values()){
-          const at=r.key.slice(11),from=60*Number(at.slice(0,2))+Number(at.slice(3));
+        for(const {from,to} of Schedule9.occupied(id,rows)){
           if(Math.min(from,1020)-cursor>=30)free.push(clock(cursor)+"–"+clock(Math.min(from,1020)));
-          cursor=Math.max(cursor,from+(r.duration||30));
-          agenda.push([at,privateRow(r)?"Busy":r.text]);
+          cursor=Math.max(cursor,to);
         }
+        for(const {row:r} of Schedule9.dayLayout(id,rows).lanes.values())
+          agenda.push([r.key.slice(11),privateRow(r)?"Busy":r.text]);
         if(1020-cursor>=30)free.push(clock(cursor)+"–17:00");
         for(const bill of bills.filter(b=>b.d===id))agenda.push(["Payment",bill.r.name]);
         return {day,id,agenda,away,free};
@@ -190,6 +197,7 @@ globalThis.Plan13=(()=>{
         '<div aria-hidden="true">'+[0,1,2].map(n=>'<i class="'+(n<=i?"active":"")+'"></i>').join("")+'</div></header>';
       if(i===0){
         content+='<div class="w13-summary"><strong>'+done.length+' completed</strong><span> · '+tasks.length+' open</span></div>'+
+          (api.reviewInbox14?entryRow("w13/inbox","pen","Review inbox",(s.organise9?.inbox?.length||0)+" to sort · File for next week"):"")+
           (done.length?'<details><summary>What you finished</summary>'+done.map(r=>'<p>'+esc(r.text)+'</p>').join("")+'</details>':"")+
           '<p>Carry an item to the same day next week or mark it done. Leave keeps it here. Private entries stay out of this review.</p>'+
           '<div>'+tasks.map(({r,title,action,already},index)=>'<label class="w13-task"><span><small>'+esc(title)+'</small>'+
@@ -236,6 +244,10 @@ globalThis.Plan13=(()=>{
     }
     function handle(action){
       const [,cmd,day]=action.split("/");
+      if(cmd==="inbox"&&draft&&api.reviewInbox14){
+        api.reviewInbox14(key(draft.next),()=>draft?start(key(draft.source),draft):ui.menu());
+        return true;
+      }
       const f={start:()=>start(day),next:()=>step(1),check:()=>step(2),apply,remind,saveTime,
         cancel:()=>{draft=null;closeSheet();},weather:weatherPanel,saveWeather,read:reading,saveRead}[cmd];
       if(!f)return false;

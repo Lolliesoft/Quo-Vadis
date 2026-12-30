@@ -12,7 +12,7 @@ using Path = System.IO.Path;
 namespace QuoVadis;
 
 // Both pickers delegate to an owner-selected app. Grant access to a single
-// output image or selected phone number, with no broad camera/contacts grants.
+// output image or selected contact field, with no broad camera/contacts grants.
 public partial class MainActivity
 {
     private const int CaptureRequest = 8301, PhoneRequest = 8302;
@@ -26,7 +26,7 @@ public partial class MainActivity
         capturePending?.TrySetResult(result == Result.Ok && chosen?.Scheme == "content" ? chosen : null);
     }
 
-    internal async Task<PhoneUri?> Capture8Async(PhoneUri? output)
+    internal async Task<PhoneUri?> Capture8Async(PhoneUri? output, bool email = false)
     {
         if (capturePending != null || diaryGate.Covered || !diaryGate.Foreground) throw new InvalidOperationException();
         capturePending = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -34,7 +34,7 @@ public partial class MainActivity
         try
         {
             using var request = new PhoneIntent(output == null ? PhoneIntent.ActionPick : MediaStore.ActionImageCapture);
-            if (output == null) request.SetType("vnd.android.cursor.dir/phone_v2");
+            if (output == null) request.SetType(email ? "vnd.android.cursor.dir/email_v2" : "vnd.android.cursor.dir/phone_v2");
             else
             {
                 request.PutExtra(MediaStore.ExtraOutput, output);
@@ -76,14 +76,16 @@ public sealed partial class DiaryPage
             "com.lolliesoft.quovadis.clips", file) ?? throw new IOException("Unable to share this clip.");
     }
 
-    private static string ReadContact(PhoneUri uri)
+    private static string ReadContact(PhoneUri uri, bool email)
     {
-        if (uri.Authority != "com.android.contacts") return Failed("Choose one phone number in Android Contacts.");
+        if (uri.Authority != "com.android.contacts") return Failed("Choose one contact in Android Contacts.");
         using var row = Resolver.Query(uri, ["display_name", "data1"], null, null, null);
-        if (row?.MoveToFirst() != true) return Failed("Choose a contact with a phone number.");
-        string name = row.GetString(0) ?? "", number = row.GetString(1) ?? "";
-        if (name.Length > 255 || number.Length is 0 or > 80) return Failed("Choose a different phone number.");
-        return "{\"ok\":true,\"name\":\"" + JsonEncodedText.Encode(name) + "\",\"phone\":\"" + JsonEncodedText.Encode(number) + "\"}";
+        if (row?.MoveToFirst() != true) return Failed("Choose a contact with the requested information.");
+        string name = row.GetString(0) ?? "", value = row.GetString(1)?.Trim() ?? "";
+        if (name.Length > 255 || !(email ? ContactAction13.ValidEmail(value) : ContactAction13.ValidPhone(value)))
+            return Failed(email ? "Choose a different email address." : "Choose a different phone number.");
+        return "{\"ok\":true,\"name\":\"" + JsonEncodedText.Encode(name) + "\",\"" +
+            (email ? "email" : "phone") + "\":\"" + JsonEncodedText.Encode(value) + "\"}";
     }
 
     private static string ReadPdf(PhoneUri uri)
@@ -120,8 +122,10 @@ public sealed partial class DiaryPage
             switch (action)
             {
                 case "contact":
-                    using (var uri = await MainThread.InvokeOnMainThreadAsync(() => Current.Capture8Async(null)))
-                        return uri == null ? ClipCancelled : await Task.Run(() => ReadContact(uri));
+                case "contactEmail":
+                    bool email = action == "contactEmail";
+                    using (var uri = await MainThread.InvokeOnMainThreadAsync(() => Current.Capture8Async(null, email)))
+                        return uri == null ? ClipCancelled : await Task.Run(() => ReadContact(uri, email));
                 case "camera":
                 case "scan":
                     var capture = ClipPath(".jpg");
@@ -170,6 +174,7 @@ public sealed partial class DiaryPage
                 "camera" or "scan" => "Couldn’t use the camera. Take a photo in Camera, then choose it from Photos.",
                 "file" => "Select a readable PDF up to 4 MB.",
                 "contact" => "Choose a number in Android Contacts.",
+                "contactEmail" => "Choose an email address in Android Contacts or type it in the diary.",
                 "invite" => "Couldn’t share this appointment. Check that a calendar or email app is available.",
                 _ => "Android could not complete that action. Try again."
             });

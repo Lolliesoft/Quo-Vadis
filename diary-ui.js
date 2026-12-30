@@ -100,6 +100,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     globalThis.Android8?.load(settings,v);
     globalThis.Paper8?.load(settings,v);
     globalThis.Organise9?.load(settings,v);
+    globalThis.Organise14?.load(settings,v);
     globalThis.Diary9?.load(settings,v);
     globalThis.Tools13?.load(settings,v);
     globalThis.Plan13?.load(settings,v);
@@ -351,7 +352,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       year: buildYear,
       version,
       build,
-    } = window.DiaryBuild || { year: 2026, version: "0.13.8", build: "25" };
+    } = window.DiaryBuild || { year: 2026, version: "0.14.5", build: "26" };
     const studioPath=document.querySelector('script[src="bridge.js"]')?"":"src/QuoVadis/Resources/Raw/wwwroot/";
     const logo = '<img class="q-studio-logo" alt="Chunky Corduroy Studios" src="'+studioPath+'studio.webp">';
     return (
@@ -417,7 +418,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     const count = decor.sectionOrder.filter(i => mask & (1 << i)).length;
     const rowsHtml = decor.sectionOrder
       .map(i => {
-        const title = P.categories[i], visible = mask & (1 << i),
+        const title = esc(globalThis.Organise14?.name(state,i) || P.categories[i]), visible = mask & (1 << i),
           n = rows(key(start) + "/note" + i).length;
         const saved = n + " " + (n === 1 ? "item" : "items");
         const detail = visible ? saved : saved + " saved";
@@ -471,6 +472,9 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       '<div class="q-setting-rows">' +
       rowsHtml +
       "</div>" +
+      entryRow("o14/lists","todo","Name & add lists","Customise your weekly sections") +
+      entryRow("o14/start","archive","Lists & projects","Filter and sort weekly entries") +
+      entryRow("week14/options","week","Weekly layout","List space, progress and Focus") +
       '<div class="q-settings-foot"><div class="q-info">' +
       icon("info") +
       (state.portrait
@@ -813,7 +817,7 @@ globalThis.DiaryUI = function createDiaryUI(api) {
     const starred = active.filter((a) => a.entry.priority);
     const count = (n, s) => n + " " + s + (n === 1 ? "" : "s");
     const label =
-      mode === "This week" || mode === "To do"
+      mode === "This week" || mode === "To do" || mode === "Weekly lists"
         ? range(mon)
         : P.name(today).slice(0, 3) + " " + today.getUTCDate() + " " + short(today);
     const status =
@@ -848,6 +852,13 @@ globalThis.DiaryUI = function createDiaryUI(api) {
       body = '<span class="q-aw-agenda"><strong class="q6-next">' + esc(preview7.label) +
         '</strong><span class="q6-next">' + esc(preview7.line) + '</span></span>';
       foot = mode === "Shopping" ? "Tap an item to finish" : mode;
+    } else if (mode === "Weekly lists") {
+      const groups=DiaryDecor.sectionOrder.map(i=>rows(key(mon)+"/note"+i)
+        .filter(r=>!r.locked&&!r.detail?.private&&!r.done&&!r.carried));
+      const names=groups.map((list,n)=>P.categories[DiaryDecor.sectionOrder[n]]+" "+list.length);
+      body='<span class="q-aw-agenda"><strong class="q6-next">'+names.join(" · ")+'</strong><span class="q6-next">'+
+        esc(hidden?"Details hidden":groups[0][0]?.text||"No open tasks")+'</span></span>';
+      foot="Tap a list to expand or fold";
     } else if (mode === "To do" || mode === "Upcoming") {
       const todo = mode === "To do";
       const visible = todo ? rows(key(mon) + "/note2").filter(r => !r.locked && !r.detail?.private && !r.done && !r.carried) :
@@ -1117,10 +1128,10 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   const menuGroups = [
     ["Plan", ["day12/today","w13/start","shelf7","day12/capture","day12/morning","day12/evening","day12/report","quickAdd","o9/inbox","glance7","p8/tomorrow","p8/compare","schedule9","balance9","lastyear9","p8/tasks","free7","weeklyReview","dayView","jumpDate","bookmark"]],
     ["Write", ["notebook","scratch","journal","sticky7","folio/ink","folio/signs","j8/index","j8/reflection","drafts"]],
-    ["Organise", ["p8/someday","p8/projects","p8/history","waiting","o9/tags","o9/shopping","o9/packing","d9/money","t13/countdowns","countdowns","events","t13/routines","taskTemplates","routine","tools","folio/refill9","years","yearLayers7","refill"]],
+    ["Organise", ["o14/start","p8/someday","p8/projects","p8/history","waiting","o9/tags","o9/shopping","o9/packing","d9/money","t13/countdowns","countdowns","events","t13/routines","taskTemplates","routine","tools","folio/refill9","years","yearLayers7","refill"]],
     ["Goals & habits", ["j8/habits","j8/goals","j8/annual","j8/keepsake"]],
     ["Android", ["a8/centre","d9/digest","a8/links","a8/style","a8/lock"]],
-    ["Personalise", ["w13/read","w13/weather","themes","custom7","reading7","diaryLayout","folio/shortcuts","folio/dates","paperOptions","cover","folio/cover","folio/inside","sections","reminders","widgets"]],
+    ["Personalise", ["week14/options","w13/read","w13/weather","themes","custom7","reading7","diaryLayout","folio/shortcuts","folio/dates","paperOptions","cover","folio/cover","folio/inside","sections","reminders","widgets"]],
     ["Protect & recover", ["s10/home","d9/health","safe/lock","privacy7","folio/private","folio/storage","transfer7","safe/bin","safe/auto","safe/health","backup"]],
     ["Help", ["safe/tour","about"]]
   ];
@@ -1131,9 +1142,11 @@ globalThis.DiaryUI = function createDiaryUI(api) {
   } catch {}
   function menu() {
     updatePage();
-    const { version, build } = window.DiaryBuild || { version: "0.13.8", build: "25" };
+    const { version, build } = window.DiaryBuild || { version: "0.14.5", build: "26" };
     const rowsByName = new Map([
       ["w13/start","week","Plan next week","Review, carry forward and choose your Focus"],
+      ["o14/start","todo","Lists & projects","Sort, filter and organise your week"],
+      ["week14/options","week","Weekly layout","List space, progress and Focus"],
       ["w13/weather","today","Weather strip","Forecasts in day headings · optional"],
       ["w13/read","style","Reading & motion","Larger controls, contrast and quieter transitions"],
       ["t13/routines","todo","Flexible routines","Repeat Focus items and weekly tasks"],

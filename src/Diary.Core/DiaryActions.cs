@@ -144,7 +144,7 @@ public sealed partial class DiaryStore
             if (e.Key == tag) return true;
             if (tag.Length <= 11 || tag[10] != '/') return false;
             var tail = tag[11..];
-            if (tail == "event" + e.Id || tail == "follow" + e.Id ||
+            if (tail == "event" + e.Id || tail == "follow" + e.Id || tail == "due14" + e.Id ||
                 tail.StartsWith("alert" + e.Id + "-",StringComparison.Ordinal)) return true;
             if (e.Repeat == null || !e.Key.EndsWith(tag[10..],StringComparison.Ordinal) ||
                 !DateOnly.TryParseExact(tag[..10],"yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out var d))

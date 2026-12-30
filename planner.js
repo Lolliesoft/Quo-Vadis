@@ -91,6 +91,9 @@
   mobileApi.tools13=tools13;
   const plan13 = native && globalThis.Plan13?.attach(mobileApi);
   const day12 = native && globalThis.Day12?.attach(mobileApi);
+  const organise14 = native && globalThis.Organise14?.attach(mobileApi);
+  mobileApi.appointments14 = native && globalThis.Appointments14?.attach(mobileApi);
+  const week14 = native && globalThis.Week14?.attach(mobileApi);
   mobileApi.canSync11 = () => ready && !pending && !queuedReminder && !state.glasses &&
     !origin && !folio?.writing() && overlay.hidden;
   const sampleButton = () => button("samples", icon("edit")+'Sample entries<i class="toggle"></i>', "Sample entries",
@@ -156,10 +159,13 @@
     if (annual) ui?.markRepeats(state.days, state.year);
     paper.classList.toggle("weekfold", !annual);
     const prevStack=paper.querySelector(".weekly-stack")?.scrollTop||0;
+    week14?.prepare();
     for (const list of paper.querySelectorAll(".list-scroll:not([hidden])")) listOffsets.set(list.dataset.key, list.scrollTop);
     if (revealAddedList) state.collapsedSections.delete(Number(revealAddedList.at(-1)));
     paper.innerHTML = (portrait ? [annual ? half : side] : [0,1]).map(n => P.page(state, n)).join("") +
       (annual ? "" : P.weeklyLists(state));
+    organise14?.draw();
+    week14?.draw();
     const stack=paper.querySelector(".weekly-stack");
     if (stack) stack.scrollTop=prevStack;
     for (const list of paper.querySelectorAll(".list-scroll:not([hidden])")) {
@@ -178,6 +184,7 @@
     revealAddedList = null;
     paper.querySelector(".lists-toggle")?.setAttribute("aria-expanded",String(!state.listsCollapsed));
     DiaryDecor.fit(paper);
+    mobileApi.appointments14?.draw();
     five?.afterDraw();
     library?.decorate();
     collection13?.draw();
@@ -400,6 +407,7 @@
     }
     const key = queuedReminder;
     queuedReminder = null;
+    if (/\/due14\d+$/.test(key)) return diary9?.handle("d9/today");
     if (key.endsWith("/planner13")) return plan13?.handle("w13/start/"+key.slice(0,10));
     if (key.endsWith("/brief12")) return day12?.handle("morning");
     if (/\/(money9|digest9)$/.test(key)) return diary9?.handle(key.endsWith("/money9")?"d9/money":"d9/today");
@@ -571,7 +579,7 @@
     const note = slot.startsWith("note");
     const rows = note ? state.noteItems(key) : state.priorityItems(key);
     if (!rows.length) return closeSheet();
-    const title = note ? P.categories[Number(slot[4])] + " · Week " + D.week(pageDate(id)) :
+    const title = note ? P.escape(globalThis.Organise14?.name(state,+slot[4])||P.categories[Number(slot[4])]) + " · Week " + D.week(pageDate(id)) :
       slot === "month" ? P.months[Number(id.slice(5))-1] + " Focus items" : "Focus items · " + P.label(pageDate(id));
     const add = note ? "Add item" : "Add Focus item";
     const allowCarry = slot !== "month" && state.start < last && ui.settings.forward &&
@@ -632,7 +640,7 @@
     if (protectedRow?.locked) return folio.openRow(protectedRow);
     if (native && DiaryRefill.isArchived(ui.settings, id)) {
       const rows = listRow ? [listRow] : ui.rows(key);
-      const label = note ? P.categories[Number(slot[4])] : annual || slot === "priority" ? "Focus" : slot;
+      const label = note ? globalThis.Organise14?.name(state,+slot[4])||P.categories[Number(slot[4])] : annual || slot === "priority" ? "Focus" : slot;
       const body = rows.map(row=>{
         const detail=row.detail||{};
         const lines=[row.eventKind,Planning6.contactValue(row),detail.location,detail.notes,row.duration ? row.duration+" min" : "",
@@ -653,7 +661,7 @@
     if (native && note && listRow?.key) key = listRow.key;
     const day = annual ? null : pageDate(id);
     const title = annual ? P.months[Number(id.slice(5))-1] + " Focus" :
-      note ? P.categories[Number(slot[4])] + " · Week " + D.week(day) :
+      note ? P.escape(globalThis.Organise14?.name(state,+slot[4])||P.categories[Number(slot[4])]) + " · Week " + D.week(day) :
       hasList ? "Focus · " + P.label(day) : P.label(day);
     // If the weekly block ran out of room, opening it should reveal the
     // complete title without requiring horizontal scrolling in the editor.
@@ -700,6 +708,7 @@
         organise9?.fields(row,key);
         folio?.fields(row,key);
         diary9?.fields(row,key);
+        mobileApi.appointments14?.fields(row,key,field);
         day12?.history(row,field);
         DiaryWriting.edit(sheet,row,ui.settings);
         if (priority) {
@@ -766,6 +775,7 @@
         if (plan8 && !plan8.update(command)) return;
         if (organise9 && !organise9.update(command)) return;
         if (diary9 && !diary9.update(command)) return;
+        if (mobileApi.appointments14 && !mobileApi.appointments14.update(command)) return;
         if (folio && !await folio.update(command)) return;
         if (await request(command)) {
           books.clearEditor();
@@ -868,6 +878,8 @@
     const oldPage = [+state.start,state.side,state.year,state.half].join("/");
     if (kind === "quickAdd" || kind === "voiceAdd") return tools?.quick(kind === "voiceAdd" ? "voice" : "quick");
     if (kind==="p8") return plan8?.handle(action);
+    if (kind==="o14") return organise14?.handle(action);
+    if (kind==="week14") return week14?.handle(action);
     if (kind==="o9") return organise9?.handle(action);
     if (schedule9?.handle(kind)) return;
     if (kind==="j8") return journal8?.handle(action);
@@ -1060,6 +1072,7 @@
     if (performance.now() < suppress && e.detail) return;
     if (e.target === overlay) return dismiss();
     const el = e.target.closest("[data-action]");
+    if (el && week14?.tapFocus(el,e)) return;
     if (el && !el.disabled) act(el.dataset.action);
   });
   document.addEventListener("keydown", e => {

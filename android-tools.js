@@ -38,6 +38,7 @@ globalThis.AndroidTools = function AndroidTools(api) {
 
   function enhance(field) {
     if (!field || field.nextElementSibling?.classList.contains("qa-tools")) return;
+    api.appointments14?.contactFields(field);
     const bar = document.createElement("div");
     bar.className = "qa-tools";
     bar.innerHTML = action("voice", microphone + "Dictate") + action("share", share + "Share") +
@@ -100,7 +101,8 @@ globalThis.AndroidTools = function AndroidTools(api) {
       '<button type="button" id="p7-interpret">Read as appointment</button>'+
       '<div id="p7-phrase" class="p7-quick" hidden><p></p><button type="button" id="p7-restore">Restore original wording</button></div>'+
       '<div class="date-time"><label>Save to<select id="qa-type">' +
-      choices.map(([key,label]) => '<option value="' + key + '">' + label + '</option>').join("") +
+      choices.map(([key,label]) => '<option value="' + key + '">' +
+        P.escape(key.startsWith("note")?globalThis.Organise14?.name(state,+key[4])||label:label) + '</option>').join("") +
       '</select></label><label><span id="qa-when"></span><input id="qa-date" type="date" min="' +
       D.key(first) + '" max="2099-12-31" value="' + D.key(date) + '" required></label></div>' +
       Planning6.contactField("note0")+Planning6.contactField("note1")+
@@ -171,6 +173,15 @@ globalThis.AndroidTools = function AndroidTools(api) {
     form.oninput = form.onchange = update;
     enhance(field);
     update();
+    const draft=globalThis.Week14?.quickDraft(form,field,time,showError,{
+      get:()=>original,
+      restore:source=>{
+        original=source;
+        $("#p7-phrase p").textContent=source.phrase+" · Check the details before saving.";
+        $("#p7-phrase").hidden=false;
+        $("#p7-interpret").hidden=true;
+      }
+    });
     form.onsubmit = async e => {
       e.preventDefault();
       if (save.disabled || !day.value) return;
@@ -180,21 +191,32 @@ globalThis.AndroidTools = function AndroidTools(api) {
       const text = field.value.trim();
       const contact=Planning6.contactFor(slot);
       const value=contact && $("#contact-"+contact.field).value.trim();
-      if (!await request({op:"save", key, text, createOnly:true,
+      const cmd={op:"save", key, text, createOnly:true,
           ...(value?{detail:{[contact.field]:value}}:{}),
           ...(timed?{duration:Number(length.value),...(lead.value!==""?{detail:{alerts:[Number(lead.value)]}}:{})}:{}),
-          priority:slot === "priority" || (timed && $("#qa-urgent").checked)})) return;
+          priority:slot === "priority" || (timed && $("#qa-urgent").checked)};
+      if(timed){
+        cmd.dest=key;
+        if(!await ui.planning.check(cmd,null))return;
+        delete cmd.dest;
+      }
+      if(!await request(cmd))return;
+      draft?.clear();
       closeSheet();
-      visit(key);
+      visit(cmd.key);
     };
-    if (shared) {
-      const answer = await send("shared");
-      if (!field.isConnected || !answer) return;
-      field.value = answer.text || "";
-      field.dispatchEvent(new Event("input", {bubbles:true}));
-      if (!field.value) showError("No text was shared. Type an entry or share text from another app.");
-    } else if (from === "voice") {
-      await dictate(field);
+    if (shared || from === "voice") {
+      // An incoming shortcut starts its own draft. Don't let a late response
+      // replace a different draft the user just resumed.
+      form.inert=true;
+      try{
+        if(!shared)return await dictate(field);
+        const answer = await send("shared");
+        if (!field.isConnected || !answer) return;
+        field.value = answer.text || "";
+        field.dispatchEvent(new Event("input", {bubbles:true}));
+        if (!field.value) showError("No text was shared. Type an entry or share text from another app.");
+      }finally{form.inert=false;}
     } else field.focus({preventScroll:true});
   }
 

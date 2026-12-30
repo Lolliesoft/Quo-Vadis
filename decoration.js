@@ -162,7 +162,7 @@ globalThis.DiaryDecor = (() => {
     return Number.isInteger(mask) && mask >= 0 && mask <= 15 ? mask : 15;
   }
   const firstHour = st => st.portrait !== false || st.tablet ? 232 : 216;
-  const sectionTop = st => st.pdf ? 268 : 260;
+  const sectionTop = st => st.pdf ? 268 : st.layout14?.calendar || 260;
   // Scroll position is shared by the whole spread but stays out of the
   // persisted diary. Rotating, writing and turning to the other half of a
   // week should all preserve it. A new day or week gets a fresh position.
@@ -200,14 +200,16 @@ globalThis.DiaryDecor = (() => {
     const review = st.reviewWeek === dayKey(st.start);
     const visible = sectionOrder.filter(i => (mask & (1 << i)) ||
       (review && st.noteItems?.(st.reviewWeek + "/note" + i)?.length));
+    if(!visible.length && st.layout14?.extra.length)visible.push(4);
     const expanded = visible.length > 0 && !st.listsCollapsed;
     // A single row of actual buttons, including when all lists are hidden.
     // Convert the desired touch height into the drawing's 750-unit coordinates.
     const bar = st.settings ? Math.min(118,Math.ceil(46*h/(st.paperHeight||h/2))) : 68;
-    const space = Math.round(Math.min(540, h * .34, h - bar - 575));
+    const auto=st.layout14 && globalThis.Week14?.space(st,visible,bar);
+    const space = auto?.height ?? Math.round(Math.min(540, h * .34, h - bar - 575));
     const height = space / Math.max(1, visible.length);
     const bottom = h - 30 - bar - (expanded ? space : 0);
-    const maxHours = expanded ? 7 : 10;
+    const maxHours = expanded && !auto?.compact ? 7 : 10;
     // Reserve space for both time arrows on small screens and in split view.
     const hours = Math.min(maxHours, st.settings?.visibleHours || maxHours,
       Math.max(3, Math.floor((bottom - firstHour(st) - 120) / 72)));
@@ -223,6 +225,8 @@ globalThis.DiaryDecor = (() => {
     const review = !st.pdf && st.reviewWeek === dayKey(st.start);
     const visible = sectionOrder.filter(i => mask & (1 << i) ||
       (review && st.noteItems?.(st.reviewWeek + "/note" + i)?.length));
+    if(!st.pdf&&!visible.length && st.layout14?.extra.length)
+      return [{i:4,y:sectionTop(st),height:(st.h||740)-30-sectionTop(st)}];
     const sum = visible.reduce((total, i) => total + weights[i], 0);
     const step = st.portrait === false ? 25 : st.pdf ? 29 : 39;
     const available = (st.h || 1170) - 30 - sectionTop(st);

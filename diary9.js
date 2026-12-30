@@ -172,12 +172,17 @@ globalThis.Diary9=(()=>{
       selected=r;focusDate=d;
       const base=r||{date:start<floor?floor:start,kind:"bill",name:"",cadence:"month",lead:-1,paid:[]};
       const freeze=r&&(touchesArchive(r)||r.paid.length>0);
+      const projects=globalThis.Plan8?.projects(s).filter(p=>!p.archived||p.id===base.project)||[];
+      const projectOptions=projects.map(p=>`<option value="${esc(p.id)}" ${base.project===p.id?"selected":""}>${esc(p.title)}</option>`).join("");
       const attributes=`type="date" min="${floor}" max="${ceiling}"`;
       const edit=`<form id="payment9">
         <label>Name<input name="label" maxlength="72" placeholder="e.g. Car insurance" required value="${esc(base.name)}"></label>
         <div class="d9-pair"><label>Type<select name="kind">${options(types,base.kind)}</select></label>
         <label>Amount ($)<input type="text" inputmode="decimal" name="amount" maxlength="12" required placeholder="0.00" value="${r?(r.cents/100).toFixed(2):""}"></label></div>
         <label>First date<input name="start" ${attributes} value="${base.date}" required></label>
+        ${projects.length||base.project?`<label>Project<select name="project"><option value="">None</option>
+          ${base.project&&!projects.some(p=>p.id===base.project)?`<option value="${esc(base.project)}" selected>Linked project</option>`:""}
+          ${projectOptions}</select></label>`:""}
         <label>Repeat<select name="cadence">${options(repeats,base.cadence)}</select></label>
         <label id="until9">Last date (optional)<input name="until" ${attributes} value="${base.until||""}"></label>
         <label>Morning reminder<select name="lead">${options({"-1":"Off",0:"On the day",1:"One day before",3:"Three days before",7:"A week before"},base.lead)}</select></label>
@@ -199,6 +204,10 @@ globalThis.Diary9=(()=>{
           return showError("Check the first and last dates. Keep all settled payments in the series and archived years unchanged.");
         const copy={...base,id:r?.id||crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(36)).join("-"),date:nd,until,cents,name:f.label.value.trim(),
           kind:f.kind.value,cadence:f.cadence.value,lead:+f.lead.value};
+        if(f.project){
+          if(f.project.value)copy.project=f.project.value;
+          else delete copy.project;
+        }
         for(const y of Object.keys(s.archives||{})){
           const dates=x=>occurrences(x?[x]:[],y==="2027"?floor:y+"-01-01",y+"-12-31").map(a=>a.d).join(",");
           if(archived(y)&&dates(r)!==dates(copy))return showError("This change affects an archived diary. Reopen that year or change the payment dates.");

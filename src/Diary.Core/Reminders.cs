@@ -69,6 +69,7 @@ public sealed partial class DiaryStore
         if (key.Length <= 16) return false;
         static bool Id(string id) => long.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out long n) && n > 0;
         if (key[10..].StartsWith("/follow", StringComparison.Ordinal)) return Id(key[17..]);
+        if (key[10..].StartsWith("/due14", StringComparison.Ordinal)) return Id(key[16..]);
         if (!key[10..].StartsWith("/alert", StringComparison.Ordinal)) return false;
         var parts = key[16..].Split('-');
         return parts.Length == 3 && Id(parts[0]) &&
@@ -113,11 +114,19 @@ public sealed partial class DiaryStore
         {
             foreach (var row in entries)
             {
-                if (row.Done || row.Carried || row.Detail?.Private == true || row.Detail?.Follow is not string follow) continue;
-                var at = LocalTime(ParseDay(follow), TimeOnly.MinValue.AddMinutes(settings.MorningMinutes), zone);
-                string token = follow + "/follow" + row.Id;
-                if (!delivered.Contains(token) && now <= at.AddHours(2) && DateTimeOffset.FromUnixTimeMilliseconds(row.Since) <= at)
-                    result.Add(new Reminder(token, at, "Follow up", row.Text));
+                if (row.Done || row.Carried || row.Detail?.Private == true) continue;
+                void MorningAlert(string day, string kind, string title)
+                {
+                    var at = LocalTime(ParseDay(day), TimeOnly.MinValue.AddMinutes(settings.MorningMinutes), zone);
+                    string token = day + "/" + kind + row.Id;
+                    if (!delivered.Contains(token) && now <= at.AddHours(2) && DateTimeOffset.FromUnixTimeMilliseconds(row.Since) <= at)
+                        result.Add(new Reminder(token, at, title, row.Text));
+                }
+                if (row.Detail?.Follow is string follow) MorningAlert(follow, "follow", "Follow up");
+                // A same-day Focus or follow-up reminder already includes this entry.
+                if (row.Detail is { DueReminder: true, Deadline: string deadline } && deadline != row.Detail.Follow &&
+                    (row.Key != deadline + "/priority" || row.EventKind != null))
+                    MorningAlert(deadline, "due14", "Due today");
             }
         }
         var occurrences = UpcomingOccurrences(entries, today, delivered, settings);

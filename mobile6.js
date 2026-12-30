@@ -1,7 +1,7 @@
 // Android home-screen choices travel with the diary. Native lock settings
 // remain device-only and always take precedence over these preferences.
 globalThis.Mobile6 = (() => {
-  const modes = ["Today", "This week", "Dominant", "To do", "Upcoming", "Notebook", "Shopping", "Countdown"];
+  const modes = ["Today", "This week", "Dominant", "To do", "Weekly lists", "Upcoming", "Notebook", "Shopping", "Countdown"];
   const topics = [["appointment","Appointments"],["dominant","Focus items & follow-ups"],["event","Special dates"],
     ["monday","Monday lists"],["weekly","Weekly review"],["briefing","Morning briefing"],
     ["evening","Evening review"],["journal","Daily journal"]];

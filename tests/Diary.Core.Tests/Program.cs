@@ -8,6 +8,9 @@ if(args.Contains("--sync12"))
     return;
 }
 
+SyncCompare14Tests.Run();
+Appointment14Tests.Run();
+Organise14Tests.Run();
 ContactDataTests.Run();
 Iteration13Tests.Run();
 Iteration12Tests.Run();
@@ -126,7 +129,7 @@ try
 finally
 {
     File.Delete(path);
-    File.Delete(path + ".before-0.13.8.json");
+    File.Delete(path + ".before-0.14.5.json");
 }
 
 ReminderTests.Run();

@@ -130,7 +130,8 @@ async function check(browser) {
   await page.goto(pathToFileURL(resolve(path)).href);
   await action("tab/1").waitFor();
   const portraitHours=(await columns())[0].length/2;
-  assert(portraitHours>=5 && portraitHours<=7);
+  // Empty headers now return the unused writing area to the hour ruler.
+  assert(portraitHours>=7 && portraitHours<=10);
   await atEnd(3, portraitHours); // Current week, Saturday at 23:45 with weekly lists open.
   await overscroll(3, portraitHours);
   await tap("tab/0");

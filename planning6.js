@@ -230,7 +230,7 @@ globalThis.Planning6 = (() => {
           <div class="q6-leads">${choices.map(([n,label])=>tick("q6-lead"+n,label,leads.includes(n))).join("")}</div>
           <small>Choose one or more reminders. With none selected, marked appointments use the usual Focus reminder. Enable Focus reminders in Reminders.</small></div></details>`:"")+
         (daily||timed ? tick("q6-count","Show in Countdowns",detail.countdown??!!row?.eventKind) : "")+
-        (!timed?`${tick("q6-wait","Waiting for",detail.waiting)}
+        (!timed?`${tick("q6-wait",/^note[01]$/.test(slot)?"Waiting for a response":"Waiting for",detail.waiting)}
           <div id="q6-dates" ${detail.waiting?"":"hidden"}><label>Waiting since${dateInput("q6-since",wait)}</label>
           <label>Follow up${dateInput("q6-follow",detail.follow)}</label>
           <small>Optional morning alert using your Focus reminder settings.</small></div>`:"")+
@@ -259,6 +259,23 @@ globalThis.Planning6 = (() => {
         timing();
       }
       if($("#q6-wait")) $("#q6-wait").onchange=()=>$("#q6-dates").hidden=!$("#q6-wait").checked;
+      if(/^note[01]$/.test(slot)){
+        const choices=document.createElement("div");
+        choices.className="o14-follow";
+        for(const [n,title] of [[1,"Tomorrow"],[3,"In 3 days"],[7,"In a week"]]){
+          const b=document.createElement("button");
+          b.type="button";b.textContent=title;
+          b.onclick=()=>{
+            const from=$("#q6-since").value||today();
+            const next=key(D.add(date(from>today()?from:today()),n));
+            if(next>max)return showError("The follow-up is beyond the diary.");
+            const input=$("#q6-follow");
+            input.value=next;input.dispatchEvent(new Event("input",{bubbles:true}));
+          };
+          choices.append(b);
+        }
+        $("#q6-follow").closest("label").after(choices);
+      }
       if($("#q6-kind")) $("#q6-kind").onchange=()=>$("#q6-when").hidden=$("#q6-kind").value!=="time";
       if(daily) $("#q5-kind").addEventListener("change",()=>$("#q6-count").checked=!!$("#q5-kind").value);
       for(const action of ["convert","duplicate"]){
@@ -342,6 +359,7 @@ globalThis.Planning6 = (() => {
     }
 
     function list(host,entries,k,refresh){
+      api.organise14?.enhanceList(host,entries,k,refresh);
       const cells=Array.from(host.querySelectorAll(".note-item"));
       if(entries.length>1){
         const toggle=document.createElement("button");

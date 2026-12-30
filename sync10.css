@@ -26,13 +26,43 @@
 #kit10 code,#printKit10 code{display:block;font:600 14px/1.6 monospace;border:1px dashed currentColor;padding:12px;overflow-wrap:anywhere;user-select:text}
 #kit10 ol {font-size:14px;padding-left:20px}
 #kit10 li {margin:9px 0}
-#phone-header [data-action=menu] {position:relative}
-html[data-sync10] #phone-header [data-action=menu]::after{content:"";width:9px;height:9px;position:absolute;background:#ffcc73;top:4px;right:4px;border-radius:50%;border:1px solid var(--q-base)}
-html[data-sync10] #phone-header .heading small::after{content:" · " attr(data-state);font-weight:700}
+/* An independent control leaves the date picker and menu untouched. */
+html[data-sync10] {--s14-color:#ffb345}
+html[data-sync10="Synced"] {--s14-color:#50d4a1}
+html[data-sync10="Review"],html[data-sync10="Sign in"],html[data-sync10="Retry"] {--s14-color:#ff746d}
+html[data-sync10="Syncing"] {--s14-color:#76bcff}
+.native #phone-header button.s14-badge {
+  display:flex;flex:0 0 46px;flex-direction:column;align-items:center;justify-content:center;
+  gap:4px;font:600 12px/1.1 Diary,sans-serif;white-space:nowrap;min-height:42px
+}
+.native #phone-header button.s14-badge::before,html[data-sync10] #desk10 .w10-sync::before {
+  content:"";display:inline-block;width:10px;height:10px;border-radius:100%;
+  background:var(--s14-color);box-shadow:0 0 0 1px color-mix(in srgb,currentColor 34%,transparent)
+}
+html[data-sync10] #desk10 .w10-sync::before {width:8px;height:8px;margin-right:5px}
+@media(max-width:379px) {
+  html.native[data-sync10] #phone-header .q-move {width:32px}
+  html.native[data-sync10] #phone-header .heading strong {font-size:15px}
+  html.native[data-sync10] #phone-header .heading small {font-size:10px}
+}
+#sheet .s10 :is(.s14-counts,.s14-tally) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#sheet .s10 .s14-tally {grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#sheet .s14-counts div,#sheet .s14-tally div {
+  display:flex;flex-direction:column;justify-content:space-between;gap:5px;
+  padding:13px 8px;border-radius:13px;background:var(--q-wash);font-weight:600;color:var(--q-ink)
+}
+#sheet .s14-counts b {font:700 26px/1 Figure,sans-serif}
+#sheet .s14-tally div {justify-content:flex-start;text-align:center;padding:10px 3px;border-radius:9px}
+#sheet .s14-tally span {font-size:12px;line-height:1.2}
+#sheet .s14-tally b {font-size:17px}
+#sheet .s14-change {padding:14px 12px}
+#sheet .s14-change+.s14-change {border-top:1px solid var(--q-line)}
+#sheet .s14-change div {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;font-size:14px}
+#sheet .s14-change div span {color:var(--q-ink);background:var(--q-wash);border-radius:6px;padding:3px 7px;font-size:12px;font-weight:600}
+#sheet .s14-change p {margin:7px 0;color:var(--q-text)}
+#sheet .s14-change p b {display:block;color:var(--q-ink);font-size:13px}
+#sheet .s10 summary {padding:10px 0;color:var(--q-ink);font-weight:600;cursor:pointer}
 #printKit10 {display:none}
-html:is([data-sync10="Drive ✓"],[data-sync10="USB ✓"]) #phone-header [data-action=menu]::after{background:#65e0bb}
-html[data-sync10="Review"] #phone-header [data-action=menu]::after{background:#ff907d}
-html[data-sync10="Syncing"] #phone-header [data-action=menu]::after{background:#91d5ff}
 @media print {
   html.native body:has(#printKit10)>:not(#printKit10){display:none!important}
   html.native body>#printKit10 {display:block!important;color:#142e3d;background:white;padding:16mm;width:100%;height:auto;font:12pt/1.4 sans-serif}

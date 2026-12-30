@@ -218,6 +218,7 @@ public sealed partial class SyncEngine10(DiaryStore store, string root, ISyncHos
             var link=JsonSerializer.Deserialize(head,LinkJson10.Default.Link10) ?? throw new InvalidDataException();
             byte[]? baseline=body.Length==0?null:body;
             if (action=="status") return Status(link, check:Flag(command,"check"));
+            if (action=="compare14") return await CompareDevice14(command,link,baseline,key,token);
             if(action is "rename12" or "rotate12" or "pending12" or "versions12" or "preview12" or "restore12")
                 return await Manage12(command,action,link,baseline,key,token);
             if(action is "driveTest" or "drivePreview" or "driveSwitch")
@@ -399,7 +400,9 @@ public sealed partial class SyncEngine10(DiaryStore store, string root, ISyncHos
                 foreach (var c in result.Conflicts.Take(50))
                     items.Add(new JsonObject { ["id"]=c.Id,["kind"]=c.Kind,["local"]=c.Local,
                         ["remote"]=c.Remote,["both"]=c.CanKeepBoth });
-                return new JsonObject { ["ok"]=true,["conflicts"]=items,["total"]=result.Conflicts.Length }.ToJsonString();
+                var author=heads.Count==0?null:heads[i].Header.Peers.Single(p=>p.Id==heads[i].Header.Writer);
+                return new JsonObject { ["ok"]=true,["conflicts"]=items,["total"]=result.Conflicts.Length,
+                    ["otherDevice"]=author?.Name,["published"]=author?.When,["combined"]=i>0 }.ToJsonString();
             }
             current=result.Local;
             baseline=result.Baseline;

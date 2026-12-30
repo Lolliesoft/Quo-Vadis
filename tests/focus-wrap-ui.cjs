@@ -53,6 +53,7 @@ async function check(browser) {
   assert.equal(await entry("Read").locator(".mark").textContent(),"+2");
   assert.equal(await entry("Call").locator(".crossed .hand").count(),2);
   await tap("edit/2026-12-29/priority");
+  await page.locator("#sheet .edit-item").first().waitFor();
   assert.equal(await page.locator("#sheet .edit-item").count(),4);
   assert.match(await page.locator("#sheet").innerText(),/Winter Capital Cup/);
   await page.evaluate(()=>window.diaryBack());

@@ -573,7 +573,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
   function hold(e,ready) {
     const handle=e.target.closest(".q6-grip,[data-task]");
     if(handle && e.isPrimary){
-      const k=key(state.start)+"/note2";
+      const k=handle.dataset.listKey||key(state.start)+"/note2";
       const row=rows(k).find(r=>String(r.id??"s"+r.seriesId)===handle.dataset.task);
       if(row && !row.done && !row.carried)startMove(handle,e,k,ready,row);
       return;
@@ -627,15 +627,17 @@ globalThis.DiaryFive = function DiaryFive(api) {
     const inDay=!!move.el.dataset.grip;
     const at=document.elementFromPoint(e.clientX,e.clientY);
     if(!inDay) hoverPage(at,e.clientX);
-    const target=at?.closest(inDay?"[data-slot]":".hour-slot");
+    const list=!inDay && /\/note[0-3]$/.test(move.row.key) && at?.closest('.week-list[data-total]');
+    const target=list || at?.closest(inDay?"[data-slot]":".hour-slot");
     move.target?.classList.remove("q5-target");
     move.target=target;
     target?.classList.add("q5-target");
-    move.dest=target && (inDay?target.dataset.slot:target.dataset.action.slice(5));
+    move.dest=target && (list?key(state.start)+"/note"+list.dataset.list:inDay?target.dataset.slot:target.dataset.action.slice(5));
     const ghost=move.ghost;
     ghost.style.left=Math.max(65,Math.min(innerWidth-65,e.clientX))+"px";
     ghost.style.top=Math.max(65,e.clientY)+"px";
-      ghost.textContent=(move.dest?P.label(date(move.dest.slice(0,10)))+" · "+move.dest.slice(11)+" · ":move.hover?"Hold to turn · ":"")+move.row.text;
+    const targetName=list && (globalThis.Organise14?.name(state,+list.dataset.list)||P.categories[+list.dataset.list]);
+    ghost.textContent=(targetName?targetName+" · ":move.dest?P.label(date(move.dest.slice(0,10)))+" · "+move.dest.slice(11)+" · ":move.hover?"Hold to turn · ":"")+move.row.text;
     return true;
   }
   function drop(e){
@@ -654,15 +656,18 @@ globalThis.DiaryFive = function DiaryFive(api) {
     if(dest && dest!==row.key) {
       const pos=$(".q5-hours")?.scrollTop;
       const run=async()=>{
-        const task=row.key.endsWith("/note2");
+        const task=/\/note[0-3]$/.test(row.key);
+        const toList=/\/note[0-3]$/.test(dest);
         const cmd={op:task?"convert":"save",...identity(row),dest,text:row.text};
-          if(task && row.text.length>80){
-            cmd.detail={...row.detail,notes:[row.text,row.detail?.notes].filter(Boolean).join("\n")};
+        if(task && !toList && (row.text.length>80||row.detail?.waiting||row.detail?.follow)){
+          const d=row.detail||{};
+          cmd.detail={...d,notes:[row.text.length>80?row.text:"",d.notes,d.waiting&&"Waiting for "+(d.waitingFor||"a reply"),d.follow&&"Follow up "+d.follow].filter(Boolean).join("\n")};
           cmd.text=Planning6.shortTitle(row.text);
         }
-        if(!await ui.planning.check(cmd,row)) return;
+        if(!toList && !await ui.planning.check(cmd,row)) return;
         const response=await request(cmd);
         if (!response) return;
+        if(toList)state.collapsedSections.delete(+dest.at(-1));
         draw();
         if(day){dayView(currentDay,pos);ui.recovery.inlineBar();}
         else ui.recovery.showBar();

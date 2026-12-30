@@ -2,6 +2,10 @@
 
 The Android app packages the paper layout, typefaces and calendar locally in .NET MAUI. `src/QuoVadis` contains the mobile project and `src/Diary.Core` handles the SQLite database. The app uses the [MAUI HybridWebView](https://learn.microsoft.com/en-us/dotnet/maui/user-interface/controls/hybridwebview) messaging adapter included in the .NET 11 runtime. The browser demo has separate sample data.
 
+## Personal edition 0.14.5 · Build 26
+
+Upgrade with the existing signing identity and preserve app storage. Open the updated diary before adding **PlanMyWeek · Weekly lists** from the home screen's Widgets picker. The four built-in sections expand individually. Contact selection and voice entry use system apps. See [Iteration 14](ITERATION-14.md) for the new controls.
+
 ## Local build
 
 Open `QuoVadis.slnx` in Visual Studio with .NET 11 and the MAUI Android tools. The release build targets ARM64 phones and x86-64 emulators. For command-line builds on Windows, set `ANDROID_HOME` to the SDK containing Android 37, add its `platform-tools` to your path and set `JAVA_HOME` to JDK 21.

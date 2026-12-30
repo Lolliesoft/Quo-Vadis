@@ -42,6 +42,12 @@ public sealed partial class DiaryStore
             d.Project?.Contains('\0') == true || d.Clip?.Contains('\0') == true || d.Stamp?.Contains('\0') == true)
             throw new InputError("Check the project, clip and stamp.");
         if (d.Deadline is not null) ParseDay(d.Deadline);
+        if (d.DueReminder == true && d.Deadline == null)
+            throw new InputError("Choose a deadline for the reminder.");
+        if (d.BufferBefore is < 1 or > 720 || d.BufferAfter is < 1 or > 720 ||
+            d.CompletionNote is { Length: > 4000 } || d.CompletionNote?.Contains('\0') == true ||
+            (d.BufferBefore != null || d.BufferAfter != null || d.CompletionNote != null) && !row.Key.Contains(':'))
+            throw new InputError("Check the travel buffers and appointment completion note.");
         if (d.Steps is { } steps && (steps.Length > 100 ||
             steps.Any(s => s == null || string.IsNullOrWhiteSpace(s.Text) || s.Text.Length > 180 || s.Text.Contains('\0'))))
             throw new InputError("Choose up to 100 subtasks, each with 1 to 180 characters.");
@@ -63,6 +69,11 @@ public sealed partial class DiaryStore
             WaitingFor = change.Waiting == null ? null : Optional(change.WaitingFor ?? previous?.WaitingFor),
             TimeZone = Optional(change.TimeZone ?? previous?.TimeZone),
             TravelMinutes = change.TravelMinutes == 0 ? null : change.TravelMinutes ?? previous?.TravelMinutes,
+            BufferBefore = change.BufferBefore == 0 ? null : change.BufferBefore ?? previous?.BufferBefore,
+            BufferAfter = change.BufferAfter == 0 ? null : change.BufferAfter ?? previous?.BufferAfter,
+            CompletionNote = copy ? null : Optional(change.CompletionNote ?? previous?.CompletionNote),
+            DueReminder = Optional(change.Deadline ?? previous?.Deadline) != null &&
+                (change.DueReminder ?? previous?.DueReminder) == true ? true : null,
             Project = Optional(change.Project ?? previous?.Project),
             Deadline = Optional(change.Deadline ?? previous?.Deadline),
             Steps = steps is { Length: 0 } ? null : steps,

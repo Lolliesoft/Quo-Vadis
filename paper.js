@@ -357,6 +357,7 @@ globalThis.Paper = (() => {
       s+=filled ? `<rect class="grid-slot" data-anchor="edit/${slotKey}" x="${x}" y="${y}" width="${col}" height="${step}" fill="transparent" pointer-events="none"/>` :
         hit(x,y,col,step,"edit/"+slotKey,label(d)+" "+slot,true,"hour-slot grid-slot");
     }
+    s+=globalThis.Appointments14?.bands(st,entries,x,col,from,through,baseline,stats) || "";
     for(const [index,row] of timed.entries()){
       const at=minutes(row),lane=stats?.lanes.get(row.key), fraction=col/(lane?.width||1);
       const left=x+(lane?.lane||0)*fraction+3,width=fraction-6;
@@ -537,9 +538,10 @@ globalThis.Paper = (() => {
       : `right:calc(var(--wf-leaf) * ${(750-sidebar-listWidth)/750});width:calc(var(--wf-leaf) * ${listWidth/750})`;
     const top=blocks[0].y, placement=`${horizontal};top:${100*top/st.h}%;bottom:${100*30/st.h}%`;
     const closed=st.collapsedSections??new Set([0,1]);
-    const groups=blocks.map(({i}) => {
-      const key = D.key(st.start) + "/note" + i, rows = noteRows(st,key);
-      const name = categories[i], label = "Weekly " + name, open=rows.length>0 && !closed.has(i);
+    const groups=blocks.filter(({i})=>i<4).map(({i}) => {
+      const key = D.key(st.start) + "/note" + i, list=st.layout14?.lists[i];
+      const all=list?.all??noteRows(st,key), rows=list?.shown??all;
+      const name = escape(globalThis.Organise14?.name(st,i)||categories[i]), label = "Weekly " + name, open=rows.length>0 && !closed.has(i);
       const iconName = A.glyph(i,st.settings?.glyphs?.[i]) + name;
       const heading = rows.length
         ? `<button data-action="toggleSection/${i}" data-week-icon="${i}" aria-expanded="${open}" aria-controls="list-entries-${i}" aria-label="${label} · ${rows.length} items">` +
@@ -551,15 +553,15 @@ globalThis.Paper = (() => {
           `aria-label="${row.done ? "Reopen" : "Complete"} ${escape(row.text)}" data-action="checkNote/${key}/${id}"><span></span></button>` : "";
         const depth = row.detail?.trail?.length || 0;
         const carried = row.carried || depth ? '<span class="list-carried" aria-label="Carried forward">↗'+(depth||"")+'</span>' : "";
-        const grip=i===2 && id && !row.done && !row.carried?
-          `<button class="q6-grip" data-task="${id}" data-action="openNote/${key}/${id}" aria-label="Drag ${escape(row.text)} to a time or tap to edit">⠿</button>`:"";
+        const grip=id && !row.done && !row.carried && !row.locked && !row.repeat?
+          `<button class="q6-grip" data-task="${id}" data-list-key="${key}" data-action="openNote/${key}/${id}" aria-label="Drag ${escape(row.text)} to another list or a time, or tap to edit">⠿</button>`:"";
         const destination=i<2 && globalThis.Planning6?.contactValue(row);
         const address=destination?'<small class="contact-value13">'+escape(destination)+'</small>':"";
         const action=destination?Planning6.contactButton(row):"";
         return `<div class="list-row${row.done ? " completed" : ""}${destination?" with-contact13":""}">${check}` +
           `<button class="list-text" ${globalThis.DiaryWriting?.attr(row,st.settings)??""} data-action="openNote/${key}/${id}"><span>${escape(globalThis.Paper8?.label(row)?.text??row.text)}</span>${address}${carried}</button>${action}${grip}</div>`;
       }).join("");
-      return `<section class="week-list${open?"":" folded-list"}" data-list="${i}" aria-label="${label}">` +
+      return `<section class="week-list${open?"":" folded-list"}" data-list="${i}" data-total="${all.length}" aria-label="${label}">` +
         `<div class="list-heading">${heading}` +
         `<button class="list-count" data-action="edit/${key}" aria-label="Open all ${name} items"><small>${rows.length}</small></button>`+
         `<button class="list-add" data-action="addNote/${key}" aria-label="Add to ${name}">` +

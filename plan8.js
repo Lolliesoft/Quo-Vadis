@@ -84,7 +84,7 @@ globalThis.Plan8=(()=>{
       ${value&&!projs().some(p=>p.id===value)?`<option selected value="${esc(value)}">Linked project</option>`:""}
       ${projs().filter(p=>!p.archived||p.id===value).map(p=>`<option value="${p.id}" ${p.id===value?"selected":""}>${esc(p.title)}</option>`).join("")}</select></label>`;
     const dot=c=>`<i class="p8-dot" style="background:${colour(c)}"></i>`;
-    const detail=r=>[when(day(r)),appointment(r)?slot(r):slot(r).startsWith("note")?P.categories[+slot(r)[4]]:r.eventKind||"Focus",
+    const detail=r=>[when(day(r)),appointment(r)?slot(r):slot(r).startsWith("note")?globalThis.Organise14?.name(state,+slot(r)[4])||P.categories[+slot(r)[4]]:r.eventKind||"Focus",
       r.detail?.deadline&&"Due "+r.detail.deadline, r.done?"Done":r.carried?"Carried":"",chosenProject(r)?.title].filter(Boolean).join(" · ");
     function edit(r){
       if(!readable(r))return;
@@ -111,24 +111,53 @@ globalThis.Plan8=(()=>{
     function fields(row,k){
       $("#p8-editor")?.remove();
       if(k.endsWith("/month")||row?.locked)return;
-      const d=row?.detail||{},task=k.endsWith("/note2")||k.endsWith("/priority")||d.steps?.length;
-      const times=row&&appointment(row),projectsAvailable=projs().length||d.project;
-      if(!task&&!projectsAvailable&&!times)return;
+      const d=row?.detail||{},timed=k.includes(":"),times=row&&timed;
+      const projectsAvailable=projs().length||d.project;
+      const title=timed?"Preparation checklist":"Deadline & subtasks";
+      const count=d.steps?.length||0, completed=d.steps?.filter(t=>t.done).length||0;
       const html=`<div id="p8-editor" class="q6-edit">
         ${times?`<details><summary>Appointment history</summary><div id="p8-inline"></div></details>`:""}
-        ${task||projectsAvailable?`<details ${d.project||d.deadline||d.steps?.length?"open":""}><summary>${task?"Deadline & subtasks":"Project"}${task&&projectsAvailable?" · Project":""}</summary>
+        <details ${d.project||d.deadline||count?"open":""}><summary>${title}${projectsAvailable?" · Project":""}</summary>
         <div class="q6-options">${projectsAvailable?projectSelect("tag",d.project):""}
-        ${task?`<label>Due date${inputDate("deadline",d.deadline)}</label><div id="p8-steps">${showSteps(steps(d.steps))}</div>
-          ${button("add-step","+ Add subtask")}`:""}</div></details>`:""}</div>`;
+        ${!timed?`<label>Due date${inputDate("deadline",d.deadline)}</label>
+         <label class="q6-check"><input type="checkbox" id="p8-remind" ${d.dueReminder?"checked":""}>Remind me on the due date</label>
+         <small>Uses your morning time. Enable Focus reminders on this device.</small>`:""}
+        <div class="o14-progress" aria-live="polite" ${count?"":"hidden"}><progress max="${count||1}" value="${completed}"></progress><small></small></div>
+        <div id="p8-steps">${showSteps(steps(d.steps))}</div>
+        ${button("add-step",timed?"+ Add preparation step":"+ Add subtask")}</div></details></div>`;
       $("form .actions").insertAdjacentHTML("beforebegin",html);
-      if(task)checkEdit($("#p8-steps"),$("#p8-add-step"));
+      if(count)$("#p8-steps").dataset.existing="true";
+      checkEdit($("#p8-steps"),$("#p8-add-step"));
+      const progress=()=>{
+        const entries=readSteps($("#p8-steps")),done=entries.filter(x=>x.done).length;
+        const bar=$("#p8-editor .o14-progress");
+        bar.hidden=!entries.length;
+        if(!entries.length)return;
+        const total=entries.length;
+        const meter=bar.querySelector("progress");
+        meter.max=total;meter.value=done;
+        bar.querySelector("small").textContent=done+" of "+total+" · "+Math.round(100*done/total)+"% complete";
+      };
+      $("#p8-steps").addEventListener("input",progress);
+      $("#p8-steps").addEventListener("click",progress);
+      progress();
+      if(!timed){
+        const due=$("#p8-deadline"),toggle=$("#p8-remind");
+        const updateDue=()=>{toggle.disabled=!due.value;if(!due.value)toggle.checked=false;};
+        due.addEventListener("input",updateDue);due.addEventListener("change",updateDue);updateDue();
+      }
       if(times)$("#p8-inline").parentElement.ontoggle=()=>{ if($("#p8-inline"))$("#p8-inline").innerHTML=timeline(row); };
     }
     function update(command){
       const d=command.detail||{};
       if($("#p8-tag"))d.project=$("#p8-tag").value;
-      if($("#p8-deadline"))d.deadline=$("#p8-deadline").value;
-      if($("#p8-steps"))d.steps=readSteps($("#p8-steps"));
+      const due=$("#p8-deadline"),toggle=$("#p8-remind");
+      if(due&&(due.value||due.defaultValue))d.deadline=due.value;
+      if(toggle&&(toggle.checked||toggle.defaultChecked))d.dueReminder=!!due.value&&toggle.checked;
+      if($("#p8-steps")){
+        const entries=readSteps($("#p8-steps"));
+        if(entries.length||$("#p8-steps").dataset.existing)d.steps=entries;
+      }
       if(Object.keys(d).length)command.detail=d;
       return true;
     }
@@ -399,7 +428,7 @@ globalThis.Plan8=(()=>{
       const show=archived=>projects.filter(p=>p.archived===archived).map(p=>`<button type="button" data-action="p8/project/${p.id}" class="p8-row">
         ${dot(p.colour)}<span><b>${esc(p.title)}</b><small>${countdown(p)}</small>${progress(p,associated(p))}</span><b>›</b></button>`).join("");
       const archive=show(true);
-      page("Projects",heading("Plans that span weeks","Group diary entries and notebook pages. Each item stays on its original page.")+
+      page("Projects",heading("Plans that span weeks","Group entries, attachments, payments and notebook pages. Each item stays on its original page.")+
         button("create","New project","q-primary")+section("My projects",show(false),"Try creating a travel plan with a budget, a checklist and a departure date.")+
         (archive?`<details><summary>Archived projects</summary>${group(archive)}</details>`:""));
       $("#p8-create").onclick=()=>projectEdit();
@@ -427,24 +456,34 @@ globalThis.Plan8=(()=>{
         if(await ui.persist(null))project(updated.id);
       };
     }
+    const payments=()=>list(s.money9?.rows).filter(r=>!r.private&&!r.locked);
+    const amount=r=>r.date+" · $"+(r.cents/100).toFixed(2);
     function project(pid){
       const p=projs().find(x=>x.id===pid);
       if(!p)return projectList();
       const entries=associated(p),pages=linkable().filter(x=>p.pages.includes(x.id));
       const dates=entries.filter(x=>x.eventKind),appts=entries.filter(appointment);
       const other=entries.filter(r=>!r.eventKind&&!appointment(r));
+      const bills=payments().filter(r=>r.project===pid);
+      const custom=s.organise14?.customItems?.filter(r=>r.project===pid)||[];
+      const files=entries.filter(r=>r.detail?.clip&&s.paper8?.clips?.[r.detail.clip]);
       const list=(title,arr)=>arr.length?section(title,arr.map(r=>card(r,entries.indexOf(r))).join("")):"";
       page("Project",`<div class="p8-lead" style="border-left:6px solid ${p.colour}">
         <h3>${esc(p.title)}</h3><small>${p.archived?"Archived · ":""}${countdown(p)}</small>
         ${p.goal?`<p>${esc(p.goal)}</p>`:""}${progress(p,entries)}</div>
         ${!p.archived?`<div class="p8-controls">${button("edit-project","Edit project") }${button("links","Link items","q-primary")}</div>`:""}
-        ${list("Important dates",dates)}${list("Appointments",appts)}${list("Tasks & notes",other)}
+        ${list("Important dates",dates)}${list("Appointments",appts)}
+        ${DiaryDecor.sectionOrder.map(i=>list(esc(globalThis.Organise14?.name(state,i)||P.categories[i]),other.filter(r=>r.key.endsWith("/note"+i)))).join("")}
+        ${list("Focus",other.filter(r=>!r.key.includes("/note")))}
+        ${custom.length?section("Custom lists",custom.map(r=>`<button type="button" class="p8-row" data-action="o14/edit/${r.id}"><span>${esc(r.text)}<small>Week of ${esc(r.week)}${r.done?" · Complete":""}</small></span><b>›</b></button>`).join("")):""}
+        ${bills.length?section("Finances",bills.map(r=>`<button type="button" class="p8-row" data-action="d9/payment13/${r.id}"><span>${esc(r.name)}<small>${esc(amount(r))}</small></span><b>›</b></button>`).join("")):""}
+        ${files.length?section("Attachments",files.map(r=>`<button type="button" data-open8="${entries.indexOf(r)}" class="p8-row"><span>${esc(s.paper8.clips[r.detail.clip].name||"Attachment")}<small>${esc(r.text)}</small></span><b>›</b></button>`).join("")):""}
         ${p.notes?section("Budget notes",`<p class="p8-notes">${esc(p.notes)}</p>`):""}
         ${p.packing.length?section("Packing",p.packing.map((x,i)=>`<label class="q5-choice"><span>${esc(x.text)}</span>
          <input type="checkbox" data-pack8="${i}" ${x.done?"checked":""} ${p.archived?"disabled":""}></label>`).join("")):""}
         ${pages.length?section("Notebook & photos",pages.map((x,i)=>`<button type="button" class="p8-row" data-page8="${i}"><span>${esc(x.title||"Untitled page")}
           <span class="p8-photos">${Notebook7.gallery(x)}</span></span><b>›</b></button>`).join("")):""}
-        ${!entries.length&&!pages.length?"<p>Use Link items to choose diary entries and notebook pages. To include photos, link a page containing pictures.</p>":""}
+        ${!entries.length&&!pages.length&&!bills.length&&!custom.length?"<p>Choose Link items to bring together entries, payments and notebook pages. Photos and files stay with their original entries.</p>":""}
         ${p.archived?"":button("done",p.completed?"Reopen project":"Mark complete")}
         ${button("archive",p.archived?"Restore project":"Archive project","q-textact")}`,projectList);
       bindRows(entries);
@@ -477,8 +516,10 @@ globalThis.Plan8=(()=>{
         const keep=item=>norm(item).includes(q);
         const visible=rows.filter(r=>keep(r.text+" "+day(r))).slice(0,100);
         const notes=pages.filter(x=>keep(x.title||"Untitled")).slice(0,100);
+        const bills=payments().filter(r=>!archived(r.date)&&(!r.project||r.project===p.id)&&keep(r.name+" "+r.date)).slice(0,100);
         $("#p8-linklist").innerHTML=section("Notebook pages",notes.map((x,i)=>line("page",i,x.title||"Untitled",x.kind||"Page",p.pages.includes(x.id))).join(""),"No available pages.")+
           section("Diary entries",visible.map((r,i)=>line("tag",i,r.text,detail(r),r.detail?.project===p.id)).join(""),"No available entries.")+
+          (bills.length?section("Finances",bills.map((r,i)=>line("payment",i,r.name,amount(r),r.project===p.id)).join("")):"")+
           "<small>Up to 100 matching items per group. Archived entries and items linked to other projects are excluded.</small>";
         actions("tag",async i=>{
           const r=visible[i],next=r.detail?.project===p.id?"":p.id;
@@ -491,6 +532,12 @@ globalThis.Plan8=(()=>{
         actions("page",async i=>{
           const id=notes[i].id;
           p.pages=p.pages.includes(id)?p.pages.filter(x=>x!==id):[...p.pages,id];
+          if(await ui.persist(null))refresh();
+        });
+        actions("payment",async i=>{
+          const bill=bills[i];
+          if(bill.project===p.id)delete bill.project;
+          else bill.project=p.id;
           if(await ui.persist(null))refresh();
         });
       }

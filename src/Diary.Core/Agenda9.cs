@@ -108,7 +108,8 @@ public sealed partial class DiaryStore
                     if (e.Detail?.Private == true || e.EventKind != null || e.Carried) continue;
                     if (digest && Occurs(e,day,"/priority")) { count++; continue; }
                     if (e.Done || Archived(int.Parse(e.Key.AsSpan(0,4),CultureInfo.InvariantCulture))) continue;
-                    bool due = digest && (e.Key == key || e.Detail?.Follow == Day(day));
+                    bool due = digest && (e.Key == key || e.Detail?.Follow == Day(day) ||
+                        e.Detail?.DueReminder == true && e.Detail.Deadline == Day(day));
                     bool behind = open && (e.Detail?.Deadline is string deadline && ParseDay(deadline) < day ||
                         e.Detail?.Follow is string follow && ParseDay(follow) < day);
                     if (due || behind) count++;

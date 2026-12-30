@@ -15,6 +15,19 @@ const schemes = [
 ];
 const attrs = tag => Object.fromEntries([...tag.matchAll(/android:(\w+)="([^"]*)"/g)].map(m => [m[1], m[2]]));
 const app = attrs(manifest.match(/<application\s[^>]*>/)[0]);
+
+test("Weekly lists registers one private home-screen receiver and all four list controls", () => {
+  const widgets = [...manifest.matchAll(/<receiver\s([^>]+)>([\s\S]*?)<\/receiver>/g)]
+    .filter(m => attrs(m[1]).name === pkg + ".WeeklyListsWidget");
+  assert.equal(widgets.length, 1);
+  assert.equal(attrs(widgets[0][1]).exported, "false");
+  assert.match(widgets[0][2], /android\.appwidget\.action\.APPWIDGET_UPDATE/);
+  assert.match(widgets[0][2], /@xml\/weekly_lists14_info/);
+  const resources = readFileSync(join(obj, "R.txt"), "utf8");
+  for (const id of ["weekly_lists14", "list14_phone", "list14_email", "list14_tasks", "list14_notes"])
+    assert.ok(resources.includes("int id " + id + " "), "Missing widget control " + id);
+  assert.ok(resources.includes("int xml weekly_lists14_info "));
+});
 // In the generated XML, activity and alias elements are siblings and may be self-closing.
 const components = [...manifest.matchAll(/<(activity-alias|activity)\s([^>]*?)(?:\/>|>([\s\S]*?)<\/\1>)/g)]
   .map(([, kind, tag, body = ""]) => ({

@@ -10,7 +10,7 @@ internal sealed record DesktopLine(string Label, string Target, bool Heading = f
     public override string ToString() => Heading ? "—  " + Label + "  —" : "    " + Label;
 }
 internal sealed record DesktopCard(string Key, string Heading, string Target,
-    DesktopLine[]? Rows = null, string? Body = null, string? Colour = null);
+    DesktopLine[]? Rows = null, string? Body = null, string? Colour = null, DesktopLine[]? WeeklyRows = null);
 
 internal sealed partial class PlannerWindow
 {
@@ -118,6 +118,8 @@ internal sealed partial class PlannerWindow
 
 internal sealed class DesktopPanel : Form
 {
+    DesktopCard? current;
+    bool showLists;
     readonly Label title = new() { Dock = DockStyle.Top, Height = 44, TextAlign = ContentAlignment.MiddleLeft,
         AutoEllipsis = true, UseMnemonic = false };
     readonly ListBox entries = new() { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None,
@@ -126,8 +128,8 @@ internal sealed class DesktopPanel : Form
         ReadOnly = true, ScrollBars = ScrollBars.Vertical, AccessibleName = "Pinned writing" };
     public DesktopPanel(Icon? icon, DesktopCard card, Action<string> open)
     {
-        bool stickyNote = card.Body != null, mini = card.Key == "mini";
-        Text = "PlanMyWeek · " + (stickyNote ? "Sticky note" : mini ? "Mini planner" : card.Heading);
+        bool stickyNote = card.Body != null, companion = card.Key == "companion", mini = card.Key == "mini" || companion;
+        Text = "PlanMyWeek · " + (stickyNote ? "Sticky note" : companion ? "Weekly companion" : mini ? "Mini planner" : card.Heading);
         Icon = icon;
         TopMost = true;
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -150,6 +152,35 @@ internal sealed class DesktopPanel : Form
         if (mini) Tool("Week ›", "nextWeek", 23);
         Tool("Quick add", "quickAdd", mini ? 31 : 50);
         Controls.AddRange([stickyNote ? note : entries, tools, title]);
+        if (companion)
+        {
+            MinimumSize = new Size(330,245);
+            var tabs = new TableLayoutPanel { Dock=DockStyle.Top, Height=40, ColumnCount=3, RowCount=1 };
+            RadioButton Tab(string name, bool selected)
+            {
+                var b=new RadioButton { Text=name, Appearance=Appearance.Button, Checked=selected,
+                    Dock=DockStyle.Fill, TextAlign=ContentAlignment.MiddleCenter, ForeColor=SystemColors.ControlText,
+                    BackColor=SystemColors.Control, UseVisualStyleBackColor=true };
+                tabs.ColumnStyles.Add(new(SizeType.Percent,36));
+                tabs.Controls.Add(b);
+                return b;
+            }
+            var week = Tab("Schedule",true);
+            var lists = Tab("Lists",false);
+            tabs.ColumnStyles.Add(new(SizeType.Percent,28));
+            var pin = new CheckBox { Text="Pinned", AccessibleName="Stay on top", Dock=DockStyle.Fill, Checked=true };
+            tabs.Controls.Add(pin);
+            pin.CheckedChanged += (_,_) => TopMost=pin.Checked;
+            lists.CheckedChanged += (_,_) => {
+                showLists=lists.Checked;
+                if(current!=null) Populate(current);
+                if(entries.Items.Count>0) entries.TopIndex=0;
+            };
+            Controls.Add(tabs);
+            Controls.SetChildIndex(tabs,1);
+            title.Font = new Font(Font,FontStyle.Bold);
+            entries.AccessibleName="Weekly companion entries";
+        }
         void OpenSelection() { if (entries.SelectedItem is DesktopLine row) open(row.Target); }
         entries.DoubleClick += (_, _) => OpenSelection();
         entries.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) OpenSelection(); };
@@ -157,7 +188,15 @@ internal sealed class DesktopPanel : Form
 
     public void Populate(DesktopCard card)
     {
+        current = card;
         title.Text = card.Heading;
+        if(card.Key=="companion")
+        {
+            bool dark=card.Colour=="#25232f";
+            BackColor=entries.BackColor=dark?Color.FromArgb(37,35,47):Color.FromArgb(251,250,255);
+            ForeColor=entries.ForeColor=dark?Color.WhiteSmoke:Color.FromArgb(38,36,52);
+            title.ForeColor=dark?Color.FromArgb(195,180,255):Color.FromArgb(82,62,168);
+        }
         if (card.Body != null)
         {
             if (note.Text != card.Body) note.Text = card.Body;
@@ -167,7 +206,8 @@ internal sealed class DesktopPanel : Form
         var selected = entries.SelectedItem;
         entries.BeginUpdate();
         entries.Items.Clear();
-        if (card.Rows is { Length: > 0 }) entries.Items.AddRange(card.Rows);
+        var rows=showLists?card.WeeklyRows:card.Rows;
+        if (rows is { Length: > 0 }) entries.Items.AddRange(rows);
         else entries.Items.Add("Nothing planned");
         if (selected != null) entries.SelectedItem = selected;
         if (first >= 0 && first < entries.Items.Count) entries.TopIndex = first;

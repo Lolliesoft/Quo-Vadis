@@ -259,7 +259,7 @@ public sealed partial class DiaryStore
                 Pages => !pagesWithPhotos.Contains(id) && !cloud.Read(Photos).ContainsKey(id) &&
                     new[] { a, b }.All(node => node["kind"]?.ToString() is "notebook" or "template" or "list" &&
                         node["deleted"] == null && node["private"]?.ToString() != "true"),
-                "organise9.inbox" or "planning8.someday" => true,
+                "organise9.inbox" or "planning8.someday" or "organise14.customItems" => true,
                 _ => false
             };
         }
@@ -290,6 +290,7 @@ public sealed partial class DiaryStore
             {
                 Entries => "Diary entry", Pages => "Notebook page", Journals => "Daily journal",
                 "money9.rows" => "Payment", "planning8.projects" => "Project", "organise9.inbox" => "Inbox",
+                "organise14.sections" => "Weekly section", "organise14.customItems" => "Weekly list item",
                 "journal8.reflections" => "Reflection", "journal8.habits" => "Habit",
                 "paper7.ribbons" => "Weekly bookmark", "paper7.notes" => "Sticky note",
                 "tools13.routines" => "Flexible routine", "tools13.pins" => "Countdown",

@@ -190,6 +190,15 @@ internal sealed partial class PlannerWindow
         if (!weekPanel.TopMost || !notePanel.TopMost || weekPanel.Controls.OfType<ListBox>().Single().Items.Count != 1
              || notePanel.Controls.OfType<TextBox>().Single().Text != note.Body)
             throw new InvalidDataException("Desktop preview did not display the test items.");
+        var companion=mini with { Key="companion", WeeklyRows=[new DesktopLine("Call studio","today")] };
+        using var floating = new DesktopPanel(Icon, companion, _ => { });
+        floating.Populate(companion);
+        var tabs=floating.Controls.OfType<TableLayoutPanel>().Single(t=>t.Controls.OfType<RadioButton>().Any());
+        tabs.Controls.OfType<RadioButton>().Last().Checked=true;
+        if(floating.Controls.OfType<ListBox>().Single().Items[0] is not DesktopLine { Label: "Call studio" })
+            throw new InvalidDataException("Weekly companion did not switch to weekly lists.");
+        tabs.Controls.OfType<CheckBox>().Single().Checked=false;
+        if(floating.TopMost)throw new InvalidDataException("Weekly companion could not be unpinned.");
         using var pinned = new ScratchWindow(Icon, _ => { });
         var sections = new[] { "To do", "Notes", "Phone", "Email" };
         var lists = sections.Select(label => new[] { new { label, target = "today" } }).ToArray();

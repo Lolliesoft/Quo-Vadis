@@ -93,6 +93,7 @@ async function test(browser){
   await page.emulateMedia({colorScheme:"dark"});
   await shot("dark");
   await act("edit/2027-12-26/priority");
+  await page.locator("#sheet .edit-item").first().waitFor();
   assert.match(await page.innerText("#sheet"),/Call home/);
   assert.match(await page.innerText("#sheet"),/Focus/);
   await page.evaluate(()=>window.diaryBack());

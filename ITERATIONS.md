@@ -333,3 +333,9 @@ Keep the pages, storage and reminder rules shared from the first iteration. When
 - **13.5** added the isolated account service, client, provider integrations and subscription tests.
 
 See [Iteration 13](ITERATION-13.md) for the upgrade path, samples and features awaiting store registration.
+
+## Iteration 14 · Planning on both devices
+
+Build 26 adds device comparison, adaptive list sizes, tasks and follow-ups, appointment preparation and travel, project links and Inbox filing. The eight additions cover voice, contact picking, custom lists, dragging between lists and onto the timetable, optional progress, draft recovery, the Android weekly widget and the Windows companion.
+
+See [Iteration 14](ITERATION-14.md) for setup and recovery details.

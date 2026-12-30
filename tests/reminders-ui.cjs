@@ -91,6 +91,7 @@ async function check(browser) {
     await field.fill("Changed priority");
     await save();
     await tap("edit/" + key);
+    await list.first().waitFor();
     assert.deepEqual(await list.allTextContents(), ["Changed priority",text]);
     await list.first().tap();
     await tap("delete");

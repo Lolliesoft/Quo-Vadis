@@ -202,6 +202,10 @@ internal sealed partial class PlannerWindow : Form
         switch (op)
         {
             case "contact13": return await OpenContact(c);
+            case "android8" when ActionOf(c) is "contact" or "contactEmail":
+                return await PickContact14(ActionOf(c) == "contactEmail");
+            case "androidTool" when c.TryGetProperty("tool", out var tool14) && tool14.GetString() is "voice" or "map":
+                return await AppointmentTool14(c, tool14.GetString()!);
             case "sync10": return await DeviceCommand(c);
             case "weather13": return await Forecast13.FetchAsync(c);
             case "notify11":

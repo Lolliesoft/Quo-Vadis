@@ -53,6 +53,10 @@ const assert=require("node:assert/strict");
     for(const label of ["Mini planner","Today","Upcoming","To do","Pin this week","Pin · Sketch","Pin · Pack"])
       await p.locator(".w12-tools button").filter({hasText:label}).first().click();
     assert.equal((await last()).cards.length,7);
+    await p.locator(".w12-tools button").filter({hasText:"Weekly companion"}).click();
+    const companion=(await last()).cards.find(c=>c.key==="companion");
+    assert.equal(companion.rows.filter(r=>r.heading).length,7);
+    assert.ok(companion.weeklyRows.some(r=>r.label==="Pack liners"));
     assert.doesNotMatch(JSON.stringify(await last()),/Hidden|Finished task/);
     await close();
     await action("desktop10/split").click();
