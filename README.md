@@ -2,6 +2,10 @@
 
 PlanMyWeek is a personal weekly diary for Android and Windows. In portrait, **Mon–Thu** and **Fri–Sun** share the same scrollable weekly lists. In landscape, Monday through Saturday run above Sunday's Focus and four short time columns. Two mini calendars sit beside the week.
 
+## [Iteration 16 · Personal writing, weather and Focus](ITERATION-16.md)
+
+**0.16.3 · Build 28** adds one-time approximate location, favourite places, weather alerts, imported fonts and a handwriting studio with printable worksheets. Use a weekly star or appointment checkbox to show the same entry in Focus. Review unfinished Focus items from the diary menu. Both builds should be updated before using new fields. Personal font sharing is off by default.
+
 ## [Iteration 15 · From My Day to weekly reflection](ITERATION-15.md)
 
 **0.15.4 · Build 27** brings safer deletion review, local undo for an incoming sync, daily availability, work hours and time estimates, links between people and entries, reusable week templates, multi-select, saved searches, appointment check-in and single-entry recovery. Hold **Today** or open **My Day** from the diary menu. Update both devices before using the new fields.

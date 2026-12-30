@@ -107,7 +107,7 @@ public sealed partial class DiaryStore
 
     // The recovery tables are additive. Verify the original diary independently
     // on first UI load, even when an alarm or widget opened the database first.
-    private const string LayoutLabel = "before-0.15.4";
+    private const string LayoutLabel = "before-0.16.3";
     private static string SnapshotPath(SqliteCommand command, string label) =>
         command.Connection!.DataSource + "." + label + ".json";
 

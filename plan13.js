@@ -52,11 +52,14 @@ globalThis.Plan13=(()=>{
   }
   function weather(st,d,x,top,w){
     const p=daily.get(key(d));
-    if(st.pdf||!st.settings||!p||!config.enabled||Date.now()-cache.at>36*3600000)return "";
-    const label=p.kind+" · "+p.temp+"°"+(config.f?"F":"C")+" · MET Norway";
+    if(st.pdf||!st.settings||!config.enabled||config.headings===false||Date.now()-cache.at>36*3600000)return "";
+    const risk=Weather16.warningOn(config,cache,d);
+    if(!p&&!risk)return "";
+    const label=(p?p.kind+" · "+p.temp+"°"+(config.f?"F":"C"):"")+(risk?" · "+risk+" possible":"")+" · MET Norway";
     return '<g class="w13-weather blue" aria-label="'+label+'" transform="translate('+(x+6)+' '+(top+56)+')"><title>'+label+'</title>'+
-      '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7">'+symbols[p.kind]+'</g>'+
-      '<text x="24" y="16" font-size="17">'+p.temp+'°</text></g>';
+      (p?'<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7">'+symbols[p.kind]+'</g>'+
+      '<text x="24" y="16" font-size="17">'+p.temp+'°</text>':'')+
+      (risk?'<path class="w16-risk" transform="translate('+(p?66:0)+' 0)" d="M10 1 20 19H0ZM10 7v5m0 3v.5" fill="none" stroke="var(--q-today)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>':'')+'</g>';
   }
   function attach(api){
     const {ui,state,sheet,request,openSheet,closeSheet,draw,showError,first,last}=api;
@@ -82,12 +85,15 @@ globalThis.Plan13=(()=>{
         return showError("Unable to save display options on this device.");
       applyReading();ui.menu();
     }
+    const weatherControls=Weather16.attach({api,cities,panel,select,check,read,write,condition,symbols});
     function report(){
+      weatherControls.status(config,cache);
       const el=$("#w13-status");
       if(el)el.textContent=!config.enabled?"Weather is off.":fetching?"Updating forecast…":
         (retry>Date.now()?"Offline or unavailable. ":"")+(daily.size?"Last updated "+new Date(cache.at).toLocaleString()+".":"No forecast to show yet.");
     }
     async function refresh(){
+      if(!document.hidden)weatherControls.alert(config,cache);
       if(!config.enabled||document.hidden||fetching||navigator.onLine===false||
         retry>Date.now()||cache.city===locationKey()&&cache.expires>Date.now())return scheduleForecast();
       const city=locationKey();
@@ -98,30 +104,18 @@ globalThis.Plan13=(()=>{
         if(!config.enabled||city!==locationKey())return;
         if(!v?.ok||(!v.unchanged&&!Array.isArray(v.points)))throw Error();
         cache={...(v.unchanged?cache:v),city,at:Date.now(),expires:v.expires};
-        retry=0;write("forecast",cache);summarise();draw();
+        retry=0;write("forecast",cache);summarise();draw();weatherControls.alert(config,cache);
       }catch{retry=Date.now()+30*60000;}
       finally{fetching=false;report();scheduleForecast();if(config.enabled&&city!==locationKey())refresh();}
     }
     function weatherPanel(){
-      panel("Weather strip",'<p>Show the forecast near noon in each day heading, using this device’s clock. Dates outside the forecast stay clear.</p>'+
-        '<label>Location<select id="w13-city">'+select([["off","Off"],...cities.map(c=>[c[0],c[0]]),["custom","Other coordinates"]],config.enabled?config.name:"off")+'</select></label>'+
-        '<div id="w13-position"><label>Latitude<input type="number" id="w13-lat" step="0.01" min="-90" max="90"></label>'+
-        '<label>Longitude<input type="number" id="w13-lon" step="0.01" min="-180" max="180"></label></div>'+
-        '<label>Temperature<select id="w13-unit">'+select([["c","Celsius · °C"],["f","Fahrenheit · °F"]],config.f?"f":"c")+'</select></label>'+
-        '<small>Turning this on sends your approximate coordinates and IP address to MET Norway. No GPS or diary entries are used. The location and forecast stay out of sync and backups.</small>'+
-        primary("w13/saveWeather","Save on this device")+'<small role="status" id="w13-status"></small>'+
-        '<small>Daily summaries adapted from MET Norway Locationforecast · api.met.no · CC BY 4.0<br>creativecommons.org/licenses/by/4.0/</small>');
-      const picker=$("#w13-city");
-      picker.onchange=()=>{$("#w13-position").hidden=picker.value!=="custom";};
-      if(config.name==="custom"){ $("#w13-lat").value=config.lat;$("#w13-lon").value=config.lon; }
-      picker.onchange();report();
+      weatherControls.show(config,cache);report();
     }
     function saveWeather(){
-      const name=$("#w13-city").value;
-      const [,lat,lon]=cities.find(c=>c[0]===name)||[null,$("#w13-lat").valueAsNumber,$("#w13-lon").valueAsNumber];
-      if(name!=="off"&&!(Math.abs(lat)<=90&&Math.abs(lon)<=180))return showError("Enter a latitude from −90 to 90 and longitude from −180 to 180.");
-      const next=name==="off"?{}:{enabled:true,name,lat:+lat.toFixed(2),lon:+lon.toFixed(2),f:$("#w13-unit").value==="f"};
+      const next=weatherControls.readSelection();
+      if(!next)return;
       if(!write("weather",next))return showError("Unable to store this setting on your device.");
+      if(config.alerts&&(!next.alerts||next.lat!==config.lat||next.lon!==config.lon))weatherControls.clearAlert();
       config=next;
       if(!config.enabled||cache.city!==locationKey()){cache={};write("forecast",{});retry=0;}
       summarise();draw();closeSheet();refresh();

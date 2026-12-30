@@ -2,6 +2,12 @@
 
 The Android app packages the paper layout, typefaces and calendar locally in .NET MAUI. `src/QuoVadis` contains the mobile project and `src/Diary.Core` handles the SQLite database. The app uses the [MAUI HybridWebView](https://learn.microsoft.com/en-us/dotnet/maui/user-interface/controls/hybridwebview) messaging adapter included in the .NET 11 runtime. The browser demo has separate sample data.
 
+## Personal edition 0.16.3 · Build 28
+
+Choose **Personalise → Weather strip** to search for a city or use approximate location once. Weather alerts refresh while the diary is open. In **Themes & writing → Writing → My fonts & handwriting**, import a TTF or OTF, create a handwriting font or save favourites. Font sharing is optional in **Sync preferences** on both devices. Choose **Show in Focus** on a booking or weekly item to link the original to a day. Open **Unfinished Focus** to review outstanding work.
+
+Update your existing personal installation in place. See [Iteration 16](ITERATION-16.md) for the worksheet, permissions and sync details.
+
 ## Personal edition 0.15.4 · Build 27
 
 Hold **Today** in the portrait footer for **My Day** or tap it to return to the current week. Open the diary menu for **Plan my time**, **People & follow-ups** and **Activity & recovery**. Upgrade the existing personal app in place. The separate preview uses a different application ID. See [Iteration 15](ITERATION-15.md) for sync and recovery details.

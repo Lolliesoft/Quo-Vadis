@@ -297,8 +297,11 @@ public sealed partial class DiaryStore
             source = Detached(source, r.Key!, Now(command));
         }
         var detail = r.Detail ?? source.Detail ?? new EntryDetail();
+        bool linked = (detail.FocusDay ?? source.Detail?.FocusDay ?? -1) >= 0;
+        bool focused = kind == Slot.Priority || kind == Slot.Appointment && (linked || copy && source.Priority);
         var next = detail with
         {
+            FocusDay = kind == Slot.Note ? detail.FocusDay ?? source.Detail?.FocusDay : null,
             EstimateMinutes = detail.EstimateMinutes ?? source.Detail?.EstimateMinutes,
             Person = detail.Person ?? source.Detail?.Person,
             Outcome = copy ? null : detail.Outcome ?? source.Detail?.Outcome,
@@ -317,11 +320,11 @@ public sealed partial class DiaryStore
             Follow = kind == Slot.Appointment ? null : detail.Follow,
             Order = null, Until = null, Trail = source.Detail?.Trail
         };
-        source = source with { Detail = next, Priority = kind == Slot.Priority };
+        source = source with { Detail = next, Priority = focused };
         return SaveDraft(command, rows, r with
         {
             Text = r.Text ?? source.Text, Repeat = "Never", Done = !copy && (r.Done ?? source.Done),
-            Priority = copy ? r.Priority ?? source.Priority : kind == Slot.Priority, Detail = next
+            Priority = copy ? r.Priority ?? source.Priority : focused, Detail = next
         }, source, dest, kind, day);
     }
 

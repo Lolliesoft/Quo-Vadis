@@ -357,7 +357,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
     if (!row) return;
     const id=row.key.slice(0,10);
     navigate(date(id));
-    editor(id,"priority",row);
+    editor(id,row.key.slice(11),row);
   }
   function addEvent(type){
     const id=$("#q5-start").value;
@@ -470,10 +470,10 @@ globalThis.DiaryFive = function DiaryFive(api) {
     const top=`<div class="q5-lead"><div class="q5-date ${today?"is-today":""}">${day.getUTCDate()}</div>
       <div><h3>${P.name(day)}</h3><small>${P.month(day)} ${day.getUTCFullYear()} · Week ${D.week(day)}</small></div>
       ${btn("q5/dayPrev",icon("prev"),"q5-arrow","Previous day")}${btn("q5/dayNext",icon("next"),"q5-arrow","Next day")}</div>`;
-    const list=rows(id+"/priority");
+    const list=state.priorityItems(id+"/priority");
     dayRows=[...list,...state.eventsFor(id).filter(r=>!list.includes(r))];
     const entries=dayRows.map((r,i)=>`<button type="button" data-action="q5/item/${i}" class="q5-dom ${r.done?"completed":""}">
-      ${icon(r.done?"done":r.eventKind?"year":"todo")}<span ${DiaryWriting.attr(r,settings)}>${esc(r.text+Plan7.age(r))}</span>${r.repeat||r.seriesId?icon("redo"):""}</button>`).join("");
+      ${icon(r.done?"done":r.eventKind?"year":"todo")}<span ${DiaryWriting.attr(r,settings)}>${esc((globalThis.Focus16?.title(r)??r.text)+Plan7.age(r))}</span>${r.repeat||r.seriesId?icon("redo"):""}</button>`).join("");
     const dom=`<div class="q5-dominant">${btn("addNote/"+id+"/priority","Focus"+icon("plus"),"q5-head","Add Focus item")}${entries}
       <small>${esc(labels.join(" · "))}</small></div>`;
     const starts=new Set([...Planning6.times(),...Planning6.appointments(id,rows).map(r=>r.key.slice(11))]);
@@ -628,7 +628,8 @@ globalThis.DiaryFive = function DiaryFive(api) {
     const at=document.elementFromPoint(e.clientX,e.clientY);
     if(!inDay) hoverPage(at,e.clientX);
     const list=!inDay && /\/note[0-3]$/.test(move.row.key) && at?.closest('.week-list[data-total]');
-    const target=list || at?.closest(inDay?"[data-slot]":".hour-slot");
+    const focus=!inDay&&api.focus16&&/\/note[0-3]$/.test(move.row.key)&&at?.closest('.hit[data-action^="edit/"][data-action$="/priority"]');
+    const target=list || focus || at?.closest(inDay?"[data-slot]":".hour-slot");
     move.target?.classList.remove("q5-target");
     move.target=target;
     target?.classList.add("q5-target");
@@ -636,7 +637,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
     const ghost=move.ghost;
     ghost.style.left=Math.max(65,Math.min(innerWidth-65,e.clientX))+"px";
     ghost.style.top=Math.max(65,e.clientY)+"px";
-    const targetName=list && (globalThis.Organise14?.name(state,+list.dataset.list)||P.categories[+list.dataset.list]);
+    const targetName=focus?"Focus · "+P.label(date(move.dest.slice(0,10))):list && (globalThis.Organise14?.name(state,+list.dataset.list)||P.categories[+list.dataset.list]);
     ghost.textContent=(targetName?targetName+" · ":move.dest?P.label(date(move.dest.slice(0,10)))+" · "+move.dest.slice(11)+" · ":move.hover?"Hold to turn · ":"")+move.row.text;
     return true;
   }
@@ -657,6 +658,7 @@ globalThis.DiaryFive = function DiaryFive(api) {
       const pos=$(".q5-hours")?.scrollTop;
       const run=async()=>{
         const task=/\/note[0-3]$/.test(row.key);
+        if(task&&dest.endsWith("/priority"))return api.focus16.drop(row,dest);
         const toList=/\/note[0-3]$/.test(dest);
         const cmd={op:task?"convert":"save",...identity(row),dest,text:row.text};
         if(task && !toList && (row.text.length>80||row.detail?.waiting||row.detail?.follow)){

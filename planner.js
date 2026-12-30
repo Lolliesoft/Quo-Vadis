@@ -50,7 +50,9 @@
     noteItems(k) { return native ? ui.rows(k) : null; },
     priorityItems(k) {
       if (!native) return null;
-      const entries=ui.rows(k);
+      const direct=ui.rows(k);
+      const extra=k.endsWith("/priority")&&globalThis.Focus16?Focus16.additions(ui.rows,k.slice(0,10)):[];
+      const entries=extra.length?direct.concat(extra):direct;
       return entries.some(r=>r.detail?.order!=null) ? entries :
         [...entries].sort((a,b) => Number(!!(a.done || a.carried)) - Number(!!(b.done || b.carried)));
     }
@@ -72,7 +74,7 @@
   if (native) ui.planning = Planning6(mobileApi);
   const five = native && DiaryFive(mobileApi);
   const library = native && Library7.attach(mobileApi);
-  Object.assign(mobileApi,{books,act});
+  Object.assign(mobileApi,{books,act,toggleDone});
   const plan8 = native && globalThis.Plan8?.attach(mobileApi);
   const organise9 = native && globalThis.Organise9?.attach(mobileApi);
   const schedule9 = native && globalThis.Schedule9?.attach(mobileApi);
@@ -96,6 +98,7 @@
   mobileApi.appointments14 = native && globalThis.Appointments14?.attach(mobileApi);
   mobileApi.diary15=native && globalThis.Diary15?.attach(mobileApi);
   const week14 = native && globalThis.Week14?.attach(mobileApi);
+  mobileApi.focus16=native && globalThis.Focus16?.attach(mobileApi);
   mobileApi.canSync11 = () => ready && !pending && !queuedReminder && !state.glasses &&
     !origin && !folio?.writing() && overlay.hidden;
   const sampleButton = () => button("samples", icon("edit")+'Sample entries<i class="toggle"></i>', "Sample entries",
@@ -586,7 +589,9 @@
     const add = note ? "Add item" : "Add Focus item";
     const allowCarry = slot !== "month" && state.start < last && ui.settings.forward &&
       ui.settings.forwardGroups[note ? Number(slot[4])+1 : 0];
-    const hint = allowCarry ? "Carry an unfinished item forward and keep the original here." :
+    const includesLinks=rows.some(r=>r.key!==key);
+    const hint = includesLinks ? "Linked items open the original. Uncheck Show in Focus there to remove only the link." :
+      allowCarry ? "Carry an unfinished item forward and keep the original here." :
       "Tap an item to edit it. Check the circle when it’s done.";
     openSheet(title, '<div class="item-list"></div>' +
       button("addItem", icon("edit") + add, add, 'class="option"') + "<p>" + hint + "</p>");
@@ -595,8 +600,9 @@
     for (const row of rows) {
       const li = document.createElement("div");
       li.className = "note-item" + (row.done ? " completed" : "");
+      if(row.key!==key)li.classList.add("f16-linked");
       const forward = row.carried ? '<span class="forwarded">Carried</span>' :
-        row.done || !allowCarry ? "" : '<button class="carry-one">Carry' + icon("next") + '</button>';
+        row.done || !allowCarry || row.key!==key ? "" : '<button class="carry-one">Carry' + icon("next") + '</button>';
       li.innerHTML = '<button class="check-item" role="checkbox" aria-checked="' + row.done +
         '"><span></span></button><button class="edit-item"></button>' + forward;
       const check = li.querySelector(".check-item");
@@ -615,13 +621,14 @@
         edit.insertAdjacentHTML("afterend",Planning6.contactButton(row));
       }
       DiaryWriting.decorate(edit,row,ui.settings);
+      if(slot==="priority")mobileApi.focus16?.decorate(edit,row,key);
       if (row.eventKind || row.repeat && row.repeat !== "Never" || row.seriesId) {
         const caption = document.createElement("small");
         caption.className = "q5-caption";
         caption.textContent = [row.eventKind,row.seriesId ? "Repeating" : row.repeat].filter(Boolean).join(" · ");
         edit.append(caption);
       }
-      edit.onclick = () => editor(id, slot, row);
+      edit.onclick = () => editor(...row.key.split("/"), row);
       const next = li.querySelector(".carry-one");
       if (next) {
         next.setAttribute("aria-label", "Carry " + row.text + " forward to next week");
@@ -629,7 +636,8 @@
       }
       list.append(li);
     }
-    ui.planning.list(list,rows,key,()=>itemList(id,slot,sheet.scrollTop));
+    // Reorder original Focus entries without reordering another list or time.
+    ui.planning.list(list,includesLinks?rows.filter(r=>r.key===key):rows,key,()=>itemList(id,slot,sheet.scrollTop));
     sheet.querySelector("[data-action=addItem]").onclick = () => editor(id, slot, null);
     sheet.scrollTop = scroll;
   }
@@ -641,7 +649,7 @@
     const protectedRow = listRow || (native && slot.includes(":") && ui.rows(key)[0]);
     if (protectedRow?.locked) return folio.openRow(protectedRow);
     if (native && DiaryRefill.isArchived(ui.settings, id)) {
-      const rows = listRow ? [listRow] : ui.rows(key);
+      const rows = listRow ? [listRow] : slot==="priority"?state.priorityItems(key):ui.rows(key);
       const label = note ? globalThis.Organise14?.name(state,+slot[4])||P.categories[Number(slot[4])] : annual || slot === "priority" ? "Focus" : slot;
       const body = rows.map(row=>{
         const detail=row.detail||{};
@@ -658,7 +666,8 @@
         button("dismiss","Done","Done",'class="q-primary"')+"</div>",null,"panel");
       return;
     }
-    const hasList = native && (note || annual || slot === "priority") && ui.rows(key).length > 0;
+    const hasList = native && (note || annual || slot === "priority") &&
+      (slot==="priority"?state.priorityItems(key):ui.rows(key)).length > 0;
     if (hasList && listRow === undefined) return itemList(id, slot);
     if (native && note && listRow?.key) key = listRow.key;
     const day = annual ? null : pageDate(id);
@@ -679,14 +688,14 @@
       const slots = ["priority", ...(native ? slot !== "priority" ? [slot] : Planning6.times() : Array.from({length:38}, (_,i) => P.time(10+i)))];
       selector = '<select aria-label="Time or Focus">' + slots.map(k => {
         const target = id + "/" + k;
-        const count = k === "priority" && items.get(target)?.length;
+        const count = k === "priority" && (native?state.priorityItems(target).length:items.get(target)?.length);
         const label = count ? "Focus items (" + count + ")" : k === "priority" ? "Focus" : slots.length === 2 ? "Timed appointment" : k;
         const preview = !count && state.read(target) ? "  ·  " + P.escape(state.read(target).slice(0,25)) : "";
         return `<option value="${k}" ${k === slot ? "selected" : ""}>${label}${preview}</option>`;
       }).join("") + "</select>";
     }
     const del = native ? button("delete", "Delete", "Delete", 'class="delete" hidden') : "";
-    const flag = native && selector ? '<label class="flag"><input id="priority-flag" type="checkbox">Focus</label>' : "";
+    const flag = native && selector ? '<label class="flag"><input id="priority-flag" type="checkbox">Show in Focus</label>' : "";
     openSheet(title, '<form>' + selector + fields + flag + (native && selector ? ui.appointmentFields() : "") +
       '<div class="actions">' + del + button("dismiss", "Cancel", "Cancel") +
       '<button class="save" type="submit">Save</button></div></form>', hasList ? () => itemList(id,slot) : null);
@@ -712,6 +721,7 @@
         diary9?.fields(row,key);
         mobileApi.appointments14?.fields(row,key,field);
         mobileApi.diary15?.fields(row,key,field);
+        mobileApi.focus16?.fields(row,key);
         day12?.history(row,field);
         DiaryWriting.edit(sheet,row,ui.settings);
         if (priority) {
@@ -740,7 +750,7 @@
           showError("Save or cancel your changes before switching to another entry.");
           return;
         }
-        if (times.value === "priority" && ui.rows(newKey).length) return itemList(id, "priority");
+        if (times.value === "priority" && state.priorityItems(newKey).length) return itemList(id, "priority");
         const draft = field.value, marked = priority.checked;
         key = newKey;
         slotChanged();
@@ -780,6 +790,7 @@
         if (diary9 && !diary9.update(command)) return;
         if (mobileApi.appointments14 && !mobileApi.appointments14.update(command)) return;
         if (mobileApi.diary15 && !mobileApi.diary15.update(command)) return;
+        mobileApi.focus16?.update(command);
         if (folio && !await folio.update(command)) return;
         if (await request(command)) {
           books.clearEditor();
@@ -852,6 +863,7 @@
       const label=slot==="priority"?"Focus":slot.startsWith("note")?P.categories[+slot[4]]:slot;
       const lines=[
         ["edit","pen",slot.includes(":")?"Edit or reschedule":"Edit entry"],
+        ...(mobileApi.focus16&&slot.startsWith("note")&&!row.carried?[["focus16","today",Focus16.shown(row)?"Change Focus day":"Show in Focus"]]:[]),
         ...(schedule9?.movable(row)?[["schedule9","today",slot==="note2"?"Schedule To do":"Move & resize"]]:[]),
         ...(!row.carried?[["done","done",row.done?"Mark unfinished":"Mark complete"]]:[]),
         ...(!row.seriesId?[["pin","bookmark",row.pinned?"Unpin":"Pin to favourites"]]:[]),
@@ -864,6 +876,7 @@
         lines.map(([a,g,t])=>ui.entryRow("hold/"+a,g,t)).join("")+'</div>',null,"panel");
       for(const button of sheet.querySelectorAll('[data-action^="hold/"]'))button.onclick=async()=>{
         const a=button.dataset.action.slice(5);
+        if(a==="focus16")return mobileApi.focus16.choose(row);
         if(a==="schedule9")return schedule9.open(row);
         if(a==="contacts"||a==="invite")return android8.handle("a8/"+a+"/"+(row.id||row.seriesId)+"/"+day);
         if(a==="edit")return editor(day,slot,row);
@@ -886,6 +899,12 @@
     if (kind==="o14") return organise14?.handle(action);
     if (kind==="s15") return mobileApi.schedule15?.handle(action);
     if (kind==="d15") return mobileApi.diary15?.handle(action);
+    if (kind==="focus16") {
+      if(arg==="review")return mobileApi.focus16?.review();
+      const entry=ui.rows(arg+"/"+slot).find(r=>String(r.id??"s"+r.seriesId)===rowId);
+      if(entry)return mobileApi.focus16?.choose(entry);
+      return;
+    }
     if (kind==="week14") return week14?.handle(action);
     if (kind==="o9") return organise9?.handle(action);
     if (schedule9?.handle(kind)) return;

@@ -203,12 +203,13 @@ globalThis.Paper = (() => {
     let used = 0;
     for (const source of rows) {
       const row=globalThis.Paper8?.label(source)??source;
-      const value=row.text.trim();
+      const value=(key.endsWith("/priority")&&globalThis.Focus16?Focus16.title(row):row.text).trim();
       if (!value) continue;
       const inset=row.carried && !row.done ? 22 : counter13(st,row.eventSource13||row,x+w,top,w,size).width;
       // Fit a long first entry in full, then use any leftover lines for
       // complete entries. Never show just the beginning of the next one.
-      const lineWidth = () => (w-inset)/(Math.min(size*scale,height*.94/capacity)*1.04);
+      const colour=key.endsWith("/priority")&&globalThis.Planning6?.palette[row.detail?.category];
+      const lineWidth = () => (w-inset-(colour?9:0))/(Math.min(size*scale,height*.94/capacity)*1.04);
       let lines=wrapTitle(value,lineWidth());
       if (!used && lines.length>capacity) {
         capacity=Math.max(capacity,Math.min(lines.length,Math.floor(height/15)));
@@ -218,16 +219,19 @@ globalThis.Paper = (() => {
           lines=wrapTitle(value,limit);
       }
       if (used+lines.length>capacity) break;
-      visible.push({row,lines,start:used});
+      visible.push({row,lines,start:used,colour});
       used+=lines.length;
       if (used===capacity) break;
     }
     const step = height/capacity;
     const font = Math.min(size,step*.94/scale);
-    return visible.map(({row,lines,start},i) => {
+    return visible.map(({row,lines,start,colour},i) => {
       const y = top+(start+.79)*step;
       const more = i===visible.length-1 ? rows.length-visible.length : 0;
-      return '<g class="focus-entry">'+item(st,row,x,y,w,font,0,more,lines,step)+'</g>';
+      const mark=colour?'<g class="focus16-colour"><title>'+escape(row.detail.category)+'</title>'+
+        rect(x,top+start*step+2,4,Math.max(2,step*lines.length-3),colour,2)+'</g>':"";
+      const inset=colour?9:0;
+      return '<g class="focus-entry">'+mark+item(st,row,x+inset,y,w-inset,font,0,more,lines,step)+'</g>';
     }).join("");
   }
 
@@ -555,12 +559,14 @@ globalThis.Paper = (() => {
         const depth = row.detail?.trail?.length || 0;
         const carried = row.carried || depth ? '<span class="list-carried" aria-label="Carried forward">↗'+(depth||"")+'</span>' : "";
         const grip=id && !row.done && !row.carried && !row.locked && !row.repeat?
-          `<button class="q6-grip" data-task="${id}" data-list-key="${key}" data-action="openNote/${key}/${id}" aria-label="Drag ${escape(row.text)} to another list or a time, or tap to edit">⠿</button>`:"";
+          `<button class="q6-grip" data-task="${id}" data-list-key="${key}" data-action="openNote/${key}/${id}" aria-label="Drag ${escape(row.text)} to Focus, another list or a time, or tap to edit">⠿</button>`:"";
+        const star=globalThis.Focus16&&id&&!row.locked&&!row.carried?
+          `<button class="f16-star" data-action="focus16/${key}/${id}" aria-pressed="${Focus16.shown(row)}" aria-label="Show ${escape(row.text)} in Focus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.3 7 .9-5.1 5 1.2 7L12 18l-6.1 3.2 1.2-7-5.1-5 7-.9Z"/></svg></button>`:"";
         const destination=i<2 && globalThis.Planning6?.contactValue(row);
         const address=destination?'<small class="contact-value13">'+escape(destination)+'</small>':"";
         const action=destination?Planning6.contactButton(row):"";
         return `<div class="list-row${row.done ? " completed" : ""}${destination?" with-contact13":""}">${check}` +
-          `<button class="list-text" ${globalThis.DiaryWriting?.attr(row,st.settings)??""} data-action="openNote/${key}/${id}"><span>${escape(globalThis.Paper8?.label(row)?.text??row.text)}</span>${address}${carried}</button>${action}${grip}</div>`;
+          `<button class="list-text" ${globalThis.DiaryWriting?.attr(row,st.settings)??""} data-action="openNote/${key}/${id}"><span>${escape(globalThis.Paper8?.label(row)?.text??row.text)}</span>${address}${carried}</button>${action}${star}${grip}</div>`;
       }).join("");
       return `<section class="week-list${open?"":" folded-list"}" data-list="${i}" data-total="${all.length}" aria-label="${label}">` +
         `<div class="list-heading">${heading}` +

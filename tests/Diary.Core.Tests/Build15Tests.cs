@@ -51,7 +51,7 @@ internal static class Build15Tests
             Check((long)Sql("SELECT count(*) FROM notebook_page")! == 2);
             Check(!((string)Sql("SELECT prefs FROM diary_info")!).Contains("secret"));
             Check(store.ExportBackup().SequenceEqual(original));
-            foreach (var label in new[]{"before-0.6.6","before-v7","before-0.15.4"})
+            foreach (var label in new[]{"before-0.6.6","before-v7","before-0.16.3"})
                 Check(File.ReadAllBytes(path+"."+label+".json").SequenceEqual(original));
 
             string large = """{"pages":[{"kind":"notebook","id":"pic","photos":{"one":"data:image/jpeg;base64,""" +

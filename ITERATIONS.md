@@ -343,3 +343,7 @@ See [Iteration 14](ITERATION-14.md) for setup and recovery details.
 ## Iteration 15 · Smarter personal planning
 
 Build 27 covers 15.0 through 15.4 and eight related improvements. See [Iteration 15](ITERATION-15.md) for details. The 15.5 commercial milestone is deferred.
+
+## Iteration 16 · Personal writing, weather and Focus
+
+Build 28 covers 16.0–16.3, including weather outlook alerts, favourite fonts, worksheet import, handwriting variations, category colours, drag to Focus, overflow and unfinished Focus review. See [Iteration 16](ITERATION-16.md).

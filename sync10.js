@@ -163,6 +163,7 @@ globalThis.Sync10=(()=>{
           option("money","Money planner","Payments and renewals",s.money),
           option("attachments","Photos and attachments","Include larger files on this device",s.attachments),
           option("appearance","Appearance","Share writing and theme choices",s.appearance),
+          option("fonts","Personal fonts","Include imported and handwritten font files, favourites and font selection. Only share fonts you have permission to copy.",s.fonts),
           option("position","Remember my place","Reopen the last synced week or non-private notebook page on startup",l.position))+
         '<p>Turning an option off leaves previous copies intact. Set preferences on each device. Notification and lock settings always stay local.</p>'+go("save","Save preferences"));
     }
@@ -172,7 +173,7 @@ globalThis.Sync10=(()=>{
     function previewScope(){
       const s=status.link?.scope||{};
       return '<h3>Pairing preview</h3><p>Appointments, Focus, weekly lists and notebook pages, including private items, travel encrypted. '+
-        [["journal","Daily journal"],["money","Money planner"],["attachments","Attachments"],["appearance","Appearance"]].map(([k,v])=>v+(s[k]?" included":" stays here")).join(" · ")+
+        [["journal","Daily journal"],["money","Money planner"],["attachments","Attachments"],["appearance","Appearance"],["fonts","Personal fonts"]].map(([k,v])=>v+(s[k]?" included":" stays here")).join(" · ")+
         '.</p><p>Use the same cloud account on both devices. For a replacement device, choose Join, enter your recovery code, then review your collections and sync. Keep backups until you’ve checked your entries.</p>';
     }
     function devices(){
@@ -234,10 +235,10 @@ globalThis.Sync10=(()=>{
       };
       const end=result.offset+result.items.length;
       const page=(n,title)=>btn("s10/read14/"+target+"/"+n,title,"q-secondary");
-      const extra={"pages":"Notebook","journal":"Journal","money9.rows":"Money planner","appearance":"Appearance",
+      const extra={"pages":"Notebook","journal":"Journal","money9.rows":"Money planner","appearance":"Appearance","personalFonts":"Personal fonts","writing16":"Font choices",
         "settings":"Settings","planning8.projects":"Projects","organise9.inbox":"Inbox",
         "organise14.sections":"Weekly sections","organise14.customItems":"Custom weekly items"};
-      const optional=[["journal","Journal"],["money","Money planner"],["attachments","Attachments"],["appearance","Appearance"]];
+      const optional=[["journal","Journal"],["money","Money planner"],["attachments","Attachments"],["appearance","Appearance"],["fonts","Personal fonts"]];
       const excluded=optional.filter(([key])=>!l.scope[key]).map(([,label])=>label);
       const source=result.source==="saved"?"Last successful sync":result.source==="receipt"?"Confirmed by "+other:"Uploaded by "+other;
       const repeat=result.hereRepeats+result.otherRepeats;
@@ -581,7 +582,7 @@ globalThis.Sync10=(()=>{
           if(!change)return;
           reminders=change.enabled;
         }
-        const args=Object.fromEntries(["auto","wifi","journal","money","appearance","position","attachments"].map(k=>[k,checked(k)]));
+        const args=Object.fromEntries(["auto","wifi","journal","money","appearance","fonts","position","attachments"].map(k=>[k,checked(k)]));
         args.reviewAt15=reviewAt15;
         if(!q("[name=wifi]"))args.wifi=status.link.wifi;
         info=await call("settings",args);

@@ -1,0 +1,1652 @@
+# GeoNames postal codes https://www.geonames.org/ | CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+# https://download.geonames.org/export/zip/CA.zip | simplified area labels and coordinates rounded to two decimals
+A0A	Southeastern Avalon Peninsula, NL	47.22	-53.14
+A0B	Western, NL	47.33	-53.66
+A0C	Bonavista Peninsula, NL	48.38	-53.91
+A0E	Burin Peninsula, NL	47.56	-54.78
+A0G	Northeast Newfoundland, NL	48.87	-54.73
+A0H	Central Newfoundland, NL	48.43	-56.18
+A0J	Northern Newfoundland, NL	49.51	-56.26
+A0K	Northwest Newfoundland/Eastern Labrador, NL	52.74	-57.98
+A0L	Western, NL	48.94	-58.06
+A0M	Southwestern Newfoundland, NL	47.80	-58.39
+A0N	Port au Port Peninsula region, NL	48.09	-57.82
+A0P	Central Labrador, NL	54.95	-61.60
+A0R	North/Western Labrador, NL	53.54	-65.11
+A1A	St. John's , NL	47.60	-52.69
+A1B	St. John's , NL	47.57	-52.78
+A1C	St. John's , NL	47.51	-52.67
+A1E	St. John's , NL	47.53	-52.76
+A1G	St. John's , NL	47.51	-52.76
+A1H	St. John's , NL	47.48	-52.84
+A1K	Torbay, NL	47.67	-52.73
+A1L	Paradise, NL	47.53	-52.88
+A1M	Portugal Cove-St. Philips, NL	47.62	-52.83
+A1N	Mount Pearl, NL	47.52	-52.81
+A1S	Goulds, NL	47.42	-52.81
+A1V	Gander, NL	48.97	-54.59
+A1W	Manuels, NL	47.51	-52.94
+A1X	Conception Bay, NL	47.50	-53.00
+A1Y	Carbonear, NL	47.71	-53.30
+A2A	Grand Falls, NL	48.93	-55.66
+A2B	Windsor, NL	48.95	-55.66
+A2H	Corner Brook, NL	48.92	-57.80
+A2N	Stephenville, NL	48.55	-58.58
+A2V	Labrador City, NL	52.95	-66.93
+A5A	Clarenville, NL	48.17	-53.96
+A8A	Deer Lake, NL	49.17	-57.43
+B0C	North Victoria County, NS	46.65	-60.54
+B0E	West Cape Breton Island, NS	46.11	-61.03
+B0H	Canso region, NS	45.33	-61.83
+B0J	Mainland east shore, NS	44.94	-62.65
+B0K	Southern Northumberland Strait, NS	45.61	-62.95
+B0L	Isthmus of Chignecto, NS	45.69	-64.36
+B0M	Cobequid Bay north shore, NS	45.54	-64.04
+B0N	Hants County, NS	45.10	-63.47
+B0P	Kings County, NS	45.03	-64.66
+B0R	West Lunenburg County, NS	44.60	-64.74
+B0S	West Annapolis County, NS	44.69	-65.30
+B0T	Queens County, NS	44.08	-65.12
+B0V	Digby Neck, NS	44.53	-65.78
+B0W	Southwest Mainland, NS	44.05	-65.75
+B1A	Glace Bay, NS	46.20	-59.96
+B1B	Port Morien, NS	46.12	-59.91
+B1C	Louisbourg, NS	45.95	-59.97
+B1E	Reserve Mines, NS	46.18	-60.02
+B1G	Dominion, NS	46.22	-60.02
+B1H	New Waterford, NS	46.25	-60.08
+B1J	East Bay, NS	45.98	-60.37
+B1K	Marion Bridge, NS	45.97	-60.23
+B1L	Sydney, NS	46.06	-60.20
+B1M	Sydney, NS	46.13	-60.07
+B1N	Sydney, NS	46.20	-60.16
+B1P	Sydney, NS	46.13	-60.17
+B1R	Sydney, NS	46.13	-60.29
+B1S	Sydney, NS	46.11	-60.21
+B1T	Christmas Island, NS	45.97	-60.72
+B1V	North Sydney North, NS	46.24	-60.23
+B1W	Eskasoni, NS	45.93	-60.64
+B1X	Big Bras d'Or, NS	46.29	-60.47
+B1Y	Alder Point, NS	46.25	-60.36
+B2A	North Sydney South Central, NS	46.12	-60.38
+B2C	Iona, NS	45.99	-60.84
+B2E	Loch Lomond, NS	45.75	-60.62
+B2G	Antigonish, NS	45.62	-62.00
+B2H	New Glasgow, NS	45.58	-62.65
+B2J	Fourchu, NS	45.71	-60.47
+B2N	Truro, NS	45.37	-63.27
+B2R	Waverley, NS	44.76	-63.55
+B2S	Lantz, NS	45.02	-63.53
+B2T	Enfield, NS	44.87	-63.47
+B2V	Dartmouth, NS	44.65	-63.48
+B2W	Dartmouth, NS	44.68	-63.51
+B2X	Dartmouth, NS	44.70	-63.53
+B2Y	Dartmouth, NS	44.66	-63.55
+B2Z	Dartmouth, NS	44.72	-63.42
+B3A	Dartmouth, NS	44.68	-63.58
+B3B	Dartmouth, NS	44.71	-63.59
+B3E	Porters Lake, NS	44.77	-63.34
+B3G	Eastern Passage, NS	44.62	-63.48
+B3H	Halifax, NS	44.63	-63.58
+B3J	Halifax, NS	44.65	-63.58
+B3K	Halifax, NS	44.66	-63.60
+B3L	Halifax, NS	44.65	-63.61
+B3M	Halifax, NS	44.68	-63.66
+B3N	Halifax, NS	44.63	-63.64
+B3P	Halifax, NS	44.61	-63.59
+B3R	Halifax, NS	44.59	-63.60
+B3S	Halifax, NS	44.65	-63.67
+B3T	Lakeside, NS	44.57	-63.73
+B3V	Harrietsfield, NS	44.52	-63.61
+B3Z	Tantallon, NS	44.64	-63.87
+B4A	Bedford, NS	44.72	-63.66
+B4B	Bedford, NS	44.75	-63.77
+B4C	Lower Sackville , NS	44.76	-63.64
+B4E	Lower Sackville , NS	44.82	-63.74
+B4G	Lower Sackville , NS	44.88	-63.68
+B4H	Amherst, NS	45.83	-64.20
+B4N	Kentville, NS	45.08	-64.50
+B4P	Wolfville, NS	45.08	-64.37
+B4R	Coldbrook, NS	45.07	-64.58
+B4V	Bridgewater, NS	44.38	-64.52
+B5A	Yarmouth, NS	43.83	-66.12
+B6L	Truro, NS	45.41	-63.21
+B9A	Port Hawkesbury, NS	45.62	-61.35
+C0A	Montague, PE	46.17	-62.65
+C0B	Prince County, PE	46.60	-63.96
+C1A	Charlottetown, PE	46.27	-63.02
+C1B	Stratford, PE	46.22	-63.08
+C1C	Charlottetown, PE	46.26	-63.08
+C1E	Charlottetown, PE	46.35	-63.20
+C1N	Summerside, PE	46.40	-63.79
+E1A	Dieppe Moncton East, NB	46.10	-64.71
+E1B	Riverview, NB	46.05	-64.82
+E1C	Moncton, NB	46.10	-64.80
+E1E	Moncton, NB	46.08	-64.85
+E1G	Moncton, NB	46.18	-64.95
+E1H	Lakeville, Shediac Bridge, NB	46.17	-64.70
+E1J	Coverdale, NB	46.00	-64.85
+E1N	Miramichi, NB	46.95	-65.32
+E1V	Miramichi, NB	47.19	-65.94
+E1W	Caraquet, NB	47.79	-64.94
+E1X	Tracadie-Sheila, NB	47.51	-64.92
+E2A	Bathurst, NB	47.62	-65.65
+E2E	Rothesay, Quispamsis, NB	45.41	-65.98
+E2G	Quispamsis, NB	45.45	-65.93
+E2H	Saint John , NB	45.35	-66.01
+E2J	Saint John , NB	45.26	-65.94
+E2K	Saint John , NB	45.31	-66.08
+E2L	Saint John , NB	45.27	-66.06
+E2M	Saint John , NB	45.23	-66.17
+E2N	Saint John , NB	45.32	-65.93
+E2P	Saint John , NB	45.24	-65.98
+E2R	Saint John , NB	46.04	-66.04
+E2S	Saint John , NB	45.34	-65.81
+E2V	Oromocto, NB	45.84	-66.48
+E3A	Fredericton, NB	46.04	-66.39
+E3B	Fredericton, NB	45.81	-66.68
+E3C	Fredericton, NB	45.90	-66.71
+E3E	Kingsclear, NB	45.88	-66.92
+E3G	Fredericton, NB	46.05	-66.73
+E3L	St. Stephen, NB	45.18	-67.30
+E3N	Campbellton, NB	48.01	-66.67
+E3V	Edmundston, NB	47.37	-68.33
+E3Y	Grand Falls , NB	47.17	-67.62
+E3Z	Grand Falls , NB	46.93	-67.75
+E4A	Bathurst, NB	46.16	-65.81
+E4B	Minto, NB	46.08	-66.06
+E4C	Youngs Cove, NB	45.87	-65.90
+E4E	Sussex, NB	45.72	-65.51
+E4G	Smiths Creek, NB	45.86	-65.48
+E4H	Hillsborough, NB	45.92	-64.66
+E4J	Salisbury, NB	46.04	-65.05
+E4K	Dorchester, NB	45.90	-64.51
+E4L	Sackville, NB	45.92	-64.38
+E4M	Bayfield, NB	46.09	-64.02
+E4N	Cap-Pelé, NB	46.21	-64.28
+E4P	Shediac, NB	46.22	-64.54
+E4R	Cocagne, NB	46.33	-64.62
+E4S	Bouctouche, NB	46.47	-64.74
+E4T	Bass River, NB	46.30	-64.97
+E4V	Saint-Antoine, NB	46.36	-64.75
+E4W	Richibucto, NB	46.68	-64.88
+E4X	St-Louis-de-Kent, NB	46.74	-64.97
+E4Y	Rogersville, NB	46.73	-65.43
+E4Z	Petitcodiac, NB	45.94	-65.18
+E5A	Moores Mills, NB	45.37	-67.17
+E5B	St. Andrews, NB	45.08	-67.06
+E5C	St. George, NB	45.13	-66.83
+E5E	Campobello Island, NB	44.89	-66.93
+E5G	Grand, NB	44.70	-66.81
+E5H	Pennfield, NB	45.12	-66.68
+E5J	Lepreau, NB	45.20	-66.43
+E5K	Grand, NB	45.34	-66.25
+E5L	Fredericton Junction, NB	45.66	-66.61
+E5M	Gagetown, NB	45.77	-66.16
+E5N	Hampton, NB	45.53	-65.85
+E5P	Apohaqui, NB	45.76	-65.67
+E5R	St. Martins, NB	45.35	-65.55
+E5S	Kingston, NB	45.41	-66.09
+E5T	Norton, NB	45.65	-65.73
+E5V	Deer Island, NB	44.99	-66.97
+E6A	Boiestown, NB	46.46	-66.42
+E6B	Stanley, NB	46.34	-66.91
+E6C	Durham Bridge, NB	46.12	-66.60
+E6E	Millville, NB	46.13	-67.20
+E6G	Nackawic, NB	46.00	-67.24
+E6H	Canterbury, NB	45.90	-67.47
+E6J	McAdam, NB	45.59	-67.31
+E6K	Harvey, NB	45.73	-67.01
+E6L	Burtts Corner, NB	45.99	-67.03
+E7A	Baker Brook, NB	47.30	-68.75
+E7B	Saint-Jacques, NB	47.57	-68.31
+E7C	Saint-Basile, NB	47.66	-68.07
+E7E	Saint-Leonard, NB	47.17	-67.92
+E7G	Plaster Rock, NB	46.91	-67.39
+E7H	Perth-Andover, NB	46.74	-67.70
+E7J	Bath, NB	46.58	-67.59
+E7K	Centreville, NB	46.40	-67.72
+E7L	Florenceville, NB	46.55	-67.31
+E7M	Woodstock, NB	46.16	-67.58
+E7N	Debec, NB	46.06	-67.58
+E7P	Hartland, NB	46.30	-67.52
+E8A	Saint-Quentin, NB	47.51	-67.39
+E8B	Kedgwick, NB	47.64	-67.34
+E8C	Dalhousie, NB	48.05	-66.38
+E8E	Balmoral, NB	47.68	-66.43
+E8G	Belledune, NB	47.80	-66.12
+E8J	Petit-Rocher, NB	47.79	-65.82
+E8K	Beresford, NB	47.69	-65.70
+E8L	Allardville, NB	47.48	-65.50
+E8M	Saint-Isidore, NB	47.58	-65.14
+E8N	Grande-Anse, NB	47.81	-65.19
+E8P	Inkerman, NB	47.67	-64.82
+E8R	Paquetville, NB	47.64	-65.17
+E8S	Shippagan, NB	47.73	-64.72
+E8T	Lamèque, NB	47.79	-64.65
+E9A	Baie-Sainte-Anne, NB	47.02	-64.92
+E9B	Blackville, NB	46.74	-65.83
+E9C	Doaktown, NB	46.56	-66.13
+E9E	Red Bank, NB	46.85	-65.68
+E9G	Neguac, NB	47.25	-65.07
+E9H	Brantville, NB	47.35	-65.05
+G0A	Capitale-Nationale, QC	47.35	-71.20
+G0B	Cap-aux-Meules, QC	47.45	-72.99
+G0C	Gaspésie-Sud, QC	48.34	-65.60
+G0E	Gaspésie-Nord, QC	48.92	-65.37
+G0G	Côte-Nord, QC	53.04	-68.69
+G0H	Manicouagan, QC	49.38	-67.89
+G0J	Gaspésie-Ouest, QC	48.52	-67.06
+G0K	Bas-St-Laurent-Est, QC	48.16	-68.20
+G0L	Bas-St-Laurent-Ouest, QC	47.71	-69.17
+G0M	Région de , QC	45.97	-70.66
+G0N	Chaudière-Sud, QC	46.10	-71.12
+G0P	Centre-du-Québec, QC	46.01	-71.72
+G0R	Appalaches, QC	46.80	-70.33
+G0S	Chaudière-Nord, QC	46.45	-71.44
+G0T	Le Fjord, QC	49.01	-69.62
+G0V	Saguenay-Lac-St-Jean, QC	50.17	-70.63
+G0W	Région de , QC	49.83	-72.26
+G0X	Mauricie, QC	47.92	-74.62
+G0Y	L'Erable, QC	45.62	-71.02
+G0Z	Centre-du-Québec, QC	46.18	-72.16
+G1A	Capitale-Nationale, QC	46.86	-71.19
+G1B	Beauport, QC	46.93	-71.23
+G1C	Beauport, QC	46.88	-71.20
+G1E	Beauport, QC	46.86	-71.19
+G1G	Jean-Talon Southeast, QC	46.88	-71.28
+G1H	Charlesbourg South, QC	46.85	-71.26
+G1J	Capitale-Nationale, QC	46.84	-71.22
+G1K	Capitale-Nationale, QC	46.81	-71.22
+G1L	Capitale-Nationale, QC	46.83	-71.25
+G1M	Capitale-Nationale, QC	46.82	-71.27
+G1N	Capitale-Nationale, QC	46.80	-71.26
+G1P	Capitale-Nationale, QC	46.81	-71.31
+G1R	Capitale-Nationale, QC	46.81	-71.22
+G1S	Capitale-Nationale, QC	46.79	-71.25
+G1T	Capitale-Nationale, QC	46.77	-71.26
+G1V	Sainte-Foy, QC	46.78	-71.29
+G1W	Sainte-Foy, QC	46.76	-71.30
+G1X	Sainte-Foy, QC	46.77	-71.33
+G1Y	Cap-Rouge, QC	46.75	-71.36
+G2A	Loretteville, QC	46.88	-71.39
+G2B	Loretteville, QC	46.85	-71.34
+G2C	Capitale-Nationale, QC	46.83	-71.33
+G2E	Capitale-Nationale, QC	46.81	-71.36
+G2G	L'Ancienne-Lorette Southwest, QC	46.79	-71.42
+G2J	Capitale-Nationale, QC	46.84	-71.28
+G2K	Capitale-Nationale, QC	46.85	-71.30
+G2L	Charlesbourg North, QC	46.89	-71.25
+G2M	Jean-Talon, QC	46.92	-71.31
+G2N	Jean-Talon, QC	46.91	-71.34
+G3A	St-Augustin-De-Desmaures, QC	46.74	-71.45
+G3B	Capitale-Nationale, QC	46.98	-71.29
+G3C	Capitale-Nationale, QC	47.17	-71.43
+G3E	Saint-Émile, QC	46.88	-71.34
+G3G	Lac-Saint-Charles, QC	46.92	-71.40
+G3H	Capitale-Nationale, QC	46.75	-71.70
+G3J	Val-Bélair, QC	46.86	-71.48
+G3K	Val-Bélair, QC	46.83	-71.44
+G3L	Saint-Raymond, QC	47.24	-71.88
+G3M	Capitale-Nationale, QC	46.68	-71.72
+G3N	Capitale-Nationale, QC	46.85	-71.62
+G3S	Capitale-Nationale, QC	46.88	-71.51
+G3Z	Capitale-Nationale, QC	47.44	-70.50
+G4A	Capitale-Nationale, QC	47.72	-70.23
+G4R	Sept-Îles Southeast, QC	50.86	-67.05
+G4S	Côte-Nord, QC	50.27	-66.38
+G4T	Les Îles-De-La-Madeleine, QC	47.40	-61.80
+G4V	Sainte-Anne-Des-Monts, QC	48.97	-66.31
+G4W	Bas-Saint-Laurent, QC	48.83	-67.52
+G4X	Gaspésie-Îles-de-la-Madeleine, QC	48.83	-64.48
+G4Z	Baie-Comeau Northeast, QC	51.09	-68.63
+G5A	Capitale-Nationale, QC	47.66	-70.16
+G5B	Côte-Nord, QC	50.03	-66.87
+G5C	Baie-Comeau Southwest, QC	50.35	-69.04
+G5H	Bas-Saint-Laurent, QC	48.58	-68.19
+G5J	Bas-Saint-Laurent, QC	48.46	-67.43
+G5L	Bas-Saint-Laurent, QC	48.42	-68.60
+G5M	Bas-Saint-Laurent, QC	48.50	-68.46
+G5N	Bas-Saint-Laurent, QC	48.37	-68.47
+G5R	Bas-Saint-Laurent, QC	47.83	-69.53
+G5T	Degelis, QC	47.55	-68.64
+G5V	Chaudière-Appalaches, QC	46.98	-70.55
+G5X	Chaudière-Appalaches, QC	46.22	-70.78
+G5Y	Chaudière-Appalaches, QC	46.13	-70.64
+G5Z	Chaudière-Appalaches, QC	46.06	-70.71
+G6A	Chaudière-Appalaches, QC	46.14	-70.68
+G6B	Lac-Megantic, QC	45.58	-70.88
+G6C	Pintendre, QC	46.77	-71.09
+G6E	Chaudière-Appalaches, QC	46.43	-71.01
+G6G	Chaudière-Appalaches, QC	46.09	-71.31
+G6H	Black Lake, QC	46.07	-71.44
+G6J	Saint-Etienne-De-Lauzon, QC	46.64	-71.31
+G6K	Saint-Redempteur, QC	46.69	-71.30
+G6L	Centre-du-Québec, QC	46.22	-71.76
+G6P	Centre-du-Québec, QC	46.05	-71.95
+G6R	Victoriaville, QC	46.02	-71.96
+G6S	Victoriaville, QC	46.03	-71.87
+G6T	Centre-du-Québec, QC	46.08	-71.97
+G6V	Chaudière-Appalaches, QC	46.80	-71.18
+G6W	Chaudière-Appalaches, QC	46.75	-71.22
+G6X	Charny, QC	46.72	-71.26
+G6Y	Chaudière-Appalaches, QC	46.80	-71.18
+G6Z	Saint-Jean-Chrysostome, QC	46.69	-71.18
+G7A	Saint-Nicolas, QC	46.68	-71.38
+G7B	La Baie, QC	48.34	-70.89
+G7G	Chicoutimi, QC	48.45	-71.10
+G7H	Chicoutimi, QC	48.42	-71.04
+G7J	Chicoutimi, QC	48.42	-71.10
+G7K	Chicoutimi, QC	48.37	-71.12
+G7N	Laterrière, QC	48.20	-71.14
+G7P	Saguenay/Lac-Saint-Jean, QC	48.55	-71.32
+G7S	Jonquière, QC	48.43	-71.18
+G7T	Jonquière, QC	48.40	-71.15
+G7X	Jonquière, QC	48.32	-71.41
+G7Y	Jonquière, QC	48.37	-71.24
+G7Z	Jonquière, QC	48.44	-71.26
+G8A	Jonquière West, QC	48.42	-71.36
+G8B	Saguenay/Lac-Saint-Jean, QC	48.55	-71.67
+G8C	Saguenay/Lac-Saint-Jean, QC	48.53	-71.64
+G8E	Saguenay/Lac-Saint-Jean, QC	48.64	-71.70
+G8G	Métabetchouan-Lac-a-la-Croix, QC	47.81	-71.59
+G8H	Saguenay/Lac-Saint-Jean, QC	48.52	-72.23
+G8J	Saguenay/Lac-Saint-Jean, QC	48.58	-72.33
+G8K	Saguenay/Lac-Saint-Jean, QC	48.65	-72.45
+G8L	Saguenay/Lac-Saint-Jean, QC	48.88	-72.21
+G8M	Saguenay/Lac-Saint-Jean, QC	48.88	-72.45
+G8N	Saguenay/Lac-Saint-Jean, QC	48.35	-71.68
+G8P	Nord-du-Québec, QC	49.92	-74.37
+G8T	Cap-de-la-Madeleine, QC	46.39	-72.54
+G8V	Cap-de-la-Madeleine, QC	46.41	-72.49
+G8W	Cap-de-la-Madeleine, QC	46.42	-72.64
+G8Y	Trois-Rivières, QC	46.37	-72.62
+G8Z	Trois-Rivières, QC	46.35	-72.57
+G9A	Trois-Rivières, QC	46.37	-72.68
+G9B	Trois-Rivières, QC	46.32	-72.68
+G9C	Trois-Rivières, QC	46.39	-72.67
+G9H	Becancour, QC	46.33	-72.43
+G9N	Shawinigan, QC	46.56	-72.72
+G9P	Shawinigan, QC	46.51	-72.74
+G9R	Shawinigan, QC	46.61	-72.83
+G9T	Grand-Mère, QC	46.63	-72.74
+G9X	Mauricie, QC	47.43	-72.78
+H0M	Akwesasne Region, QC	45.70	-73.50
+H1A	Pointe-Aux-Trembles, QC	45.68	-73.50
+H1B	Montreal, QC	45.63	-73.51
+H1C	Rivière-des-Prairies Northeast, QC	45.67	-73.54
+H1E	Rivière-Des-Prairies Southwest, QC	45.63	-73.58
+H1G	Montreal, QC	45.61	-73.62
+H1H	Montreal, QC	45.59	-73.64
+H1J	Anjou, QC	45.61	-73.58
+H1K	Anjou, QC	45.61	-73.55
+H1L	Mercier, QC	45.60	-73.52
+H1M	Mercier, QC	45.59	-73.56
+H1N	Mercier, QC	45.58	-73.53
+H1P	Saint-Léonard, QC	45.60	-73.59
+H1R	Saint-Léonard, QC	45.59	-73.61
+H1S	Saint-Léonard, QC	45.58	-73.58
+H1T	Rosemont, QC	45.57	-73.57
+H1V	Maisonneuve, QC	45.56	-73.54
+H1W	Hochelaga, QC	45.54	-73.55
+H1X	Rosemont, QC	45.56	-73.57
+H1Y	Rosemont, QC	45.55	-73.58
+H1Z	Saint-Michel West, QC	45.57	-73.62
+H2A	Saint-Michel East, QC	45.56	-73.60
+H2B	Ahuntsic, QC	45.57	-73.65
+H2C	Ahuntsic, QC	45.56	-73.66
+H2E	Villeray, QC	45.55	-73.61
+H2G	Petite-Patrie, QC	45.54	-73.59
+H2H	Plateau Mont-Royal , QC	45.54	-73.57
+H2J	Plateau Mont-Royal , QC	45.53	-73.58
+H2K	Centre-Sud North, QC	45.53	-73.55
+H2L	Centre-Sud South, QC	45.52	-73.55
+H2M	Ahuntsic, QC	45.55	-73.64
+H2N	Ahuntsic, QC	45.54	-73.65
+H2P	Villeray, QC	45.54	-73.63
+H2R	Villeray, QC	45.54	-73.62
+H2S	Petite-Patrie, QC	45.54	-73.61
+H2T	Plateau Mont-Royal , QC	45.52	-73.60
+H2V	Outremont, QC	45.52	-73.61
+H2W	Plateau Mont-Royal , QC	45.52	-73.58
+H2X	Plateau Mont-Royal , QC	45.51	-73.57
+H2Y	Montreal, QC	45.51	-73.56
+H2Z	Montreal, QC	45.51	-73.56
+H3A	Montreal, QC	45.50	-73.57
+H3B	Montreal, QC	45.50	-73.57
+H3C	Griffintown, QC	45.50	-73.55
+H3E	L'Île-Des-Soeurs, QC	45.46	-73.55
+H3G	Montreal, QC	45.50	-73.58
+H3H	Montreal, QC	45.50	-73.59
+H3J	Petite-Bourgogne, QC	45.49	-73.57
+H3K	Pointe-Saint-Charles, QC	45.48	-73.56
+H3L	Ahuntsic Southwest, QC	45.55	-73.67
+H3M	Cartierville Northeast, QC	45.54	-73.69
+H3N	Parc-Extension, QC	45.53	-73.63
+H3P	Mount Royal , QC	45.52	-73.64
+H3R	Mount Royal , QC	45.51	-73.65
+H3S	Côte-des-Neiges, QC	45.51	-73.63
+H3T	Côte-des-Neiges, QC	45.50	-73.62
+H3V	Côte-des-Neiges, QC	45.50	-73.61
+H3W	Côte-des-Neiges, QC	45.49	-73.63
+H3X	Montréal, QC	45.48	-73.64
+H3Y	Montréal, QC	45.49	-73.60
+H3Z	Montréal, QC	45.48	-73.59
+H4A	Notre-Dame-de-Grâce, QC	45.47	-73.61
+H4B	Notre-Dame-de-Grâce, QC	45.46	-73.63
+H4C	Saint-Henri, QC	45.47	-73.59
+H4E	Ville Émard, QC	45.45	-73.60
+H4G	Verdun, QC	45.46	-73.57
+H4H	Verdun, QC	45.45	-73.58
+H4J	Cartierville, QC	45.53	-73.71
+H4K	Cartierville, QC	45.52	-73.74
+H4L	Saint-Laurent, QC	45.52	-73.68
+H4M	Saint-Laurent, QC	45.50	-73.69
+H4N	Saint-Laurent, QC	45.53	-73.66
+H4P	Mount Royal South, QC	45.50	-73.66
+H4R	Saint-Laurent, QC	45.50	-73.71
+H4S	Saint-Laurent, QC	45.49	-73.74
+H4T	Saint-Laurent, QC	45.48	-73.70
+H4V	Côte-Saint-Luc East, QC	45.47	-73.65
+H4W	Montréal, QC	45.47	-73.67
+H4X	Montreal, QC	45.45	-73.65
+H4Y	Dorval Central, QC	45.87	-72.76
+H4Z	Tour de la Bourse, QC	45.51	-73.56
+H5A	Place, QC	45.50	-73.56
+H5B	Place, QC	45.51	-73.56
+H7A	Duvernay-Est, QC	45.67	-73.59
+H7B	Saint-Franþois, QC	45.68	-73.64
+H7C	Saint-Vincent-de-Paul, QC	45.62	-73.65
+H7E	Duvernay, QC	45.62	-73.69
+H7G	Pont-Viau, QC	45.58	-73.69
+H7H	Auteuil, QC	45.64	-73.75
+H7J	Auteuil, QC	45.66	-73.70
+H7K	Auteuil, QC	45.62	-73.74
+H7L	Sainte-Rose, QC	45.62	-73.78
+H7M	Vimont, QC	45.60	-73.72
+H7N	Laval, QC	45.55	-73.70
+H7P	Fabreville, QC	45.58	-73.80
+H7R	Laval, QC	45.55	-73.85
+H7S	Chomedey, QC	45.58	-73.74
+H7T	Chomedey, QC	45.56	-73.77
+H7V	Chomedey, QC	45.55	-73.74
+H7W	Chomedey, QC	45.53	-73.77
+H7X	Sainte-Dorothée, QC	45.53	-73.82
+H7Y	Îles-Laval, QC	45.53	-73.85
+H8N	LaSalle, QC	45.44	-73.62
+H8P	LaSalle, QC	45.40	-73.62
+H8R	Saint-Pierre, QC	45.40	-73.65
+H8S	Lachine, QC	45.44	-73.67
+H8T	Lachine, QC	45.44	-73.71
+H8Y	Roxboro, QC	45.51	-73.81
+H8Z	Pierrefonds, QC	45.51	-73.84
+H9A	Dollard-Des-Ormeaux, QC	45.49	-73.83
+H9B	Dollard-Des-Ormeaux, QC	45.49	-73.80
+H9C	L'Île Bizard Northeast, QC	45.51	-73.88
+H9E	L'Île-Bizard Southwest, QC	45.49	-73.91
+H9G	Dollard-Des-Ormeaux, QC	45.48	-73.84
+H9H	Sainte-Geneviève, QC	45.47	-73.86
+H9J	Montréal, QC	45.45	-73.87
+H9K	Senneville, QC	45.46	-73.92
+H9P	Montréal, QC	45.47	-73.77
+H9R	Montréal, QC	45.45	-73.82
+H9S	L'Île-Dorval, QC	45.44	-73.77
+H9W	Montréal, QC	45.43	-73.87
+H9X	Sainte-Anne-De-Bellevue, QC	45.41	-73.95
+J0A	Centre-du-Québec, QC	45.84	-71.95
+J0B	Estrie, QC	45.10	-72.05
+J0C	Centre-du-Québec, QC	45.86	-72.70
+J0E	Estrie-Ouest, QC	45.28	-72.52
+J0G	Bois-Francs-Nord, QC	46.02	-72.82
+J0H	Bois-Francs-Sud, QC	45.66	-72.77
+J0J	Montérégie, QC	45.15	-73.16
+J0K	Lanaudière, QC	46.80	-73.87
+J0L	Montérégie, QC	45.20	-73.57
+J0M	Nunavik, QC	58.33	-72.16
+J0N	Région d'Oka, QC	45.51	-74.05
+J0P	Vaudreuil-Soulanges, QC	45.37	-74.31
+J0R	Lanaudière-Sud, QC	45.87	-74.18
+J0S	Montérégie, QC	45.11	-74.05
+J0T	Laurentides, QC	46.30	-74.59
+J0V	Laurentides-Sud, QC	45.83	-74.93
+J0W	Outaouais-Nord, QC	47.09	-75.80
+J0X	Outaouais, QC	46.31	-76.77
+J0Y	Abitibi-Témiscamingue-Est, QC	52.10	-75.28
+J0Z	Abitibi-Témiscamingue, QC	47.86	-78.82
+J1A	Coaticook, QC	45.13	-71.80
+J1C	Bromptonville, QC	45.48	-71.95
+J1E	Sherbrooke, QC	45.42	-71.87
+J1G	Sherbrooke, QC	45.40	-71.85
+J1H	Sherbrooke, QC	45.39	-71.90
+J1J	Sherbrooke, QC	45.41	-71.92
+J1K	Sherbrooke, QC	45.38	-71.93
+J1L	Sherbrooke, QC	45.41	-71.96
+J1M	Sherbrooke, QC	45.37	-71.84
+J1N	Rock Forest, QC	45.34	-72.01
+J1R	Saint-Élie-d'Orford, QC	45.40	-72.04
+J1S	Estrie, QC	45.57	-72.00
+J1T	Estrie, QC	45.77	-71.93
+J1X	Estrie, QC	45.27	-72.15
+J1Z	Saint-Cyrille-De-Wendover, QC	45.93	-72.43
+J2A	Centre-du-Québec, QC	45.82	-72.40
+J2B	Drummondville South, QC	45.91	-72.59
+J2C	Centre-du-Québec, QC	45.89	-72.51
+J2E	Centre-du-Québec, QC	45.91	-72.53
+J2G	Montérégie, QC	45.40	-72.72
+J2H	Montérégie, QC	45.39	-72.70
+J2J	Montérégie, QC	45.40	-72.78
+J2K	Montérégie, QC	45.20	-72.75
+J2L	Montérégie, QC	45.32	-72.65
+J2M	Montérégie, QC	45.35	-72.57
+J2N	Montérégie, QC	45.28	-72.98
+J2R	Montérégie, QC	45.66	-72.92
+J2S	Montérégie, QC	45.61	-72.99
+J2T	Montérégie, QC	45.60	-72.94
+J2W	Saint-Luc, QC	45.37	-73.31
+J2X	Montérégie, QC	45.31	-73.22
+J2Y	Montérégie, QC	45.31	-73.36
+J3A	Montérégie, QC	45.33	-73.27
+J3B	Montérégie, QC	45.28	-73.28
+J3E	Montérégie, QC	45.58	-73.33
+J3G	Montérégie, QC	45.59	-73.23
+J3H	Beloeil East, QC	45.55	-73.18
+J3L	Montérégie, QC	45.45	-73.28
+J3M	Montérégie, QC	45.43	-73.17
+J3N	Saint-Basile-Le-Grand, QC	45.53	-73.28
+J3P	Sorel, QC	46.04	-73.07
+J3R	Sorel, QC	46.02	-73.14
+J3T	Centre-du-Québec, QC	46.22	-72.62
+J3V	Saint-Bruno, QC	45.53	-73.34
+J3X	Montérégie, QC	45.68	-73.43
+J3Y	Saint-Hubert, QC	45.49	-73.40
+J3Z	Saint-Hubert, QC	45.50	-73.40
+J4B	Montérégie, QC	45.59	-73.44
+J4G	Longueuil, QC	45.57	-73.48
+J4H	Longueuil, QC	45.54	-73.51
+J4J	Longueuil, QC	45.54	-73.47
+J4K	Longueuil, QC	45.52	-73.50
+J4L	Longueuil, QC	45.52	-73.46
+J4M	Longueuil, QC	45.54	-73.44
+J4N	Longueuil, QC	45.55	-73.46
+J4P	Montérégie, QC	45.51	-73.51
+J4R	Montérégie, QC	45.49	-73.50
+J4S	Montérégie, QC	45.48	-73.50
+J4T	Saint-Hubert West, QC	45.50	-73.47
+J4V	Greenfield Park, QC	45.49	-73.46
+J4W	Montérégie, QC	45.47	-73.48
+J4X	Montérégie, QC	45.45	-73.48
+J4Y	Montérégie, QC	45.44	-73.46
+J4Z	Montérégie, QC	45.44	-73.42
+J5A	Montérégie, QC	45.37	-73.57
+J5B	Montérégie, QC	45.37	-73.55
+J5C	Montérégie, QC	45.40	-73.58
+J5J	Saint-Sophie, QC	45.83	-73.92
+J5K	Laurentides, QC	45.73	-74.13
+J5L	Laurentides, QC	45.80	-74.07
+J5M	Lanaudière, QC	45.85	-73.77
+J5R	Montérégie, QC	45.42	-73.50
+J5T	Lanaudière, QC	45.88	-73.28
+J5V	Mauricie, QC	46.26	-72.94
+J5W	L'Assomption, QC	45.82	-73.43
+J5X	Lanaudière, QC	45.85	-73.48
+J5Y	Lanaudière, QC	45.78	-73.43
+J5Z	Lanaudière, QC	45.76	-73.50
+J6A	Lanaudière, QC	45.74	-73.46
+J6E	Joliette, QC	46.02	-73.45
+J6J	Montérégie, QC	45.37	-73.72
+J6K	Montérégie, QC	45.35	-73.73
+J6N	Montérégie, QC	45.32	-73.87
+J6R	Montérégie, QC	45.32	-73.75
+J6S	Montérégie, QC	45.27	-74.05
+J6T	Montérégie, QC	45.24	-74.11
+J6V	Lanaudière, QC	45.71	-73.54
+J6W	Lanaudière, QC	45.71	-73.62
+J6X	Lanaudière, QC	45.73	-73.71
+J6Y	Lanaudière, QC	45.70	-73.75
+J6Z	Sainte-Thérèse-de-Blainville Northeast, QC	45.67	-73.78
+J7A	Sainte-Thérèse-de-Blainville, QC	45.64	-73.80
+J7B	Sainte-Thérèse-de-Blainville, QC	45.66	-73.82
+J7C	Sainte-Thérèse-de-Blainville, QC	45.69	-73.87
+J7E	Laurentides, QC	45.64	-73.84
+J7G	Sainte-Thérèse-de-Blainville, QC	45.61	-73.84
+J7H	Sainte-Thérèse-de-Blainville, QC	45.62	-73.87
+J7J	Mirabel, QC	45.70	-73.95
+J7K	Lanaudière, QC	45.77	-73.60
+J7L	Lanaudière, QC	45.74	-73.65
+J7M	La Plaine, QC	45.79	-73.74
+J7N	Mirabel, QC	45.63	-74.10
+J7P	Laurentides, QC	45.58	-73.88
+J7R	Laurentides, QC	45.57	-73.94
+J7T	Vaudreuil-Dorion RCM, QC	45.37	-74.12
+J7V	Montérégie, QC	45.40	-74.03
+J7W	Pincourt, QC	45.37	-73.97
+J7X	Valleyfield, QC	45.27	-74.23
+J7Y	Laurentides, QC	45.81	-74.02
+J7Z	Laurentides, QC	45.78	-73.98
+J8A	Laurentides, QC	45.93	-74.02
+J8B	Laurentides, QC	45.95	-74.13
+J8C	Sainte-Agathe-Des-Monts, QC	46.05	-74.28
+J8E	Laurentides, QC	46.19	-74.63
+J8G	Chatham, QC	45.68	-74.42
+J8H	Laurentides, QC	45.65	-74.33
+J8L	Buckingham, QC	45.59	-75.42
+J8M	Masson-Angers, QC	45.54	-75.43
+J8N	Outaouais, QC	45.65	-75.67
+J8P	Gatineau, QC	45.49	-75.62
+J8R	Gatineau, QC	45.53	-75.61
+J8T	Gatineau, QC	45.48	-75.71
+J8V	Gatineau, QC	45.57	-75.76
+J8X	Hull, QC	45.44	-75.71
+J8Y	Hull, QC	45.45	-75.74
+J8Z	Hull, QC	45.47	-75.76
+J9A	Hull Southwest, QC	45.43	-75.77
+J9B	Outaouais, QC	45.50	-75.78
+J9E	Outaouais, QC	46.38	-75.97
+J9H	Aylmer, QC	45.39	-75.83
+J9J	Aylmer, QC	45.44	-75.85
+J9L	Laurentides, QC	46.55	-75.50
+J9P	Abitibi-Témiscamingue, QC	48.10	-77.78
+J9T	Abitibi-Témiscamingue, QC	48.57	-78.12
+J9V	Abitibi-Témiscamingue, QC	47.33	-79.43
+J9X	Rouyn-Noranda, QC	48.29	-78.82
+J9Y	Rouyn-Noranda, QC	48.16	-79.07
+J9Z	Abitibi-Témiscamingue, QC	48.80	-79.20
+K0A	National Capital Region, ON	45.26	-76.28
+K0B	Prescott and Russell United Counties, ON	45.50	-74.75
+K0C	Stormont, Dundas and Glengarry United Counties, ON	45.17	-74.90
+K0E	South Leeds and Grenville United Counties, ON	44.87	-75.44
+K0G	Rideau Lakes area, ON	45.05	-76.48
+K0H	Frontenac County, ON	44.72	-76.83
+K0J	Renfrew County, ON	45.66	-77.59
+K0K	Quinte Shores, East Northumberland County & Prince Edward County, ON	44.33	-77.43
+K0L	Peterborough County, ON	44.78	-77.97
+K0M	Kawartha lakes and Haliburton County, ON	44.86	-78.66
+K1A	Ottawa, ON	45.42	-75.70
+K1B	Gloucester, ON	45.43	-75.59
+K1C	Gloucester, ON	45.47	-75.54
+K1E	Orleans, ON	45.48	-75.50
+K1G	Ottawa, ON	45.35	-75.58
+K1H	Ottawa, ON	45.39	-75.66
+K1J	Gloucester, ON	45.45	-75.60
+K1K	Ottawa, ON	45.44	-75.64
+K1L	Ottawa, ON	45.44	-75.66
+K1M	Ottawa, ON	45.45	-75.68
+K1N	Ottawa, ON	45.43	-75.68
+K1P	Ottawa, ON	45.42	-75.70
+K1R	Ottawa, ON	45.41	-75.71
+K1S	Ottawa, ON	45.40	-75.69
+K1T	Gloucester, ON	45.33	-75.62
+K1V	Ottawa, ON	45.33	-75.67
+K1W	Gloucester, ON	45.44	-75.52
+K1X	Gloucester, ON	45.28	-75.63
+K1Y	Ottawa, ON	45.40	-75.73
+K1Z	Ottawa, ON	45.39	-75.74
+K2A	Ottawa, ON	45.38	-75.76
+K2B	Ottawa, ON	45.36	-75.79
+K2C	Ottawa, ON	45.37	-75.74
+K2E	Nepean, ON	45.34	-75.72
+K2G	Nepean, ON	45.32	-75.74
+K2H	Nepean, ON	45.34	-75.83
+K2J	Nepean, ON	45.27	-75.75
+K2K	Kanata, ON	45.37	-75.92
+K2L	Kanata, ON	45.30	-75.92
+K2M	Kanata, ON	45.29	-75.86
+K2P	Ottawa, ON	45.42	-75.69
+K2R	Nepean, ON	45.29	-75.81
+K2S	Stittsville, ON	45.25	-75.92
+K2T	Kanata, ON	45.32	-75.94
+K2V	Kanata, ON	45.29	-75.89
+K2W	Kanata, ON	45.37	-75.99
+K4A	Orleans, ON	45.47	-75.47
+K4B	Cumberland Township, ON	45.41	-75.36
+K4C	Cumberland, ON	45.50	-75.39
+K4K	Rockland, ON	45.55	-75.29
+K4M	Manotick, ON	45.22	-75.65
+K4P	Greely, ON	45.24	-75.57
+K4R	Russell, ON	45.24	-75.35
+K6A	Hawkesbury, ON	45.60	-74.62
+K6H	Cornwall, ON	45.06	-74.69
+K6J	Cornwall, ON	45.02	-74.76
+K6K	Cornwall, ON	45.06	-74.78
+K6T	Elizabethtown, ON	44.63	-75.74
+K6V	Brockville, ON	44.66	-75.71
+K7A	Smiths Falls, ON	44.90	-76.02
+K7C	Carleton Place, ON	45.13	-76.15
+K7G	Gananoque, ON	44.33	-76.17
+K7H	Perth, ON	44.90	-76.25
+K7K	Kingston, ON	44.26	-76.47
+K7L	Kingston, ON	44.30	-76.43
+K7M	Kingston, ON	44.24	-76.58
+K7N	Amherstview, ON	44.22	-76.65
+K7P	Kingston, ON	44.28	-76.61
+K7R	Napanee, ON	44.25	-76.95
+K7S	Arnprior, ON	45.43	-76.35
+K7V	Renfrew, ON	45.47	-76.68
+K8A	Pembroke, ON	45.75	-77.20
+K8B	Pembroke, ON	45.81	-77.08
+K8H	Petawawa, ON	45.89	-77.28
+K8N	Belleville, ON	44.17	-77.37
+K8P	Belleville, ON	44.17	-77.40
+K8R	Belleville, ON	44.14	-77.47
+K8V	Trenton, ON	44.10	-77.58
+K9A	Cobourg, ON	43.96	-78.17
+K9H	Peterborough, ON	44.32	-78.32
+K9J	Peterborough, ON	44.31	-78.24
+K9K	Peterborough, ON	44.31	-78.36
+K9L	Peterborough, ON	44.36	-78.32
+K9V	Lindsay, ON	44.35	-78.73
+L0A	West Northumberland County, ON	44.13	-78.52
+L0B	East Durham Regional Municipality, ON	44.08	-78.75
+L0C	West Durham Regional Municipality, ON	44.21	-79.07
+L0E	Lake Simcoe , ON	44.32	-79.28
+L0G	Ontario Centre, ON	44.06	-79.62
+L0H	Whitby Region, ON	43.90	-79.16
+L0J	North Peel Regional Municipality, ON	43.86	-79.65
+L0K	Lake Simcoe , ON	44.62	-79.12
+L0L	Lake Simcoe , ON	44.45	-79.74
+L0M	Georgian Bay South Shore, ON	44.33	-80.03
+L0N	Dufferin County, ON	44.03	-80.21
+L0P	Halton, ON	43.49	-80.00
+L0R	East Haldimand County, ON	43.16	-79.75
+L0S	Niagara Regional Municipality, ON	42.91	-79.08
+L1A	Port Hope, ON	44.02	-78.40
+L1B	Bowmanville, ON	43.92	-78.55
+L1C	Bowmanville, ON	43.97	-78.71
+L1E	Courtice, ON	43.90	-78.77
+L1G	Oshawa, ON	43.92	-78.87
+L1H	Oshawa, ON	43.97	-78.88
+L1J	Oshawa, ON	43.89	-78.88
+L1K	Oshawa, ON	43.93	-78.83
+L1L	Oshawa, ON	43.96	-78.90
+L1M	Whitby, ON	43.96	-78.98
+L1N	Whitby, ON	43.87	-78.93
+L1P	Whitby, ON	43.89	-78.97
+L1R	Whitby, ON	43.92	-78.94
+L1S	Ajax, ON	43.84	-79.03
+L1T	Ajax, ON	43.88	-79.05
+L1V	Pickering, ON	43.86	-79.16
+L1W	Pickering, ON	43.82	-79.08
+L1X	Pickering, ON	43.86	-79.10
+L1Y	Pickering, ON	43.96	-79.12
+L1Z	Ajax, ON	43.88	-79.01
+L2A	Fort Erie, ON	42.90	-78.93
+L2E	Niagara Falls , ON	43.05	-79.10
+L2G	Niagara Falls , ON	43.07	-79.08
+L2H	Niagara Falls , ON	43.10	-79.14
+L2J	Niagara Falls , ON	43.13	-79.10
+L2M	St. Catharines , ON	43.20	-79.22
+L2N	St. Catharines , ON	43.19	-79.26
+L2P	St. Catharines , ON	43.15	-79.21
+L2R	St. Catharines , ON	43.14	-79.30
+L2S	St. Catharines , ON	43.14	-79.26
+L2T	St. Catharines , ON	43.13	-79.23
+L2V	St. Catharines , ON	43.11	-79.20
+L2W	St. Catharines , ON	43.17	-79.28
+L3B	Welland, ON	42.99	-79.22
+L3C	Welland, ON	43.00	-79.27
+L3K	Port Colborne, ON	42.90	-79.23
+L3M	Grimsby, ON	43.20	-79.57
+L3P	Markham, ON	43.88	-79.27
+L3R	Markham, ON	43.85	-79.33
+L3S	Markham, ON	43.85	-79.26
+L3T	Thornhill East, ON	43.82	-79.39
+L3V	Orillia, ON	44.61	-79.42
+L3X	Newmarket, ON	44.04	-79.49
+L3Y	Newmarket, ON	44.06	-79.46
+L3Z	Bradford, ON	44.12	-79.57
+L4A	Stouffville, ON	43.97	-79.25
+L4B	Richmond Hill , ON	43.86	-79.40
+L4C	Richmond Hill , ON	43.87	-79.44
+L4E	Richmond Hill , ON	43.94	-79.43
+L4G	Aurora, ON	44.00	-79.47
+L4H	Woodbridge, ON	43.84	-79.56
+L4J	Thornhill West, ON	43.82	-79.45
+L4K	Concord, ON	43.80	-79.48
+L4L	Woodbridge, ON	43.81	-79.60
+L4M	Barrie, ON	44.40	-79.67
+L4N	Barrie, ON	44.36	-79.69
+L4P	Keswick, ON	44.25	-79.47
+L4R	Midland, ON	44.75	-79.88
+L4S	Richmond Hill , ON	43.90	-79.41
+L4T	Mississauga, ON	43.71	-79.64
+L4V	Mississauga, ON	43.69	-79.61
+L4W	Mississauga, ON	43.64	-79.63
+L4X	Mississauga, ON	43.62	-79.58
+L4Y	Mississauga, ON	43.60	-79.59
+L4Z	Mississauga, ON	43.62	-79.65
+L5A	Mississauga, ON	43.59	-79.61
+L5B	Mississauga, ON	43.58	-79.63
+L5C	Mississauga, ON	43.56	-79.65
+L5E	Mississauga, ON	43.58	-79.56
+L5G	Mississauga, ON	43.56	-79.59
+L5H	Mississauga, ON	43.54	-79.62
+L5J	Mississauga, ON	43.51	-79.63
+L5K	Mississauga, ON	43.53	-79.66
+L5L	Mississauga, ON	43.54	-79.69
+L5M	Mississauga, ON	43.56	-79.72
+L5N	Mississauga, ON	43.59	-79.76
+L5P	Mississauga, ON	43.69	-79.62
+L5R	Mississauga, ON	43.61	-79.67
+L5S	Mississauga, ON	43.68	-79.68
+L5T	Mississauga, ON	43.67	-79.62
+L5V	Mississauga, ON	43.60	-79.69
+L5W	Mississauga, ON	43.63	-79.71
+L6A	Maple, ON	43.85	-79.52
+L6B	Markham, ON	43.90	-79.22
+L6C	Markham, ON	43.90	-79.34
+L6E	Markham, ON	43.90	-79.27
+L6G	Markham, ON	43.85	-79.33
+L6H	Oakville, ON	43.49	-79.71
+L6J	Oakville, ON	43.48	-79.66
+L6K	Oakville, ON	43.44	-79.69
+L6L	Oakville, ON	43.40	-79.72
+L6M	Oakville, ON	43.45	-79.76
+L6P	Brampton, ON	43.79	-79.70
+L6R	Brampton, ON	43.76	-79.76
+L6S	Brampton, ON	43.74	-79.73
+L6T	Brampton, ON	43.72	-79.69
+L6V	Brampton, ON	43.71	-79.76
+L6W	Brampton, ON	43.68	-79.73
+L6X	Brampton, ON	43.67	-79.81
+L6Y	Brampton, ON	43.62	-79.79
+L6Z	Brampton, ON	43.73	-79.80
+L7A	Brampton West, ON	43.69	-79.84
+L7B	King City, ON	43.93	-79.53
+L7C	Caledon, ON	43.88	-79.86
+L7E	Bolton, ON	43.88	-79.74
+L7G	Georgetown, ON	43.65	-79.92
+L7J	Acton, ON	43.63	-80.04
+L7K	Caledon Village, ON	43.86	-80.00
+L7L	Burlington, ON	43.38	-79.77
+L7M	Burlington, ON	43.43	-79.87
+L7N	Burlington, ON	43.35	-79.78
+L7P	Burlington, ON	43.38	-79.89
+L7R	Burlington, ON	43.38	-79.84
+L7S	Burlington, ON	43.32	-79.81
+L7T	Burlington, ON	43.31	-79.85
+L8B	Waterdown, ON	43.33	-79.88
+L8E	Hamilton, ON	43.22	-79.70
+L8G	Hamilton, ON	43.22	-79.74
+L8H	Hamilton, ON	43.26	-79.79
+L8J	Hamilton, ON	43.18	-79.72
+L8K	Hamilton, ON	43.22	-79.80
+L8L	Hamilton, ON	43.28	-79.83
+L8M	Hamilton, ON	43.24	-79.84
+L8N	Hamilton, ON	43.40	-80.02
+L8P	Hamilton, ON	43.25	-79.89
+L8R	Hamilton, ON	43.27	-79.88
+L8S	Hamilton, ON	43.26	-79.92
+L8T	Hamilton, ON	43.22	-79.83
+L8V	Hamilton, ON	43.23	-79.85
+L8W	Hamilton, ON	43.20	-79.85
+L9A	Hamilton, ON	43.23	-79.87
+L9B	Hamilton, ON	43.21	-79.90
+L9C	Hamilton, ON	43.23	-79.90
+L9E	Halton, ON	43.52	-79.88
+L9G	Ancaster, ON	43.18	-79.99
+L9H	Dundas, ON	43.26	-79.95
+L9J	Barrie, ON	44.32	-79.68
+L9K	Ancaster, ON	43.23	-79.94
+L9L	Port Perry, ON	44.11	-78.94
+L9M	Penetanguishene, ON	44.78	-79.92
+L9N	Holland Landing, ON	44.11	-79.50
+L9P	Uxbridge, ON	44.10	-79.12
+L9R	Alliston, ON	44.15	-79.87
+L9S	Innisfil, ON	44.30	-79.65
+L9T	Milton, ON	43.51	-79.88
+L9V	Orangeville, ON	43.96	-80.11
+L9W	Orangeville, ON	43.97	-80.02
+L9X	Minesing, ON	44.43	-79.83
+L9Y	Collingwood, ON	44.48	-80.22
+L9Z	Wasaga Beach, ON	44.52	-80.02
+M1B	Scarborough, ON	43.81	-79.19
+M1C	Scarborough, ON	43.79	-79.16
+M1E	Scarborough, ON	43.77	-79.19
+M1G	Scarborough, ON	43.77	-79.21
+M1H	Scarborough, ON	43.77	-79.24
+M1J	Scarborough, ON	43.75	-79.23
+M1K	Scarborough, ON	43.73	-79.26
+M1L	Scarborough, ON	43.71	-79.28
+M1M	Scarborough, ON	43.72	-79.23
+M1N	Scarborough, ON	43.70	-79.26
+M1P	Scarborough, ON	43.76	-79.27
+M1R	Scarborough, ON	43.75	-79.30
+M1S	Scarborough, ON	43.79	-79.26
+M1T	Scarborough, ON	43.78	-79.30
+M1V	Scarborough, ON	43.82	-79.28
+M1W	Scarborough, ON	43.80	-79.32
+M1X	Scarborough, ON	43.83	-79.21
+M2H	North York , ON	43.80	-79.36
+M2J	North York , ON	43.78	-79.35
+M2K	North York , ON	43.78	-79.38
+M2L	North York , ON	43.75	-79.38
+M2M	Willowdale, ON	43.79	-79.41
+M2N	Willowdale, ON	43.77	-79.41
+M2P	North York , ON	43.75	-79.40
+M2R	Willowdale, ON	43.78	-79.44
+M3A	North York , ON	43.75	-79.33
+M3B	Don Mills , ON	43.74	-79.36
+M3C	Don Mills , ON	43.73	-79.33
+M3H	North York , ON	43.75	-79.45
+M3J	North York , ON	43.77	-79.49
+M3K	Toronto, ON	43.74	-79.47
+M3L	Downsview, ON	43.73	-79.51
+M3M	Downsview, ON	43.73	-79.49
+M3N	North York , ON	43.76	-79.52
+M4A	North York, ON	43.73	-79.31
+M4B	East York , ON	43.71	-79.31
+M4C	East York , ON	43.69	-79.31
+M4E	Toronto, ON	43.68	-79.29
+M4G	East York , ON	43.71	-79.36
+M4H	East York , ON	43.71	-79.35
+M4J	Toronto, ON	43.69	-79.34
+M4K	Toronto, ON	43.68	-79.35
+M4L	Toronto, ON	43.67	-79.32
+M4M	Toronto, ON	43.66	-79.34
+M4N	Toronto, ON	43.73	-79.39
+M4P	Toronto, ON	43.71	-79.39
+M4R	Toronto, ON	43.71	-79.41
+M4S	Toronto, ON	43.70	-79.39
+M4T	Toronto, ON	43.69	-79.39
+M4V	Toronto, ON	43.69	-79.40
+M4W	Toronto, ON	43.68	-79.37
+M4X	Toronto, ON	43.67	-79.37
+M4Y	Toronto, ON	43.67	-79.38
+M5A	Toronto, ON	43.66	-79.36
+M5B	Toronto, ON	43.66	-79.38
+M5C	Toronto, ON	43.65	-79.38
+M5E	Toronto, ON	43.65	-79.38
+M5G	Toronto, ON	43.66	-79.39
+M5H	Toronto, ON	43.65	-79.38
+M5J	Toronto, ON	43.62	-79.39
+M5K	Toronto, ON	43.65	-79.38
+M5L	Toronto, ON	43.65	-79.38
+M5M	North York, ON	43.73	-79.42
+M5N	Toronto, ON	43.71	-79.42
+M5P	Toronto, ON	43.70	-79.41
+M5R	Toronto, ON	43.67	-79.40
+M5S	Toronto, ON	43.66	-79.40
+M5T	Toronto, ON	43.65	-79.40
+M5V	Toronto, ON	43.64	-79.40
+M5W	Toronto, ON	43.64	-79.38
+M5X	Toronto, ON	43.65	-79.38
+M6A	North York , ON	43.72	-79.45
+M6B	North York , ON	43.71	-79.45
+M6C	York, ON	43.69	-79.43
+M6E	York, ON	43.69	-79.45
+M6G	Toronto, ON	43.67	-79.42
+M6H	Toronto, ON	43.67	-79.44
+M6J	Toronto, ON	43.65	-79.42
+M6K	Toronto, ON	43.64	-79.43
+M6L	North York , ON	43.71	-79.49
+M6M	York, ON	43.69	-79.49
+M6N	York, ON	43.67	-79.48
+M6P	Toronto, ON	43.66	-79.46
+M6R	Toronto, ON	43.65	-79.45
+M6S	Toronto, ON	43.65	-79.48
+M7A	Queen's Park Ontario Provincial Government, ON	43.66	-79.39
+M7Y	Toronto, ON	43.78	-79.25
+M8V	Toronto, ON	43.61	-79.50
+M8W	Etobicoke, ON	43.60	-79.54
+M8X	Etobicoke, ON	43.65	-79.51
+M8Y	Etobicoke, ON	43.63	-79.49
+M8Z	Etobicoke, ON	43.63	-79.52
+M9A	Etobicoke, ON	43.67	-79.53
+M9B	Etobicoke, ON	43.65	-79.55
+M9C	Etobicoke, ON	43.64	-79.58
+M9L	North York , ON	43.76	-79.56
+M9M	North York , ON	43.74	-79.54
+M9N	Weston, ON	43.71	-79.52
+M9P	Etobicoke, ON	43.69	-79.53
+M9R	Etobicoke, ON	43.69	-79.56
+M9V	Etobicoke, ON	43.74	-79.59
+M9W	Etobicoke, ON	43.71	-79.59
+N0A	West Haldimand, ON	42.94	-79.94
+N0B	Wellington, ON	43.56	-80.44
+N0C	Georgian Bay Southwest Shore, ON	44.26	-80.50
+N0E	Brant and Norfolk, ON	42.66	-80.56
+N0G	Huron, ON	44.00	-81.07
+N0H	Bruce Peninsula, ON	44.69	-81.10
+N0J	Oxford, ON	42.98	-80.71
+N0K	Perth, ON	43.51	-81.16
+N0L	Elgin, ON	42.76	-81.45
+N0M	Middlesex, ON	43.28	-81.54
+N0N	Lambton, ON	42.91	-82.11
+N0P	Kent, ON	42.40	-81.91
+N0R	Essex, ON	42.18	-82.77
+N1A	Dunnville, ON	42.90	-79.62
+N1C	Guelph, ON	43.49	-80.23
+N1E	Guelph, ON	43.57	-80.24
+N1G	Guelph, ON	43.52	-80.23
+N1H	Guelph, ON	43.56	-80.30
+N1K	Guelph, ON	43.53	-80.31
+N1L	Guelph, ON	43.52	-80.19
+N1M	Fergus, ON	43.70	-80.37
+N1P	Cambridge, ON	43.34	-80.30
+N1R	Cambridge, ON	43.37	-80.22
+N1S	Cambridge, ON	43.36	-80.33
+N1T	Cambridge, ON	43.38	-80.28
+N2A	Kitchener, ON	43.44	-80.42
+N2B	Kitchener, ON	43.46	-80.45
+N2C	Kitchener, ON	43.42	-80.45
+N2E	Kitchener, ON	43.41	-80.50
+N2G	Kitchener, ON	43.44	-80.49
+N2H	Kitchener, ON	43.46	-80.48
+N2J	Waterloo, ON	43.50	-80.54
+N2K	Kitchener, ON	43.50	-80.49
+N2L	Waterloo, ON	43.47	-80.55
+N2M	Kitchener, ON	43.44	-80.51
+N2N	Kitchener, ON	43.43	-80.54
+N2P	Kitchener, ON	43.39	-80.43
+N2R	Kitchener, ON	43.38	-80.49
+N2T	Waterloo, ON	43.45	-80.57
+N2V	Waterloo, ON	43.48	-80.58
+N2Z	Kincardine, ON	44.17	-81.60
+N3A	Baden, ON	43.40	-80.65
+N3B	Elmira, ON	43.60	-80.55
+N3C	Cambridge, ON	43.44	-80.26
+N3E	Cambridge, ON	43.42	-80.35
+N3H	Cambridge, ON	43.43	-80.37
+N3L	Paris, ON	43.20	-80.38
+N3P	Brant, ON	43.18	-80.24
+N3R	Brant, ON	43.17	-80.27
+N3S	Brant, ON	43.14	-80.24
+N3T	Brant, ON	43.13	-80.33
+N3V	Brant, ON	43.17	-80.30
+N3W	Caledonia, ON	43.07	-79.93
+N3Y	Simcoe, ON	42.83	-80.30
+N4B	Delhi, ON	42.85	-80.50
+N4G	Tillsonburg, ON	42.86	-80.73
+N4K	Owen Sound, ON	44.57	-80.94
+N4L	Meaford, ON	44.60	-80.58
+N4N	Hanover, ON	44.15	-81.03
+N4S	Woodstock, ON	43.14	-80.73
+N4T	Woodstock, ON	43.15	-80.73
+N4V	Woodstock, ON	43.12	-80.74
+N4W	Listowel, ON	43.73	-80.95
+N4X	St. Mary's, ON	43.27	-81.17
+N4Z	Stratford South, ON	43.36	-81.01
+N5A	Stratford North, ON	43.37	-80.95
+N5C	Ingersoll, ON	43.03	-80.88
+N5H	Aylmer, ON	42.77	-80.98
+N5L	Port Stanley, ON	42.67	-81.22
+N5P	St. Thomas , ON	42.78	-81.18
+N5R	St. Thomas , ON	42.76	-81.18
+N5V	London, ON	43.02	-81.16
+N5W	London, ON	42.99	-81.18
+N5X	London, ON	43.04	-81.24
+N5Y	London, ON	43.01	-81.23
+N5Z	London, ON	42.97	-81.21
+N6A	London, ON	43.00	-81.26
+N6B	London, ON	42.98	-81.24
+N6C	London, ON	42.96	-81.24
+N6E	London, ON	42.92	-81.22
+N6G	London, ON	43.01	-81.30
+N6H	London, ON	42.99	-81.34
+N6J	London, ON	42.95	-81.27
+N6K	London, ON	42.95	-81.34
+N6L	London, ON	42.87	-81.25
+N6M	London, ON	42.96	-81.14
+N6N	London, ON	42.90	-81.16
+N6P	London, ON	42.89	-81.32
+N7A	Goderich, ON	43.75	-81.72
+N7G	Strathroy, ON	42.96	-81.62
+N7L	Chatham, ON	42.42	-82.20
+N7M	Chatham, ON	42.42	-82.12
+N7S	Sarnia, ON	42.99	-82.36
+N7T	Sarnia, ON	42.96	-82.28
+N7V	Sarnia, ON	43.00	-82.39
+N7W	Sarnia, ON	42.96	-82.33
+N7X	Sarnia, ON	43.02	-82.32
+N8A	Wallaceburg, ON	42.59	-82.39
+N8H	Leamington, ON	42.05	-82.61
+N8M	Essex, ON	42.18	-82.82
+N8N	Tecumseh, ON	42.29	-82.87
+N8P	Windsor, ON	42.33	-82.91
+N8R	Windsor, ON	42.31	-82.92
+N8S	Windsor, ON	42.33	-82.95
+N8T	Windsor, ON	42.30	-82.95
+N8V	Tecumseh, ON	42.28	-82.94
+N8W	Windsor, ON	42.28	-82.98
+N8X	Windsor, ON	42.29	-83.02
+N8Y	Windsor, ON	42.32	-82.99
+N9A	Windsor, ON	42.20	-83.03
+N9B	Windsor, ON	42.29	-83.05
+N9C	Windsor, ON	42.28	-83.08
+N9E	Windsor, ON	42.27	-83.03
+N9G	Windsor, ON	42.25	-83.00
+N9H	La Salle , ON	42.23	-83.03
+N9J	La Salle , ON	42.22	-83.08
+N9K	Tecumseh Central, ON	42.30	-82.87
+N9V	Amherstburg, ON	42.12	-83.05
+N9Y	Kingsville, ON	42.05	-82.76
+P0A	Nipissing, ON	45.59	-79.35
+P0B	Nipissing, ON	45.19	-79.41
+P0C	Parry Sound , ON	45.13	-79.79
+P0E	Parry Sound , ON	44.86	-79.51
+P0G	Parry Sound , ON	45.67	-80.37
+P0H	Nipissing, ON	46.31	-79.36
+P0J	Timiskaming, ON	47.58	-80.20
+P0K	Timiskaming, ON	48.52	-80.31
+P0L	Cochrane Region, ON	51.97	-83.54
+P0M	Algoma, Sudbury District and Greater Sudbury, ON	47.65	-82.48
+P0N	Timmins Region, ON	48.60	-81.01
+P0P	Manitoulin, ON	45.76	-82.22
+P0R	Algoma, ON	46.60	-83.04
+P0S	Lake Superior , ON	48.05	-84.67
+P0T	Lake Superior , ON	49.29	-88.76
+P0V	Northwestern Ontario, ON	52.96	-90.15
+P0W	Rainy River Region, ON	48.88	-93.75
+P0X	Kenora Region, ON	50.93	-93.31
+P0Y	Lake of the Woods East Shore, ON	49.76	-95.10
+P1A	North Bay , ON	46.28	-79.45
+P1B	North Bay , ON	46.34	-79.58
+P1C	North Bay , ON	46.34	-79.42
+P1H	Huntsville, ON	45.33	-79.22
+P1L	Bracebridge, ON	45.03	-79.32
+P1P	Gravenhurst, ON	44.92	-79.37
+P2A	Parry Sound, ON	45.35	-80.03
+P2B	Sturgeon Falls, ON	46.37	-79.92
+P2N	Kirkland Lake, ON	48.14	-80.04
+P3A	Greater Sudbury , ON	46.52	-80.93
+P3B	Greater Sudbury , ON	46.48	-80.93
+P3C	Greater Sudbury , ON	46.51	-81.02
+P3E	Greater Sudbury , ON	46.27	-80.91
+P3G	Greater Sudbury , ON	46.40	-80.97
+P3L	Greater Sudbury , ON	46.59	-80.85
+P3N	Greater Sudbury , ON	46.58	-81.00
+P3P	Greater Sudbury , ON	46.73	-81.02
+P3Y	Greater Sudbury , ON	46.44	-81.13
+P4N	Timmins, ON	48.47	-81.33
+P4P	Timmins, ON	48.50	-81.34
+P4R	Timmins, ON	48.47	-81.40
+P5A	Elliot Lake, ON	46.38	-82.63
+P5E	Espanola, ON	46.26	-81.77
+P5N	Kapuskasing, ON	49.42	-82.43
+P6A	Sault Ste. , ON	46.52	-84.33
+P6B	Sault Ste. , ON	46.53	-84.30
+P6C	Sault Ste. , ON	46.54	-84.37
+P7A	Thunder Bay , ON	48.46	-89.20
+P7B	Thunder Bay , ON	48.95	-89.41
+P7C	Thunder Bay , ON	48.35	-89.46
+P7E	Thunder Bay , ON	48.37	-89.28
+P7G	Thunder Bay , ON	48.40	-89.32
+P7J	Thunder Bay , ON	48.28	-89.37
+P7K	Thunder Bay , ON	48.37	-89.35
+P7L	Neebing, ON	48.17	-89.42
+P8N	Dryden, ON	49.78	-92.75
+P8T	Sioux Lookout, ON	50.07	-91.98
+P9A	Fort Frances, ON	48.64	-93.45
+P9N	Kenora, ON	49.76	-94.34
+R0A	Southeastern Manitoba, MB	49.29	-96.30
+R0B	Northern Manitoba, MB	56.27	-96.91
+R0C	North Interlake, MB	51.41	-97.85
+R0E	Eastern Manitoba, MB	50.48	-95.96
+R0G	South, MB	49.44	-98.09
+R0H	South, MB	50.35	-98.52
+R0J	Riding Mountain, MB	50.58	-100.13
+R0K	Brandon Region, MB	49.55	-99.72
+R0L	Western Manitoba, MB	52.01	-100.29
+R0M	Southwestern Manitoba, MB	49.71	-100.93
+R1A	Selkirk, MB	50.14	-96.88
+R1B	Lockport, MB	50.08	-96.94
+R1C	Narol, MB	50.05	-96.98
+R1N	Portage la Prairie, MB	49.97	-98.29
+R2C	Winnipeg, MB	49.92	-96.96
+R2E	East St. Paul, MB	49.98	-97.01
+R2G	Winnipeg, MB	49.94	-97.06
+R2H	Winnipeg, MB	49.88	-97.12
+R2J	Winnipeg, MB	49.87	-97.06
+R2K	Winnipeg, MB	49.92	-97.08
+R2L	Winnipeg, MB	49.91	-97.10
+R2M	Winnipeg, MB	49.84	-97.11
+R2N	Winnipeg, MB	49.78	-97.10
+R2P	Winnipeg, MB	49.97	-97.16
+R2R	Winnipeg, MB	49.94	-97.22
+R2V	Winnipeg, MB	49.95	-97.11
+R2W	Winnipeg, MB	49.92	-97.14
+R2X	Winnipeg, MB	49.93	-97.17
+R2Y	Winnipeg, MB	49.91	-97.29
+R3A	Winnipeg, MB	49.90	-97.15
+R3B	Winnipeg, MB	49.90	-97.14
+R3C	Winnipeg, MB	50.01	-97.22
+R3E	Winnipeg, MB	49.91	-97.18
+R3G	Winnipeg, MB	49.89	-97.18
+R3H	Winnipeg, MB	49.90	-97.21
+R3J	Winnipeg, MB	49.90	-97.24
+R3K	Winnipeg, MB	49.87	-97.31
+R3L	Winnipeg, MB	49.87	-97.14
+R3M	Winnipeg, MB	49.86	-97.17
+R3N	Winnipeg, MB	49.86	-97.20
+R3P	Winnipeg, MB	49.84	-97.22
+R3R	Winnipeg, MB	49.85	-97.29
+R3S	Winnipeg, MB	49.83	-97.29
+R3T	Winnipeg, MB	49.81	-97.15
+R3V	Winnipeg, MB	49.75	-97.17
+R3W	Winnipeg, MB	49.91	-97.04
+R3X	Winnipeg, MB	49.82	-97.03
+R3Y	Winnipeg, MB	49.79	-97.21
+R4A	West St. Paul, MB	50.02	-97.11
+R4G	Oak Bluff, MB	49.77	-97.32
+R4H	Headingley, MB	49.88	-97.38
+R4J	Headingley, MB	49.85	-97.43
+R4K	Cartier, MB	49.89	-97.60
+R4L	St. Francois Xavier, MB	49.94	-97.55
+R5A	St. Adolphe, MB	49.71	-97.08
+R5G	Steinbach, MB	49.53	-96.68
+R5H	Ste. Anne, MB	49.67	-96.65
+R5K	Taché, MB	49.74	-96.87
+R6M	Morden, MB	49.19	-98.10
+R6W	Winkler, MB	49.18	-97.94
+R7A	Brandon, MB	49.82	-99.96
+R7B	Brandon, MB	49.84	-99.98
+R7C	Brandon, MB	49.88	-99.97
+R7N	Dauphin, MB	51.15	-100.05
+R8A	Flin Flon, MB	54.77	-101.86
+R8N	Thompson, MB	55.74	-97.86
+R9A	The Pas, MB	53.70	-101.29
+S0A	Yorkton Region, SK	51.48	-102.91
+S0C	Southeastern Saskatchewan, SK	49.40	-103.26
+S0E	Eastern Saskatchewan, SK	53.14	-103.10
+S0G	South Central Saskatchewan, SK	50.58	-104.10
+S0H	Southern Saskatchewan, SK	49.98	-106.25
+S0J	Northern Saskatchewan, SK	57.20	-105.82
+S0K	Central Saskatchewan, SK	52.30	-107.99
+S0L	Western Saskatchewan, SK	51.48	-108.49
+S0M	Northwestern Saskatchewan, SK	54.92	-108.96
+S0N	Southwestern Saskatchewan, SK	49.91	-108.72
+S0P	Northeastern Saskatchewan, SK	55.02	-102.74
+S2V	Buena Vista, SK	50.78	-104.95
+S3N	Yorkton, SK	51.22	-102.47
+S4A	Estevan, SK	49.13	-102.98
+S4H	Weyburn, SK	49.67	-103.85
+S4K	Rm Of Sherwood, SK	50.45	-104.62
+S4L	Regina, SK	50.41	-104.27
+S4M	Regina, SK	50.45	-104.62
+S4N	Regina, SK	50.47	-104.54
+S4P	Regina, SK	50.42	-104.68
+S4R	Regina, SK	50.49	-104.62
+S4S	Regina, SK	50.42	-104.61
+S4T	Regina, SK	50.45	-104.67
+S4V	Regina, SK	50.43	-104.54
+S4W	Regina, SK	50.41	-104.65
+S4X	Regina, SK	50.51	-104.68
+S4Y	Regina, SK	50.48	-104.70
+S4Z	Regina, SK	50.45	-104.53
+S6H	Moose Jaw , SK	50.39	-105.56
+S6J	Moose Jaw , SK	50.42	-105.54
+S6K	Moose Jaw , SK	50.45	-105.64
+S6V	Prince Albert , SK	54.49	-104.30
+S6W	Prince Albert , SK	53.18	-105.77
+S6X	Prince Albert , SK	53.19	-105.70
+S7H	Saskatoon, SK	52.12	-106.63
+S7J	Saskatoon, SK	52.10	-106.63
+S7K	Saskatoon, SK	52.01	-106.80
+S7L	Saskatoon, SK	52.16	-106.69
+S7M	Saskatoon, SK	52.11	-106.72
+S7N	Saskatoon, SK	52.14	-106.61
+S7P	Saskatoon, SK	52.28	-106.50
+S7R	Saskatoon, SK	52.16	-106.72
+S7S	Saskatoon, SK	52.16	-106.59
+S7T	Saskatoon, SK	52.04	-106.66
+S7V	Saskatoon, SK	52.10	-106.56
+S7W	Saskatoon, SK	52.16	-106.56
+S9A	North Battleford, SK	52.78	-108.28
+S9H	Swift Current, SK	50.28	-107.80
+S9V	Lloydminster, SK	53.28	-110.00
+S9X	Meadow Lake, SK	54.13	-108.43
+T0A	Eastern Alberta, AB	54.77	-111.72
+T0B	Wainwright Region, AB	53.07	-111.58
+T0C	Central Alberta, AB	52.14	-111.69
+T0E	Western Alberta, AB	53.68	-115.09
+T0G	North Central Alberta, AB	55.70	-114.45
+T0H	Northwestern Alberta, AB	57.54	-116.92
+T0J	Southeastern Alberta, AB	50.99	-111.46
+T0K	International Border Region, AB	49.47	-112.24
+T0L	Kananaskis Country, AB	50.63	-114.41
+T0M	Central Foothills, AB	51.96	-114.87
+T0P	Northeastern Alberta, AB	58.26	-110.75
+T0V	Remote Northeast, AB	59.90	-111.67
+T1A	Medicine Hat , AB	50.08	-110.58
+T1B	Medicine Hat , AB	49.84	-110.52
+T1C	Medicine Hat , AB	50.08	-110.69
+T1G	Taber, AB	49.79	-112.15
+T1H	Lethbridge, AB	49.70	-112.82
+T1J	Lethbridge, AB	49.66	-112.75
+T1K	Lethbridge, AB	49.65	-112.84
+T1L	Banff, AB	51.18	-115.57
+T1M	Coaldale, AB	49.72	-112.62
+T1P	Strathmore, AB	51.05	-113.39
+T1R	Brooks, AB	50.58	-111.89
+T1S	Okotoks, AB	50.74	-113.97
+T1V	High River, AB	50.58	-113.87
+T1W	Canmore, AB	51.09	-115.35
+T1X	Chestermere, AB	51.03	-113.82
+T1Y	Calgary, AB	51.08	-113.96
+T1Z	Rocky View, AB	51.18	-113.94
+T2A	Calgary, AB	51.05	-113.96
+T2B	Calgary, AB	51.02	-113.98
+T2C	Calgary, AB	50.99	-113.96
+T2E	Calgary, AB	51.09	-114.02
+T2G	Calgary, AB	51.03	-114.03
+T2H	Calgary, AB	50.99	-114.05
+T2J	Calgary, AB	50.85	-114.20
+T2K	Calgary, AB	51.11	-114.05
+T2L	Calgary, AB	51.10	-114.11
+T2M	Calgary, AB	51.13	-113.86
+T2N	Calgary, AB	51.06	-114.12
+T2P	Calgary, AB	51.07	-113.69
+T2R	Calgary, AB	51.04	-114.08
+T2S	Calgary, AB	51.02	-114.07
+T2T	Calgary, AB	51.02	-114.10
+T2V	Calgary, AB	50.98	-114.10
+T2W	Calgary, AB	50.95	-114.36
+T2X	Calgary, AB	50.88	-114.03
+T2Y	Calgary, AB	50.91	-114.10
+T2Z	Calgary, AB	50.93	-113.97
+T3A	Calgary, AB	51.13	-114.14
+T3B	Calgary, AB	51.09	-114.21
+T3C	Calgary, AB	51.05	-114.14
+T3E	Calgary, AB	50.99	-114.16
+T3G	Calgary, AB	51.14	-114.20
+T3H	Calgary, AB	51.04	-114.20
+T3J	Calgary, AB	51.12	-113.95
+T3K	Calgary, AB	51.16	-114.06
+T3L	Calgary, AB	51.15	-114.31
+T3M	Calgary, AB	50.88	-113.96
+T3N	Calgary, AB	51.16	-113.95
+T3P	Calgary, AB	51.21	-114.13
+T3R	Calgary, AB	51.20	-114.25
+T3S	Calgary, AB	50.92	-113.89
+T3Z	Redwood Meadows, AB	51.07	-114.47
+T4A	Airdrie, AB	51.28	-113.99
+T4B	Airdrie, AB	51.31	-114.04
+T4C	Cochrane, AB	51.18	-114.47
+T4E	Red Deer , AB	52.28	-113.71
+T4G	Innisfail, AB	52.03	-113.95
+T4H	Olds, AB	51.78	-114.10
+T4J	Ponoka, AB	52.68	-113.58
+T4L	Lacombe, AB	52.47	-113.74
+T4M	Blackfalds, AB	52.38	-113.79
+T4N	Red Deer , AB	52.23	-113.84
+T4P	Red Deer , AB	52.30	-113.81
+T4R	Red Deer , AB	52.24	-113.78
+T4S	Sylvan Lake, AB	52.32	-114.09
+T4T	Rocky Mountain House, AB	52.37	-114.92
+T4V	Camrose, AB	53.02	-112.84
+T4X	Beaumont, AB	53.35	-113.42
+T5A	Edmonton, AB	53.59	-113.41
+T5B	Edmonton, AB	53.74	-113.34
+T5C	Edmonton, AB	53.60	-113.45
+T5E	Edmonton, AB	53.75	-113.45
+T5G	Edmonton, AB	53.57	-113.51
+T5H	Edmonton, AB	53.55	-113.49
+T5J	Edmonton, AB	53.54	-113.50
+T5K	Edmonton, AB	53.54	-113.51
+T5L	Edmonton, AB	53.59	-113.55
+T5M	Edmonton, AB	53.56	-113.57
+T5N	Edmonton, AB	53.54	-113.56
+T5P	Edmonton, AB	53.55	-113.60
+T5R	Edmonton, AB	53.52	-113.58
+T5S	Edmonton, AB	53.56	-113.67
+T5T	Edmonton, AB	53.52	-113.66
+T5V	Edmonton, AB	53.58	-113.62
+T5W	Edmonton, AB	53.56	-113.40
+T5X	Edmonton, AB	53.63	-113.52
+T5Y	Edmonton, AB	53.66	-113.36
+T5Z	Edmonton, AB	53.64	-113.47
+T6A	Edmonton, AB	53.55	-113.43
+T6B	Edmonton, AB	53.51	-113.42
+T6C	Edmonton, AB	53.52	-113.46
+T6E	Edmonton, AB	53.49	-113.48
+T6G	Edmonton, AB	53.52	-113.53
+T6H	Edmonton, AB	53.38	-113.46
+T6J	Edmonton, AB	53.46	-113.52
+T6K	Edmonton, AB	53.46	-113.45
+T6L	Edmonton, AB	53.46	-113.41
+T6M	Edmonton, AB	53.46	-113.65
+T6N	Edmonton, AB	53.47	-113.48
+T6P	Edmonton, AB	53.51	-113.37
+T6R	Edmonton, AB	53.46	-113.58
+T6S	Edmonton, AB	53.58	-113.34
+T6T	Edmonton, AB	53.46	-113.37
+T6V	Edmonton, AB	53.61	-113.57
+T6W	Edmonton, AB	53.42	-113.58
+T6X	Edmonton, AB	53.42	-113.42
+T7A	Drayton Valley, AB	53.22	-114.99
+T7E	Edson, AB	53.58	-116.44
+T7N	Barrhead, AB	54.13	-114.40
+T7P	Westlock, AB	54.15	-113.87
+T7S	Whitecourt, AB	54.15	-115.69
+T7V	Hinton, AB	53.40	-117.59
+T7X	Spruce Grove , AB	53.53	-113.92
+T7Y	Spruce Grove , AB	53.42	-113.81
+T7Z	Stony Plain, AB	53.53	-114.00
+T8A	Sherwood Park , AB	53.53	-113.25
+T8B	Sherwood Park , AB	53.44	-113.30
+T8C	Sherwood Park , AB	53.44	-113.19
+T8E	Sherwood Park , AB	53.52	-113.10
+T8G	Sherwood Park , AB	53.51	-112.95
+T8H	Sherwood Park , AB	53.56	-113.30
+T8L	Fort Saskatchewan, AB	53.72	-113.22
+T8N	St. Albert, AB	53.63	-113.64
+T8R	Morinville, AB	53.80	-113.65
+T8S	Peace River, AB	56.25	-117.29
+T8T	St. Albert, AB	53.69	-113.71
+T8V	Grande Prairie , AB	55.18	-118.91
+T8W	Grande Prairie , AB	55.13	-118.79
+T8X	Grande Prairie , AB	55.18	-118.75
+T9A	Wetaskiwin, AB	52.97	-113.37
+T9C	Vegreville, AB	53.50	-112.05
+T9E	Leduc, AB	53.27	-113.55
+T9G	Devon, AB	53.37	-113.74
+T9H	Fort McMurray , AB	56.66	-111.14
+T9J	Fort McMurray , AB	56.71	-111.38
+T9K	Fort McMurray , AB	56.75	-111.44
+T9M	Cold Lake, AB	54.45	-110.20
+T9N	Bonnyville, AB	54.27	-110.74
+T9S	Athabasca, AB	54.72	-113.29
+T9V	Lloydminster, AB	53.27	-110.09
+T9W	Wainwright, AB	52.84	-110.86
+T9X	Vermilion, AB	53.37	-110.85
+V0A	Upper Columbia Region, BC	51.30	-116.94
+V0B	East Kootenays, BC	49.68	-115.56
+V0C	Northern British Columbia, BC	58.39	-125.72
+V0E	Central Okanagan and High Country, BC	51.51	-119.20
+V0G	West Kootenays, BC	50.05	-117.43
+V0H	South Okanagan, BC	49.41	-119.01
+V0J	Omineca and Yellowhead, BC	56.00	-126.86
+V0K	Cariboo and West Okanagan, BC	51.44	-121.64
+V0L	Chilcotin, BC	52.10	-123.65
+V0M	Harrison Lake Region, BC	49.63	-122.04
+V0N	North Island, Sunshine Coast, and Southern Gulf Islands, BC	51.29	-126.07
+V0P	North Central Island and Bute Inlet Region, BC	49.89	-126.27
+V0R	Central Island, BC	49.03	-124.85
+V0S	Juan de Fuca Shore, BC	48.54	-123.67
+V0T	Inside Passage and the Queen Charlottes, BC	52.23	-126.21
+V0V	Lower Skeena, BC	53.97	-129.90
+V0W	Atlin Region, BC	59.64	-133.54
+V0X	Similkameen, BC	49.37	-120.66
+V1A	Kimberley, BC	49.68	-115.99
+V1B	Vernon, BC	50.08	-118.94
+V1C	Cranbrook, BC	49.50	-115.77
+V1E	Salmon Arm, BC	50.70	-119.27
+V1G	Dawson Creek, BC	55.77	-120.24
+V1H	Vernon, BC	50.29	-119.50
+V1J	Fort St. John, BC	56.25	-120.85
+V1K	Merritt, BC	50.11	-120.79
+V1L	Nelson, BC	49.50	-117.29
+V1M	Langley Township North, BC	49.17	-122.58
+V1N	Castlegar, BC	49.30	-117.67
+V1P	Kelowna, BC	49.90	-119.17
+V1R	Trail, BC	49.10	-117.70
+V1S	Kamloops Southwest, BC	50.56	-120.55
+V1T	Vernon, BC	50.26	-119.28
+V1V	Kelowna, BC	49.95	-119.43
+V1W	Kelowna, BC	49.81	-119.51
+V1X	Kelowna, BC	50.05	-119.29
+V1Y	Kelowna, BC	49.89	-119.49
+V1Z	Kelowna, BC	49.86	-119.58
+V2A	Penticton, BC	49.48	-119.59
+V2B	Kamloops, BC	50.89	-120.74
+V2C	Kamloops, BC	50.54	-120.09
+V2E	Kamloops, BC	50.67	-120.42
+V2G	Williams Lake, BC	52.14	-122.14
+V2H	Kamloops, BC	50.73	-120.17
+V2J	Quesnel, BC	52.98	-122.49
+V2K	Prince George , BC	54.05	-122.92
+V2L	Prince George , BC	53.91	-122.75
+V2M	Prince George , BC	53.91	-122.87
+V2N	Prince George , BC	53.64	-122.95
+V2P	Chilliwack, BC	49.18	-121.90
+V2R	Chilliwack, BC	49.08	-121.99
+V2S	Abbotsford, BC	49.04	-122.28
+V2T	Abbotsford, BC	49.04	-122.35
+V2V	Mission East, BC	49.65	-122.50
+V2W	Maple Ridge , BC	49.21	-122.49
+V2X	Maple Ridge , BC	49.22	-122.62
+V2Y	Langley Township , BC	49.13	-122.62
+V2Z	Langley Township , BC	49.05	-122.60
+V3A	Langley City, BC	49.10	-122.65
+V3B	Port Coquitlam , BC	49.27	-122.76
+V3C	Port Coquitlam , BC	49.24	-122.79
+V3E	Port Coquitlam , BC	49.32	-122.74
+V3G	Abbotsford East, BC	49.08	-122.18
+V3H	Port Moody, BC	49.32	-122.86
+V3J	Coquitlam, BC	49.27	-122.87
+V3K	Coquitlam, BC	49.24	-122.85
+V3L	New Westminster , BC	49.22	-122.90
+V3M	New Westminster , BC	49.19	-122.94
+V3N	Burnaby, BC	49.23	-122.93
+V3R	Surrey, BC	49.19	-122.81
+V3S	Surrey, BC	49.08	-122.76
+V3T	Surrey, BC	49.19	-122.85
+V3V	Surrey, BC	49.19	-122.87
+V3W	Surrey, BC	49.14	-122.86
+V3X	Surrey, BC	49.11	-122.86
+V3Y	Pitt Meadows, BC	49.22	-122.69
+V3Z	Surrey, BC	49.11	-122.83
+V4A	Surrey, BC	49.04	-122.83
+V4B	White Rock, BC	49.03	-122.81
+V4C	Delta, BC	49.16	-122.91
+V4E	Delta, BC	49.12	-122.91
+V4G	Delta, BC	49.15	-123.01
+V4K	Delta, BC	49.10	-123.03
+V4L	Delta, BC	49.04	-123.06
+V4M	Delta, BC	49.03	-123.09
+V4N	Surrey, BC	49.17	-122.73
+V4P	Surrey, BC	49.06	-122.83
+V4R	Maple Ridge Northwest, BC	49.29	-122.52
+V4S	Mission West, BC	49.25	-122.36
+V4T	Westbank, BC	49.87	-119.74
+V4V	Winfield, BC	50.02	-119.41
+V4W	Langley Township East, BC	49.07	-122.50
+V4X	Abbotsford West, BC	49.09	-122.40
+V4Z	Chilliwack East, BC	49.08	-121.61
+V5A	Burnaby, BC	49.26	-122.94
+V5B	Burnaby, BC	49.28	-122.98
+V5C	Burnaby, BC	49.27	-123.01
+V5E	Burnaby, BC	49.23	-122.96
+V5G	Burnaby, BC	49.25	-122.99
+V5H	Burnaby, BC	49.23	-123.00
+V5J	Burnaby, BC	49.20	-122.99
+V5K	Vancouver, BC	49.28	-123.04
+V5L	Vancouver, BC	49.28	-123.07
+V5M	Vancouver, BC	49.26	-123.04
+V5N	Vancouver, BC	49.26	-123.07
+V5P	Vancouver, BC	49.22	-123.07
+V5R	Vancouver, BC	49.24	-123.04
+V5S	Vancouver, BC	49.22	-123.04
+V5T	Vancouver, BC	49.26	-123.09
+V5V	Vancouver, BC	49.25	-123.09
+V5W	Vancouver, BC	49.23	-123.09
+V5X	Vancouver, BC	49.22	-123.10
+V5Y	Vancouver, BC	49.25	-123.11
+V5Z	Vancouver, BC	49.25	-123.12
+V6A	Vancouver, BC	49.28	-123.09
+V6B	Vancouver, BC	49.28	-123.11
+V6C	Vancouver, BC	49.29	-123.12
+V6E	Vancouver, BC	49.28	-123.13
+V6G	Vancouver, BC	49.30	-123.14
+V6H	Vancouver, BC	49.26	-123.13
+V6J	Vancouver, BC	49.26	-123.15
+V6K	Vancouver, BC	49.26	-123.16
+V6L	Vancouver, BC	49.25	-123.17
+V6M	Vancouver, BC	49.23	-123.15
+V6N	Vancouver, BC	49.23	-123.19
+V6P	Vancouver, BC	49.22	-123.14
+V6R	Vancouver, BC	49.27	-123.20
+V6S	Vancouver, BC	49.25	-123.21
+V6T	Vancouver, BC	49.46	-122.82
+V6V	Richmond, BC	49.19	-123.04
+V6W	Richmond, BC	49.15	-123.05
+V6X	Richmond, BC	49.18	-123.12
+V6Y	Richmond, BC	49.17	-123.14
+V6Z	Vancouver, BC	49.28	-123.13
+V7A	Richmond, BC	49.12	-123.12
+V7B	Richmond, BC	49.20	-123.18
+V7C	Richmond, BC	49.16	-123.17
+V7E	Richmond, BC	49.13	-123.17
+V7G	Vancouver, BC	49.37	-122.93
+V7H	Vancouver, BC	49.36	-122.98
+V7J	Vancouver, BC	49.36	-123.02
+V7K	Vancouver, BC	49.36	-123.04
+V7L	Vancouver, BC	49.32	-123.06
+V7M	Vancouver, BC	49.32	-123.08
+V7N	Vancouver, BC	49.35	-123.07
+V7P	Vancouver, BC	49.32	-123.11
+V7R	Vancouver, BC	49.38	-123.09
+V7S	Vancouver, BC	49.37	-123.19
+V7T	Vancouver, BC	49.33	-123.14
+V7V	Vancouver, BC	49.34	-123.19
+V7W	Vancouver, BC	49.36	-123.26
+V7X	Vancouver, BC	49.29	-123.12
+V7Y	Vancouver, BC	49.28	-123.12
+V8A	Powell River, BC	50.02	-124.32
+V8B	Squamish, BC	49.70	-123.16
+V8C	Kitimat, BC	54.05	-128.65
+V8E	Whistler, BC	50.12	-122.95
+V8G	Terrace, BC	54.52	-128.60
+V8J	Prince Rupert, BC	54.32	-130.32
+V8K	Saltspring Island, BC	48.81	-123.50
+V8L	Sidney, BC	48.65	-123.40
+V8M	Central Saanich, BC	48.57	-123.42
+V8N	Saanich, BC	48.48	-123.31
+V8P	Saanich, BC	48.46	-123.33
+V8R	Oak Bay , BC	48.45	-123.30
+V8S	Oak Bay , BC	48.42	-123.30
+V8T	Victoria, BC	48.44	-123.36
+V8V	Victoria, BC	48.42	-123.36
+V8W	Victoria, BC	48.43	-123.37
+V8X	Saanich, BC	48.48	-123.37
+V8Y	Saanich, BC	48.52	-123.37
+V8Z	Saanich, BC	48.50	-123.40
+V9A	Esquimalt, BC	48.45	-123.42
+V9B	Highlands, BC	48.48	-123.53
+V9C	Metchosin, BC	48.38	-123.54
+V9E	Saanich West, BC	48.52	-123.45
+V9G	Ladysmith, BC	48.98	-123.82
+V9H	Campbell River , BC	49.91	-125.59
+V9J	Courtenay, BC	49.72	-125.26
+V9K	Qualicum Beach, BC	49.35	-124.44
+V9L	Duncan, BC	48.78	-123.70
+V9M	Comox, BC	49.68	-124.94
+V9N	Courtenay, BC	49.66	-124.98
+V9P	Parksville, BC	49.32	-124.32
+V9R	Nanaimo, BC	49.16	-123.98
+V9S	Nanaimo, BC	49.19	-123.96
+V9T	Nanaimo, BC	49.21	-124.02
+V9V	Nanaimo, BC	49.24	-124.02
+V9W	Campbell River , BC	50.08	-125.59
+V9X	Cedar, BC	49.04	-123.98
+V9Y	Port Alberni, BC	49.24	-124.80
+V9Z	Sooke, BC	48.37	-123.73
+X0A	Outer Nunavut, NU	79.62	-76.78
+X0B	Central Nunavut, NU	70.91	-106.96
+X0C	Inner Nunavut, NU	64.16	-94.77
+X0E	Central Northwest Territories, NT	66.87	-120.22
+X0G	Southwestern Northwest Territories, NT	60.26	-123.38
+X1A	Yellowknife, NT	62.46	-114.35
+Y0A	Southeastern Yukon, YT	61.58	-131.15
+Y0B	Central Yukon, YT	64.64	-137.54
+Y1A	Whitehorse, YT	60.72	-135.05

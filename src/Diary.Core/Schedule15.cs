@@ -69,7 +69,8 @@ public sealed partial class DiaryStore
                     // Keep the ID, attachments, subtasks, collaborators' edits
                     // and carry history when the list item becomes a booking.
                     target = source with { Key = block.Key, Duration = block.Duration, Since = Now(command),
-                        Detail = d == null ? null : d with { Order = null } };
+                        Priority = source.Priority || d?.FocusDay != null,
+                        Detail = d == null ? null : d with { Order = null, FocusDay = null } };
                 }
                 else throw Stale();
             }

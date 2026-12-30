@@ -7,7 +7,7 @@ internal static class Build14Tests
     {
         var path = Path.Combine(Path.GetTempPath(), $"pmw14-{Guid.NewGuid():N}.sqlite");
         var old = path + ".before-0.6.5.json";
-        var current = path + ".before-0.15.4.json";
+        var current = path + ".before-0.16.3.json";
         var store = new DiaryStore(path);
         static void Check(bool ok, string reason)
         {

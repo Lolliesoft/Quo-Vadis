@@ -340,7 +340,8 @@ internal sealed record EntryDetail(string? Notes = null, string? Location = null
     int? BufferBefore = null, int? BufferAfter = null, string? CompletionNote = null,
     bool? DueReminder = null, int? EstimateMinutes = null,
     string? Person = null, string? Outcome = null, int? FollowInterval = null,
-    long? ActualStart = null, long? ActualEnd = null);
+    long? ActualStart = null, long? ActualEnd = null,
+    int? FocusDay = null);
 internal sealed record LayoutCheck(int Count, bool SnapshotSaved);
 internal sealed record Response(bool Ok, List<Entry>? Entries = null, string? Error = null, string? Prefs = null,
     int? Changed = null, int? MigratedCount = null, bool? MigrationVerified = null, LayoutCheck? LayoutCheck = null,

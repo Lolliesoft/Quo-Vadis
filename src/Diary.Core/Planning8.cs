@@ -26,6 +26,8 @@ public sealed partial class DiaryStore
     private static void ValidateOrganise8(Entry row)
     {
         if (row.Detail is not { } d) return;
+        if (d.FocusDay is int focus && (focus is < 0 or > 6 || !row.Key.Contains("/note", StringComparison.Ordinal)))
+            throw new InputError("Choose a Focus day within the weekly list’s week.");
         if (d.Tags is { } tags && (tags.Length > 10 || tags.Any(t => string.IsNullOrWhiteSpace(t) ||
                 t.Length > 32 || t.Contains('\0')) || tags.Distinct(StringComparer.OrdinalIgnoreCase).Count() != tags.Length) ||
             d.WaitingFor is { } who && (who.Length > 80 || who.Contains('\0')))
@@ -65,6 +67,9 @@ public sealed partial class DiaryStore
         var tags = change.Tags ?? previous?.Tags;
         return change with
         {
+            // Store a weekday rather than a second entry or an absolute date.
+            // Repeats and moves between weeks retain the chosen weekday.
+            FocusDay = change.FocusDay == -1 ? null : change.FocusDay ?? previous?.FocusDay,
             Person = Optional(change.Person?.Trim() ?? previous?.Person),
             Outcome = copy ? null : Optional(change.Outcome?.Trim() ?? previous?.Outcome),
             FollowInterval = change.FollowInterval == 0 ? null : change.FollowInterval ?? previous?.FollowInterval,
@@ -119,7 +124,8 @@ public sealed partial class DiaryStore
         var detail = source.Detail ?? new EntryDetail();
         var next = PreserveOrganise8(detail with
         {
-            Project = changes.Project, Deadline = changes.Deadline, Steps = changes.Steps
+            Project = changes.Project, Deadline = changes.Deadline, Steps = changes.Steps,
+            FocusDay = changes.FocusDay ?? detail.FocusDay
         }, detail, false);
         WriteEntry(command, source with { Detail = next == new EntryDetail() ? null : next });
         return 1;

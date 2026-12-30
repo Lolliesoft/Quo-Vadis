@@ -33,6 +33,7 @@ public partial class MainActivity
                 request.SetType(mime ?? "application/json");
                 request.PutExtra(Intent.ExtraTitle, name ?? $"PlanMyWeek-{DateTime.Now:yyyy-MM-dd-HHmmss}.json");
             }
+            else if (mime == "font/*") request.SetType("*/*"); // Validators handle inconsistent font MIME types.
             else if (mime is "image/*" or "application/pdf") request.SetType(mime);
             else
             {

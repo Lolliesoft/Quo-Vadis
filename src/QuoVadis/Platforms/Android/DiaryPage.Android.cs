@@ -56,6 +56,8 @@ public sealed partial class DiaryPage
         switch (op)
         {
             case "recovery15": return (await RecoveryRequest15(command),false);
+            case "weather16": return (await WeatherRequest16(command),false);
+            case "writing16": return (await WritingRequest16(command),false);
             case "weather13": return (await Forecast13.FetchAsync(command),false);
             case "notify11":
                 return (await Task.Run(()=>service.DeviceNotifications11(command)),false);

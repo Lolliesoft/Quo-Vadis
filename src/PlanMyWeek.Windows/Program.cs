@@ -208,6 +208,8 @@ internal sealed partial class PlannerWindow : Form
             case "androidTool" when c.TryGetProperty("tool", out var tool14) && tool14.GetString() is "voice" or "map":
                 return await AppointmentTool14(c, tool14.GetString()!);
             case "sync10": return await DeviceCommand(c);
+            case "weather16": return await WeatherRequest16(c);
+            case "writing16": return await WritingRequest16(c);
             case "weather13": return await Forecast13.FetchAsync(c);
             case "notify11":
                 if (ActionOf(c) == "set")

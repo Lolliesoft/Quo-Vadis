@@ -1,0 +1,86 @@
+/* The studio follows the active diary colour and the device's font scale. */
+#sheet.panel .hw16{
+  --hw-line:color-mix(in srgb,var(--q-muted) 34%,transparent);
+  display:flex;flex-direction:column;gap:12px;padding:15px;min-width:0;
+  line-height:1.4;overflow-wrap:anywhere;
+}
+#sheet.panel .hw16 *{box-sizing:border-box}
+#sheet.panel .hw16>*,#sheet.panel .hw16 .hw-row>*{min-width:0}
+#sheet.panel .hw16 h3,#sheet.panel .hw16 p{margin:0}
+#sheet.panel .hw16 :is(small,.hw-saved){display:block;color:var(--q-muted);font-size:13px;line-height:1.4}
+#sheet.panel .hw16 :is(.hw-row,.hw-nav,.hw-between){display:flex;align-items:center;gap:7px}
+#sheet.panel .hw16 .hw-between{justify-content:space-between;flex-wrap:wrap}
+#sheet.panel .hw16 :is(.hw-row,.hw-nav)>:not(label){flex:1}
+#sheet.panel .hw16 .hw-nav{background:var(--q-mutedwash);padding:3px;gap:2px;border-radius:13px}
+#sheet.panel .hw16 button{cursor:pointer;line-height:1.15;touch-action:manipulation}
+#sheet.panel .hw16 button:disabled{opacity:.45;cursor:default}
+#sheet.panel .hw16 :is(.hw-btn,.hw-letter,.hw-nudge){
+  padding:8px 6px;min-height:44px;border-radius:10px;background:var(--q-wash);
+  color:var(--q-ink);font-size:14px;font-weight:600;white-space:normal
+}
+#sheet.panel .hw16 .hw-nav button{background:transparent;color:var(--q-muted)}
+#sheet.panel .hw16 .hw-tabs button{font-size:13px;padding-inline:1px}
+#sheet.panel .hw16 .hw-letter{font-size:20px;position:relative}
+#sheet.panel .hw16 .hw-filled:after{content:"✓";position:absolute;top:3px;right:6px;font-size:12px}
+#sheet.panel .hw16 button[aria-pressed=true]{color:var(--q-basefg);background:var(--q-base)}
+#sheet.panel .hw16 .hw-row strong{font-size:16px;flex:1.25}
+#sheet.panel .hw16 .hw-row label{font-weight:550}
+#sheet.panel .hw16 :is(input[type=text],select){
+  width:100%;font:inherit;font-size:16px;border:1px solid var(--hw-line);border-radius:10px;
+  min-height:44px;padding:9px;background:var(--q-paper);color:inherit;
+}
+#sheet.panel .hw16 #hw-select{flex:.88}
+#sheet.panel .hw16 input[type=text]{margin-top:5px}
+#sheet.panel .hw16 input[type=range]{
+  accent-color:var(--q-base);padding:0;min-width:44px;width:100%;flex:1.2;margin:0;
+  min-height:44px;background:transparent;border:none
+}
+#sheet.panel .hw16 .hw-pad{
+  background:var(--q-wash);border:1px solid var(--hw-line);border-radius:16px;
+  padding:0;align-self:center;width:min(100%,235px);aspect-ratio:1;
+}
+#sheet.panel .hw16 #hw-pad{
+  display:block;touch-action:none;user-select:none;-webkit-user-select:none;
+  width:100%;height:auto;cursor:crosshair;color:var(--q-writing,var(--q-ink));overflow:visible;
+}
+#sheet.panel .hw16 #hw-pad .hw-rules{fill:none;stroke:var(--hw-line);stroke-width:.75}
+#sheet.panel .hw16 #hw-pad text{font:150px QVPatrick,"Segoe Print",var(--body);fill:var(--q-muted);opacity:.2}
+#sheet.panel .hw16 .hw-sample{padding:12px 16px;background:var(--q-wash);border-radius:12px}
+#sheet.panel .hw16 .hw-script{
+  color:var(--q-writing,var(--q-ink));font-size:28px;line-height:1.3;font-weight:400;
+  text-align:center;font-feature-settings:"calt" 1;white-space:pre-wrap;overflow-wrap:anywhere;
+}
+#sheet.panel .hw16 details{border-bottom:1px solid var(--hw-line)}
+#sheet.panel .hw16 summary{cursor:pointer;padding:12px 2px;font-weight:600;color:var(--q-ink)}
+#sheet.panel .hw16 .hw-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(47px,1fr));gap:6px;padding-bottom:10px}
+#sheet.panel .hw16 .hw-tile{
+  display:grid;position:relative;justify-items:center;align-content:start;gap:5px;min-width:0;
+  min-height:66px;background:var(--q-wash);color:var(--q-ink);border-radius:9px;padding:6px 2px;
+}
+#sheet.panel .hw16 .hw-tile span{font-size:14px;font-weight:600}
+#sheet.panel .hw16 .hw-tile small{position:absolute;top:3px;right:4px;font-size:11px;color:inherit}
+#sheet.panel .hw16 .hw-glyph{width:33px;height:33px}
+#sheet.panel .hw16 .hw-paper{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--hw-line);
+  background:var(--q-paper);padding:6px;border-radius:6px;
+}
+#sheet.panel .hw16 .hw-paper span{border:1px solid var(--hw-line);padding:3px 6px}
+#sheet.panel .hw16 .hw-paper b{display:block;font:25px QVPatrick,"Segoe Print",var(--body);color:var(--q-writing,var(--q-ink));margin-bottom:7px;text-align:center;border-bottom:1px solid var(--hw-line);line-height:1.1}
+#sheet.panel .hw16 #hw-grid{
+  display:block;width:auto;max-width:100%;height:auto;max-height:62vh;align-self:center;
+  cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none;
+}
+#sheet.panel .hw16 #hw-corner{font-size:13px;padding:5px;flex:2.9}
+#sheet.panel .hw16 .hw-row button.hw-nudge{flex:1;font-size:19px;padding:3px}
+#sheet.panel .hw16 .hw-info{font-size:14px;color:var(--q-ink)}
+#sheet.panel .hw16 .hw-info:empty{display:none}
+#sheet.panel .hw16 .hw-error{color:light-dark(#aa321e,#ffac99)}
+@media(max-width:365px){
+  #sheet.panel .hw16{padding:11px;gap:10px}
+  #sheet.panel .hw16 .hw-row{gap:4px}
+  #sheet.panel .hw16 .hw-btn{font-size:13px;padding-inline:4px}
+}
+@media(orientation:landscape) and (max-height:480px){
+  #sheet.panel .hw16 .hw-pad{width:min(100%,180px)}
+  #sheet.panel .hw16{padding:9px 13px;gap:8px}
+}

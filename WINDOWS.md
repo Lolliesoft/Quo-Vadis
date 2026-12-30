@@ -2,6 +2,12 @@
 
 This is the permanently unlocked personal edition. It shares the planner, fonts, local SQLite engine and encrypted sync format with the Android app. It is an unsigned development build. No store or subscription sign-in is needed.
 
+## Personal edition 0.16.3 · Build 28
+
+Choose **Personalise → Weather strip** to search for a city or use approximate location once. Weather alerts refresh while the diary is open. In **Themes & writing → Writing → My fonts & handwriting**, import a TTF or OTF, create a handwriting font or save favourites. Font sharing is optional in **Sync preferences** on both devices. Choose **Show in Focus** on a booking or weekly item to link the original to a day. Open **Unfinished Focus** to review outstanding work.
+
+Keep the existing user data folder when updating. The worksheet prints to a normal PDF. Use a JPG, PNG or WebP image of the completed worksheet. Both devices should run build 28 before using the new fields.
+
 ## Personal edition 0.15.4 · Build 27
 
 Open **Plan my time** for working hours, suggested appointment times and week templates. **My Day** shows calls, deadlines and remaining availability. Use **People & follow-ups** for contact history and **Activity & recovery** for a previous week's entries. In Sync Centre the automatic removal review threshold starts at five. Undoing the last incoming sync pauses sync on that computer until you resume it.

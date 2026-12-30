@@ -154,7 +154,7 @@ globalThis.Week14=(()=>{
       if(queued?.action===action){
         queued=null;
         const date=action.split("/")[1],key=date+"/priority",rows=st.priorityItems(key);
-        const list=rows.map(r=>'<p'+(r.done?' class="crossed14"':'')+'>'+esc(r.text)+'</p>').join("");
+        const list=rows.map(r=>'<p'+(r.done?' class="crossed14"':'')+'>'+esc(globalThis.Focus16?.title(r)??r.text)+'</p>').join("");
         openSheet("Focus · "+Paper.label(new Date(date+"T00:00:00Z")),
           '<div class="q-inner"><div class="q-group expanded14">'+(list||'<p>No Focus items yet.</p>')+'</div>'+
           ui.primary(action,rows.length?"Open Focus items":"Add Focus item")+ui.btn("dismiss","Close","q-secondary")+'</div>',null,"panel");

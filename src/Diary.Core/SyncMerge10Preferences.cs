@@ -19,11 +19,11 @@ public sealed partial class DiaryStore
             "pageTurn","six","pencilCase","paper7.active","paper7.schemes","paper8.buttons","paper8.corners",
             "paper8.dates","plan7.layers","favourites9","listCategories"];
         private static readonly string[] Arrays = ["planning8.projects", "planning8.someday", "organise9.inbox",
-            "organise14.sections", "organise14.customItems", "schedule15.templates",
+            "organise14.sections", "organise14.customItems", "schedule15.templates", "personalFonts",
             "journal8.habits", "journal8.goals", "journal8.milestones", "journal8.reference", Money];
         private static readonly string[] Maps = ["archives", "refillIds", "diaryCovers", "weeks", "portraitWeeks",
             "plan7.goals", "paper7.notes", "paper7.ribbons", "tools13.routines", "tools13.pins", "paper8.margins", "paper8.drawings", "paper8.clips", "paper8.covers",
-            "journal8.reflections"];
+            "journal8.reflections", "writing16"];
 
         private bool Enabled(string group) => Included(group, options);
         public static bool Included(string group, SyncScope10 options) => group switch
@@ -32,6 +32,7 @@ public sealed partial class DiaryStore
             JournalPhotos => options.Journal && options.Attachments,
             Photos or ClipLinks or "paper8.clips" or "paper8.covers" => options.Attachments,
             Money => options.Money,
+            "personalFonts" or "writing16" => options.Fonts,
             "appearance" or "diaryCovers" or "weeks" or "portraitWeeks" => options.Appearance,
             Entries or Pages or "settings" => true,
             _ => Arrays.Contains(group) || Maps.Contains(group)

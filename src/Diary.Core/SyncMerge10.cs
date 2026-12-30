@@ -7,7 +7,7 @@ using System.Text.Json.Serialization;
 
 namespace Diary.Core;
 
-public sealed record SyncScope10(bool Journal = false, bool Money = false, bool Attachments = false, bool Appearance = false);
+public sealed record SyncScope10(bool Journal = false, bool Money = false, bool Attachments = false, bool Appearance = false, bool Fonts = false);
 public sealed record SyncConflict10(string Id, string Kind, string Local, string Remote, bool CanKeepBoth);
 public sealed record SyncResult10(byte[] Local, byte[] Remote, byte[] Baseline, SyncConflict10[] Conflicts,
     int Added, int Updated, int Deleted, int PagesChanged);
@@ -285,6 +285,7 @@ public sealed partial class DiaryStore
                 if (item == null) return "Deleted";
                 if (group is Journals or "journal8.reflections") return "Journal entry";
                 if (group == "money9.rows") return "Payment";
+                if (group is "personalFonts" or "writing16") return "Personal font";
                 if (Private(a) || Private(b)) return "Private item";
                 if (group is Photos or JournalPhotos or "paper8.clips" or "paper8.covers" or ClipLinks) return "Saved attachment";
                 if (item is JsonArray list) return list.Count == 1 ? "1 item" : list.Count + " items";
@@ -301,6 +302,7 @@ public sealed partial class DiaryStore
                 "money9.rows" => "Payment", "planning8.projects" => "Project", "organise9.inbox" => "Inbox",
                 "organise14.sections" => "Weekly section", "organise14.customItems" => "Weekly list item",
                 "schedule15.templates" => "Week template",
+                "personalFonts" or "writing16" => "Personal fonts",
                 "journal8.reflections" => "Reflection", "journal8.habits" => "Habit",
                 "paper7.ribbons" => "Weekly bookmark", "paper7.notes" => "Sticky note",
                 "tools13.routines" => "Flexible routine", "tools13.pins" => "Countdown",

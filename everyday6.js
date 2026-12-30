@@ -75,7 +75,8 @@ globalThis.Everyday6 = (() => {
       ["Recovery codes","Anyone with both your code and the encrypted files can read the diary. Disconnecting or creating a new pairing leaves previous copies on devices and cloud storage. Protect the old code as long as those files exist."],
       ["What others can see","Notifications, the Focus badge and widgets can reveal information. Review your phone’s lock and alert settings before sharing it. On Windows, close pinned windows and disable the tray agenda before sharing your screen. Pinned views exclude private entries and journals."],
       ["New Android tools","You choose a contact, photo or document using Android. A linked name and phone number are saved in the diary. Sharing an invitation opens the Android share sheet. Private entries and protected pages are excluded from widgets. Plain backups can include private writing."],
-      ["Weather strip","Off by default. If enabled, MET Norway receives your chosen approximate coordinates and IP address to supply forecasts. No diary content goes with the request. Switch it off to remove the local forecast and location. Daily summaries use MET Norway data under CC BY 4.0."],
+      ["Weather strip","Weather is optional. Canadian postal areas are looked up offline using GeoNames data. Other searches send the city or ZIP and IP address to Open-Meteo. Use current area asks for a one-time location and rounds it. MET Norway receives approximate coordinates and IP address for forecasts. Locations, favourites and weather alerts stay on this device. Clear locations to remove them. Data from MET Norway, Open-Meteo and GeoNames (CC BY 4.0)."],
+      ["Personal fonts","Personal fonts are saved with the diary and included in backups. Enable Personal fonts on both devices to share them in your encrypted sync. Import only fonts you can use and share. Worksheet photos are processed on this device."],
       ["Weekly planning","Reviews and search phrases are processed on this device. Your choices are saved to the diary only when you confirm them."],
       ["Permissions","Calendar import reads the dates you select with your permission. Notifications are optional. Android handles fingerprint or device authentication. PlanMyWeek does not receive a fingerprint image."],
       ["Sharing and speech","When you choose voice input, your phone’s speech service may process audio online. Opening maps, email, dialling, printing or sharing sends the selected information to the app or service you choose."],
@@ -102,7 +103,7 @@ globalThis.Everyday6 = (() => {
         primary("about","Back to About"),()=>show("about"));
     }
     async function copyInfo() {
-      const b=window.DiaryBuild||{version:"0.15.4",build:27};
+      const b=window.DiaryBuild||{version:"0.16.3",build:28};
       const details=`PlanMyWeek personal edition · ${window.DiaryDesktop?"Windows":"Android"} · v${b.version} · Build ${b.build} · ${state.portrait?"Portrait":"Landscape"}`;
       const status=sheet.querySelector("#pm-status");
       try {

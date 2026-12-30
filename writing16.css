@@ -1,0 +1,16 @@
+.native #sheet .w16{display:grid;gap:12px;min-width:0}
+.native #sheet .w16>*{min-width:0;margin:0}
+.native #sheet .w16 .w16-spec{background:var(--q-paper);border:1px solid var(--q-line);border-radius:12px;color:var(--q-writing);padding:12px 14px;font-size:calc(23px * var(--q-letter));font-feature-settings:"calt" 1}
+.native #sheet .w16-spec span{display:block;padding:5px 3px;border-bottom:1px solid var(--q-line);overflow-wrap:anywhere}
+.native #sheet .w16-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:8px}
+.native #sheet .w16-tools button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:9px 6px;margin:0}
+.native #sheet .w16-row{display:flex;align-items:center;gap:1px;border-bottom:1px solid var(--q-line)}
+.native #sheet .w16-row:last-child{border-bottom:none}
+.native #sheet .w16-row button{background:transparent;border:none;color:var(--q-ink);min-height:46px;min-width:44px;padding:6px;display:grid;place-items:center}
+.native #sheet .w16-row button[data-face16]{text-align:left;flex:1;min-width:0;place-items:start;padding:10px;font-weight:600;overflow-wrap:anywhere}
+.native #sheet .w16-row button[data-face16][aria-pressed=true]{border-left:3px solid var(--q-ink);background:var(--q-soft)}
+.native #sheet .w16-row button small{font-size:18px;color:var(--q-writing);font-weight:400;line-height:1.4;font-feature-settings:"calt" 1}
+.native #sheet .w16-row .w16-star{font-size:24px}
+.native #sheet .w16-row .w16-star[aria-pressed=true]{color:var(--q-today)}
+.native #sheet .w16 form{display:grid;gap:12px}
+.native #sheet .w16 form input{width:100%}

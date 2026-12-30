@@ -51,13 +51,16 @@ globalThis.Day12=(()=>{
     const appointments=(id,times=slots())=>times.flatMap(t=>rows(id+"/"+t)).filter(visible);
     const visits=arr=>arr.map(r=>line(r.key.slice(11)+" · "+r.text,(r.duration||30)+" min"+(r.detail?.location?" · "+r.detail.location:""))).join("");
     const focus=id=>rows(id+"/priority").filter(r=>visible(r)&&!r.eventKind);
+    // Linked entries are already in the original appointment/list reports
+    // and carry operations. Include them only in the displayed Focus view.
+    const displayFocus=id=>[...focus(id),...(globalThis.Focus16?.additions(rows,id)||[]).filter(visible)];
     const tasks=d=>rows(key(monday(d))+"/note2").filter(visible);
     const payments=(lo,hi)=>Diary9.occurrences(s.money9?.rows||[],lo,hi).filter(x=>!x.paid&&!["income","payday","pay"].includes(x.r.kind));
     const summary=()=>{
       const d=today(),id=key(d),tomorrow=key(add(d,1)),appts=appointments(id);
       const now=new Date(),next=appts.find(r=>minute(r.key)>=now.getHours()*60+now.getMinutes()&&!r.done);
       return '<section class="s10-head"><div>'+esc(dayName(d))+'</div>'+
-        stat("Appointments",appts.length)+stat("Unfinished Focus",focus(id).filter(open).length)+
+        stat("Appointments",appts.length)+stat("Unfinished Focus",displayFocus(id).filter(open).length)+
         stat("Weekly tasks left",tasks(d).filter(open).length)+stat("Payments tomorrow",payments(tomorrow,tomorrow).length)+
         (next?'<p>Next at '+next.key.slice(11)+' · '+esc(next.text)+'</p>':"")+'</section>';
     };
@@ -70,7 +73,8 @@ globalThis.Day12=(()=>{
       const habits=(s.journal8?.habits||[]).filter(h=>active(h,id));
       const list=arr=>arr.map(r=>line((r.done?"✓ ":"")+r.text,r.detail?.deadline?"Due "+r.detail.deadline:"")).join("");
       panel("My Day",summary()+(api.diary15?.overview()||"")+entryRow("d15/people","people","People & follow-ups")+entryRow("s15/start","clock","Plan my time")+primary("today","Open today in the diary")+
-        group("Appointments",visits(appointments(id)))+group("Focus",list(focus(id)))+group("Weekly To do",list(tasks(d)))+
+        (api.focus16&&new Date().getHours()>=17&&displayFocus(id).some(open)?entryRow("focus16/review","today","Unfinished Focus","Finish today’s review"):"")+
+        group("Appointments",visits(appointments(id)))+group("Focus",list(displayFocus(id)))+group("Weekly To do",list(tasks(d)))+
         group("Birthdays · next 31 days",birthdays.join(""))+
         group("Payments · next 7 days",payments(id,key(add(d,6))).map(x=>line(x.r.name,x.d)).join(""))+
         group("Habits",habits.map(h=>stat(h.label,h.checks.includes(id)?"Done":"Open")).join("")+entryRow("j8/habits/"+id,"done","Update habits"))+
@@ -97,6 +101,7 @@ globalThis.Day12=(()=>{
       const complete=[...all,...appointments(id)].filter(r=>r.done);
       const pending=all.filter(r=>open(r)&&!r.eventKind&&r.detail?.deadline!==tomorrow);
       panel("Evening wrap-up",'<p>'+esc(dayName(d))+'</p>'+
+        (api.focus16?entryRow("focus16/review","today","Unfinished Focus · "+displayFocus(id).filter(open).length,"Review today’s entries, appointments and links"):"")+
         group("Completed today or this week",complete.map(r=>line("✓ "+r.text,r.key.slice(11)==="note2"?"Weekly task":"Today")).join(""),"No completed items marked")+
         group("Plan for tomorrow",pending.map((r,i)=>'<label class="s10-option"><input type="checkbox" data-move12="'+i+'"><span>'+esc(r.text)+'<small>'+
         (r.key.endsWith("note2")?"To do · due tomorrow":"Carry Focus")+'</small></span></label>').join(""),"All caught up")+

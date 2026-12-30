@@ -246,7 +246,7 @@ public sealed partial class SyncEngine10(DiaryStore store, string root, ISyncHos
                         return Error("Choose a review threshold between 1 and 100.");
                     link.ReviewAt15=count;
                 }
-                link.Scope=new(Flag(command,"journal"),Flag(command,"money"),Flag(command,"attachments"),Flag(command,"appearance"));
+                link.Scope=new(Flag(command,"journal"),Flag(command,"money"),Flag(command,"attachments"),Flag(command,"appearance"),Flag(command,"fonts"));
                 link.Position=Flag(command,"position");
                 if(!link.Position){link.Place="";link.Moved=0;}
                 link.Wifi=Flag(command,"wifi");

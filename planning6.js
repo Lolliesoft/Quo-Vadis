@@ -360,7 +360,7 @@ globalThis.Planning6 = (() => {
 
     function list(host,entries,k,refresh){
       api.organise14?.enhanceList(host,entries,k,refresh);
-      const cells=Array.from(host.querySelectorAll(".note-item"));
+      const cells=Array.from(host.querySelectorAll(".note-item:not(.f16-linked)"));
       if(entries.length>1){
         const toggle=document.createElement("button");
         toggle.type="button";

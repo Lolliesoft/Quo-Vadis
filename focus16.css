@@ -1,0 +1,18 @@
+#focus16-fields {display:grid;gap:7px;margin:8px 0 12px}
+#sheet #focus16-fields label,#sheet .f16 label {display:grid;gap:5px;font-size:15px;color:var(--q-ink);font-weight:600}
+#sheet #focus16-fields .f16-check {display:flex;flex-direction:row;align-items:center;gap:9px;min-height:39px}
+#sheet #focus16-fields label[hidden] {display:none}
+#sheet #focus16-fields input[type=checkbox] {width:21px;height:21px;accent-color:var(--q-ink);margin:0}
+#sheet #focus16-fields select,#sheet .f16 select {width:100%;min-height:42px;padding:7px;background:var(--q-paper);color:var(--q-text);border:1px solid var(--q-line);border-radius:8px;font-size:16px}
+#sheet .f16 h3,#sheet .f16 .edit-item {overflow-wrap:anywhere}
+#sheet .f16-source {border-inline-start:4px solid var(--focus16-mark,transparent);padding-inline-start:9px}
+#sheet .f16-source .q5-caption {display:block;font-size:13px;color:var(--q-ink);line-height:1.3;padding-top:3px}
+#paper .f16-star {flex:0 0 35px;min-width:35px;padding:0;min-height:34px;color:var(--q-ink);justify-content:center;align-items:center}
+#paper .f16-star svg {width:18px;height:18px;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;fill:none}
+#paper .f16-star[aria-pressed=true] svg {fill:currentColor}
+#paper .f16-star[aria-pressed=true] {color:var(--q-today,var(--q-ink))}
+#paper .week-list .f16-star:focus-visible {outline:2px solid currentColor;outline-offset:-3px}
+@media (pointer:coarse) {
+  #paper .f16-star {flex-basis:39px;min-height:40px}
+  #paper .with-contact13 .f16-star {flex-basis:34px}
+}
